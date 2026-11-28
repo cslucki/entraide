@@ -34,6 +34,12 @@
     $_orgMenu = $_orgAdmin ?? $_moi->organization ?? $_orgCourante;
     $_orgParam = request()->route('organization') ?: $_orgMenu?->slug;
     $_orgDuRail = request()->route('organization') ? $_orgCourante : $_orgMenu;
+    // TASK-1913 C1 — l'Organization dont ce compte ouvre l'administration :
+    // la premiere qu'il administre ; pour le superadmin, seulement celle ou il
+    // se trouve (il peut en administrer plusieurs).
+    $_orgAdminIci = $_moi->is_admin
+        ? ($_orgDuRail && $_orgDuRail->admin_id === $_moi->id ? $_orgDuRail : null)
+        : $_orgAdmin;
     $_scope = function (string $orgRoute, string $globalRoute, array $params = []) use ($_orgParam): string {
         return $_orgParam && Route::has($orgRoute)
             ? route($orgRoute, ['organization' => $_orgParam] + $params)
@@ -95,11 +101,14 @@
         array_values(array_filter([
             ['url' => $_scope('organization.about', 'about'), 'label' => __('navigation.about'), 'icone' => 'about', 'marqueur' => 'data-side-nav-about'],
             ['url' => $_scope('organization.bug-reports.index', 'bug-reports.index'), 'label' => __('navigation.report_bug'), 'icone' => 'report_bug'],
+            // TASK-1913 C1 — le superadmin voit « Superadmin » ET, s'il administre
+            // l'Organization ou il se trouve, l'administration de celle-ci.
             $_moi->is_admin
-                ? ['url' => route('admin.dashboard'), 'label' => __('navigation.administration'), 'icone' => 'administration', 'ton' => 'admin']
-                : ($_orgAdmin
-                    ? ['url' => route('organization.admin.dashboard', ['organization' => $_orgAdmin->slug]), 'label' => __('navigation.org_admin'), 'icone' => 'org_admin', 'ton' => 'admin']
-                    : null),
+                ? ['url' => route('admin.dashboard'), 'label' => __('navigation.superadmin'), 'icone' => 'administration', 'ton' => 'admin', 'marqueur' => 'data-user-menu-superadmin']
+                : null,
+            $_orgAdminIci
+                ? ['url' => route('organization.admin.dashboard', ['organization' => $_orgAdminIci->slug]), 'label' => __('navigation.org_admin'), 'icone' => 'org_admin', 'ton' => 'admin', 'marqueur' => 'data-user-menu-org-admin']
+                : null,
         ])),
     ];
 

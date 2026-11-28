@@ -24,6 +24,7 @@ return [
     'my_dossiers' => 'Dossiers',
     'settings' => 'Profil et paramètres',
     'administration' => 'Administration',
+    'superadmin' => 'Superadmin',
     // TASK-1730 (A5a) — passer a son autre compte, dans une autre Organization.
     // TASK-1731 (A5b) — gerer les liens entre ses comptes.
     'linked_accounts' => 'Comptes lies',
