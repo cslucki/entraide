@@ -292,6 +292,7 @@
                     :creator-id="$boucle->created_by"
                     :current-user-id="auth()->id()"
                     :inline-actions="true"
+                    :owner-emails="true"
                     :transfer-route="fn($m) => route('admin.loops.members.transfer-ownership', [$boucle, $m])" />
             </div>
 
