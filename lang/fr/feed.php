@@ -35,6 +35,15 @@ return [
         // TASK-1911 C4
         'loop_marketplace_offer_highlighted' => ':name a mis en avant une offre dans la Boucle :object',
         'loop_marketplace_request_highlighted' => ':name a mis en avant une demande dans la Boucle :object',
+        // TASK-1911 C5
+        'loop_poll_closed' => ':name a clos un sondage dans la Boucle :object',
+        'loop_event_cancelled' => ':name a annulé l\'évènement :object',
+        'loop_event_rescheduled' => ':name a reporté l\'évènement :object',
+        'badge_cancelled' => 'Annulé',
+        'badge_rescheduled' => 'Reporté',
+        'poll_result' => 'Résultat : :options (:percentage %) · :voters',
+        'poll_voters' => '1 votant|:count votants',
+        'poll_no_vote' => 'Aucun vote',
         'files_count' => '1 fichier|:count fichiers',
         // TASK-1809 (decision Cyril, 12/11) — REMPLACE l'arbitrage du 05/11
         // (« seul l'AIDANT est nomme, jamais Barnabe ») : « Si on nomme les
@@ -62,6 +71,7 @@ return [
         'loop_course_module_created' => ':name a ajouté un module au Support de cours',
         'loop_marketplace_offer_highlighted' => ':name a mis en avant une offre',
         'loop_marketplace_request_highlighted' => ':name a mis en avant une demande',
+        'loop_poll_closed' => ':name a clos un sondage',
     ],
 
     'organization' => 'Organisation',
@@ -99,6 +109,9 @@ return [
         'event_loop_course_module_created' => 'Modules de cours',
         'event_loop_marketplace_offer_highlighted' => 'Offres mises en avant',
         'event_loop_marketplace_request_highlighted' => 'Demandes mises en avant',
+        'event_loop_poll_closed' => 'Sondages clos',
+        'event_loop_event_cancelled' => 'Évènements annulés',
+        'event_loop_event_rescheduled' => 'Évènements reportés',
     ],
     'subtitle' => 'Annonces utiles, décisions et informations à retenir.',
     'dashboard' => 'Mon tableau de bord',

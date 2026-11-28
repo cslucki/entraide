@@ -31,6 +31,15 @@ return [
         // TASK-1911 C4
         'loop_marketplace_offer_highlighted' => ':name highlighted an offer in the Loop :object',
         'loop_marketplace_request_highlighted' => ':name highlighted a request in the Loop :object',
+        // TASK-1911 C5
+        'loop_poll_closed' => ':name closed a poll in the Loop :object',
+        'loop_event_cancelled' => ':name cancelled the event :object',
+        'loop_event_rescheduled' => ':name rescheduled the event :object',
+        'badge_cancelled' => 'Cancelled',
+        'badge_rescheduled' => 'Rescheduled',
+        'poll_result' => 'Result: :options (:percentage %) · :voters',
+        'poll_voters' => '1 voter|:count voters',
+        'poll_no_vote' => 'No votes',
         'files_count' => '1 file|:count files',
         // TASK-1809 (Cyril's decision, 12/11) — REPLACES the 05/11
         // arbitrage (only the helper was named): a trust-based platform
@@ -56,6 +65,7 @@ return [
         'loop_course_module_created' => ':name added a module to the Course material',
         'loop_marketplace_offer_highlighted' => ':name highlighted an offer',
         'loop_marketplace_request_highlighted' => ':name highlighted a request',
+        'loop_poll_closed' => ':name closed a poll',
     ],
 
     'organization' => 'Organization',
@@ -92,6 +102,9 @@ return [
         'event_loop_course_module_created' => 'Course modules',
         'event_loop_marketplace_offer_highlighted' => 'Highlighted offers',
         'event_loop_marketplace_request_highlighted' => 'Highlighted requests',
+        'event_loop_poll_closed' => 'Closed polls',
+        'event_loop_event_cancelled' => 'Cancelled events',
+        'event_loop_event_rescheduled' => 'Rescheduled events',
     ],
     'subtitle' => 'Useful announcements, decisions and key information to keep in mind.',
     'dashboard' => 'My dashboard',

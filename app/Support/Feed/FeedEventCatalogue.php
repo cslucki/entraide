@@ -173,6 +173,21 @@ final class FeedEventCatalogue
 
     public const DEMANDE_MISE_EN_AVANT = 'event.loop_marketplace_request_highlighted';
 
+    /**
+     * TASK-1911 C5 — cycle de vie. Objet = l'annonce ChatLoop du fait (le
+     * message de cloture, d'annulation, de report) : un evenement reporte
+     * deux fois a deux lignes.
+     *
+     * - Sondage clos, avec son resultat en apercu ; pour la Boucle.
+     * - Evenement annule, ou reporte (date de debut changee ; lieu ou lien
+     *   changes : rien) ; audience = celle de l'Evenement (`audiencePour()`).
+     */
+    public const SONDAGE_CLOS = 'event.loop_poll_closed';
+
+    public const EVENEMENT_ANNULE = 'event.loop_event_cancelled';
+
+    public const EVENEMENT_REPORTE = 'event.loop_event_rescheduled';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -313,6 +328,22 @@ final class FeedEventCatalogue
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.loop_marketplace_request_highlighted',
             ],
+            self::SONDAGE_CLOS => [
+                'object' => LoopMessage::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_poll_closed',
+            ],
+            self::EVENEMENT_ANNULE => [
+                'object' => LoopMessage::class,
+                // Defaut seulement : `audiencePour()` suit l'Evenement.
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_event_cancelled',
+            ],
+            self::EVENEMENT_REPORTE => [
+                'object' => LoopMessage::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_event_rescheduled',
+            ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,
                 'visibilite' => self::VISIBILITE_ORGANIZATION,
@@ -390,6 +421,18 @@ final class FeedEventCatalogue
                 : null;
 
             return $article?->estOuvertALOrganisation() === true
+                ? self::VISIBILITE_ORGANIZATION
+                : self::VISIBILITE_BOUCLE;
+        }
+
+        if ($type === self::EVENEMENT_ANNULE || $type === self::EVENEMENT_REPORTE) {
+            // TASK-1911 C5 — l'audience de l'Evenement annonce, comme sa ligne
+            // « cree ». Evenement introuvable : la restriction (fail-closed).
+            $evenement = $objet instanceof LoopMessage
+                ? LoopEvent::withoutGlobalScopes()->find($objet->metadata['event_id'] ?? null)
+                : null;
+
+            return $evenement?->visibility === LoopEvent::VISIBILITY_ORGANIZATION
                 ? self::VISIBILITE_ORGANIZATION
                 : self::VISIBILITE_BOUCLE;
         }

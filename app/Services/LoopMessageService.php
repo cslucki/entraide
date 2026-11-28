@@ -444,6 +444,9 @@ class LoopMessageService
             if ($event === 'created') {
                 $this->notifierLaBoucle(NotificationCatalogue::LOOP_POLL_CREATED, $loop, $sender, $message);
                 $this->publierDansLeFlux(FeedEventCatalogue::SONDAGE_PUBLIE, $poll, $sender, $loop);
+            } else {
+                // TASK-1911 C5 — la cloture a sa ligne (resultat en apercu), sans notification.
+                $this->publierDansLeFlux(FeedEventCatalogue::SONDAGE_CLOS, $message, $sender, $loop);
             }
 
             event(new LoopMessageCreated($message));
@@ -464,8 +467,9 @@ class LoopMessageService
      * lignes.
      *
      * @param  'created'|'updated'|'cancelled'  $event
+     * @param  bool  $reporte  TASK-1911 C5 — mise a jour qui DEPLACE la date de debut.
      */
-    public function sendEventMessage(Loop $loop, User $sender, LoopEvent $event, string $eventKind): LoopMessage
+    public function sendEventMessage(Loop $loop, User $sender, LoopEvent $event, string $eventKind, bool $reporte = false): LoopMessage
     {
         $this->assertCanSend($loop, $sender);
 
@@ -491,7 +495,7 @@ class LoopMessageService
             default => $this->bodyPourNouvelEvenement($event, $date),
         };
 
-        return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body) {
+        return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body, $reporte) {
             $message = LoopMessage::create([
                 'loop_id' => $loop->id,
                 'sender_id' => $sender->id,
@@ -525,6 +529,15 @@ class LoopMessageService
 
             if ($eventKind === 'created') {
                 $this->notifierNouvelEvenement($loop, $sender, $message);
+            }
+
+            // TASK-1911 C5 — annule, ou reporte : une ligne du Flux (objet =
+            // cette annonce ; audience = celle de l'Evenement). Un lieu ou un
+            // lien change reste dans ChatLoop.
+            if ($eventKind === 'cancelled') {
+                $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_ANNULE, $message, $sender, $loop);
+            } elseif ($eventKind === 'updated' && $reporte) {
+                $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_REPORTE, $message, $sender, $loop);
             }
 
             event(new LoopMessageCreated($message));

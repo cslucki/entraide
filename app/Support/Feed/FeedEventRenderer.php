@@ -23,6 +23,7 @@ use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Loops\LoopPluginActivation;
+use App\Services\Loops\LoopPollService;
 use App\Support\Entraide\TempsPartage;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
@@ -237,6 +238,9 @@ final class FeedEventRenderer
             // TASK-1911 C3 — Formation : la Boucle (pas d'annonce ChatLoop).
             $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => self::lienDeBoucle($objet->loop_id, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
+            // TASK-1911 C5 — un Evenement d'Organization annule ou reporte mene a l'Agenda.
+            $objet instanceof LoopMessage && ($evenement = self::evenementAnnonce($post, $objet)) !== null
+                && ($evenement->isOrganizationWide() || $evenement->loop_id === null) => self::lienAgenda($evenement, $organizationSlug),
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry,
             $objet instanceof BlogPost, $objet instanceof LoopWatchItem, $objet instanceof LoopEvent => self::lienVersLeMessage($post, $objet, $organizationSlug),
             // Le parametre s'appelle `{request}` et non `{serviceRequest}` :
@@ -257,6 +261,65 @@ final class FeedEventRenderer
             ]),
             default => null,
         };
+    }
+
+    /**
+     * TASK-1911 C5 — « Resultat : Jeudi (60 %) · 5 votants ». Ex aequo : les
+     * options en tete, separees par « / ». Aucun vote : le dire.
+     */
+    private static function resultatDuSondage(LoopPoll $sondage): string
+    {
+        $resultats = app(LoopPollService::class)->results($sondage);
+        $votants = (int) $resultats['participants'];
+
+        if ($votants === 0) {
+            return __('feed.events.poll_no_vote');
+        }
+
+        $options = collect($resultats['options']);
+        $max = (int) $options->max('votes');
+        $tete = $options->where('votes', $max)->pluck('label')->implode(' / ');
+        $pourcentage = (int) $options->firstWhere('votes', $max)['percentage'];
+
+        return Str::limit(__('feed.events.poll_result', [
+            'options' => $tete,
+            'percentage' => $pourcentage,
+            'voters' => trans_choice('feed.events.poll_voters', $votants, ['count' => $votants]),
+        ]), 160);
+    }
+
+    /** TASK-1911 C5 — l'Evenement d'une ligne « annule » / « reporte », s'il existe encore. */
+    private static function evenementAnnonce(FeedPost $post, LoopMessage $annonce): ?LoopEvent
+    {
+        if (! in_array($post->type, [FeedEventCatalogue::EVENEMENT_ANNULE, FeedEventCatalogue::EVENEMENT_REPORTE], true)) {
+            return null;
+        }
+
+        return LoopEvent::withoutGlobalScopes()->find($annonce->metadata['event_id'] ?? null);
+    }
+
+    /**
+     * TASK-1911 C5 — le badge de cycle de vie d'un Evenement : « Annule », ou
+     * « Reporte » s'il a ete deplace depuis sa creation (une annonce de report
+     * existe), sinon rien.
+     */
+    private static function badgeEvenement(LoopEvent $evenement): ?string
+    {
+        if ($evenement->status === LoopEvent::STATUS_CANCELLED) {
+            return __('feed.events.badge_cancelled');
+        }
+
+        $reporte = FeedPost::query()
+            ->where('organization_id', $evenement->organization_id)
+            ->where('type', FeedEventCatalogue::EVENEMENT_REPORTE)
+            ->whereIn('object_id', LoopMessage::query()
+                ->where('loop_id', $evenement->loop_id)
+                ->where('type', 'loop_event')
+                ->where('metadata->event_id', (string) $evenement->getKey())
+                ->select('id'))
+            ->exists();
+
+        return $reporte ? __('feed.events.badge_rescheduled') : null;
     }
 
     /** TASK-1911 C4 — l'annonce mise en avant, ou la Boucle. */
@@ -401,6 +464,9 @@ final class FeedEventRenderer
     /** TASK-1911 C2 — « check-badge » (Heroicons outline). */
     private const ICONE_DECISION = 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z';
 
+    /** TASK-1879 — l'icone « barres » de la Card Sondages. */
+    private const ICONE_SONDAGE = 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z';
+
     /** TASK-1911 C3 — « academic-cap » (Heroicons outline). */
     private const ICONE_FORMATION = 'M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5';
 
@@ -518,6 +584,31 @@ final class FeedEventRenderer
             ];
         }
 
+        // TASK-1911 C5 — Sondage clos : la question, et le resultat.
+        if ($objet instanceof LoopMessage && $type === FeedEventCatalogue::SONDAGE_CLOS) {
+            $sondage = LoopPoll::withoutGlobalScopes()->find($objet->metadata['poll_id'] ?? null);
+
+            if ($sondage === null || Loop::withoutGlobalScopes()->find($sondage->loop_id) === null) {
+                return null;
+            }
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_SONDAGE,
+                'teinte' => 'violet',
+                'ronde' => false,
+                'titre' => (string) $sondage->question,
+                'texte' => self::resultatDuSondage($sondage),
+            ];
+        }
+
+        // TASK-1911 C5 — Evenement annule ou reporte : la tuile date de
+        // l'Evenement (a jour), comme sa ligne « cree ».
+        if ($objet instanceof LoopMessage && ($evenement = self::evenementAnnonce($post, $objet)) !== null) {
+            $objet = $evenement;
+        }
+
         // TASK-1879 (demande Cyril, 22/11) — Sondage, Article, depot : une carte
         // dans la teinte de leur annonce ChatLoop (violet, rose, emeraude).
         if ($objet instanceof LoopPoll) {
@@ -530,7 +621,7 @@ final class FeedEventRenderer
             return [
                 'url' => self::lien($post, $organizationSlug),
                 'image' => null,
-                'icone' => 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z',
+                'icone' => self::ICONE_SONDAGE,
                 'teinte' => 'violet',
                 'ronde' => false,
                 'titre' => (string) $objet->question,
@@ -685,6 +776,8 @@ final class FeedEventRenderer
                 'ronde' => false,
                 'titre' => (string) $objet->title,
                 'texte' => $debut->isoFormat('LLL'),
+                // TASK-1911 C5 — « Annule » / « Reporte » sur la carte.
+                'badge' => self::badgeEvenement($objet),
             ];
         }
 
@@ -756,6 +849,8 @@ final class FeedEventRenderer
             $objet instanceof Loop => (string) $objet->name,
             $objet instanceof ServiceRequest, $objet instanceof Service => (string) $objet->title,
             $objet instanceof LoopEvent => (string) $objet->title,
+            // TASK-1911 C5 — « a annule / reporte l'evenement :object » : son titre.
+            $objet instanceof LoopMessage && in_array($post->type, [FeedEventCatalogue::EVENEMENT_ANNULE, FeedEventCatalogue::EVENEMENT_REPORTE], true) => (string) (self::evenementAnnonce($post, $objet)?->title ?? $objet->metadata['title'] ?? __('feed.events.object_gone')),
             $objet instanceof LoopWatchItem => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
