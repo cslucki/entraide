@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Models\DossierFile;
 use App\Models\Loop;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -792,7 +793,19 @@ class LoopMessageService
 
             // TASK-1879 — une seule fois par Article et par Boucle (dedoublonne plus haut).
             $this->notifierLaBoucle(NotificationCatalogue::LOOP_ARTICLE_PUBLISHED, $loop, $sender, $message);
-            $this->publierDansLeFlux(FeedEventCatalogue::ARTICLE_PUBLIE, $post, $sender, $loop);
+            // TASK-1911 C1 (arbitrage Cyril, 28/11) — un Article ouvert a
+            // toute l'Organization n'a qu'UNE ligne, pour l'Organization
+            // (idempotente : la meme que celle de `BlogPostObserver`). Seul un
+            // Article reserve a la Boucle garde la ligne de Boucle.
+            if ($post->estOuvertALOrganisation()) {
+                if ($post->source_guid === null) {
+                    rescue(fn () => app(FeedEventEmitter::class)->emettre(
+                        FeedEventCatalogue::ARTICLE_PUBLIE_ORG, $post, $sender, (string) $post->organization_id,
+                    ), report: true);
+                }
+            } else {
+                $this->publierDansLeFlux(FeedEventCatalogue::ARTICLE_PUBLIE, $post, $sender, $loop);
+            }
 
             event(new LoopMessageCreated($message));
 
@@ -862,7 +875,7 @@ class LoopMessageService
      * Boucle, ligne du Flux. Une entree PROMUE (reprise d'un message) n'est pas
      * annoncee : le message est deja dans le ChatLoop. Une seule annonce par entree.
      */
-    public function sendJournalEntryMessage(Loop $loop, User $sender, \App\Models\LoopJournalEntry $entry): ?LoopMessage
+    public function sendJournalEntryMessage(Loop $loop, User $sender, LoopJournalEntry $entry): ?LoopMessage
     {
         if ($entry->loop_id !== $loop->id || $entry->loop_message_id !== null) {
             return null;

@@ -14,6 +14,9 @@ return [
         'loop_watch_item_created' => ':name shared a watch item in the Loop :object',
         'loop_poll_created' => ':name posted a poll in the Loop :object',
         'loop_article_published' => ':name published an article in the Loop :object',
+        // TASK-1911 C1
+        'article_published' => ':name published the article :object',
+        'article_commented' => ':name commented on the article :object',
         'loop_dossier_files_uploaded' => ':name uploaded files in the Loop :object',
         'loop_roadmap_item_created' => ':name added an action to the Roadmap of the Loop :object',
         'loop_roadmap_item_moved' => ':name moved a Roadmap action forward in the Loop :object',
@@ -59,6 +62,8 @@ return [
         'event_loop_watch_item_created' => 'Watch items',
         'event_loop_poll_created' => 'Polls',
         'event_loop_article_published' => 'Articles',
+        'event_article_published' => 'Published articles',
+        'event_article_commented' => 'Article comments',
         'event_loop_dossier_files_uploaded' => 'Uploaded files',
         'event_loop_roadmap_item_created' => 'Roadmap: new actions',
         'event_loop_roadmap_item_moved' => 'Roadmap: actions moved',

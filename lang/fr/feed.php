@@ -18,6 +18,9 @@ return [
         'loop_watch_item_created' => ':name a partagé une veille dans la Boucle :object',
         'loop_poll_created' => ':name a posé un sondage dans la Boucle :object',
         'loop_article_published' => ':name a publié un article dans la Boucle :object',
+        // TASK-1911 C1
+        'article_published' => ':name a publié l\'article :object',
+        'article_commented' => ':name a commenté l\'article :object',
         'loop_dossier_files_uploaded' => ':name a déposé des fichiers dans la Boucle :object',
         'loop_roadmap_item_created' => ':name a ajouté une action à la Roadmap de la Boucle :object',
         'loop_roadmap_item_moved' => ':name a fait avancer une action de la Roadmap de la Boucle :object',
@@ -66,6 +69,8 @@ return [
         'event_loop_watch_item_created' => 'Veilles',
         'event_loop_poll_created' => 'Sondages',
         'event_loop_article_published' => 'Articles',
+        'event_article_published' => 'Articles publiés',
+        'event_article_commented' => 'Commentaires d\'articles',
         'event_loop_dossier_files_uploaded' => 'Fichiers déposés',
         'event_loop_roadmap_item_created' => 'Roadmap : nouvelles actions',
         'event_loop_roadmap_item_moved' => 'Roadmap : actions avancées',

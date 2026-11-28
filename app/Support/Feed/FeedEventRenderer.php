@@ -2,6 +2,7 @@
 
 namespace App\Support\Feed;
 
+use App\Models\BlogComment;
 use App\Models\BlogPost;
 use App\Models\FeedPost;
 use App\Models\Loop;
@@ -14,7 +15,13 @@ use App\Models\LoopRoadmapItem;
 use App\Models\LoopWatchItem;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Loops\LoopPluginActivation;
+use App\Support\Entraide\TempsPartage;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * TASK-1752 — le libelle d'un evenement, CALCULE a l'affichage.
@@ -119,7 +126,7 @@ final class FeedEventRenderer
         // TASK-1879 (demande Cyril, 22/11) — quand la carte affiche deja la
         // tuile Boucle, la phrase ne repete pas « dans la Boucle X ».
         $variante = str_replace('feed.events.', 'feed.events_sans_boucle.', $clef);
-        if ($sansBoucle && \Illuminate\Support\Facades\Lang::has($variante)) {
+        if ($sansBoucle && Lang::has($variante)) {
             $clef = $variante;
         }
 
@@ -211,6 +218,10 @@ final class FeedEventRenderer
             // mene a SON MESSAGE dans ChatLoop (`?message=`, mecanisme T1772 :
             // la conversation se charge autour du message et le surligne).
             // Sans message retrouve : la Boucle seule, comme avant.
+            // TASK-1911 C1 — un Article ouvert a l'Organization, ou un
+            // commentaire d'Article, mene a l'Article lui-meme.
+            $objet instanceof BlogComment => self::lienArticle(self::articleDuCommentaire($objet), $organizationSlug, '#fil-commentaires'),
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => self::lienArticle($objet, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry,
             $objet instanceof BlogPost, $objet instanceof LoopWatchItem, $objet instanceof LoopEvent => self::lienVersLeMessage($post, $objet, $organizationSlug),
@@ -232,6 +243,24 @@ final class FeedEventRenderer
             ]),
             default => null,
         };
+    }
+
+    /** TASK-1911 C1 — la page d'un Article encore publie, sinon pas de lien. */
+    private static function lienArticle(?BlogPost $article, string $organizationSlug, string $ancre = ''): ?string
+    {
+        if ($article === null || $article->trashed() || $article->status !== 'published' || blank($article->slug)) {
+            return null;
+        }
+
+        $lien = self::route('organization.blog.show', ['organization' => $organizationSlug, 'post' => $article->slug]);
+
+        return $lien === null ? null : $lien.$ancre;
+    }
+
+    /** TASK-1911 C1 — l'Article d'un commentaire, s'il existe encore (soft delete respecte). */
+    private static function articleDuCommentaire(BlogComment $commentaire): ?BlogPost
+    {
+        return BlogPost::withoutGlobalScopes()->whereNull('deleted_at')->find($commentaire->blog_post_id);
     }
 
     /** TASK-1879 — la page d'une Boucle, lue sans scopes (comme `objet()`). */
@@ -308,7 +337,7 @@ final class FeedEventRenderer
 
     private static function route(string $nom, array $parametres): ?string
     {
-        if (! \Illuminate\Support\Facades\Route::has($nom)) {
+        if (! Route::has($nom)) {
             return null;
         }
 
@@ -368,7 +397,7 @@ final class FeedEventRenderer
                 'teinte' => 'indigo',
                 'ronde' => false,
                 'titre' => null,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $personne->bio), 180),
+                'texte' => Str::limit(trim((string) $personne->bio), 180),
             ];
         }
 
@@ -395,7 +424,7 @@ final class FeedEventRenderer
                 'titre' => (string) $boucle->name,
                 'texte' => filled($boucle->tagline)
                     ? (string) $boucle->tagline
-                    : \Illuminate\Support\Str::limit(trim((string) $boucle->description), 140),
+                    : Str::limit(trim((string) $boucle->description), 140),
             ];
         }
 
@@ -412,7 +441,7 @@ final class FeedEventRenderer
                 'teinte' => $demande ? 'amber' : 'teal',
                 'ronde' => false,
                 'titre' => (string) $objet->title,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $objet->description), 160),
+                'texte' => Str::limit(trim((string) $objet->description), 160),
             ];
         }
 
@@ -424,7 +453,7 @@ final class FeedEventRenderer
             $boucle = Loop::withoutGlobalScopes()->find($objet->loop_id);
 
             if ($objet->trashed() || $boucle === null
-                || ! in_array('veille', app(\App\Services\Loops\LoopPluginActivation::class)->enabledPluginKeysFor($boucle), true)) {
+                || ! in_array('veille', app(LoopPluginActivation::class)->enabledPluginKeysFor($boucle), true)) {
                 return null;
             }
 
@@ -438,7 +467,7 @@ final class FeedEventRenderer
                 'categorie' => $objet->category,
                 'ronde' => false,
                 'titre' => filled($objet->subject) ? (string) $objet->subject : $objet->category?->name,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $objet->information), 160),
+                'texte' => Str::limit(trim((string) $objet->information), 160),
             ];
         }
 
@@ -458,12 +487,31 @@ final class FeedEventRenderer
                 'teinte' => 'violet',
                 'ronde' => false,
                 'titre' => (string) $objet->question,
-                'texte' => $options->isEmpty() ? null : \Illuminate\Support\Str::limit($options->implode(' / '), 160),
+                'texte' => $options->isEmpty() ? null : Str::limit($options->implode(' / '), 160),
+            ];
+        }
+
+        // TASK-1911 C1 — commentaire : l'Article en titre, un extrait du commentaire.
+        if ($objet instanceof BlogComment) {
+            $article = self::articleDuCommentaire($objet);
+
+            if ($article === null || $article->status !== 'published' || $objet->trashed()) {
+                return null;
+            }
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => $article->image_url,
+                'icone' => 'M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z',
+                'teinte' => 'rose',
+                'ronde' => false,
+                'titre' => (string) $article->title,
+                'texte' => Str::limit(trim((string) $objet->content), 160),
             ];
         }
 
         if ($objet instanceof BlogPost) {
-            if ($objet->status !== 'published') {
+            if ($objet->status !== 'published' || $objet->trashed()) {
                 return null;
             }
 
@@ -474,7 +522,7 @@ final class FeedEventRenderer
                 'teinte' => 'rose',
                 'ronde' => false,
                 'titre' => (string) $objet->title,
-                'texte' => \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags((string) $objet->content))), 160),
+                'texte' => Str::limit(trim(html_entity_decode(strip_tags((string) $objet->content))), 160),
             ];
         }
 
@@ -488,7 +536,7 @@ final class FeedEventRenderer
                 'teinte' => 'stone',
                 'ronde' => false,
                 'titre' => (string) ($objet->occurred_on?->isoFormat('LL') ?? ''),
-                'texte' => \Illuminate\Support\Str::limit($objet->displayBody(), 160),
+                'texte' => Str::limit($objet->displayBody(), 160),
             ];
         }
 
@@ -535,7 +583,7 @@ final class FeedEventRenderer
                 'teinte' => 'emerald',
                 'ronde' => false,
                 'titre' => $nombre === 1 && $noms !== [] ? $noms[0] : trans_choice('feed.events.files_count', $nombre, ['count' => $nombre]),
-                'texte' => $nombre === 1 ? null : \Illuminate\Support\Str::limit(implode(', ', $noms), 160),
+                'texte' => $nombre === 1 ? null : Str::limit(implode(', ', $noms), 160),
             ];
         }
 
@@ -568,7 +616,7 @@ final class FeedEventRenderer
         // quand elle existe (etoiles + chiffre + commentaire). Le titre de
         // l'annonce, lui, vit dans la LIGNE compacte (`:object`), pas ici —
         // une seule ligne de verite, pas deux endroits a tenir alignes.
-        if ($objet instanceof \App\Models\Transaction) {
+        if ($objet instanceof Transaction) {
             $avis = $objet->reviews()->where('reviewer_id', $objet->buyer_id)->first();
 
             if ($avis === null) {
@@ -598,7 +646,7 @@ final class FeedEventRenderer
      * proposition/demande ». Repli NEUTRE si l'annonce a disparu depuis — une
      * entraide bien reelle n'a pas a se lire « supprime ».
      */
-    private static function titreDeLEntraide(\App\Models\Transaction $echange): string
+    private static function titreDeLEntraide(Transaction $echange): string
     {
         $titre = ($echange->service ?? $echange->serviceRequest)?->title;
 
@@ -610,11 +658,11 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        if (! $objet instanceof \App\Models\Transaction) {
+        if (! $objet instanceof Transaction) {
             return '';
         }
 
-        return \App\Support\Entraide\TempsPartage::duree($objet->points_agreed ?? $objet->points_proposed);
+        return TempsPartage::duree($objet->points_agreed ?? $objet->points_proposed);
     }
 
     private static function nomDeLObjet(FeedPost $post): string
@@ -632,13 +680,16 @@ final class FeedEventRenderer
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            // TASK-1911 C1 — la ligne d'Organization et le commentaire nomment l'ARTICLE.
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => $objet->trashed() ? __('feed.events.object_gone') : (string) $objet->title,
+            $objet instanceof BlogComment => (string) (self::articleDuCommentaire($objet)?->title ?? __('feed.events.object_gone')),
             $objet instanceof BlogPost => (string) (Loop::withoutGlobalScopes()->find($post->loop_id)?->name ?? __('feed.events.object_gone')),
             $objet instanceof User => $objet->publicDisplayName(),
             // TASK-1809 (correctif Cyril, 12/11) — l'objet d'une entraide est
             // desormais le TITRE de l'annonce. REMPLACE l'arbitrage du 05/11
             // (« la categorie, jamais le titre ni le beneficiaire ») : « il
             // faut le nom de la proposition/demande, entre qui et qui ».
-            $objet instanceof \App\Models\Transaction => self::titreDeLEntraide($objet),
+            $objet instanceof Transaction => self::titreDeLEntraide($objet),
             default => __('feed.events.object_gone'),
         };
     }
@@ -657,7 +708,7 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        if (! $objet instanceof \App\Models\Transaction) {
+        if (! $objet instanceof Transaction) {
             return '';
         }
 
@@ -669,7 +720,7 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        return $objet instanceof \App\Models\Transaction ? $objet->buyer : null;
+        return $objet instanceof Transaction ? $objet->buyer : null;
     }
 
     /**

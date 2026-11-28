@@ -2,22 +2,22 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\LoopChat;
+use App\Livewire\LoopJournalCard;
+use App\Livewire\LoopRoadmapCard;
 use App\Models\BlogPost;
 use App\Models\Dossier;
 use App\Models\DossierFile;
 use App\Models\FeedPost;
 use App\Models\Loop;
+use App\Models\LoopCard;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
+use App\Models\LoopMessage;
 use App\Models\LoopNotificationPreference;
 use App\Models\LoopPoll;
 use App\Models\LoopRoadmapItem;
-use App\Models\LoopMessage;
-use App\Livewire\LoopRoadmapCard;
-use App\Livewire\LoopJournalCard;
-use App\Models\LoopCard;
-use App\Models\LoopJournalEntry;
-use Livewire\Livewire;
 use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\Service;
@@ -28,9 +28,11 @@ use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Feed\FeedEventRenderer;
 use App\Support\Notifications\NotificationCatalogue;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -184,6 +186,11 @@ class TASK1879NotificationsCollectivesBoucleTest extends TestCase
             'content' => '<p>Un <strong>contenu</strong> riche.</p>',
             'status' => 'published',
             'published_at' => now(),
+            // TASK-1911 C1 — un Article ouvert a toute l'Organization a
+            // desormais sa ligne d'Organization ; la ligne de Boucle reste
+            // celle d'un Article RESERVE a la Boucle.
+            'audience' => BlogPost::AUDIENCE_LOOP,
+            'listed_in_blog' => false,
         ]);
         $this->service()->sendArticlePublishedMessage($this->loop, $this->auteur, $article);
 
@@ -235,7 +242,7 @@ class TASK1879NotificationsCollectivesBoucleTest extends TestCase
         $evenement = $emetteur->emettre(FeedEventCatalogue::EVENEMENT_CREE, LoopEvent::create([
             'organization_id' => $org, 'loop_id' => $this->loop->id, 'created_by' => $this->auteur->id,
             'status' => LoopEvent::STATUS_SCHEDULED, 'title' => 'Reunion', 'format' => LoopEvent::FORMAT_IN_PERSON,
-            'starts_at' => \Carbon\CarbonImmutable::parse('2026-12-01 10:00', 'Europe/Paris')->utc(),
+            'starts_at' => CarbonImmutable::parse('2026-12-01 10:00', 'Europe/Paris')->utc(),
             'timezone' => 'Europe/Paris', 'location' => '', 'meeting_url' => '', 'visibility' => 'loop',
         ]), $this->auteur, $org, $this->loop);
 
@@ -383,7 +390,7 @@ class TASK1879NotificationsCollectivesBoucleTest extends TestCase
 
         // La carte ChatLoop relit le texte EN DIRECT.
         Livewire::actingAs($this->membre)
-            ->test(\App\Livewire\LoopChat::class, ['loop' => $this->loop])
+            ->test(LoopChat::class, ['loop' => $this->loop])
             ->assertSeeHtml('data-journal-entry-card')
             ->assertSee('Premiere reunion (corrigee).');
         Mail::assertNothingSent();

@@ -2,9 +2,11 @@
 
 namespace App\Support\Feed;
 
+use App\Models\BlogComment;
 use App\Models\BlogPost;
 use App\Models\Loop;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -113,6 +115,24 @@ final class FeedEventCatalogue
      */
     public const ENTRAIDE_TERMINEE = 'event.help_completed';
 
+    /**
+     * TASK-1911 C1 (arbitrage Cyril, 28/11) — un Article ouvert a toute
+     * l'Organization (liste dans le blog, audience public/organization) a
+     * UNE ligne, pour toute l'Organization, meme s'il est lie a une Boucle :
+     * `ARTICLE_PUBLIE` (audience Boucle) n'est plus emis pour lui, pour ne
+     * pas montrer deux fois le meme Article aux membres de cette Boucle.
+     * Les articles importes par RSS (`source_guid`) n'en produisent aucune.
+     */
+    public const ARTICLE_PUBLIE_ORG = 'event.article_published';
+
+    /**
+     * TASK-1911 C1 — un commentaire de PREMIER niveau sur un Article (objet =
+     * le commentaire : un Article commente dix fois a dix lignes). Les
+     * reponses n'en produisent pas. Audience VARIABLE : celle de l'Article
+     * (voir `audiencePour()`).
+     */
+    public const COMMENTAIRE_ARTICLE = 'event.article_commented';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -203,9 +223,20 @@ final class FeedEventCatalogue
                 'libelle' => 'feed.events.loop_roadmap_item_moved',
             ],
             self::JOURNAL_ENTREE_ECRITE => [
-                'object' => \App\Models\LoopJournalEntry::class,
+                'object' => LoopJournalEntry::class,
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.loop_journal_entry_created',
+            ],
+            self::ARTICLE_PUBLIE_ORG => [
+                'object' => BlogPost::class,
+                'visibilite' => self::VISIBILITE_ORGANIZATION,
+                'libelle' => 'feed.events.article_published',
+            ],
+            self::COMMENTAIRE_ARTICLE => [
+                'object' => BlogComment::class,
+                // Defaut seulement : `audiencePour()` tranche sur l'Article.
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.article_commented',
             ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,
@@ -276,6 +307,18 @@ final class FeedEventCatalogue
      */
     public static function audiencePour(string $type, mixed $objet = null, ?Loop $boucle = null): string
     {
+        if ($type === self::COMMENTAIRE_ARTICLE) {
+            // TASK-1911 C1 — l'audience de l'Article commente. Article
+            // introuvable : la restriction (fail-closed).
+            $article = $objet instanceof BlogComment
+                ? BlogPost::withoutGlobalScopes()->find($objet->blog_post_id)
+                : null;
+
+            return $article?->estOuvertALOrganisation() === true
+                ? self::VISIBILITE_ORGANIZATION
+                : self::VISIBILITE_BOUCLE;
+        }
+
         if ($type !== self::ADHESION_BOUCLE) {
             return self::types()[$type]['visibilite'] ?? self::VISIBILITE_BOUCLE;
         }
