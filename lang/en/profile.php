@@ -9,6 +9,26 @@ return [
         'mercis' => '{0}no thanks yet|{1}:count thank-you received|[2,*]:count thanks received',
     ],
 
+    // TASK-1910 C5 — mutual-aid record details.
+    'echanges' => [
+        'title' => ':name’s exchanges',
+        'intro' => 'Completed mutual-aid exchanges, with the original listing and the other person.',
+        'given' => 'Help given',
+        'received' => 'Help received',
+        'helped' => 'Helped :name',
+        'helped_by' => 'Help received from :name',
+        'on_offer' => 'Help offer',
+        'on_request' => 'Help request',
+        'deleted' => 'Listing deleted',
+        'empty' => 'No completed exchange yet.',
+        'filtered' => 'Exchanges on the offer “:title”',
+        'show_all' => 'See all exchanges',
+        'back' => 'Back to profile',
+        'review_on' => 'About',
+        'open' => 'See exchange details',
+        'available_time' => 'Available time',
+    ],
+
     'back_to_directory' => 'Back to directory',
     'edit_profile' => 'Edit my profile',
     'publish_to_blog' => 'Publish to the blog',

@@ -9,6 +9,26 @@ return [
         'mercis' => '{0}aucun merci reçu|{1}:count merci reçu|[2,*]:count mercis reçus',
     ],
 
+    // TASK-1910 C5 — detail du bilan d'entraide.
+    'echanges' => [
+        'title' => 'Échanges de :name',
+        'intro' => 'Les échanges d’entraide terminés, avec l’annonce d’origine et la personne concernée.',
+        'given' => 'Aide apportée',
+        'received' => 'Aide reçue',
+        'helped' => 'A aidé :name',
+        'helped_by' => 'Aide reçue de :name',
+        'on_offer' => 'Proposition d’aide',
+        'on_request' => 'Demande d’aide',
+        'deleted' => 'Annonce supprimée',
+        'empty' => 'Aucun échange terminé pour le moment.',
+        'filtered' => 'Échanges sur la proposition « :title »',
+        'show_all' => 'Voir tous les échanges',
+        'back' => 'Retour au profil',
+        'review_on' => 'À propos de',
+        'open' => 'Voir le détail des échanges',
+        'available_time' => 'Temps disponible',
+    ],
+
     'back_to_directory' => 'Retour à l’annuaire',
     'edit_profile' => 'Modifier mon profil',
     'publish_to_blog' => 'Publier dans le blog',

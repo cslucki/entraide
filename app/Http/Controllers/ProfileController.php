@@ -108,9 +108,21 @@ class ProfileController extends Controller
             // est deja exclue sans rien ecrire ici (SoftDeletes).
             ->whereNull('hidden_at')
             ->whereHas('transaction', fn ($q) => $q->where('organization_id', $organization->id))
-            ->with('reviewer')
+            // TASK-1910 C5 — l'annonce de l'echange (proposition OU demande),
+            // dite sous l'avis : « sur quelle aide ? ».
+            ->with(['reviewer', 'transaction.service' => fn ($q) => $q->withoutGlobalScopes(), 'transaction.serviceRequest' => fn ($q) => $q->withoutGlobalScopes()])
             ->latest('created_at')
             ->get();
+
+        // TASK-1910 C5 — le bouton « Voir les echanges » d'une carte de
+        // proposition n'apparait que si elle a des echanges termines.
+        $echangesParProposition = $services->isEmpty() ? collect() : Transaction::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'completed')
+            ->whereIn('service_id', $services->pluck('id'))
+            ->selectRaw('service_id, count(*) as total')
+            ->groupBy('service_id')
+            ->pluck('total', 'service_id');
         $blogPosts = BlogPost::where('user_id', $user->id)
             ->where('organization_id', $organization->id)
             ->where('status', 'published')
@@ -193,7 +205,7 @@ class ProfileController extends Controller
         $bilan = BilanEntraide::pour($user, $organization);
         $mercis = BilanEntraide::mercis($user, $organization);
 
-        return view('profile.show', compact('user', 'services', 'openRequests', 'completedCount', 'reviews', 'blogPosts', 'boucles', 'commentaires', 'ogTitle', 'ogDescription', 'ogImage', 'jsonLd', 'memberAiProfile', 'bilan', 'mercis'));
+        return view('profile.show', compact('user', 'services', 'openRequests', 'completedCount', 'reviews', 'blogPosts', 'boucles', 'commentaires', 'ogTitle', 'ogDescription', 'ogImage', 'jsonLd', 'memberAiProfile', 'bilan', 'mercis', 'echangesParProposition'));
     }
 
     public function aiAgentChat(User $user): View

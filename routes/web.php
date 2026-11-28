@@ -134,6 +134,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationLandingController;
 use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PointController;
+use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
@@ -781,6 +782,8 @@ Route::get('/requests/{request}', [RequestController::class, 'show'])->middlewar
 // anonyme. Mesure : sur une Organization is_public = false, cette page rendait
 // 200 a un anonyme avec nom, ville, biographie, disponibilite et points.
 // Fermer l'annuaire en laissant chaque fiche accessible serait un demi-correctif.
+// TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges');
 Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show');
 Route::middleware('ai-profiles.enabled')->group(function () {
     Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->name('agent-ia.profile.chat');
@@ -2328,6 +2331,8 @@ Route::prefix('/org/{organization}')
         //
         // La sous-route `agent-ia` juste en dessous GARDE son `whereUuid` :
         // elle resout par liaison implicite sur l'identifiant.
+        // TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+        Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::middleware('ai-profiles.enabled')->group(function () {
             Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->middleware('consume.org')->name('agent-ia.profile.chat')->whereUuid('user');

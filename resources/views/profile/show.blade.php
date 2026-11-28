@@ -411,7 +411,10 @@
                     @else
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach($services as $service)
-                        <a href="{{ $urlOrg('services.show', ['service' => $service]) }}" class="group block bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-700 transition">
+                        {{-- TASK-1910 C5 — la carte reste un lien ; le bouton « Voir les
+                             echanges » vit A COTE (un lien dans un lien est invalide). --}}
+                        <div class="flex flex-col rounded-xl border border-gray-200 bg-white transition hover:border-indigo-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-700">
+                        <a href="{{ $urlOrg('services.show', ['service' => $service]) }}" class="group block flex-1 p-4">
                             <div class="flex items-start justify-between mb-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $service->category->color }}">
                                     {{ $service->category->displayName('transactions') }}
@@ -430,6 +433,17 @@
                             </div>
                             @endif
                         </a>
+                        @if(($echangesParProposition[$service->id] ?? 0) > 0)
+                        <div class="border-t border-gray-100 px-4 py-2 dark:border-gray-700/60">
+                            <a href="{{ $urlOrg('profile.exchanges', ['user' => $user->profileRouteKey()]) }}?proposition={{ $service->id }}"
+                               data-service-exchanges="{{ $service->id }}"
+                               class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                {{ __('profile.view_exchanges') }} ({{ $echangesParProposition[$service->id] }})
+                            </a>
+                        </div>
+                        @endif
+                        </div>
                         @endforeach
                     </div>
                     @endif
@@ -545,6 +559,26 @@
                             </div>
                             @if($review->comment)
                             <p class="text-sm text-gray-600 dark:text-gray-400 italic leading-relaxed">"{{ $review->comment }}"</p>
+                            @endif
+                            {{-- TASK-1910 C5 — SUR QUELLE AIDE : l'annonce de l'echange
+                                 (proposition ou demande), liee a son detail. --}}
+                            {{-- Forme EN LIGNE obligatoire ici : ce fichier l'emploie deja plus
+                                 haut, et un bloc PHP de Blade demarrerait a cette ligne-la,
+                                 avalant tout le gabarit entre les deux. --}}
+                            @php($_avisService = $review->transaction?->service)
+                            @php($_avisDemande = $review->transaction?->serviceRequest)
+                            @php($_avisAnnonce = $_avisService ?? $_avisDemande)
+                            @if($_avisAnnonce)
+                            <p class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400" data-review-listing>
+                                <span>{{ __('profile.echanges.review_on') }}</span>
+                                <span class="rounded-full px-2 py-0.5 font-medium {{ $_avisService ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300' }}">{{ __('profile.echanges.'.($_avisService ? 'on_offer' : 'on_request')) }}</span>
+                                @if($_avisService && $_avisService->trashed())
+                                    <span>{{ $_avisAnnonce->title }} · {{ __('profile.echanges.deleted') }}</span>
+                                @else
+                                    <a href="{{ $_avisService ? $urlOrg('services.show', ['service' => $_avisService->id]) : $urlOrg('requests.show', ['request' => $_avisDemande->id]) }}"
+                                       class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $_avisAnnonce->title }}</a>
+                                @endif
+                            </p>
                             @endif
                         </div>
                         @endforeach
