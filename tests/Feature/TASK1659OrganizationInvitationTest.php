@@ -164,7 +164,9 @@ class TASK1659OrganizationInvitationTest extends TestCase
         $this->assertStringContainsString('bg-indigo-600', $this->navAnchorTag($content, route('admin.users')));
         $this->assertStringNotContainsString('bg-indigo-600', $this->navAnchorTag($content, route('admin.users.bulk-create')));
 
-        $this->assertStringContainsString('text-indigo-400', $this->navGroupButton($content, 'sidebar_org_open'));
+        // TASK-1913 C3 — « Utilisateurs » est une entree autonome en haut du rail :
+        // le groupe « Organisations » ne s'allume plus pour lui.
+        $this->assertStringNotContainsString('text-indigo-400', $this->navGroupButton($content, 'sidebar_org_open'));
         $this->assertStringNotContainsString('text-indigo-400', $this->navGroupButton($content, 'sidebar_outils_open'));
     }
 
@@ -185,7 +187,9 @@ class TASK1659OrganizationInvitationTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('bg-indigo-600', $this->navAnchorTag($content, route('admin.users')));
-        $this->assertStringContainsString('text-indigo-400', $this->navGroupButton($content, 'sidebar_org_open'));
+        // TASK-1913 C3 — « Utilisateurs » est une entree autonome en haut du rail :
+        // le groupe « Organisations » ne s'allume plus pour lui.
+        $this->assertStringNotContainsString('text-indigo-400', $this->navGroupButton($content, 'sidebar_org_open'));
         $this->assertStringNotContainsString('bg-indigo-600', $this->navAnchorTag($content, route('admin.users.bulk-create')));
     }
 

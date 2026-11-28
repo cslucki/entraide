@@ -194,18 +194,8 @@
 
                         $orgItems = [
                             ['route' => 'admin.organizations', 'label' => 'Organisations', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857A17.983 17.983 0 0112 16c-2.071 0-4.065.332-5.932.943A3 3 0 001 20h5v2a3 3 0 005.356 1.857A17.983 17.983 0 0112 18c2.071 0 4.065.332 5.932.943A3 3 0 0017 20z'],
-                            // TASK-1694 bug AM — « Utilisateurs » remonte JUSTE APRES
-                            // « Organisations », et porte une couleur a lui.
-                            //
-                            // Demande de Cyril : « j'y vais souvent, ainsi j'aurais un
-                            // repere visuel ». Un rail de dix-sept entrees se parcourt a
-                            // la forme avant de se lire : la couleur fait de celle-ci une
-                            // cible, pas une ligne de plus.
-                            //
-                            // `accent` est une DONNEE de l'entree, pas un nom de route
-                            // teste dans la vue : la meme marque pourra servir ailleurs
-                            // sans ajouter une condition de plus au rendu.
-                            ['route' => 'admin.users', 'label' => 'Utilisateurs', 'accent' => true, 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+                            // TASK-1913 C3 — « Utilisateurs » a quitte ce groupe : entree
+                            // autonome en haut du rail, sous le tableau de bord de l'org.
                             // TASK-1506 : ce que sert la RACINE de la plateforme.
                             ['route' => 'admin.homepage', 'label' => __('admin.root_destination_nav'), 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                             // TASK-1514 : les fichiers de toutes les Organizations.
@@ -360,6 +350,7 @@
                             ->flatten(1)
                             ->pluck('route')
                             ->push('admin.dashboard')   // l'entree autonome compte aussi
+                            ->push('admin.users')       // TASK-1913 C3 — autonome elle aussi
                             ->unique()
                             ->all();
 
@@ -440,6 +431,20 @@
                             {{ __('admin.org_dashboard_nav') }}
                         </a>
                     @endif
+
+                    {{-- TASK-1913 C3 (demande Cyril) — « Utilisateurs » remonte en haut du
+                         rail, sous le tableau de bord de l'Organization. Il garde sa couleur
+                         (TASK-1694 bug AM : « j'y vais souvent ») tant qu'il n'est pas actif. --}}
+                    @php $active = $isNavActive('admin.users'); @endphp
+                    <a href="{{ route('admin.users') }}"
+                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition mb-2
+                              {{ $active ? 'bg-indigo-600 text-white' : 'text-amber-300 font-semibold hover:text-amber-200 hover:bg-amber-500/10' }}"
+                       data-admin-nav-accent="admin.users" data-admin-nav-users>
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        Utilisateurs
+                    </a>
 
                     <!-- Design group -->
                     @php $groupActive = $isGroupActive($designItems); @endphp
