@@ -28,6 +28,10 @@ return [
         // TASK-1911 C2
         'loop_decision_recorded' => ':name a consigné une décision dans la Boucle :object',
         'loop_manifesto_designated' => ':name a désigné un nouveau Manifeste pour la Boucle :object',
+        // TASK-1911 C3
+        'loop_assignment_created' => ':name a publié un travail à rendre dans la Boucle :object',
+        'loop_quiz_published' => ':name a publié un QCM dans la Boucle :object',
+        'loop_course_module_created' => ':name a ajouté un module au Support de cours de la Boucle :object',
         'files_count' => '1 fichier|:count fichiers',
         // TASK-1809 (decision Cyril, 12/11) — REMPLACE l'arbitrage du 05/11
         // (« seul l'AIDANT est nomme, jamais Barnabe ») : « Si on nomme les
@@ -50,6 +54,9 @@ return [
         'loop_journal_entry_created' => ':name a écrit dans le Journal',
         'loop_decision_recorded' => ':name a consigné une décision',
         'loop_manifesto_designated' => ':name a désigné un nouveau Manifeste',
+        'loop_assignment_created' => ':name a publié un travail à rendre',
+        'loop_quiz_published' => ':name a publié un QCM',
+        'loop_course_module_created' => ':name a ajouté un module au Support de cours',
     ],
 
     'organization' => 'Organisation',
@@ -82,6 +89,9 @@ return [
         'event_loop_journal_entry_created' => 'Journal',
         'event_loop_decision_recorded' => 'Décisions',
         'event_loop_manifesto_designated' => 'Manifestes',
+        'event_loop_assignment_created' => 'Travaux à rendre',
+        'event_loop_quiz_published' => 'QCM',
+        'event_loop_course_module_created' => 'Modules de cours',
     ],
     'subtitle' => 'Annonces utiles, décisions et informations à retenir.',
     'dashboard' => 'Mon tableau de bord',

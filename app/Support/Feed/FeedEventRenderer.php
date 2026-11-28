@@ -4,6 +4,9 @@ namespace App\Support\Feed;
 
 use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Models\CourseAssignment;
+use App\Models\CourseModule;
+use App\Models\CourseQuiz;
 use App\Models\FeedPost;
 use App\Models\Loop;
 use App\Models\LoopDecision;
@@ -227,6 +230,8 @@ final class FeedEventRenderer
             // membres de la Boucle), la Decision a sa Boucle (pas d'annonce ChatLoop).
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::MANIFESTE_DESIGNE => self::lienArticle($objet, $organizationSlug) ?? self::lienDeBoucle($post->loop_id, $organizationSlug),
             $objet instanceof LoopDecision => self::lienDeBoucle($objet->loop_id, $organizationSlug),
+            // TASK-1911 C3 — Formation : la Boucle (pas d'annonce ChatLoop).
+            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => self::lienDeBoucle($objet->loop_id, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry,
             $objet instanceof BlogPost, $objet instanceof LoopWatchItem, $objet instanceof LoopEvent => self::lienVersLeMessage($post, $objet, $organizationSlug),
@@ -375,6 +380,9 @@ final class FeedEventRenderer
 
     /** TASK-1911 C2 — « check-badge » (Heroicons outline). */
     private const ICONE_DECISION = 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z';
+
+    /** TASK-1911 C3 — « academic-cap » (Heroicons outline). */
+    private const ICONE_FORMATION = 'M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5';
 
     private const ICONE_ROADMAP = 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v12a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18V6ZM13.5 6A2.25 2.25 0 0 1 15.75 3.75H18A2.25 2.25 0 0 1 20.25 6v6A2.25 2.25 0 0 1 18 14.25h-2.25A2.25 2.25 0 0 1 13.5 12V6Z';
 
@@ -531,6 +539,26 @@ final class FeedEventRenderer
                 'ronde' => false,
                 'titre' => (string) $objet->title,
                 'texte' => Str::limit(trim(html_entity_decode(strip_tags((string) $objet->content))), 160),
+            ];
+        }
+
+        // TASK-1911 C3 — Formation : le titre, et la consigne / l'introduction
+        // / le resume en extrait.
+        if ($objet instanceof CourseAssignment || $objet instanceof CourseQuiz || $objet instanceof CourseModule) {
+            $texte = match (true) {
+                $objet instanceof CourseAssignment => $objet->brief,
+                $objet instanceof CourseQuiz => $objet->intro,
+                default => $objet->summary,
+            };
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_FORMATION,
+                'teinte' => 'sky',
+                'ronde' => false,
+                'titre' => (string) $objet->title,
+                'texte' => Str::limit(trim(html_entity_decode(strip_tags((string) $texte))), 160),
             ];
         }
 
@@ -700,7 +728,8 @@ final class FeedEventRenderer
             $objet instanceof LoopWatchItem => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
-            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry, $objet instanceof LoopDecision => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry, $objet instanceof LoopDecision,
+            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1911 C1 — la ligne d'Organization et le commentaire nomment l'ARTICLE.
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => $objet->trashed() ? __('feed.events.object_gone') : (string) $objet->title,
             $objet instanceof BlogComment => (string) (self::articleDuCommentaire($objet)?->title ?? __('feed.events.object_gone')),

@@ -4,6 +4,9 @@ namespace App\Support\Feed;
 
 use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Models\CourseAssignment;
+use App\Models\CourseModule;
+use App\Models\CourseQuiz;
 use App\Models\Loop;
 use App\Models\LoopDecision;
 use App\Models\LoopEvent;
@@ -148,6 +151,18 @@ final class FeedEventCatalogue
      */
     public const MANIFESTE_DESIGNE = 'event.loop_manifesto_designated';
 
+    /**
+     * TASK-1911 C3 — Formation, pour la Boucle. Un devoir publie (cree : il
+     * n'a pas de brouillon) ; un QCM publie a sa PREMIERE question (arbitrage
+     * Cyril, 28/11 : `release` ne fait qu'ouvrir le detail des reponses) ; un
+     * module ajoute (pas les sequences). Rendus, tentatives, progression : rien.
+     */
+    public const DEVOIR_PUBLIE = 'event.loop_assignment_created';
+
+    public const QCM_PUBLIE = 'event.loop_quiz_published';
+
+    public const MODULE_AJOUTE = 'event.loop_course_module_created';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -262,6 +277,21 @@ final class FeedEventCatalogue
                 'object' => BlogPost::class,
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.loop_manifesto_designated',
+            ],
+            self::DEVOIR_PUBLIE => [
+                'object' => CourseAssignment::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_assignment_created',
+            ],
+            self::QCM_PUBLIE => [
+                'object' => CourseQuiz::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_quiz_published',
+            ],
+            self::MODULE_AJOUTE => [
+                'object' => CourseModule::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_course_module_created',
             ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,
