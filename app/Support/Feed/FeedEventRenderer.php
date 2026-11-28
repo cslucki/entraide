@@ -2,11 +2,17 @@
 
 namespace App\Support\Feed;
 
+use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Models\CourseAssignment;
+use App\Models\CourseModule;
+use App\Models\CourseQuiz;
 use App\Models\FeedPost;
 use App\Models\Loop;
+use App\Models\LoopDecision;
 use App\Models\LoopEvent;
 use App\Models\LoopJournalEntry;
+use App\Models\LoopMarketplaceLink;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -14,7 +20,14 @@ use App\Models\LoopRoadmapItem;
 use App\Models\LoopWatchItem;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Loops\LoopPluginActivation;
+use App\Services\Loops\LoopPollService;
+use App\Support\Entraide\TempsPartage;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * TASK-1752 — le libelle d'un evenement, CALCULE a l'affichage.
@@ -119,7 +132,7 @@ final class FeedEventRenderer
         // TASK-1879 (demande Cyril, 22/11) — quand la carte affiche deja la
         // tuile Boucle, la phrase ne repete pas « dans la Boucle X ».
         $variante = str_replace('feed.events.', 'feed.events_sans_boucle.', $clef);
-        if ($sansBoucle && \Illuminate\Support\Facades\Lang::has($variante)) {
+        if ($sansBoucle && Lang::has($variante)) {
             $clef = $variante;
         }
 
@@ -211,7 +224,23 @@ final class FeedEventRenderer
             // mene a SON MESSAGE dans ChatLoop (`?message=`, mecanisme T1772 :
             // la conversation se charge autour du message et le surligne).
             // Sans message retrouve : la Boucle seule, comme avant.
+            // TASK-1911 C1 — un Article ouvert a l'Organization, ou un
+            // commentaire d'Article, mene a l'Article lui-meme.
+            $objet instanceof BlogComment => self::lienArticle(self::articleDuCommentaire($objet), $organizationSlug, '#fil-commentaires'),
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => self::lienArticle($objet, $organizationSlug),
+            // TASK-1911 C2 — le Manifeste mene a l'Article (lisible par les
+            // membres de la Boucle), la Decision a sa Boucle (pas d'annonce ChatLoop).
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::MANIFESTE_DESIGNE => self::lienArticle($objet, $organizationSlug) ?? self::lienDeBoucle($post->loop_id, $organizationSlug),
+            $objet instanceof LoopDecision => self::lienDeBoucle($objet->loop_id, $organizationSlug),
+            // TASK-1911 C4 — une mise en avant mene a la fiche de l'annonce,
+            // sinon (retiree du catalogue, auteur desactive) a la Boucle.
+            $objet instanceof LoopMarketplaceLink => self::lienMiseEnAvant($objet, $organizationSlug),
+            // TASK-1911 C3 — Formation : la Boucle (pas d'annonce ChatLoop).
+            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => self::lienDeBoucle($objet->loop_id, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
+            // TASK-1911 C5 — un Evenement d'Organization annule ou reporte mene a l'Agenda.
+            $objet instanceof LoopMessage && ($evenement = self::evenementAnnonce($post, $objet)) !== null
+                && ($evenement->isOrganizationWide() || $evenement->loop_id === null) => self::lienAgenda($evenement, $organizationSlug),
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry,
             $objet instanceof BlogPost, $objet instanceof LoopWatchItem, $objet instanceof LoopEvent => self::lienVersLeMessage($post, $objet, $organizationSlug),
             // Le parametre s'appelle `{request}` et non `{serviceRequest}` :
@@ -232,6 +261,99 @@ final class FeedEventRenderer
             ]),
             default => null,
         };
+    }
+
+    /**
+     * TASK-1911 C5 — « Resultat : Jeudi (60 %) · 5 votants ». Ex aequo : les
+     * options en tete, separees par « / ». Aucun vote : le dire.
+     */
+    private static function resultatDuSondage(LoopPoll $sondage): string
+    {
+        $resultats = app(LoopPollService::class)->results($sondage);
+        $votants = (int) $resultats['participants'];
+
+        if ($votants === 0) {
+            return __('feed.events.poll_no_vote');
+        }
+
+        $options = collect($resultats['options']);
+        $max = (int) $options->max('votes');
+        $tete = $options->where('votes', $max)->pluck('label')->implode(' / ');
+        $pourcentage = (int) $options->firstWhere('votes', $max)['percentage'];
+
+        return Str::limit(__('feed.events.poll_result', [
+            'options' => $tete,
+            'percentage' => $pourcentage,
+            'voters' => trans_choice('feed.events.poll_voters', $votants, ['count' => $votants]),
+        ]), 160);
+    }
+
+    /** TASK-1911 C5 — l'Evenement d'une ligne « annule » / « reporte », s'il existe encore. */
+    private static function evenementAnnonce(FeedPost $post, LoopMessage $annonce): ?LoopEvent
+    {
+        if (! in_array($post->type, [FeedEventCatalogue::EVENEMENT_ANNULE, FeedEventCatalogue::EVENEMENT_REPORTE], true)) {
+            return null;
+        }
+
+        return LoopEvent::withoutGlobalScopes()->find($annonce->metadata['event_id'] ?? null);
+    }
+
+    /**
+     * TASK-1911 C5 — le badge de cycle de vie d'un Evenement : « Annule », ou
+     * « Reporte » s'il a ete deplace depuis sa creation (une annonce de report
+     * existe), sinon rien.
+     */
+    private static function badgeEvenement(LoopEvent $evenement): ?string
+    {
+        if ($evenement->status === LoopEvent::STATUS_CANCELLED) {
+            return __('feed.events.badge_cancelled');
+        }
+
+        $reporte = FeedPost::query()
+            ->where('organization_id', $evenement->organization_id)
+            ->where('type', FeedEventCatalogue::EVENEMENT_REPORTE)
+            ->whereIn('object_id', LoopMessage::query()
+                ->where('loop_id', $evenement->loop_id)
+                ->where('type', 'loop_event')
+                ->where('metadata->event_id', (string) $evenement->getKey())
+                ->select('id'))
+            ->exists();
+
+        return $reporte ? __('feed.events.badge_rescheduled') : null;
+    }
+
+    /** TASK-1911 C4 — l'annonce mise en avant, ou la Boucle. */
+    private static function lienMiseEnAvant(LoopMarketplaceLink $lien, string $organizationSlug): ?string
+    {
+        $cible = $lien->authorIsGone() ? null : $lien->target();
+
+        if ($cible instanceof Service) {
+            return self::route('organization.services.show', ['organization' => $organizationSlug, 'service' => $cible->getKey()]);
+        }
+
+        if ($cible instanceof ServiceRequest) {
+            return self::route('organization.requests.show', ['organization' => $organizationSlug, 'request' => $cible->getKey()]);
+        }
+
+        return self::lienDeBoucle($lien->loop_id, $organizationSlug);
+    }
+
+    /** TASK-1911 C1 — la page d'un Article encore publie, sinon pas de lien. */
+    private static function lienArticle(?BlogPost $article, string $organizationSlug, string $ancre = ''): ?string
+    {
+        if ($article === null || $article->trashed() || $article->status !== 'published' || blank($article->slug)) {
+            return null;
+        }
+
+        $lien = self::route('organization.blog.show', ['organization' => $organizationSlug, 'post' => $article->slug]);
+
+        return $lien === null ? null : $lien.$ancre;
+    }
+
+    /** TASK-1911 C1 — l'Article d'un commentaire, s'il existe encore (soft delete respecte). */
+    private static function articleDuCommentaire(BlogComment $commentaire): ?BlogPost
+    {
+        return BlogPost::withoutGlobalScopes()->whereNull('deleted_at')->find($commentaire->blog_post_id);
     }
 
     /** TASK-1879 — la page d'une Boucle, lue sans scopes (comme `objet()`). */
@@ -308,7 +430,7 @@ final class FeedEventRenderer
 
     private static function route(string $nom, array $parametres): ?string
     {
-        if (! \Illuminate\Support\Facades\Route::has($nom)) {
+        if (! Route::has($nom)) {
             return null;
         }
 
@@ -339,6 +461,15 @@ final class FeedEventRenderer
     /** L'icone « Kanban » de la Card Roadmap (demande Cyril, 22/11). */
     private const ICONE_JOURNAL = 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25';
 
+    /** TASK-1911 C2 — « check-badge » (Heroicons outline). */
+    private const ICONE_DECISION = 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z';
+
+    /** TASK-1879 — l'icone « barres » de la Card Sondages. */
+    private const ICONE_SONDAGE = 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z';
+
+    /** TASK-1911 C3 — « academic-cap » (Heroicons outline). */
+    private const ICONE_FORMATION = 'M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5';
+
     private const ICONE_ROADMAP = 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v12a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18V6ZM13.5 6A2.25 2.25 0 0 1 15.75 3.75H18A2.25 2.25 0 0 1 20.25 6v6A2.25 2.25 0 0 1 18 14.25h-2.25A2.25 2.25 0 0 1 13.5 12V6Z';
 
     /** Le trace « Mon profil public » du menu avatar (app-side-nav). */
@@ -368,7 +499,7 @@ final class FeedEventRenderer
                 'teinte' => 'indigo',
                 'ronde' => false,
                 'titre' => null,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $personne->bio), 180),
+                'texte' => Str::limit(trim((string) $personne->bio), 180),
             ];
         }
 
@@ -395,8 +526,19 @@ final class FeedEventRenderer
                 'titre' => (string) $boucle->name,
                 'texte' => filled($boucle->tagline)
                     ? (string) $boucle->tagline
-                    : \Illuminate\Support\Str::limit(trim((string) $boucle->description), 140),
+                    : Str::limit(trim((string) $boucle->description), 140),
             ];
+        }
+
+        // TASK-1911 C4 — une mise en avant montre l'annonce elle-meme (meme
+        // apercu qu'une Offre ou une Demande publiee), jamais celle d'un
+        // compte desactive.
+        if ($objet instanceof LoopMarketplaceLink) {
+            $objet = $objet->authorIsGone() ? null : $objet->target();
+
+            if ($objet === null) {
+                return null;
+            }
         }
 
         // TASK-1879 (demande Cyril) — une moitie de l'icone « Entraide » du rail :
@@ -412,7 +554,7 @@ final class FeedEventRenderer
                 'teinte' => $demande ? 'amber' : 'teal',
                 'ronde' => false,
                 'titre' => (string) $objet->title,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $objet->description), 160),
+                'texte' => Str::limit(trim((string) $objet->description), 160),
             ];
         }
 
@@ -424,7 +566,7 @@ final class FeedEventRenderer
             $boucle = Loop::withoutGlobalScopes()->find($objet->loop_id);
 
             if ($objet->trashed() || $boucle === null
-                || ! in_array('veille', app(\App\Services\Loops\LoopPluginActivation::class)->enabledPluginKeysFor($boucle), true)) {
+                || ! in_array('veille', app(LoopPluginActivation::class)->enabledPluginKeysFor($boucle), true)) {
                 return null;
             }
 
@@ -438,8 +580,33 @@ final class FeedEventRenderer
                 'categorie' => $objet->category,
                 'ronde' => false,
                 'titre' => filled($objet->subject) ? (string) $objet->subject : $objet->category?->name,
-                'texte' => \Illuminate\Support\Str::limit(trim((string) $objet->information), 160),
+                'texte' => Str::limit(trim((string) $objet->information), 160),
             ];
+        }
+
+        // TASK-1911 C5 — Sondage clos : la question, et le resultat.
+        if ($objet instanceof LoopMessage && $type === FeedEventCatalogue::SONDAGE_CLOS) {
+            $sondage = LoopPoll::withoutGlobalScopes()->find($objet->metadata['poll_id'] ?? null);
+
+            if ($sondage === null || Loop::withoutGlobalScopes()->find($sondage->loop_id) === null) {
+                return null;
+            }
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_SONDAGE,
+                'teinte' => 'violet',
+                'ronde' => false,
+                'titre' => (string) $sondage->question,
+                'texte' => self::resultatDuSondage($sondage),
+            ];
+        }
+
+        // TASK-1911 C5 — Evenement annule ou reporte : la tuile date de
+        // l'Evenement (a jour), comme sa ligne « cree ».
+        if ($objet instanceof LoopMessage && ($evenement = self::evenementAnnonce($post, $objet)) !== null) {
+            $objet = $evenement;
         }
 
         // TASK-1879 (demande Cyril, 22/11) — Sondage, Article, depot : une carte
@@ -454,16 +621,35 @@ final class FeedEventRenderer
             return [
                 'url' => self::lien($post, $organizationSlug),
                 'image' => null,
-                'icone' => 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z',
+                'icone' => self::ICONE_SONDAGE,
                 'teinte' => 'violet',
                 'ronde' => false,
                 'titre' => (string) $objet->question,
-                'texte' => $options->isEmpty() ? null : \Illuminate\Support\Str::limit($options->implode(' / '), 160),
+                'texte' => $options->isEmpty() ? null : Str::limit($options->implode(' / '), 160),
+            ];
+        }
+
+        // TASK-1911 C1 — commentaire : l'Article en titre, un extrait du commentaire.
+        if ($objet instanceof BlogComment) {
+            $article = self::articleDuCommentaire($objet);
+
+            if ($article === null || $article->status !== 'published' || $objet->trashed()) {
+                return null;
+            }
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => $article->image_url,
+                'icone' => 'M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z',
+                'teinte' => 'rose',
+                'ronde' => false,
+                'titre' => (string) $article->title,
+                'texte' => Str::limit(trim((string) $objet->content), 160),
             ];
         }
 
         if ($objet instanceof BlogPost) {
-            if ($objet->status !== 'published') {
+            if ($objet->status !== 'published' || $objet->trashed()) {
                 return null;
             }
 
@@ -474,7 +660,40 @@ final class FeedEventRenderer
                 'teinte' => 'rose',
                 'ronde' => false,
                 'titre' => (string) $objet->title,
-                'texte' => \Illuminate\Support\Str::limit(trim(html_entity_decode(strip_tags((string) $objet->content))), 160),
+                'texte' => Str::limit(trim(html_entity_decode(strip_tags((string) $objet->content))), 160),
+            ];
+        }
+
+        // TASK-1911 C3 — Formation : le titre, et la consigne / l'introduction
+        // / le resume en extrait.
+        if ($objet instanceof CourseAssignment || $objet instanceof CourseQuiz || $objet instanceof CourseModule) {
+            $texte = match (true) {
+                $objet instanceof CourseAssignment => $objet->brief,
+                $objet instanceof CourseQuiz => $objet->intro,
+                default => $objet->summary,
+            };
+
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_FORMATION,
+                'teinte' => 'sky',
+                'ronde' => false,
+                'titre' => (string) $objet->title,
+                'texte' => Str::limit(trim(html_entity_decode(strip_tags((string) $texte))), 160),
+            ];
+        }
+
+        // TASK-1911 C2 — Decision : son titre, et sa raison en extrait.
+        if ($objet instanceof LoopDecision) {
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_DECISION,
+                'teinte' => 'indigo',
+                'ronde' => false,
+                'titre' => (string) $objet->title,
+                'texte' => Str::limit(trim((string) $objet->rationale), 160),
             ];
         }
 
@@ -488,7 +707,7 @@ final class FeedEventRenderer
                 'teinte' => 'stone',
                 'ronde' => false,
                 'titre' => (string) ($objet->occurred_on?->isoFormat('LL') ?? ''),
-                'texte' => \Illuminate\Support\Str::limit($objet->displayBody(), 160),
+                'texte' => Str::limit($objet->displayBody(), 160),
             ];
         }
 
@@ -535,7 +754,7 @@ final class FeedEventRenderer
                 'teinte' => 'emerald',
                 'ronde' => false,
                 'titre' => $nombre === 1 && $noms !== [] ? $noms[0] : trans_choice('feed.events.files_count', $nombre, ['count' => $nombre]),
-                'texte' => $nombre === 1 ? null : \Illuminate\Support\Str::limit(implode(', ', $noms), 160),
+                'texte' => $nombre === 1 ? null : Str::limit(implode(', ', $noms), 160),
             ];
         }
 
@@ -557,6 +776,8 @@ final class FeedEventRenderer
                 'ronde' => false,
                 'titre' => (string) $objet->title,
                 'texte' => $debut->isoFormat('LLL'),
+                // TASK-1911 C5 — « Annule » / « Reporte » sur la carte.
+                'badge' => self::badgeEvenement($objet),
             ];
         }
 
@@ -568,7 +789,7 @@ final class FeedEventRenderer
         // quand elle existe (etoiles + chiffre + commentaire). Le titre de
         // l'annonce, lui, vit dans la LIGNE compacte (`:object`), pas ici —
         // une seule ligne de verite, pas deux endroits a tenir alignes.
-        if ($objet instanceof \App\Models\Transaction) {
+        if ($objet instanceof Transaction) {
             $avis = $objet->reviews()->where('reviewer_id', $objet->buyer_id)->first();
 
             if ($avis === null) {
@@ -598,7 +819,7 @@ final class FeedEventRenderer
      * proposition/demande ». Repli NEUTRE si l'annonce a disparu depuis — une
      * entraide bien reelle n'a pas a se lire « supprime ».
      */
-    private static function titreDeLEntraide(\App\Models\Transaction $echange): string
+    private static function titreDeLEntraide(Transaction $echange): string
     {
         $titre = ($echange->service ?? $echange->serviceRequest)?->title;
 
@@ -610,11 +831,11 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        if (! $objet instanceof \App\Models\Transaction) {
+        if (! $objet instanceof Transaction) {
             return '';
         }
 
-        return \App\Support\Entraide\TempsPartage::duree($objet->points_agreed ?? $objet->points_proposed);
+        return TempsPartage::duree($objet->points_agreed ?? $objet->points_proposed);
     }
 
     private static function nomDeLObjet(FeedPost $post): string
@@ -628,17 +849,23 @@ final class FeedEventRenderer
             $objet instanceof Loop => (string) $objet->name,
             $objet instanceof ServiceRequest, $objet instanceof Service => (string) $objet->title,
             $objet instanceof LoopEvent => (string) $objet->title,
+            // TASK-1911 C5 — « a annule / reporte l'evenement :object » : son titre.
+            $objet instanceof LoopMessage && in_array($post->type, [FeedEventCatalogue::EVENEMENT_ANNULE, FeedEventCatalogue::EVENEMENT_REPORTE], true) => (string) (self::evenementAnnonce($post, $objet)?->title ?? $objet->metadata['title'] ?? __('feed.events.object_gone')),
             $objet instanceof LoopWatchItem => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
-            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry, $objet instanceof LoopDecision,
+            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule, $objet instanceof LoopMarketplaceLink => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            // TASK-1911 C1 — la ligne d'Organization et le commentaire nomment l'ARTICLE.
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => $objet->trashed() ? __('feed.events.object_gone') : (string) $objet->title,
+            $objet instanceof BlogComment => (string) (self::articleDuCommentaire($objet)?->title ?? __('feed.events.object_gone')),
             $objet instanceof BlogPost => (string) (Loop::withoutGlobalScopes()->find($post->loop_id)?->name ?? __('feed.events.object_gone')),
             $objet instanceof User => $objet->publicDisplayName(),
             // TASK-1809 (correctif Cyril, 12/11) — l'objet d'une entraide est
             // desormais le TITRE de l'annonce. REMPLACE l'arbitrage du 05/11
             // (« la categorie, jamais le titre ni le beneficiaire ») : « il
             // faut le nom de la proposition/demande, entre qui et qui ».
-            $objet instanceof \App\Models\Transaction => self::titreDeLEntraide($objet),
+            $objet instanceof Transaction => self::titreDeLEntraide($objet),
             default => __('feed.events.object_gone'),
         };
     }
@@ -657,7 +884,7 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        if (! $objet instanceof \App\Models\Transaction) {
+        if (! $objet instanceof Transaction) {
             return '';
         }
 
@@ -669,7 +896,7 @@ final class FeedEventRenderer
     {
         $objet = self::objet($post);
 
-        return $objet instanceof \App\Models\Transaction ? $objet->buyer : null;
+        return $objet instanceof Transaction ? $objet->buyer : null;
     }
 
     /**

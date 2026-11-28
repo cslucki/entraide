@@ -8,7 +8,10 @@ use App\Models\Loop;
 use App\Models\LoopMember;
 use App\Models\User;
 use App\Services\Loops\CourseAssignmentService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -124,13 +127,13 @@ class LoopAssignmentsCard extends Component
                     $this->parsedDueAt(),
                 );
             } else {
-                $this->service()->create(
+                $this->publierDansLeFlux(FeedEventCatalogue::DEVOIR_PUBLIE, $this->service()->create(
                     $this->loop,
                     auth()->user(),
                     $this->title,
                     $this->brief,
                     $this->parsedDueAt(),
-                );
+                ));
             }
         } catch (ValidationException $e) {
             $this->addError(array_key_first($e->errors()) === 'dueAt' ? 'dueAt' : 'title', $e->getMessage());
@@ -141,6 +144,14 @@ class LoopAssignmentsCard extends Component
         $this->reset(['title', 'brief', 'dueAt', 'showForm', 'editingId']);
         $this->problem = '';
         $this->flash = __('loops.cards.assignments.saved');
+    }
+
+    /** TASK-1911 C3 — une ligne du Flux pour la Boucle (idempotente par objet). */
+    private function publierDansLeFlux(string $type, mixed $objet): void
+    {
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            $type, $objet, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+        ), report: true);
     }
 
     public function startEditing(string $assignmentId): void
@@ -308,7 +319,7 @@ class LoopAssignmentsCard extends Component
         }
 
         try {
-            $date = \Illuminate\Support\Carbon::parse($this->dueAt);
+            $date = Carbon::parse($this->dueAt);
         } catch (\Throwable) {
             // Avaler l'exception faisait disparaitre la date saisie sans un
             // mot : une faute de frappe coutait l'echeance en silence.

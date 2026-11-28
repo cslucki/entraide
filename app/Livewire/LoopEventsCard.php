@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Livewire\Concerns\RevientASaListe;
 use App\Models\Loop;
 use App\Models\LoopEvent;
-use App\Models\LoopEventResponse;
 use App\Services\LoopMessageService;
 use App\Services\Loops\EventException;
 use App\Services\Loops\LoopEventService;
@@ -470,7 +469,8 @@ class LoopEventsCard extends Component
 
                 // Une virgule changee ne merite pas un message ; une date, si.
                 if ($result['notable']) {
-                    $this->announce($result['event'], 'updated');
+                    // TASK-1911 C5 — date de debut changee = reporte (ligne du Flux).
+                    $this->announce($result['event'], 'updated', ! $result['event']->starts_at?->equalTo($event->starts_at));
                 }
             } else {
                 $event = $this->service()->create($this->user(), $this->loop, $payload);
@@ -682,10 +682,10 @@ class LoopEventsCard extends Component
      * donc hors de la transaction du service, et son echec est journalise plutot
      * que remonte.
      */
-    private function announce(LoopEvent $event, string $kind): void
+    private function announce(LoopEvent $event, string $kind, bool $reporte = false): void
     {
         try {
-            app(LoopMessageService::class)->sendEventMessage($this->loop, $this->user(), $event, $kind);
+            app(LoopMessageService::class)->sendEventMessage($this->loop, $this->user(), $event, $kind, $reporte);
 
             // Apres l'envoi, et dans le try : un message qui n'est pas parti ne
             // doit pas faire rafraichir un fil ou il n'y a rien de neuf.

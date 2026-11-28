@@ -2,9 +2,16 @@
 
 namespace App\Support\Feed;
 
+use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Models\CourseAssignment;
+use App\Models\CourseModule;
+use App\Models\CourseQuiz;
 use App\Models\Loop;
+use App\Models\LoopDecision;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
+use App\Models\LoopMarketplaceLink;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -113,6 +120,74 @@ final class FeedEventCatalogue
      */
     public const ENTRAIDE_TERMINEE = 'event.help_completed';
 
+    /**
+     * TASK-1911 C1 (arbitrage Cyril, 28/11) — un Article ouvert a toute
+     * l'Organization (liste dans le blog, audience public/organization) a
+     * UNE ligne, pour toute l'Organization, meme s'il est lie a une Boucle :
+     * `ARTICLE_PUBLIE` (audience Boucle) n'est plus emis pour lui, pour ne
+     * pas montrer deux fois le meme Article aux membres de cette Boucle.
+     * Les articles importes par RSS (`source_guid`) n'en produisent aucune.
+     */
+    public const ARTICLE_PUBLIE_ORG = 'event.article_published';
+
+    /**
+     * TASK-1911 C1 — un commentaire de PREMIER niveau sur un Article (objet =
+     * le commentaire : un Article commente dix fois a dix lignes). Les
+     * reponses n'en produisent pas. Audience VARIABLE : celle de l'Article
+     * (voir `audiencePour()`).
+     */
+    public const COMMENTAIRE_ARTICLE = 'event.article_commented';
+
+    /**
+     * TASK-1911 C2 — Gouvernance de la Boucle. Une Decision consignee, saisie
+     * ou promue depuis un message (objet = la Decision). Les corrections,
+     * remplacements et retraits n'ont pas de ligne.
+     */
+    public const DECISION_CONSIGNEE = 'event.loop_decision_recorded';
+
+    /**
+     * TASK-1911 C2 — un Article designe comme Manifeste de la Boucle, depuis
+     * la Card (objet = l'Article). Une ligne par changement ; la creation
+     * automatique du Manifeste (naissance de la Boucle) n'en a pas.
+     */
+    public const MANIFESTE_DESIGNE = 'event.loop_manifesto_designated';
+
+    /**
+     * TASK-1911 C3 — Formation, pour la Boucle. Un devoir publie (cree : il
+     * n'a pas de brouillon) ; un QCM publie a sa PREMIERE question (arbitrage
+     * Cyril, 28/11 : `release` ne fait qu'ouvrir le detail des reponses) ; un
+     * module ajoute (pas les sequences). Rendus, tentatives, progression : rien.
+     */
+    public const DEVOIR_PUBLIE = 'event.loop_assignment_created';
+
+    public const QCM_PUBLIE = 'event.loop_quiz_published';
+
+    public const MODULE_AJOUTE = 'event.loop_course_module_created';
+
+    /**
+     * TASK-1911 C4 — Demande-Offre : une Offre ou une Demande mise en avant
+     * dans la Boucle (objet = le lien de mise en avant). Le mot, le retrait :
+     * rien. Retirer puis remettre en avant cree un nouveau lien, donc une ligne.
+     */
+    public const OFFRE_MISE_EN_AVANT = 'event.loop_marketplace_offer_highlighted';
+
+    public const DEMANDE_MISE_EN_AVANT = 'event.loop_marketplace_request_highlighted';
+
+    /**
+     * TASK-1911 C5 — cycle de vie. Objet = l'annonce ChatLoop du fait (le
+     * message de cloture, d'annulation, de report) : un evenement reporte
+     * deux fois a deux lignes.
+     *
+     * - Sondage clos, avec son resultat en apercu ; pour la Boucle.
+     * - Evenement annule, ou reporte (date de debut changee ; lieu ou lien
+     *   changes : rien) ; audience = celle de l'Evenement (`audiencePour()`).
+     */
+    public const SONDAGE_CLOS = 'event.loop_poll_closed';
+
+    public const EVENEMENT_ANNULE = 'event.loop_event_cancelled';
+
+    public const EVENEMENT_REPORTE = 'event.loop_event_rescheduled';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -203,9 +278,71 @@ final class FeedEventCatalogue
                 'libelle' => 'feed.events.loop_roadmap_item_moved',
             ],
             self::JOURNAL_ENTREE_ECRITE => [
-                'object' => \App\Models\LoopJournalEntry::class,
+                'object' => LoopJournalEntry::class,
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.loop_journal_entry_created',
+            ],
+            self::ARTICLE_PUBLIE_ORG => [
+                'object' => BlogPost::class,
+                'visibilite' => self::VISIBILITE_ORGANIZATION,
+                'libelle' => 'feed.events.article_published',
+            ],
+            self::COMMENTAIRE_ARTICLE => [
+                'object' => BlogComment::class,
+                // Defaut seulement : `audiencePour()` tranche sur l'Article.
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.article_commented',
+            ],
+            self::DECISION_CONSIGNEE => [
+                'object' => LoopDecision::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_decision_recorded',
+            ],
+            self::MANIFESTE_DESIGNE => [
+                'object' => BlogPost::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_manifesto_designated',
+            ],
+            self::DEVOIR_PUBLIE => [
+                'object' => CourseAssignment::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_assignment_created',
+            ],
+            self::QCM_PUBLIE => [
+                'object' => CourseQuiz::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_quiz_published',
+            ],
+            self::MODULE_AJOUTE => [
+                'object' => CourseModule::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_course_module_created',
+            ],
+            self::OFFRE_MISE_EN_AVANT => [
+                'object' => LoopMarketplaceLink::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_marketplace_offer_highlighted',
+            ],
+            self::DEMANDE_MISE_EN_AVANT => [
+                'object' => LoopMarketplaceLink::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_marketplace_request_highlighted',
+            ],
+            self::SONDAGE_CLOS => [
+                'object' => LoopMessage::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_poll_closed',
+            ],
+            self::EVENEMENT_ANNULE => [
+                'object' => LoopMessage::class,
+                // Defaut seulement : `audiencePour()` suit l'Evenement.
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_event_cancelled',
+            ],
+            self::EVENEMENT_REPORTE => [
+                'object' => LoopMessage::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_event_rescheduled',
             ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,
@@ -276,6 +413,30 @@ final class FeedEventCatalogue
      */
     public static function audiencePour(string $type, mixed $objet = null, ?Loop $boucle = null): string
     {
+        if ($type === self::COMMENTAIRE_ARTICLE) {
+            // TASK-1911 C1 — l'audience de l'Article commente. Article
+            // introuvable : la restriction (fail-closed).
+            $article = $objet instanceof BlogComment
+                ? BlogPost::withoutGlobalScopes()->find($objet->blog_post_id)
+                : null;
+
+            return $article?->estOuvertALOrganisation() === true
+                ? self::VISIBILITE_ORGANIZATION
+                : self::VISIBILITE_BOUCLE;
+        }
+
+        if ($type === self::EVENEMENT_ANNULE || $type === self::EVENEMENT_REPORTE) {
+            // TASK-1911 C5 — l'audience de l'Evenement annonce, comme sa ligne
+            // « cree ». Evenement introuvable : la restriction (fail-closed).
+            $evenement = $objet instanceof LoopMessage
+                ? LoopEvent::withoutGlobalScopes()->find($objet->metadata['event_id'] ?? null)
+                : null;
+
+            return $evenement?->visibility === LoopEvent::VISIBILITY_ORGANIZATION
+                ? self::VISIBILITE_ORGANIZATION
+                : self::VISIBILITE_BOUCLE;
+        }
+
         if ($type !== self::ADHESION_BOUCLE) {
             return self::types()[$type]['visibilite'] ?? self::VISIBILITE_BOUCLE;
         }

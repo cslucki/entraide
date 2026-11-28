@@ -340,6 +340,34 @@ class BlogPost extends Model
             && $this->listed_in_blog === true;
     }
 
+    /**
+     * TASK-1911 C1 — l'Article est-il ouvert a TOUTE l'Organization ?
+     * Liste dans le blog ET audience public/organization. Un Article
+     * `audience = loop` (Manifeste, reponse capitalisee) appartient a sa
+     * Boucle : son titre ne sort jamais dans le Flux de l'Organization.
+     */
+    public function estOuvertALOrganisation(): bool
+    {
+        // Un modele tout juste cree ne porte pas les DEFAUTS de la colonne
+        // (`listed_in_blog` = true, `audience` = public) : on les applique.
+        return ($this->listed_in_blog ?? true) === true
+            && in_array($this->audience ?? self::AUDIENCE_PUBLIC, [self::AUDIENCE_PUBLIC, self::AUDIENCE_ORGANIZATION], true);
+    }
+
+    /**
+     * TASK-1911 C1 — LA Boucle d'un Article reserve a une Boucle : celle dont
+     * il est le Manifeste, sinon son unique Boucle liee. Plusieurs Boucles ou
+     * aucune : `null` — on ne devine pas une audience (fail-closed).
+     */
+    public function boucleUnique(): ?Loop
+    {
+        $boucles = Loop::withoutGlobalScopes()->where('manifesto_blog_post_id', $this->id)->get()
+            ->merge($this->linkedLoops())
+            ->unique('id');
+
+        return $boucles->count() === 1 ? $boucles->first() : null;
+    }
+
     /** Every published article, listed or not — for direct access paths. */
     public function scopePubliclyReadable($query)
     {

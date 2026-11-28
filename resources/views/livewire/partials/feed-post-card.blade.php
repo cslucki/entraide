@@ -211,6 +211,10 @@
                         @if(! empty($_apercu['categorie']))
                             <x-veille.categorie :category="$_apercu['categorie']" class="mb-0.5 text-[11px]" />
                         @endif
+                        @if(! empty($_apercu['badge']))
+                            {{-- TASK-1911 C5 — cycle de vie d'un Evenement (« Annulé », « Reporté »). --}}
+                            <span class="mb-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" data-feed-event-badge>{{ $_apercu['badge'] }}</span>
+                        @endif
                         @if($_apercu['titre'])
                             <span class="block truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $_apercu['titre'] }}</span>
                         @endif

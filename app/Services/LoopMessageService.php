@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Models\DossierFile;
 use App\Models\Loop;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -443,6 +444,9 @@ class LoopMessageService
             if ($event === 'created') {
                 $this->notifierLaBoucle(NotificationCatalogue::LOOP_POLL_CREATED, $loop, $sender, $message);
                 $this->publierDansLeFlux(FeedEventCatalogue::SONDAGE_PUBLIE, $poll, $sender, $loop);
+            } else {
+                // TASK-1911 C5 — la cloture a sa ligne (resultat en apercu), sans notification.
+                $this->publierDansLeFlux(FeedEventCatalogue::SONDAGE_CLOS, $message, $sender, $loop);
             }
 
             event(new LoopMessageCreated($message));
@@ -463,8 +467,9 @@ class LoopMessageService
      * lignes.
      *
      * @param  'created'|'updated'|'cancelled'  $event
+     * @param  bool  $reporte  TASK-1911 C5 — mise a jour qui DEPLACE la date de debut.
      */
-    public function sendEventMessage(Loop $loop, User $sender, LoopEvent $event, string $eventKind): LoopMessage
+    public function sendEventMessage(Loop $loop, User $sender, LoopEvent $event, string $eventKind, bool $reporte = false): LoopMessage
     {
         $this->assertCanSend($loop, $sender);
 
@@ -490,7 +495,7 @@ class LoopMessageService
             default => $this->bodyPourNouvelEvenement($event, $date),
         };
 
-        return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body) {
+        return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body, $reporte) {
             $message = LoopMessage::create([
                 'loop_id' => $loop->id,
                 'sender_id' => $sender->id,
@@ -524,6 +529,15 @@ class LoopMessageService
 
             if ($eventKind === 'created') {
                 $this->notifierNouvelEvenement($loop, $sender, $message);
+            }
+
+            // TASK-1911 C5 — annule, ou reporte : une ligne du Flux (objet =
+            // cette annonce ; audience = celle de l'Evenement). Un lieu ou un
+            // lien change reste dans ChatLoop.
+            if ($eventKind === 'cancelled') {
+                $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_ANNULE, $message, $sender, $loop);
+            } elseif ($eventKind === 'updated' && $reporte) {
+                $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_REPORTE, $message, $sender, $loop);
             }
 
             event(new LoopMessageCreated($message));
@@ -792,7 +806,19 @@ class LoopMessageService
 
             // TASK-1879 — une seule fois par Article et par Boucle (dedoublonne plus haut).
             $this->notifierLaBoucle(NotificationCatalogue::LOOP_ARTICLE_PUBLISHED, $loop, $sender, $message);
-            $this->publierDansLeFlux(FeedEventCatalogue::ARTICLE_PUBLIE, $post, $sender, $loop);
+            // TASK-1911 C1 (arbitrage Cyril, 28/11) — un Article ouvert a
+            // toute l'Organization n'a qu'UNE ligne, pour l'Organization
+            // (idempotente : la meme que celle de `BlogPostObserver`). Seul un
+            // Article reserve a la Boucle garde la ligne de Boucle.
+            if ($post->estOuvertALOrganisation()) {
+                if ($post->source_guid === null) {
+                    rescue(fn () => app(FeedEventEmitter::class)->emettre(
+                        FeedEventCatalogue::ARTICLE_PUBLIE_ORG, $post, $sender, (string) $post->organization_id,
+                    ), report: true);
+                }
+            } else {
+                $this->publierDansLeFlux(FeedEventCatalogue::ARTICLE_PUBLIE, $post, $sender, $loop);
+            }
 
             event(new LoopMessageCreated($message));
 
@@ -862,7 +888,7 @@ class LoopMessageService
      * Boucle, ligne du Flux. Une entree PROMUE (reprise d'un message) n'est pas
      * annoncee : le message est deja dans le ChatLoop. Une seule annonce par entree.
      */
-    public function sendJournalEntryMessage(Loop $loop, User $sender, \App\Models\LoopJournalEntry $entry): ?LoopMessage
+    public function sendJournalEntryMessage(Loop $loop, User $sender, LoopJournalEntry $entry): ?LoopMessage
     {
         if ($entry->loop_id !== $loop->id || $entry->loop_message_id !== null) {
             return null;

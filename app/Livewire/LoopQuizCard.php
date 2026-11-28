@@ -5,10 +5,13 @@ namespace App\Livewire;
 use App\Livewire\Concerns\RevientASaListe;
 use App\Models\CourseQuiz;
 use App\Models\CourseQuizQuestion;
+use App\Models\CourseSequence;
 use App\Models\Loop;
 use App\Models\LoopMember;
 use App\Models\User;
 use App\Services\Loops\CourseQuizService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -217,9 +220,11 @@ class LoopQuizCard extends Component
             ->values()
             ->all();
 
+        $quiz = $this->resolveQuiz($quizId);
+
         try {
             $this->service()->addQuestion(
-                $this->resolveQuiz($quizId),
+                $quiz,
                 $this->questionText,
                 $this->questionKind,
                 $options,
@@ -230,9 +235,22 @@ class LoopQuizCard extends Component
             return;
         }
 
+        // TASK-1911 C3 (arbitrage Cyril, 28/11) — un QCM devient passable a
+        // sa PREMIERE question : c'est la qu'il est publie. Les suivantes ne
+        // font pas de ligne (idempotence par QCM).
+        $this->publierDansLeFlux(FeedEventCatalogue::QCM_PUBLIE, $quiz);
+
         $this->reset(['questionText', 'questionKind', 'optionRows', 'questionFormFor']);
         $this->problem = '';
         $this->flash = __('loops.cards.quiz.saved');
+    }
+
+    /** TASK-1911 C3 — une ligne du Flux pour la Boucle (idempotente par objet). */
+    private function publierDansLeFlux(string $type, mixed $objet): void
+    {
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            $type, $objet, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+        ), report: true);
     }
 
     public function deleteQuiz(string $quizId): void
@@ -325,9 +343,9 @@ class LoopQuizCard extends Component
     }
 
     /** Une Sequence de **cette** Boucle, ou 404. */
-    private function resolveSequence(string $sequenceId): \App\Models\CourseSequence
+    private function resolveSequence(string $sequenceId): CourseSequence
     {
-        $sequence = \App\Models\CourseSequence::whereKey($sequenceId)
+        $sequence = CourseSequence::whereKey($sequenceId)
             ->whereHas('module', fn ($q) => $q->where('loop_id', $this->loop->id))
             ->first();
 
@@ -339,7 +357,7 @@ class LoopQuizCard extends Component
     /** Les Sequences que ce QCM peut conditionner. */
     private function sequences(): Collection
     {
-        return \App\Models\CourseSequence::whereHas('module', fn ($q) => $q->where('loop_id', $this->loop->id))
+        return CourseSequence::whereHas('module', fn ($q) => $q->where('loop_id', $this->loop->id))
             ->whereNull('archived_at')
             ->with('module:id,title,position')
             ->get()
@@ -382,7 +400,7 @@ class LoopQuizCard extends Component
             'face' => $face,
             'sequences' => $canManage ? $this->sequences() : collect(),
             'archived' => $canManage
-                ? \App\Models\CourseQuiz::where('loop_id', $this->loop->id)->whereNotNull('archived_at')->get()
+                ? CourseQuiz::where('loop_id', $this->loop->id)->whereNotNull('archived_at')->get()
                 : collect(),
             'overview' => $canView && $face === self::FACE_MINE
                 ? $this->service()->overviewFor($this->loop, auth()->user())

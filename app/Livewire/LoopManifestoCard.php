@@ -10,6 +10,8 @@ use App\Models\LoopMember;
 use App\Services\Blog\BlogHtmlSanitizer;
 use App\Services\LoopManifestoService;
 use App\Services\Loops\LoopRootDocumentService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopTypeRegistry;
 use Illuminate\Support\Collection;
@@ -77,7 +79,15 @@ class LoopManifestoCard extends Component
             return;
         }
 
+        $avant = $this->loop->manifesto_blog_post_id;
         $service->replace($this->loop, $post);
+
+        // TASK-1911 C2 — une ligne du Flux par CHANGEMENT de Manifeste, pour la Boucle.
+        if ((string) $avant !== (string) $post->id) {
+            rescue(fn () => app(FeedEventEmitter::class)->emettre(
+                FeedEventCatalogue::MANIFESTE_DESIGNE, $post, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+            ), report: true);
+        }
 
         $this->loop->refresh();
         $this->choosing = false;
