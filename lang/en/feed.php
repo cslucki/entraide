@@ -28,6 +28,9 @@ return [
         'loop_assignment_created' => ':name published an assignment in the Loop :object',
         'loop_quiz_published' => ':name published a quiz in the Loop :object',
         'loop_course_module_created' => ':name added a module to the Course material of the Loop :object',
+        // TASK-1911 C4
+        'loop_marketplace_offer_highlighted' => ':name highlighted an offer in the Loop :object',
+        'loop_marketplace_request_highlighted' => ':name highlighted a request in the Loop :object',
         'files_count' => '1 file|:count files',
         // TASK-1809 (Cyril's decision, 12/11) — REPLACES the 05/11
         // arbitrage (only the helper was named): a trust-based platform
@@ -51,6 +54,8 @@ return [
         'loop_assignment_created' => ':name published an assignment',
         'loop_quiz_published' => ':name published a quiz',
         'loop_course_module_created' => ':name added a module to the Course material',
+        'loop_marketplace_offer_highlighted' => ':name highlighted an offer',
+        'loop_marketplace_request_highlighted' => ':name highlighted a request',
     ],
 
     'organization' => 'Organization',
@@ -85,6 +90,8 @@ return [
         'event_loop_assignment_created' => 'Assignments',
         'event_loop_quiz_published' => 'Quizzes',
         'event_loop_course_module_created' => 'Course modules',
+        'event_loop_marketplace_offer_highlighted' => 'Highlighted offers',
+        'event_loop_marketplace_request_highlighted' => 'Highlighted requests',
     ],
     'subtitle' => 'Useful announcements, decisions and key information to keep in mind.',
     'dashboard' => 'My dashboard',

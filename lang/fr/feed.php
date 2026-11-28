@@ -32,6 +32,9 @@ return [
         'loop_assignment_created' => ':name a publié un travail à rendre dans la Boucle :object',
         'loop_quiz_published' => ':name a publié un QCM dans la Boucle :object',
         'loop_course_module_created' => ':name a ajouté un module au Support de cours de la Boucle :object',
+        // TASK-1911 C4
+        'loop_marketplace_offer_highlighted' => ':name a mis en avant une offre dans la Boucle :object',
+        'loop_marketplace_request_highlighted' => ':name a mis en avant une demande dans la Boucle :object',
         'files_count' => '1 fichier|:count fichiers',
         // TASK-1809 (decision Cyril, 12/11) — REMPLACE l'arbitrage du 05/11
         // (« seul l'AIDANT est nomme, jamais Barnabe ») : « Si on nomme les
@@ -57,6 +60,8 @@ return [
         'loop_assignment_created' => ':name a publié un travail à rendre',
         'loop_quiz_published' => ':name a publié un QCM',
         'loop_course_module_created' => ':name a ajouté un module au Support de cours',
+        'loop_marketplace_offer_highlighted' => ':name a mis en avant une offre',
+        'loop_marketplace_request_highlighted' => ':name a mis en avant une demande',
     ],
 
     'organization' => 'Organisation',
@@ -92,6 +97,8 @@ return [
         'event_loop_assignment_created' => 'Travaux à rendre',
         'event_loop_quiz_published' => 'QCM',
         'event_loop_course_module_created' => 'Modules de cours',
+        'event_loop_marketplace_offer_highlighted' => 'Offres mises en avant',
+        'event_loop_marketplace_request_highlighted' => 'Demandes mises en avant',
     ],
     'subtitle' => 'Annonces utiles, décisions et informations à retenir.',
     'dashboard' => 'Mon tableau de bord',

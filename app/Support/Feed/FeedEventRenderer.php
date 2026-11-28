@@ -12,6 +12,7 @@ use App\Models\Loop;
 use App\Models\LoopDecision;
 use App\Models\LoopEvent;
 use App\Models\LoopJournalEntry;
+use App\Models\LoopMarketplaceLink;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -230,6 +231,9 @@ final class FeedEventRenderer
             // membres de la Boucle), la Decision a sa Boucle (pas d'annonce ChatLoop).
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::MANIFESTE_DESIGNE => self::lienArticle($objet, $organizationSlug) ?? self::lienDeBoucle($post->loop_id, $organizationSlug),
             $objet instanceof LoopDecision => self::lienDeBoucle($objet->loop_id, $organizationSlug),
+            // TASK-1911 C4 — une mise en avant mene a la fiche de l'annonce,
+            // sinon (retiree du catalogue, auteur desactive) a la Boucle.
+            $objet instanceof LoopMarketplaceLink => self::lienMiseEnAvant($objet, $organizationSlug),
             // TASK-1911 C3 — Formation : la Boucle (pas d'annonce ChatLoop).
             $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => self::lienDeBoucle($objet->loop_id, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
@@ -253,6 +257,22 @@ final class FeedEventRenderer
             ]),
             default => null,
         };
+    }
+
+    /** TASK-1911 C4 — l'annonce mise en avant, ou la Boucle. */
+    private static function lienMiseEnAvant(LoopMarketplaceLink $lien, string $organizationSlug): ?string
+    {
+        $cible = $lien->authorIsGone() ? null : $lien->target();
+
+        if ($cible instanceof Service) {
+            return self::route('organization.services.show', ['organization' => $organizationSlug, 'service' => $cible->getKey()]);
+        }
+
+        if ($cible instanceof ServiceRequest) {
+            return self::route('organization.requests.show', ['organization' => $organizationSlug, 'request' => $cible->getKey()]);
+        }
+
+        return self::lienDeBoucle($lien->loop_id, $organizationSlug);
     }
 
     /** TASK-1911 C1 — la page d'un Article encore publie, sinon pas de lien. */
@@ -442,6 +462,17 @@ final class FeedEventRenderer
                     ? (string) $boucle->tagline
                     : Str::limit(trim((string) $boucle->description), 140),
             ];
+        }
+
+        // TASK-1911 C4 — une mise en avant montre l'annonce elle-meme (meme
+        // apercu qu'une Offre ou une Demande publiee), jamais celle d'un
+        // compte desactive.
+        if ($objet instanceof LoopMarketplaceLink) {
+            $objet = $objet->authorIsGone() ? null : $objet->target();
+
+            if ($objet === null) {
+                return null;
+            }
         }
 
         // TASK-1879 (demande Cyril) — une moitie de l'icone « Entraide » du rail :
@@ -729,7 +760,7 @@ final class FeedEventRenderer
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry, $objet instanceof LoopDecision,
-            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            $objet instanceof CourseAssignment, $objet instanceof CourseQuiz, $objet instanceof CourseModule, $objet instanceof LoopMarketplaceLink => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1911 C1 — la ligne d'Organization et le commentaire nomment l'ARTICLE.
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => $objet->trashed() ? __('feed.events.object_gone') : (string) $objet->title,
             $objet instanceof BlogComment => (string) (self::articleDuCommentaire($objet)?->title ?? __('feed.events.object_gone')),

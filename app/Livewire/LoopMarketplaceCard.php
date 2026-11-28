@@ -8,6 +8,8 @@ use App\Models\LoopMarketplaceLink;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Services\Loops\LoopMarketplaceService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -152,7 +154,7 @@ class LoopMarketplaceCard extends Component
         $service = $this->resolveOwn(Service::class, $serviceId);
 
         try {
-            $this->service()->highlightOffer($this->loop, auth()->user(), $service, $this->note ?: null);
+            $this->publierDansLeFlux(FeedEventCatalogue::OFFRE_MISE_EN_AVANT, $this->service()->highlightOffer($this->loop, auth()->user(), $service, $this->note ?: null));
         } catch (ValidationException $e) {
             $this->problem = $e->getMessage();
 
@@ -171,7 +173,7 @@ class LoopMarketplaceCard extends Component
         $demande = $this->resolveOwn(ServiceRequest::class, $requestId);
 
         try {
-            $this->service()->highlightRequest($this->loop, auth()->user(), $demande, $this->note ?: null);
+            $this->publierDansLeFlux(FeedEventCatalogue::DEMANDE_MISE_EN_AVANT, $this->service()->highlightRequest($this->loop, auth()->user(), $demande, $this->note ?: null));
         } catch (ValidationException $e) {
             $this->problem = $e->getMessage();
 
@@ -181,6 +183,17 @@ class LoopMarketplaceCard extends Component
         $this->reset(['picking', 'note']);
         $this->problem = '';
         $this->flash = __('loops.cards.marketplace.highlighted');
+    }
+
+    /**
+     * TASK-1911 C4 — une mise en avant a sa ligne du Flux, pour la Boucle.
+     * Idempotente par lien : remettre en avant la meme annonce ne double rien.
+     */
+    private function publierDansLeFlux(string $type, LoopMarketplaceLink $lien): void
+    {
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            $type, $lien, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+        ), report: true);
     }
 
     /**

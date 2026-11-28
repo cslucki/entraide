@@ -11,6 +11,7 @@ use App\Models\Loop;
 use App\Models\LoopDecision;
 use App\Models\LoopEvent;
 use App\Models\LoopJournalEntry;
+use App\Models\LoopMarketplaceLink;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPoll;
@@ -163,6 +164,15 @@ final class FeedEventCatalogue
 
     public const MODULE_AJOUTE = 'event.loop_course_module_created';
 
+    /**
+     * TASK-1911 C4 — Demande-Offre : une Offre ou une Demande mise en avant
+     * dans la Boucle (objet = le lien de mise en avant). Le mot, le retrait :
+     * rien. Retirer puis remettre en avant cree un nouveau lien, donc une ligne.
+     */
+    public const OFFRE_MISE_EN_AVANT = 'event.loop_marketplace_offer_highlighted';
+
+    public const DEMANDE_MISE_EN_AVANT = 'event.loop_marketplace_request_highlighted';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -292,6 +302,16 @@ final class FeedEventCatalogue
                 'object' => CourseModule::class,
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.loop_course_module_created',
+            ],
+            self::OFFRE_MISE_EN_AVANT => [
+                'object' => LoopMarketplaceLink::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_marketplace_offer_highlighted',
+            ],
+            self::DEMANDE_MISE_EN_AVANT => [
+                'object' => LoopMarketplaceLink::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_marketplace_request_highlighted',
             ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,
