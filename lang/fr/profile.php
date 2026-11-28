@@ -136,7 +136,7 @@ return [
     'link_type_blog' => 'Blog',
     'link_type_app' => 'Application',
     'avatar' => 'Avatar',
-    'avatar_help' => 'JPG, PNG ou GIF — max 2 Mo',
+    'avatar_help' => 'JPG, PNG, WebP ou GIF — 2 Mo maximum',
     // TASK-1749 — la fenetre « changer ma photo », ouverte par le crayon de
     // l'avatar sur le profil public.
     'avatar_change' => 'Changer ma photo',

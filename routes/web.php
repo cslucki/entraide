@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use App\Http\Controllers\Admin\AdminAiBenchmarkController;
 use App\Http\Controllers\Admin\AdminAiConfigController;
 use App\Http\Controllers\Admin\AdminAiConstitutionController;
@@ -645,7 +646,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
     // TASK-1229 : « Voir les offres » — page d'information (aucun paiement).
     Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // TASK-1910 C3 — Precognition : le navigateur fait verifier les regles AVANT l'envoi.
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
     // TASK-1749 — changer sa photo sans traverser le formulaire complet.
     // Declaree ici ET dans la forme prefixee par l'Organization, comme ses
     // voisines : la fenetre s'ouvre depuis le profil public, qui existe sous
@@ -1979,7 +1981,7 @@ Route::prefix('/org/{organization}')
             // scope strict user courant + Organization courante.
             Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
             Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-            Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
             // TASK-1749 — jumelle prefixee de `profile.avatar`. Voir la note
             // sur la forme nue.
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');

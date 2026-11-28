@@ -103,7 +103,10 @@ class TASK1750ProfileLinksTest extends TestCase
             'javascript' => ['javascript:alert(document.cookie)'],
             'data' => ['data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=='],
             'file' => ['file:///etc/passwd'],
-            'sans schema' => ['mon-site.fr'],
+            // TASK-1910 C3 — « mon-site.fr » n'est plus refuse : il recoit
+            // `https://` (decision Cyril), voir TASK1910ProfilValidationTest.
+            'schema mal ecrit' => ['htps://mon-site.fr'],
+            'schema tronque' => ['https:/mon-site.fr'],
             'vide de sens' => ['https://'],
         ];
     }

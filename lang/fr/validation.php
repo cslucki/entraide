@@ -156,6 +156,22 @@ return [
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
 
     'attributes' => [
+        // TASK-1910 C3 — le formulaire de profil parle avec les libelles de l'ecran.
+        'name' => 'nom',
+        'email' => 'adresse e-mail',
+        'slogan' => 'slogan',
+        'avatar' => 'photo de profil',
+        'website' => 'site web',
+        'linkedin_url' => 'profil LinkedIn',
+        'profile_link' => 'lien',
+        'profile_link_type' => 'type de lien',
+        'slug' => 'adresse du profil',
+        'structure' => 'structure',
+        'membership_value' => 'adhésion',
+        'address_line1' => 'adresse',
+        'address_line2' => 'complément d\'adresse',
+        'postal_code' => 'code postal',
+        'preferred_locale' => 'langue',
         'title' => 'titre',
         'description' => 'description',
         'points_cost' => 'points demandés',
@@ -174,6 +190,23 @@ return [
     ],
 
     'custom' => [
+        // TASK-1910 C3 — formulaire de profil.
+        'website' => [
+            'url' => 'Saisissez une adresse web complète, par exemple https://monsite.fr.',
+        ],
+        'linkedin_url' => [
+            'url' => 'Saisissez l\'adresse de votre profil LinkedIn, par exemple https://www.linkedin.com/in/votre-nom.',
+            'linkedin' => 'Cette adresse doit mener à LinkedIn, par exemple https://www.linkedin.com/in/votre-nom.',
+        ],
+        'profile_links.*.url' => [
+            'url' => 'Saisissez une adresse web complète, par exemple https://monsite.fr.',
+        ],
+        'avatar' => [
+            'image' => 'La photo doit être une image JPG, PNG, WebP ou GIF.',
+            'mimes' => 'La photo doit être une image JPG, PNG, WebP ou GIF.',
+            'max' => 'La photo ne doit pas dépasser 2 Mo.',
+            'uploaded' => 'La photo n\'a pas pu être envoyée. Choisissez une image de 2 Mo au plus.',
+        ],
         'organisation_confirmee' => [
             'required' => 'Merci de choisir votre organisation.',
             'in' => 'Cette organisation n\'accepte pas les inscriptions.',

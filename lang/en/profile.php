@@ -140,7 +140,7 @@ return [
     'link_type_blog' => 'Blog',
     'link_type_app' => 'App',
     'avatar' => 'Avatar',
-    'avatar_help' => 'JPG, PNG or GIF — max 2 MB',
+    'avatar_help' => 'JPG, PNG, WebP or GIF — 2 MB max',
     // TASK-1749 — the "change my photo" window, opened by the pencil on the
     // avatar of the public profile.
     'avatar_change' => 'Change my photo',
