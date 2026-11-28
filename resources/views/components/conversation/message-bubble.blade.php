@@ -30,6 +30,11 @@
     'showEditButton' => false,
     'showDeleteButton' => false,
     'showCopyButton' => false,
+    // TASK-1910 C1 — « Transferer » (ChatLoop seulement : la Messagerie partage
+    // cette bulle et ne transfere pas). Le ChatLoop ecoute `bp-forward-message`.
+    'showForwardButton' => false,
+    // TASK-1910 C1 — copie transferee : mention discrete « Message transfere ».
+    'forwarded' => false,
     'isPinned' => false,
     'isEdited' => false,
     'showReactions' => false,
@@ -422,7 +427,7 @@ $_teindreLesMentions = static function (string $html) use ($_mentionDebut, $_men
 // complet plutot que d'en cabler un second a cote — deux detecteurs
 // d'appui long sur le meme element finiraient par se disputer l'evenement.
 // =====================================================================
-$_actionsDuMessage = $messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showEditButton || $showDeleteButton);
+$_actionsDuMessage = $messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showForwardButton || $showEditButton || $showDeleteButton);
 $_menuAppuiLong = $_actionsDuMessage || ($showReactions && $messageId);
 
 // TASK-1870 — le geste d'ENTREE en selection passe a l'appui long, sur les
@@ -647,6 +652,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                     'pin' => (bool) $showPinButton,
                     'pinned' => (bool) $isPinned,
                     'copy' => (bool) $showCopyButton,
+                    'forward' => (bool) $showForwardButton,
                     'edit' => (bool) $showEditButton,
                     'delete' => (bool) $showDeleteButton,
                 ]),
@@ -682,11 +688,22 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                 document.querySelector('[data-composer-input]')?.focus();
             } else if (action === 'pin') {
                 @if($isPinned) this.$wire.unpinMessage(); @else this.$wire.pinMessage(this.id); @endif
+            } else if (action === 'forward') {
+                this.transferer();
             } else if (action === 'edit') {
                 this.$wire.editMessage(this.id);
             } else if (action === 'delete') {
                 this.deleteOpen = true;
             }
+        },
+        // TASK-1910 C1 — la modale vit UNE fois dans le ChatLoop ; la bulle lui
+        // donne ce qu'il faut pour l'apercu, sans requete.
+        transferer() {
+            window.dispatchEvent(new CustomEvent('bp-forward-message', { detail: {
+                messageId: this.id,
+                text: (this.$refs.copyContent?.innerText || '').replace(/\n{3,}/g, '\n\n').trim(),
+                image: @js($imagePath ?: null),
+            } }));
         },
         copied: false,
         deleteOpen: false,
@@ -927,6 +944,15 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
         </div>
         @endif
 
+        @if($forwarded)
+        {{-- TASK-1910 C1 — mention discrete, facon WhatsApp : ni auteur ni
+             Boucle d'origine (arbitrage Cyril). --}}
+        <p data-forwarded class="mb-1 flex items-center gap-1 text-[11px] italic {{ $isSent ? 'text-indigo-200' : 'text-gray-500 dark:text-gray-400' }}">
+            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 18v-1.5A5.5 5.5 0 0 1 9.5 11H16m-4-4 4 4-4 4m4-8 4 4-4 4"/></svg>
+            {{ __('messages.forwarded') }}
+        </p>
+        @endif
+
         @if($replyTo)
         <div class="{{ $isSent ? 'bg-indigo-500/40' : 'bg-gray-200 dark:bg-gray-600' }} rounded px-2.5 py-1 mb-1.5 text-xs">
             <span class="font-medium">{{ $replyTo['sender_name'] ?? '' }}</span>
@@ -1096,7 +1122,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
         {{ $footer }}
         @endisset
 
-        @if(($messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showEditButton || $showDeleteButton || $showReactions)) || $bottomModeBadge)
+        @if(($messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showForwardButton || $showEditButton || $showDeleteButton || $showReactions)) || $bottomModeBadge)
         {{-- TASK-1770 — `hidden md:flex` et non `flex ... hidden` : deux
              utilitaires de `display` au meme niveau, c'est l'ordre de la
              feuille compilee qui tranche, pas l'ordre dans l'attribut. --}}
@@ -1149,7 +1175,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
             <span data-ai-model="{{ $aiModel }}"
                   class="-ml-0.5 mr-auto min-w-0 truncate text-[9px] font-normal normal-case tracking-normal text-gray-400 dark:text-gray-500">{{ $aiModelLabel }}</span>
             @endif
-            @if($messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showEditButton || $showDeleteButton))
+            @if($messageId && ($showReplyButton || $showPinButton || $showCopyButton || $showForwardButton || $showEditButton || $showDeleteButton))
             <div class="ml-auto hidden items-center gap-1 md:flex">
                 @if($showReplyButton)
                 <button
@@ -1210,6 +1236,21 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
                     </svg>
                     <span class="sr-only" x-text="copied ? @js(__('messages.copied')) : @js(__('messages.copy'))"></span>
+                </button>
+                @endif
+                @if($showForwardButton)
+                <button
+                    type="button"
+                    x-on:click="transferer()"
+                    data-action="forward"
+                    class="inline-flex h-6 w-6 items-center justify-center rounded-full transition {{ $isSent ? 'text-indigo-200 hover:bg-white/10 hover:text-white' : 'text-gray-400 hover:bg-white/70 hover:text-indigo-600 dark:hover:bg-gray-800 dark:hover:text-indigo-300' }}"
+                    title="{{ __('messages.forward') }}"
+                    aria-label="{{ __('messages.forward') }}"
+                >
+                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 18v-1.5A5.5 5.5 0 0 1 9.5 11H16m-4-4 4 4-4 4m4-8 4 4-4 4"/>
+                    </svg>
+                    <span class="sr-only">{{ __('messages.forward') }}</span>
                 </button>
                 @endif
                 @if($showEditButton)

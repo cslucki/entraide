@@ -220,6 +220,9 @@ return [
     'delete_modal_body' => 'Le message sera masqué dans la boucle et remplacé par un indicateur de suppression.',
     'copy' => 'Copier',
     'copied' => 'Copié',
+    // TASK-1910 C1 — transfert d'un message de Boucle.
+    'forward' => 'Transférer',
+    'forwarded' => 'Message transféré',
     'copy_failed' => 'Copie impossible',
     'edited' => 'modifié',
     'deleted_message_placeholder' => 'Ce message a été supprimé.',

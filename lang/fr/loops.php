@@ -910,6 +910,23 @@ return [
     'composer_more_actions' => 'Plus d\'actions',
     // TASK-1772 — refus explicite, jamais une troncature.
     'mentions_too_many' => 'Vous ne pouvez mentionner que :max personnes dans un même message.',
+    // TASK-1910 C1 — transfert d'un message vers d'autres Boucles.
+    'forward_title' => 'Transférer le message',
+    'forward_preview_photo' => 'Photo',
+    'forward_choose' => 'Choisir les Boucles',
+    'forward_loading' => 'Chargement des Boucles…',
+    'forward_empty' => 'Aucune autre Boucle où vous pouvez publier.',
+    'forward_counter' => ':count sélectionnée(s) sur :max maximum',
+    'forward_max_reached' => 'Maximum atteint : :max Boucles par transfert.',
+    'forward_submit' => 'Transférer vers :count boucle(s)',
+    'forward_sending' => 'Transfert…',
+    'forward_cancel' => 'Annuler',
+    'forward_done' => '{1} Message transféré vers 1 boucle.|[2,*] Message transféré vers :count boucles.',
+    'forward_not_allowed' => 'Ce transfert n\'est pas autorisé.',
+    'forward_none_selected' => 'Choisissez au moins une Boucle.',
+    'forward_too_many' => 'Vous pouvez transférer vers :max Boucles au maximum.',
+    'forward_duplicate' => 'Ce transfert vient déjà d\'être envoyé.',
+    'forward_failed' => 'Le transfert a échoué. Réessayez.',
     // TASK-1797 — la mention collective. `mention_all_unauthorized` est le
     // refus EXPLICITE (`addError`) : aucun message publié, aucune
     // notification émise. `mention_all_option` est le libellé de l'entrée

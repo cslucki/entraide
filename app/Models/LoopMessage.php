@@ -170,7 +170,16 @@ class LoopMessage extends Model
         // capacite : DECISION_REQUIRED_CYRIL, pas pris ici.
         return in_array($this->type, ['user', 'member_agent'], true)
             && ! $this->isDeleted()
+            // TASK-1910 C1 — une copie transferee n'est pas modifiable : la
+            // mention « Message transfere » doit rester vraie.
+            && ! $this->isForwarded()
             && $this->sender_id === $user->id;
+    }
+
+    /** TASK-1910 C1 — copie publiee par `LoopMessageForwarder`. */
+    public function isForwarded(): bool
+    {
+        return ! empty($this->metadata['forwarded']);
     }
 
     public function isPinned(): bool

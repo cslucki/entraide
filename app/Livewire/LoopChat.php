@@ -32,6 +32,8 @@ use App\Services\Loops\LoopAnswerCapitalizationService;
 use App\Services\Loops\LoopDossierAnswerService;
 use App\Services\Loops\LoopEventService;
 use App\Services\Loops\LoopLifecycleService;
+use App\Services\Loops\LoopMessageForwarder;
+use App\Services\Loops\LoopMessageForwardRefused;
 use App\Services\Loops\LoopMultiAiPublisher;
 use App\Services\Loops\LoopPluginActivation;
 use App\Services\UrlPreviewService;
@@ -42,6 +44,7 @@ use App\Support\Ai\LoopAiTurnSignal;
 use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
+use App\Support\Loops\PostableLoops;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -3433,6 +3436,71 @@ class LoopChat extends Component
         }
 
         $this->dispatch('scroll-to-message', messageId: $message->id);
+    }
+
+    /**
+     * TASK-1910 C1 — les Boucles ou transferer un message, demandees UNE fois,
+     * a la premiere ouverture de la modale ; la selection vit ensuite dans
+     * Alpine. Commodite d'affichage : `forwardMessage()` revalide tout.
+     *
+     * @return list<array{id: string, name: string, image: string|null}>
+     */
+    public function forwardTargets(PostableLoops $postableLoops): array
+    {
+        $this->skipRender();
+
+        $user = auth()->user();
+
+        if ($user === null || $user->isDeactivated() || ! $this->isMember) {
+            return [];
+        }
+
+        return $postableLoops->forUser($user)
+            ->reject(fn (Loop $loop) => $loop->id === $this->loop->id)
+            ->map(fn (Loop $loop) => [
+                'id' => (string) $loop->id,
+                'name' => (string) $loop->name,
+                'image' => $loop->cover_image_thumb_url,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * TASK-1910 C1 — publie une copie du message dans chaque Boucle choisie.
+     * Le fil courant ne change pas : aucun re-rendu.
+     *
+     * @param  array<int, mixed>  $loopIds
+     * @return array{ok: bool, message: string, count?: int}
+     */
+    public function forwardMessage(string $messageId, array $loopIds, LoopMessageForwarder $forwarder): array
+    {
+        $this->skipRender();
+
+        $message = LoopMessage::where('id', $messageId)
+            ->where('loop_id', $this->loop->id)
+            ->where('organization_id', $this->loop->organization_id)
+            ->first();
+
+        $user = auth()->user();
+
+        if ($message === null || $user === null) {
+            return ['ok' => false, 'message' => __('loops.forward_not_allowed')];
+        }
+
+        try {
+            $copies = $forwarder->forward($this->loop, $message, $user, $loopIds);
+        } catch (LoopMessageForwardRefused $refus) {
+            return ['ok' => false, 'message' => __('loops.forward_'.$refus->reason, ['max' => LoopMessageForwarder::MAX_TARGETS])];
+        } catch (\RuntimeException) {
+            return ['ok' => false, 'message' => __('loops.forward_failed')];
+        }
+
+        return [
+            'ok' => true,
+            'count' => $copies->count(),
+            'message' => trans_choice('loops.forward_done', $copies->count(), ['count' => $copies->count()]),
+        ];
     }
 
     public function editMessage(string $messageId): void

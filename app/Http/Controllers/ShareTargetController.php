@@ -6,7 +6,7 @@ use App\Models\Loop;
 use App\Services\LoopMessageService;
 use App\Services\UrlPreviewService;
 use App\Support\Loops\LoopPermissionResolver;
-use App\Support\Loops\VisibleLoops;
+use App\Support\Loops\PostableLoops;
 use App\Support\Sharing\ShareIntent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,7 +53,7 @@ use Illuminate\Support\Facades\Cache;
 class ShareTargetController extends Controller
 {
     public function __construct(
-        private readonly VisibleLoops $visibleLoops,
+        private readonly PostableLoops $postableLoops,
         private readonly LoopPermissionResolver $permissions,
         private readonly UrlPreviewService $apercus,
     ) {}
@@ -91,7 +91,7 @@ class ShareTargetController extends Controller
             $request->session()->forget(ShareIntent::CLE_SESSION);
         }
 
-        $boucles = $this->bouclesOuIlPeutPublier($request);
+        $boucles = $this->postableLoops->forUser($request->user());
 
         $apercu = $intention !== null
             ? $this->apercuDe($intention->url)
@@ -104,48 +104,6 @@ class ShareTargetController extends Controller
                 'boucles' => $boucles,
             ])
             ->withHeaders(self::ENTETES_DISCRETION);
-    }
-
-    /**
-     * Les Boucles ou cette personne peut REELLEMENT publier.
-     *
-     * Deux filtres, et les deux sont necessaires. `VisibleLoops` dit ce qu'elle
-     * a le droit de VOIR dans son Organization courante — c'est la frontiere
-     * de tenant. `LoopPermissionResolver` dit si elle peut y PUBLIER : voir
-     * une Boucle en lecture n'autorise pas a y ecrire.
-     *
-     * Cette liste est une COMMODITE d'affichage. Elle ne fait pas autorite :
-     * la permission est revalidee a la publication, sur la Boucle reellement
-     * soumise. Un formulaire se falsifie ; une verification au moment de
-     * l'ecriture, non.
-     *
-     * @return \Illuminate\Support\Collection<int, Loop>
-     */
-    private function bouclesOuIlPeutPublier(Request $request)
-    {
-        $utilisateur = $request->user();
-        $organizationId = $utilisateur?->organization_id;
-
-        if ($utilisateur === null || $organizationId === null) {
-            return collect();
-        }
-
-        return $this->visibleLoops
-            ->query($organizationId, $utilisateur)
-            // `reorder()`, pas `orderBy()` : la requete du catalogue pose deja
-            // `latest('updated_at')`, et un `orderBy` AJOUTE ne passe qu'apres
-            // lui — il ne trierait jamais rien.
-            ->reorder('name')
-            ->get()
-            // `is_member` en PLUS de la permission, et ce n'est pas une
-            // redondance : le resolveur accorde `chatloop.post` a un admin
-            // d'Organization SANS appartenance (etapes 3-4), mais
-            // `LoopMessageService::assertCanSend()` exige une appartenance
-            // active. Lister une Boucle que la publication refuserait ensuite
-            // serait un bouton factice.
-            ->filter(fn (Loop $loop): bool => (bool) $loop->is_member
-                && $this->permissions->can($utilisateur, $loop, 'chatloop.post'))
-            ->values();
     }
 
     /**

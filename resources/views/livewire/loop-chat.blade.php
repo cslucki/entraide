@@ -939,6 +939,10 @@
                             long-press-selection="true"
                             :show-edit-button="$canEdit"
                             show-copy-button="true"
+                            {{-- TASK-1910 C1 — meme regle que `LoopMessageForwarder::isForwardable()`
+                                 (messages humains seulement), revalidee au serveur. --}}
+                            :show-forward-button="$isMember && $msg->type === 'user' && ! $isDeleted && $msg->sender_id !== null"
+                            :forwarded="$msg->isForwarded()"
                             :show-delete-button="$canDeleteMessages"
                             :is-pinned="$pinnedMessage?->id === $msg->id"
                             :is-edited="$msg->edited_at !== null"
@@ -2034,6 +2038,146 @@
     {{-- TASK-1771 — la barre du mode selection. Teleportee en haut de
          l'ecran, telephone uniquement. Rendue UNE fois par fil. --}}
     <x-conversation.selection-bar />
+
+    {{-- TASK-1910 C1 — « Transferer le message », UNE modale par fil.
+         Ouverte par la bulle (`bp-forward-message`, rangee d'actions ou barre
+         de selection), sans requete : l'apercu vient de la bulle. La liste des
+         Boucles est demandee UNE fois (`forwardTargets`), la selection vit dans
+         Alpine, et un seul appel publie (`forwardMessage`, qui revalide tout).
+         Aucune valeur serveur dans `x-data` hormis le plafond constant : Livewire
+         ne reinitialise pas `x-data` (lecon T1909). --}}
+    <div x-data="{
+            ouvert: false,
+            messageId: null,
+            texte: '',
+            image: null,
+            boucles: null,
+            chargement: false,
+            choix: [],
+            envoi: false,
+            resultat: null,
+            erreur: null,
+            max: {{ \App\Services\Loops\LoopMessageForwarder::MAX_TARGETS }},
+            async ouvrir(detail) {
+                this.messageId = detail.messageId;
+                this.texte = detail.text || '';
+                this.image = detail.image || null;
+                this.choix = [];
+                this.resultat = null;
+                this.erreur = null;
+                this.envoi = false;
+                this.ouvert = true;
+                if (this.boucles === null && ! this.chargement) {
+                    this.chargement = true;
+                    try {
+                        this.boucles = await $wire.forwardTargets();
+                    } catch (e) {
+                        this.erreur = @js(__('loops.forward_failed'));
+                    }
+                    this.chargement = false;
+                }
+            },
+            coche(id) { return this.choix.includes(id); },
+            basculer(id) {
+                if (this.coche(id)) { this.choix = this.choix.filter(x => x !== id); return; }
+                if (this.choix.length < this.max) { this.choix.push(id); }
+            },
+            async transferer() {
+                if (this.envoi || this.resultat || this.choix.length === 0) return;
+                this.envoi = true;
+                this.erreur = null;
+                try {
+                    const r = await $wire.forwardMessage(this.messageId, this.choix);
+                    if (r && r.ok) {
+                        this.resultat = r.message;
+                        setTimeout(() => { if (this.resultat) this.fermer(); }, 1800);
+                    } else {
+                        this.erreur = (r && r.message) || @js(__('loops.forward_failed'));
+                    }
+                } catch (e) {
+                    this.erreur = @js(__('loops.forward_failed'));
+                }
+                this.envoi = false;
+            },
+            fermer() { if (this.envoi) return; this.ouvert = false; this.resultat = null; },
+         }"
+         x-on:bp-forward-message.window="ouvrir($event.detail)"
+         x-on:keydown.escape.window="if (ouvert) fermer()"
+         data-marqueur="transfert">
+        <template x-teleport="body">
+            <div x-show="ouvert" x-cloak x-transition.opacity
+                 class="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:px-4"
+                 role="dialog" aria-modal="true" aria-labelledby="bp-transfert-titre" data-modale-transfert>
+                <div class="fixed inset-0 bg-gray-950/50 backdrop-blur-sm" x-on:click="fermer()"></div>
+                <div class="relative flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl border border-white/70 bg-white shadow-2xl shadow-gray-950/20 dark:border-gray-700 dark:bg-gray-900 sm:rounded-2xl">
+                    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+                        <h3 id="bp-transfert-titre" class="text-sm font-semibold text-gray-950 dark:text-gray-100">{{ __('loops.forward_title') }}</h3>
+                        <button type="button" x-on:click="fermer()" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200" aria-label="{{ __('loops.forward_cancel') }}">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    {{-- Apercu du message original. --}}
+                    <div class="mx-5 mt-4 flex gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800/60" data-transfert-apercu>
+                        <template x-if="image">
+                            <img x-bind:src="image" alt="" class="h-12 w-12 shrink-0 rounded-lg object-cover">
+                        </template>
+                        <p class="min-w-0 flex-1 whitespace-pre-line text-sm leading-5 text-gray-700 line-clamp-3 dark:text-gray-200"
+                           x-text="texte || @js(__('loops.forward_preview_photo'))"></p>
+                    </div>
+
+                    <p class="px-5 pt-4 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('loops.forward_choose') }}</p>
+
+                    <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2">
+                        <p x-show="chargement" class="px-2 py-3 text-sm text-gray-500 dark:text-gray-400">{{ __('loops.forward_loading') }}</p>
+                        <p x-show="! chargement && boucles !== null && boucles.length === 0" x-cloak class="px-2 py-3 text-sm text-gray-500 dark:text-gray-400">{{ __('loops.forward_empty') }}</p>
+                        <ul class="space-y-1" x-show="boucles && boucles.length">
+                            <template x-for="b in (boucles || [])" x-bind:key="b.id">
+                                <li>
+                                    <label class="flex items-center gap-3 rounded-xl px-2 py-2 transition hover:bg-gray-50 dark:hover:bg-gray-800"
+                                           x-bind:class="(! coche(b.id) && choix.length >= max) ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'">
+                                        <template x-if="b.image">
+                                            <img x-bind:src="b.image" alt="" class="h-9 w-9 shrink-0 rounded-lg object-cover">
+                                        </template>
+                                        <template x-if="! b.image">
+                                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-sm font-semibold text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-200" x-text="(b.name || '?').charAt(0).toUpperCase()"></span>
+                                        </template>
+                                        <span class="min-w-0 flex-1 truncate text-sm font-medium text-gray-900 dark:text-gray-100" x-text="b.name"></span>
+                                        <input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800"
+                                               x-bind:checked="coche(b.id)"
+                                               x-bind:disabled="envoi || resultat || (! coche(b.id) && choix.length >= max)"
+                                               x-on:change="basculer(b.id)"
+                                               x-bind:data-boucle="b.id">
+                                    </label>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+
+                    <div class="space-y-3 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
+                        <p class="text-xs text-gray-500 dark:text-gray-400" data-transfert-compteur
+                           x-text="choix.length >= max
+                               ? @js(__('loops.forward_max_reached', ['max' => \App\Services\Loops\LoopMessageForwarder::MAX_TARGETS]))
+                               : @js(__('loops.forward_counter', ['max' => \App\Services\Loops\LoopMessageForwarder::MAX_TARGETS])).replace(':count', choix.length)"></p>
+                        <p x-show="erreur" x-cloak x-text="erreur" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-200"></p>
+                        <p x-show="resultat" x-cloak x-text="resultat" role="status" data-transfert-confirmation class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-200"></p>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" x-on:click="fermer()" x-bind:disabled="envoi"
+                                    class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+                                {{ __('loops.forward_cancel') }}
+                            </button>
+                            <button type="button" x-on:click="transferer()" data-transfert-envoyer
+                                    x-bind:disabled="envoi || resultat || choix.length === 0"
+                                    class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50">
+                                <span x-show="! envoi" x-text="@js(__('loops.forward_submit')).replace(':count', choix.length)"></span>
+                                <span x-show="envoi" x-cloak>{{ __('loops.forward_sending') }}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
 
     {{-- TASK-1772 (recette Cyril) — la mire de televersement du telephone.
          Elle n'est liee a aucune surface de depot : elle ecoute les

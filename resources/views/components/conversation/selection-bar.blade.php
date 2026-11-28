@@ -115,6 +115,17 @@
             </button>
         </template>
 
+        {{-- TASK-1910 C1 — transferer vers d'autres Boucles (ChatLoop seulement :
+             la bulle ne publie cette action que la ou elle existe). --}}
+        <template x-if="$store.bpSelection.actions.forward">
+            <button type="button" data-selection-action="forward"
+                    x-on:click="$dispatch('bp-selection-action', { id: $store.bpSelection.id, action: 'forward' })"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white"
+                    aria-label="{{ __('messages.forward') }}" title="{{ __('messages.forward') }}">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 18v-1.5A5.5 5.5 0 0 1 9.5 11H16m-4-4 4 4-4 4m4-8 4 4-4 4"/></svg>
+            </button>
+        </template>
+
         <template x-if="$store.bpSelection.actions.edit">
             <button type="button" data-selection-action="edit"
                     x-on:click="$dispatch('bp-selection-action', { id: $store.bpSelection.id, action: 'edit' })"
