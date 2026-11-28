@@ -55,6 +55,11 @@ return [
     'join_requests_card_accept' => 'Accepter',
     'join_requests_card_reject' => 'Refuser',
     'join_requests_card_reject_confirm' => 'Refuser cette demande ? La personne en sera informée.',
+    // TASK-1913 C5 — page Boucles de l'admin d'organisation.
+    'org_loops_all_types' => 'Tous les types',
+    'org_loops_total' => ':count Boucle dans l\'organisation|:count Boucles dans l\'organisation',
+    'org_loops_pending_requests' => ':count demande en attente|:count demandes en attente',
+    'org_loops_tools' => 'Outils',
     // TASK-1913 C2 — acceptation groupee.
     'join_requests_grouped_title' => ':name — :count demandes',
     'join_requests_grouped_accept' => 'Accepter la sélection (1 e-mail)',

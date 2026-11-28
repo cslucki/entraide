@@ -132,6 +132,7 @@ return [
     'org_admin_section_exchanges' => 'Échanges',
     'org_admin_section_content' => 'Contenu',
     'org_admin_section_community' => 'Communauté',
+    'org_admin_section_loops' => 'Boucles',
     'org_admin_section_relations' => 'Relations',
     'org_admin_crm_today' => 'Aujourd\'hui',
     'org_admin_relations' => 'Contacts',

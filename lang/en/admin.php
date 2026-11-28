@@ -55,6 +55,11 @@ return [
     'join_requests_card_accept' => 'Accept',
     'join_requests_card_reject' => 'Decline',
     'join_requests_card_reject_confirm' => 'Decline this request? The person will be notified.',
+    // TASK-1913 C5 — page Boucles de l'admin d'organisation.
+    'org_loops_all_types' => 'All types',
+    'org_loops_total' => ':count Loop in the organization|:count Loops in the organization',
+    'org_loops_pending_requests' => ':count pending request|:count pending requests',
+    'org_loops_tools' => 'Tools',
     // TASK-1913 C2 — grouped acceptance.
     'join_requests_grouped_title' => ':name — :count requests',
     'join_requests_grouped_accept' => 'Accept selection (1 email)',

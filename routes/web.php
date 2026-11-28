@@ -2416,6 +2416,11 @@ Route::prefix('/org/{organization}')
                 // d'Organization bute sur le MEME invariant.
                 Route::put('/loops/{loop}/members/{member}/transfer-ownership', [OrgAdminController::class, 'transferLoopOwnership'])->name('loops.members.transfer-ownership');
                 Route::delete('/loops/{loop}/members/{member}', [OrgAdminController::class, 'removeLoopMember'])->name('loops.members.remove');
+                // TASK-1913 C5 — les demandes d'adhesion de l'Organization, depuis sa
+                // page Boucles : accepter, refuser, accepter en une fois (un email).
+                Route::post('/loops/join-requests/accept-selection', [OrgAdminController::class, 'acceptLoopJoinRequestsSelection'])->name('loops.join-requests.accept-selection');
+                Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [OrgAdminController::class, 'acceptLoopJoinRequest'])->name('loops.join-requests.accept');
+                Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [OrgAdminController::class, 'rejectLoopJoinRequest'])->name('loops.join-requests.reject');
                 Route::get('/messages', [OrgAdminController::class, 'messages'])->name('messages');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');

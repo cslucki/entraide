@@ -1,4 +1,22 @@
-@props(['demandes', 'organizationId' => null, 'titre' => null])
+@props(['demandes', 'organizationId' => null, 'titre' => null, 'organisationAdmin' => null])
+@php
+    // TASK-1913 C5 — la meme carte sert l'administrateur d'Organization
+    // (`organisationAdmin`) : ses liens visent alors ses routes a lui, sous
+    // `/org/{org}/admin`, jamais celles du SuperAdmin.
+    $_org = $organisationAdmin;
+    $_urlBoucle = fn ($d) => $_org
+        ? route('organization.admin.loops.edit', ['organization' => $_org->slug, 'loop' => $d->loop_id])
+        : route('admin.loops.edit', $d->loop);
+    $_urlAccepter = fn ($d) => $_org
+        ? route('organization.admin.loops.join-requests.accept', ['organization' => $_org->slug, 'loop' => $d->loop_id, 'joinRequest' => $d->id])
+        : route('admin.loops.join-requests.accept', [$d->loop, $d]);
+    $_urlRefuser = fn ($d) => $_org
+        ? route('organization.admin.loops.join-requests.reject', ['organization' => $_org->slug, 'loop' => $d->loop_id, 'joinRequest' => $d->id])
+        : route('admin.loops.join-requests.reject', [$d->loop, $d]);
+    $_urlSelection = $_org
+        ? route('organization.admin.loops.join-requests.accept-selection', ['organization' => $_org->slug])
+        : route('admin.loops.join-requests.accept-selection');
+@endphp
 
 {{--
     TASK-1761 points 2 et 3 — la carte « Demandes à rejoindre une Boucle ».
@@ -60,7 +78,7 @@
                         <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">
                             {{ __('admin.join_requests_grouped_title', ['name' => $_groupe->first()->user?->publicDisplayName() ?? __('profile.deactivated_user'), 'count' => $_groupe->count()]) }}
                         </p>
-                        <form id="{{ $_formulaire }}" method="POST" action="{{ route('admin.loops.join-requests.accept-selection') }}">
+                        <form id="{{ $_formulaire }}" method="POST" action="{{ $_urlSelection }}">
                             @csrf
                             <button type="submit" data-marqueur="demandes-accepter-selection"
                                     class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700">
@@ -83,7 +101,7 @@
                             </p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('admin.join_requests_card_wants_to_join') }}
-                                <a href="{{ route('admin.loops.edit', $demande->loop) }}"
+                                <a href="{{ $_urlBoucle($demande) }}"
                                    class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $demande->loop?->name }}</a>
                                 {{-- L'Organization n'est montrée que sur la vue GLOBALE : sous une
                                      page déjà filtrée, elle serait la même partout et ferait du bruit. --}}
@@ -98,14 +116,14 @@
                         </div>
 
                         <div class="flex shrink-0 items-center gap-2">
-                            <form method="POST" action="{{ route('admin.loops.join-requests.accept', [$demande->loop, $demande]) }}">
+                            <form method="POST" action="{{ $_urlAccepter($demande) }}">
                                 @csrf
                                 <button type="submit" data-marqueur="demande-accepter"
                                         class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700">
                                     {{ __('admin.join_requests_card_accept') }}
                                 </button>
                             </form>
-                            <form method="POST" action="{{ route('admin.loops.join-requests.reject', [$demande->loop, $demande]) }}"
+                            <form method="POST" action="{{ $_urlRefuser($demande) }}"
                                   onsubmit="return confirm('{{ __('admin.join_requests_card_reject_confirm') }}')">
                                 @csrf
                                 <button type="submit" data-marqueur="demande-refuser"

@@ -14,8 +14,8 @@ use App\Models\User;
 use App\Services\Dossiers\DossierTreePurger;
 use App\Services\LoopGovernanceService;
 use App\Services\LoopManifestoService;
+use App\Services\Loops\AcceptationGroupeeDesDemandes;
 use App\Services\Loops\LoopCardCompositionService;
-use App\Services\Loops\LoopJoinRequestsGroupedMailer;
 use App\Services\Loops\LoopLifecycleService;
 use App\Services\Loops\LoopPluginActivation;
 use App\Services\Loops\LoopPresetConfigurator;
@@ -785,48 +785,20 @@ class AdminLoopController extends Controller
      * sont plusieurs, ne recoivent ni email ni Push par Boucle : un seul email
      * groupe part ensuite. Une demande seule suit le chemin habituel.
      */
-    public function acceptJoinRequestsSelection(Request $request, LoopJoinRequestsGroupedMailer $mailer): RedirectResponse
+    public function acceptJoinRequestsSelection(Request $request, AcceptationGroupeeDesDemandes $acceptation): RedirectResponse
     {
         $ids = $request->validate([
             'demandes' => ['required', 'array', 'min:1', 'max:50'],
             'demandes.*' => ['required', 'string', 'distinct'],
         ])['demandes'];
 
-        $demandes = LoopJoinRequest::query()
-            ->withoutGlobalScopes()
-            ->whereIn('id', $ids)
-            ->where('status', LoopJoinRequest::STATUS_PENDING)
-            ->with(['loop' => fn ($q) => $q->withoutGlobalScopes()])
-            ->get()
-            ->filter(fn (LoopJoinRequest $demande) => $demande->loop !== null);
+        $demandes = $acceptation->enAttente($ids);
 
         foreach ($demandes as $demande) {
             $this->authorize('manageJoinRequests', $demande->loop);
         }
 
-        $acceptees = 0;
-
-        foreach ($demandes->groupBy(fn (LoopJoinRequest $d) => $d->user_id.'|'.$d->organization_id) as $groupe) {
-            $groupee = $groupe->count() > 1;
-            $boucles = collect();
-
-            foreach ($groupe as $demande) {
-                try {
-                    $this->loopService->acceptJoinRequest($demande, $request->user(), avisGroupe: $groupee);
-                    $boucles->push($demande->loop);
-                    $acceptees++;
-                } catch (\RuntimeException) {
-                    // Deja decidee entre-temps : rien a faire.
-                }
-            }
-
-            $membre = User::find($groupe->first()->user_id);
-            $organization = Organization::find($groupe->first()->organization_id);
-
-            if ($groupee && $boucles->isNotEmpty() && $membre !== null && $organization !== null) {
-                $mailer->envoyer($membre, $organization, $boucles, $request->user());
-            }
-        }
+        $acceptees = $acceptation->accepter($demandes, $request->user());
 
         return back(fallback: route('admin.dashboard'))
             ->with('success', trans_choice('admin.join_requests_grouped_accepted', $acceptees, ['count' => $acceptees]));
