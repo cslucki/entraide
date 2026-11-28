@@ -17,6 +17,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
+use App\Support\Feed\FeedEventRenderer;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmitter;
 use App\Support\Notifications\NotificationPreferenceResolver;
@@ -538,6 +539,7 @@ class LoopMessageService
                 $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_ANNULE, $message, $sender, $loop);
             } elseif ($eventKind === 'updated' && $reporte) {
                 $this->publierDansLeFlux(FeedEventCatalogue::EVENEMENT_REPORTE, $message, $sender, $loop);
+                FeedEventRenderer::oublierLesReports((string) $loop->organization_id);
             }
 
             event(new LoopMessageCreated($message));
