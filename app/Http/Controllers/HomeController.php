@@ -18,6 +18,9 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
+    /** TASK-1910 C8 — taille d'une page de la vue « Nouveaux arrives ». */
+    public const NOUVEAUX_PAR_PAGE = 12;
+
     /** TASK-1893 — lettres accentuees et leur equivalent sans accent (meme longueur, pour `translate()`). */
     private const ACCENTS = 'àáâãäåāçćčèéêëēėęìíîïīñńòóôõöøōùúûüūýÿžźżśšłÀÁÂÃÄÅĀÇĆČÈÉÊËĒĖĘÌÍÎÏĪÑŃÒÓÔÕÖØŌÙÚÛÜŪÝŸŽŹŻŚŠŁ';
 
@@ -308,7 +311,10 @@ class HomeController extends Controller
             //
             // 36 et pas 30 : la grille fait trois colonnes (point 11.1), donc
             // un multiple de trois remplit toujours la derniere rangee.
-            ->paginate(36)
+            // TASK-1910 C8 — la vue « Nouveaux arrives » montre chaque membre
+            // en GRAND (photo, presentation entiere) : 36 d'un coup pesaient
+            // ~280 Ko de HTML et 36 photos. Elle avance donc par 12, au clic.
+            ->paginate($vueNouveaux ? self::NOUVEAUX_PAR_PAGE : 36)
             ->withQueryString();
 
         $identifiants = $members->getCollection()->pluck('id');

@@ -183,7 +183,7 @@
             <article class="relative flex gap-4 p-5 transition hover:bg-gray-50/80 sm:gap-6 sm:p-7 dark:hover:bg-gray-700/20"
                      data-member-card="{{ $member->id }}" data-member-row>
                 <a href="{{ $profileRoute }}" class="relative shrink-0 self-start">
-                    <img src="{{ $member->avatar_url }}" alt=""
+                    <img src="{{ $member->avatar_url }}" alt="" loading="lazy" decoding="async"
                          class="h-16 w-16 rounded-2xl object-cover ring-1 ring-gray-200 sm:h-20 sm:w-20 dark:ring-gray-600">
                     @if(availabilityIsShown() && $member->is_available)
                     <span class="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-green-500 dark:border-gray-800"></span>
@@ -511,7 +511,11 @@
              onglet » marche. Le script ne fait qu'ANTICIPER ce clic quand le
              lien entre dans l'ecran. --}}
         @if($members->hasMorePages())
+        {{-- TASK-1910 C8 — `data-auto` : la vue « Nouveaux arrives » ne charge
+             la suite QU'AU CLIC sur « Voir plus » (Cyril : « progressivement,
+             pas en un seul coup ») ; la grille garde son anticipation. --}}
         <div class="mt-10 flex justify-center" data-directory-more
+             data-auto="{{ $vueNouveaux ? '0' : '1' }}"
              data-next-url="{{ $members->nextPageUrl() }}">
             <a href="{{ $members->nextPageUrl() }}"
                class="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-medium text-gray-600 shadow-sm transition hover:border-[var(--bp-accent)] hover:text-[var(--bp-accent)] dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
@@ -521,7 +525,7 @@
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
                 </svg>
-                <span data-directory-more-label>{{ trans_choice('directory.load_more', $members->total() - $members->lastItem(), ['count' => $members->total() - $members->lastItem()]) }}</span>
+                <span data-directory-more-label>{{ trans_choice($vueNouveaux ? 'directory.load_more_page' : 'directory.load_more', $members->total() - $members->lastItem(), ['count' => $members->total() - $members->lastItem()]) }}</span>
             </a>
         </div>
 
@@ -572,7 +576,7 @@
                         if (blocSuivant) {
                             bloc.replaceWith(blocSuivant);
                             bloc = blocSuivant;
-                            observateur.observe(bloc);
+                            if (bloc.dataset.auto !== '0') observateur.observe(bloc);
                         } else {
                             bloc.remove();
                             bloc = null;
@@ -590,7 +594,7 @@
                     if (entrees.some((e) => e.isIntersecting)) charger();
                 }, { rootMargin: '300px' });
 
-                observateur.observe(bloc);
+                if (bloc.dataset.auto !== '0') observateur.observe(bloc);
 
                 // Le clic garde son sens : il charge ici plutot que de changer
                 // de page, mais seulement parce que le script est la pour le
