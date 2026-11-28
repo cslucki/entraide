@@ -4,16 +4,20 @@ namespace App\Livewire;
 
 use App\Ai\MultiAssistant\AssistantOutcome;
 use App\Ai\ProviderResolver;
+use App\Livewire\Concerns\ImagesMultiples;
 use App\Models\BlogPost;
 use App\Models\DerivedKnowledgeNote;
 use App\Models\Dossier;
 use App\Models\DossierFile;
+use App\Models\FeedPost;
 use App\Models\Loop;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPermissionSetting;
 use App\Models\LoopRoadmapItem;
+use App\Models\LoopWatchItem;
 use App\Models\Reaction;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\ServiceRequest;
@@ -36,6 +40,7 @@ use App\Services\Loops\LoopMessageForwarder;
 use App\Services\Loops\LoopMessageForwardRefused;
 use App\Services\Loops\LoopMultiAiPublisher;
 use App\Services\Loops\LoopPluginActivation;
+use App\Services\Loops\LoopWatchService;
 use App\Services\UrlPreviewService;
 use App\Support\Ai\AiExecutionPath;
 use App\Support\Ai\AiTurnLock;
@@ -53,7 +58,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\Laravel\Facades\Image;
-use App\Livewire\Concerns\ImagesMultiples;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -1175,7 +1179,7 @@ class LoopChat extends Component
     {
         $user = auth()->user();
 
-        if (! $user || ! app(\App\Services\Loops\LoopWatchService::class)->canCreate($user, $this->loop)) {
+        if (! $user || ! app(LoopWatchService::class)->canCreate($user, $this->loop)) {
             return;
         }
 
@@ -1869,6 +1873,11 @@ class LoopChat extends Component
         // change, jamais lue depuis une propriete recopiee. Affichage
         // seulement : voir le docblock de la propriete.
         $this->peutMentionnerTous = $moi !== null && $this->calculerPeutMentionnerTous($moi);
+
+        // TASK-1910 C7 — le composeur garde sa liste dans l'etat Alpine :
+        // la lui renvoyer, sinon le membre ajoute n'est mentionnable qu'apres
+        // un rechargement de la page.
+        $this->dispatch('bp-mentionables', liste: array_values($this->mentionables), tous: $this->peutMentionnerTous);
     }
 
     public function sendMessage(LoopMessageService $service): void
@@ -4237,25 +4246,25 @@ class LoopChat extends Component
      * plugin est eteint dans la Boucle ou l'Organization, ou quand le lecteur
      * n'a pas `veille.view`. Bornee a l'Organization ET a la Boucle courantes.
      *
-     * @return Collection<string, \App\Models\LoopWatchItem>
+     * @return Collection<string, LoopWatchItem>
      */
     private function projectedWatchItems(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => $message->type === 'watch_item')
             ->map(fn (LoopMessage $message) => $message->metadata['watch_item_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
         $user = auth()->user();
 
         if ($ids->isEmpty() || ! $user instanceof User
-            || ! app(\App\Services\Loops\LoopWatchService::class)->canView($user, $this->loop)) {
+            || ! app(LoopWatchService::class)->canView($user, $this->loop)) {
             return collect();
         }
 
-        return \App\Models\LoopWatchItem::query()
+        return LoopWatchItem::query()
             ->where('organization_id', $this->loop->organization_id)
             ->where('loop_id', $this->loop->id)
             ->whereIn('id', $ids)
@@ -4269,14 +4278,14 @@ class LoopChat extends Component
      * Boucle (message `user`, `metadata.type = announcement`), relues EN DIRECT
      * et filtrees par ce que le lecteur a le droit de voir dans le Flux.
      *
-     * @return Collection<string, \App\Models\FeedPost>
+     * @return Collection<string, FeedPost>
      */
     private function projectedFeedPosts(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => ($message->metadata['type'] ?? null) === 'announcement')
             ->map(fn (LoopMessage $message) => $message->metadata['feed_post_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
@@ -4286,7 +4295,7 @@ class LoopChat extends Component
             return collect();
         }
 
-        return \App\Models\FeedPost::query()
+        return FeedPost::query()
             ->where('organization_id', $this->loop->organization_id)
             ->whereIn('id', $ids)
             ->published()
@@ -4301,25 +4310,25 @@ class LoopChat extends Component
      * relues EN DIRECT (une correction se voit, un retrait degrade la carte).
      * Rien ne resout sans `journal.view` pour le lecteur.
      *
-     * @return Collection<string, \App\Models\LoopJournalEntry>
+     * @return Collection<string, LoopJournalEntry>
      */
     private function projectedJournalEntries(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => $message->type === 'journal_entry')
             ->map(fn (LoopMessage $message) => $message->metadata['journal_entry_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
         $user = auth()->user();
 
         if ($ids->isEmpty() || ! $user instanceof User
-            || ! app(\App\Support\Loops\LoopPermissionResolver::class)->can($user, $this->loop, 'journal.view')) {
+            || ! app(LoopPermissionResolver::class)->can($user, $this->loop, 'journal.view')) {
             return collect();
         }
 
-        return \App\Models\LoopJournalEntry::query()
+        return LoopJournalEntry::query()
             ->where('organization_id', $this->loop->organization_id)
             ->where('loop_id', $this->loop->id)
             ->whereIn('id', $ids)

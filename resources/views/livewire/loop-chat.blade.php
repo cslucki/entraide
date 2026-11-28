@@ -1353,6 +1353,7 @@
             {{-- TASK-1772 — SEUL le ChatLoop passe cette prop : la Messagerie
                  et le chat agent n'ont pas de menu `@`, et c'est voulu. --}}
             :mentionables="$mentionables"
+            :mentions="true"
             {{-- TASK-1797 — `false` pour tout le monde sauf le proprietaire et
                  l'animateur de CETTE Boucle (voir le docblock de la propriete
                  dans `LoopChat`). N'autorise rien a elle seule : l'affichage

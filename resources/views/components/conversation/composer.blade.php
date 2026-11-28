@@ -47,6 +47,10 @@
     // qu'une OPTION d'affichage ; l'autorisation reelle est re-controlee au
     // serveur, a l'envoi.
     'canMentionAll' => false,
+    // TASK-1910 C7 — le menu `@` est ACTIF meme quand la liste est vide au
+    // chargement (Boucle sans autre membre) : le premier membre ajoute doit
+    // pouvoir etre mentionne sans recharger. `null` = deduit de la liste.
+    'mentions' => null,
     // TASK-1886 — le MESSAGE VOCAL, OPT-IN. Seule la Messagerie privee le
     // passe : c'est le seul serveur qui sait recevoir un vocal (`$voice`) et
     // le faire expirer. Le ChatLoop et le chat agent gardent leur bouton
@@ -56,6 +60,7 @@
 ])
 
 @php
+    $mentionsActives = $mentions ?? ($mentionables !== []);
     $placeholder ??= __('messages.write_message');
     $uploadLabel ??= __('messages.send_image');
 @endphp
@@ -185,8 +190,13 @@
              une mention. Borne aux appelants qui ont des mentionnables, donc
              au seul ChatLoop : la Messagerie et le chat agent n'ont pas de
              menu `@` et ne doivent pas gagner un ecouteur. --}}
-        @if($mentionables !== [])
+        @if($mentionsActives)
         x-on:bp-mention-auto.window="mentionAutoSynchroniser($event.detail)"
+        {{-- TASK-1910 C7 — la liste des mentionnables vit dans l'etat Alpine,
+             copie UNE fois au montage : un morph Livewire ne la remplace pas.
+             `LoopChat` la renvoie donc quand la composition de la Boucle
+             change (membre ajoute ou retire), sans recharger la page. --}}
+        x-on:bp-mentionables.window="mentionables = $event.detail.liste; canMentionAll = $event.detail.tous"
         @endif
         {{-- TASK-1684 — `enterEnvoie` : Entree n'envoie que sur un clavier
              PHYSIQUE. Sur un clavier tactile il n'existe aucun Maj+Entree, donc
@@ -475,7 +485,7 @@
             : (isset($leading)
             ? 'flex items-end gap-1 rounded-[23px] border border-gray-300 bg-white px-[5px] py-[4px] shadow-sm transition focus-within:border-indigo-500 dark:border-gray-600 dark:bg-gray-900 md:block md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:focus-within:border-transparent md:dark:bg-transparent'
             : '') }}">
-            @if($mentionables !== [])
+            @if($mentionsActives)
             {{-- TASK-1772 — LE MENU PREDICTIF.
                  Pose dans le conteneur du champ, en ABSOLU au-dessus : il doit
                  couvrir la conversation, jamais pousser le composeur — sinon
@@ -545,7 +555,7 @@
                 data-composer-input
                 x-data="{ resize() { $el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 176) + 'px'; $el.scrollTop = $el.scrollHeight } }"
                 x-init="resize(); hasText = $el.value.trim().length > 0"
-                x-on:input="resize(); hasText = $el.value.trim().length > 0; @if($mentionables !== []) mentionDetecter($el) @endif"
+                x-on:input="resize(); hasText = $el.value.trim().length > 0; @if($mentionsActives) mentionDetecter($el) @endif"
                 x-on:message-sent.window="$nextTick(() => { resize(); hasText = $el.value.trim().length > 0 })"
                 {{-- TASK-1622 — une ecriture SERVEUR de la valeur (une
                      reformulation posee dans le composeur) ne declenche ni
@@ -565,7 +575,7 @@
                      est ouvert : Entree choisit la personne au lieu d'envoyer
                      le message. `mentionClavier()` rend `true` quand il a
                      consomme la touche. --}}
-                @if($mentionables !== [])
+                @if($mentionsActives)
                 {{-- TASK-1772 (recette Cyril) — `stopImmediatePropagation` et
                      NON `stopPropagation`.
                      `stopPropagation` arrete la REMONTEE vers les ancetres ;
