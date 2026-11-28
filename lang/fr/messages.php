@@ -223,6 +223,11 @@ return [
     // TASK-1910 C1 — transfert d'un message de Boucle.
     'forward' => 'Transférer',
     'forwarded' => 'Message transféré',
+    // TASK-1910 C2 — jusqu'a 4 images par message.
+    'images_max' => 'Vous pouvez envoyer :max images au maximum par message.',
+    'images_count' => ':count/:max images',
+    'remove_image' => 'Retirer cette image',
+    'add_images' => 'Ajouter des images',
     'copy_failed' => 'Copie impossible',
     'edited' => 'modifié',
     'deleted_message_placeholder' => 'Ce message a été supprimé.',

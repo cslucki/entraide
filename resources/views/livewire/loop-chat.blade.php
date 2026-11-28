@@ -951,6 +951,7 @@
                             :my-reaction="$myReactions[$msg->id] ?? null"
                             :reply-to="$msg->replyTo ? ['body' => $replyBody, 'sender_name' => $replySenderName] : null"
                             :image-path="$msg->imageUrl()"
+                            :image-paths="$msg->imageUrls()"
                             :url-preview="$msg->metadata['url_preview'] ?? null"
                         >
                             {!! $msg->body !!}
@@ -1359,6 +1360,7 @@
                  l'envoi. --}}
             :can-mention-all="$peutMentionnerTous"
             :photo="$photo ?? null"
+            :photos="$photos ?? []"
             {{-- TASK-1621 — le composeur ne rend PLUS de pastille de mode, pour
                  AUCUN moteur.
                  Le bouton du mode choisi change d'aspect : c'est deja
@@ -1643,6 +1645,10 @@
             @enderror
             @error('photo')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            {{-- TASK-1910 C2 — plus de 4 images, ou une image refusee. --}}
+            @error('photos')
+                <p class="text-red-500 text-xs mt-1" data-composer-images-error>{{ $message }}</p>
             @enderror
         </x-conversation.composer>
     @endif

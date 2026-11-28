@@ -123,13 +123,20 @@ final class LoopMessageForwarder
         try {
             DB::transaction(function () use ($targets, $user, $message, $metadata, $copies) {
                 foreach ($targets as $target) {
+                    // TASK-1910 C2 — TOUTES les images, chacune copiee.
+                    $images = array_values(array_filter(array_map(
+                        fn (string $chemin) => $this->copyImage($chemin, $target),
+                        $message->imagePaths(),
+                    )));
+                    $copyMetadata = count($images) > 1 ? $metadata + ['images' => $images] : $metadata;
+
                     $copies->push($this->messages->sendUserMessage(
                         $target,
                         $user,
                         (string) $message->body,
-                        $metadata,
+                        $copyMetadata,
                         null,
-                        $this->copyImage($message, $target),
+                        $images[0] ?? null,
                         [],
                     ));
                 }
@@ -154,11 +161,9 @@ final class LoopMessageForwarder
     /**
      * Chaque copie a SON fichier : un message reste independant de l'autre.
      */
-    private function copyImage(LoopMessage $message, Loop $target): ?string
+    private function copyImage(string $source, Loop $target): ?string
     {
-        $source = $message->image_path;
-
-        if (! $source || ! Storage::disk('public')->exists($source)) {
+        if ($source === '' || ! Storage::disk('public')->exists($source)) {
             return null;
         }
 

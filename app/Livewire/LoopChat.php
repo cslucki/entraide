@@ -53,6 +53,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\Laravel\Facades\Image;
+use App\Livewire\Concerns\ImagesMultiples;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -60,6 +61,7 @@ use Livewire\WithFileUploads;
 
 class LoopChat extends Component
 {
+    use ImagesMultiples;
     use WithFileUploads;
 
     public Loop $loop;
@@ -1872,10 +1874,11 @@ class LoopChat extends Component
     public function sendMessage(LoopMessageService $service): void
     {
         $this->validate([
-            'body' => 'required_without:photo|string|max:5000',
+            // TASK-1910 C2 — jusqu'a 4 images (`photos`), avec ou sans texte.
+            'body' => 'required_without_all:photo,photos|string|max:5000',
             'photo' => 'nullable|image|max:10240',
-        ], [
-            'body.required_without' => __('messages.body_or_image_required'),
+        ] + $this->reglesDesPhotos(), [
+            'body.required_without_all' => __('messages.body_or_image_required'),
         ]);
 
         $user = auth()->user();
@@ -1927,12 +1930,16 @@ class LoopChat extends Component
         // le corps n'a pas change.
         $tour = function () use ($service, $mode, $user, $mentionTousDemandee): bool {
             try {
-                $imagePath = null;
-
-                if ($this->photo) {
-                    $imagePath = $this->storeImage($this->photo, 'loop-messages');
-                    $this->photo = null;
-                }
+                // TASK-1910 C2 — chaque image suit le pipeline existant
+                // (WebP, disque public) ; la 1re reste `image_path`, la liste
+                // complete va dans `metadata.images` des qu'il y en a deux.
+                $images = array_map(
+                    fn ($fichier) => $this->storeImage($fichier, 'loop-messages'),
+                    $this->imagesAEnvoyer($this->photo),
+                );
+                $imagePath = $images[0] ?? null;
+                $this->photo = null;
+                $this->photos = [];
 
                 $url = UrlPreviewService::extractFirstUrl($this->body);
                 $preview = $url ? app(UrlPreviewService::class)->fetchPreview($url) : null;
@@ -1941,6 +1948,10 @@ class LoopChat extends Component
 
                 if ($mode !== 'normal') {
                     $metadata = ($metadata ?? []) + ['requested_mode' => $mode];
+                }
+
+                if (count($images) > 1) {
+                    $metadata = ($metadata ?? []) + ['images' => $images];
                 }
 
                 $question = trim($this->body);
@@ -3337,6 +3348,17 @@ class LoopChat extends Component
 
         $this->dispatch('loop-article-created', articleId: $post->id, title: $post->title);
         $this->capitalizeFlash = __('loops.capitalize_saved', ['dossier' => $dossierName]);
+    }
+
+    /** TASK-1910 C2 — la regle existante d'une image du ChatLoop. */
+    protected function regleDImage(): array
+    {
+        return ['image', 'max:10240'];
+    }
+
+    protected function photoUniqueEstUneImage(): bool
+    {
+        return $this->photo !== null;
     }
 
     public function removePhoto(): void
