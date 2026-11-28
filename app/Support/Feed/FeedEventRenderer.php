@@ -309,17 +309,38 @@ final class FeedEventRenderer
             return __('feed.events.badge_cancelled');
         }
 
-        $reporte = FeedPost::query()
-            ->where('organization_id', $evenement->organization_id)
-            ->where('type', FeedEventCatalogue::EVENEMENT_REPORTE)
-            ->whereIn('object_id', LoopMessage::query()
-                ->where('loop_id', $evenement->loop_id)
-                ->where('type', 'loop_event')
-                ->where('metadata->event_id', (string) $evenement->getKey())
-                ->select('id'))
-            ->exists();
+        return isset(self::evenementsReportes((string) $evenement->organization_id)[(string) $evenement->getKey()])
+            ? __('feed.events.badge_rescheduled')
+            : null;
+    }
 
-        return $reporte ? __('feed.events.badge_rescheduled') : null;
+    /**
+     * TASK-1912 — les Evenements reportes d'une Organization, lus en UNE
+     * requete pour toute la page du Flux (et non une par carte d'Evenement).
+     * Memoise pour la requete HTTP ; `oublierLesReports()` l'efface quand un
+     * report est ecrit dans le meme processus.
+     *
+     * @return array<string, true>
+     */
+    private static function evenementsReportes(string $organizationId): array
+    {
+        return self::$evenementsReportes[$organizationId] ??= LoopMessage::query()
+            ->whereIn('id', FeedPost::query()
+                ->where('organization_id', $organizationId)
+                ->where('type', FeedEventCatalogue::EVENEMENT_REPORTE)
+                ->select('object_id'))
+            ->get(['id', 'metadata'])
+            ->map(fn (LoopMessage $annonce) => (string) ($annonce->metadata['event_id'] ?? ''))
+            ->filter()
+            ->flip()
+            ->map(fn () => true)
+            ->all();
+    }
+
+    /** TASK-1912 — un report vient d'etre ecrit : la liste memoisee est perimee. */
+    public static function oublierLesReports(string $organizationId): void
+    {
+        unset(self::$evenementsReportes[$organizationId]);
     }
 
     /** TASK-1911 C4 — l'annonce mise en avant, ou la Boucle. */
@@ -913,6 +934,9 @@ final class FeedEventRenderer
      */
     /** @var array<string, mixed> memo par ligne — voir `objet()` */
     private static array $objets = [];
+
+    /** @var array<string, array<string, true>> TASK-1912 — par Organization. */
+    private static array $evenementsReportes = [];
 
     private static function objet(FeedPost $post): mixed
     {
