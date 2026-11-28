@@ -132,6 +132,7 @@ return [
     // TASK-1762 point 18 — demande de Cyril : le reseau a change de nom.
     'link_type_twitter' => 'X (ex Twitter)',
     'link_type_facebook' => 'Facebook',
+    'link_type_youtube' => 'YouTube',
     'link_type_website' => 'Site web',
     'link_type_blog' => 'Blog',
     'link_type_app' => 'Application',

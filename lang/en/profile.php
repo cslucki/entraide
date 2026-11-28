@@ -136,6 +136,7 @@ return [
     // TASK-1762 point 18 — Cyril's request: the network's name changed.
     'link_type_twitter' => 'X (formerly Twitter)',
     'link_type_facebook' => 'Facebook',
+    'link_type_youtube' => 'YouTube',
     'link_type_website' => 'Website',
     'link_type_blog' => 'Blog',
     'link_type_app' => 'App',

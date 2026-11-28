@@ -39,9 +39,11 @@ class TASK1762IconesLiensProfilTest extends TestCase
         $this->titulaire = User::factory()->complete()->create([
             'organization_id' => $this->org->id,
             'email_verified_at' => now(),
+            // TASK-1910 C4 — 7 types depuis YouTube, 6 liens au plus par profil :
+            // la fiche porte les six types que ce test examine.
             'profile_links' => array_map(
                 fn ($type) => ['type' => $type, 'url' => "https://{$type}.exemple.test"],
-                ProfileLinks::clefs(),
+                ['instagram', 'twitter', 'facebook', 'website', 'blog', 'app'],
             ),
         ]);
 
