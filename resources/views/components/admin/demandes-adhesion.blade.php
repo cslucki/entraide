@@ -46,48 +46,76 @@
             {{ __('admin.join_requests_card_empty') }}
         </p>
     @else
+        {{-- TASK-1913 C2 — les demandes d'une MEME personne (meme Organization) sont
+             reunies sous son nom, deja cochees : « Accepter la selection » les
+             accepte en une fois, avec UN seul email. Les cases sont reliees au
+             formulaire du groupe par l'attribut `form` (pas de formulaires
+             imbriques) ; chaque ligne garde ses boutons Accepter / Refuser. --}}
+        @php($_groupes = $demandes->groupBy(fn ($d) => $d->user_id.'|'.$d->organization_id))
         <ul class="divide-y divide-gray-100 dark:divide-gray-700">
-            @foreach($demandes as $demande)
-                <li class="py-3 flex flex-wrap items-start justify-between gap-3"
-                    data-marqueur="demande-adhesion" data-demande="{{ $demande->id }}">
-                    <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {{ $demande->user?->publicDisplayName() ?? __('profile.deactivated_user') }}
+            @foreach($_groupes as $_cle => $_groupe)
+                @php($_formulaire = $_groupe->count() > 1 ? 'demandes-'.md5($_cle) : null)
+                @if($_formulaire)
+                    <li class="pt-3 pb-1 flex flex-wrap items-center justify-between gap-2" data-marqueur="demandes-groupe">
+                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                            {{ __('admin.join_requests_grouped_title', ['name' => $_groupe->first()->user?->publicDisplayName() ?? __('profile.deactivated_user'), 'count' => $_groupe->count()]) }}
                         </p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            {{ __('admin.join_requests_card_wants_to_join') }}
-                            <a href="{{ route('admin.loops.edit', $demande->loop) }}"
-                               class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $demande->loop?->name }}</a>
-                            {{-- L'Organization n'est montrée que sur la vue GLOBALE : sous une
-                                 page déjà filtrée, elle serait la même partout et ferait du bruit. --}}
-                            @unless($organizationId)
-                                · <span class="text-gray-400">{{ $demande->loop?->organization?->name }}</span>
-                            @endunless
-                            · {{ $demande->created_at?->diffForHumans() }}
-                        </p>
-                        @if(filled($demande->message))
-                            <p class="mt-1 text-xs italic text-gray-500 dark:text-gray-400">« {{ Str::limit($demande->message, 120) }} »</p>
-                        @endif
-                    </div>
-
-                    <div class="flex shrink-0 items-center gap-2">
-                        <form method="POST" action="{{ route('admin.loops.join-requests.accept', [$demande->loop, $demande]) }}">
+                        <form id="{{ $_formulaire }}" method="POST" action="{{ route('admin.loops.join-requests.accept-selection') }}">
                             @csrf
-                            <button type="submit" data-marqueur="demande-accepter"
+                            <button type="submit" data-marqueur="demandes-accepter-selection"
                                     class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700">
-                                {{ __('admin.join_requests_card_accept') }}
+                                {{ __('admin.join_requests_grouped_accept') }}
                             </button>
                         </form>
-                        <form method="POST" action="{{ route('admin.loops.join-requests.reject', [$demande->loop, $demande]) }}"
-                              onsubmit="return confirm('{{ __('admin.join_requests_card_reject_confirm') }}')">
-                            @csrf
-                            <button type="submit" data-marqueur="demande-refuser"
-                                    class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
-                                {{ __('admin.join_requests_card_reject') }}
-                            </button>
-                        </form>
-                    </div>
-                </li>
+                    </li>
+                @endif
+                @foreach($_groupe as $demande)
+                    <li class="py-3 flex flex-wrap items-start justify-between gap-3"
+                        data-marqueur="demande-adhesion" data-demande="{{ $demande->id }}">
+                        @if($_formulaire)
+                            <input type="checkbox" name="demandes[]" value="{{ $demande->id }}" form="{{ $_formulaire }}" checked
+                                   data-marqueur="demande-selection" aria-label="{{ __('admin.join_requests_grouped_select') }}"
+                                   class="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-green-600 focus:ring-green-500 dark:border-gray-600">
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {{ $demande->user?->publicDisplayName() ?? __('profile.deactivated_user') }}
+                            </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ __('admin.join_requests_card_wants_to_join') }}
+                                <a href="{{ route('admin.loops.edit', $demande->loop) }}"
+                                   class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $demande->loop?->name }}</a>
+                                {{-- L'Organization n'est montrée que sur la vue GLOBALE : sous une
+                                     page déjà filtrée, elle serait la même partout et ferait du bruit. --}}
+                                @unless($organizationId)
+                                    · <span class="text-gray-400">{{ $demande->loop?->organization?->name }}</span>
+                                @endunless
+                                · {{ $demande->created_at?->diffForHumans() }}
+                            </p>
+                            @if(filled($demande->message))
+                                <p class="mt-1 text-xs italic text-gray-500 dark:text-gray-400">« {{ Str::limit($demande->message, 120) }} »</p>
+                            @endif
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-2">
+                            <form method="POST" action="{{ route('admin.loops.join-requests.accept', [$demande->loop, $demande]) }}">
+                                @csrf
+                                <button type="submit" data-marqueur="demande-accepter"
+                                        class="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-green-700">
+                                    {{ __('admin.join_requests_card_accept') }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.loops.join-requests.reject', [$demande->loop, $demande]) }}"
+                                  onsubmit="return confirm('{{ __('admin.join_requests_card_reject_confirm') }}')">
+                                @csrf
+                                <button type="submit" data-marqueur="demande-refuser"
+                                        class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+                                    {{ __('admin.join_requests_card_reject') }}
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                @endforeach
             @endforeach
         </ul>
     @endif
