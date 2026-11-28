@@ -45,7 +45,8 @@ class TASK1772ModeSelectionRecetteTest extends TestCase
         $barre = $this->blade('<x-conversation.selection-bar />')->__toString();
         $bulle = $this->bulle();
 
-        $this->assertMatchesRegularExpression('/data-selection-author[^>]*x-text="\$store\.bpSelection\.auteur/', $barre);
+        // TASK-1910 C1 bis — le PRENOM seul (premier mot du nom affiche).
+        $this->assertMatchesRegularExpression('/data-selection-author[^>]*x-text="\(\$store\.bpSelection\.auteur \|\| \'\'\)\.trim\(\)\.split\(\/\\\\s\+\/\)\[0\]/', $barre);
         // La bulle TRANSMET son nom au store, en 4e argument de `basculer`.
         $this->assertMatchesRegularExpression('/basculer\(\s*this\.id,.*?\'Habiba Ounaha\'/s', $bulle,
             'sans le nom, passer d\'un message a l\'autre ne change que l\'anneau');
