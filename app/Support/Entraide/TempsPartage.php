@@ -89,6 +89,16 @@ final class TempsPartage
     }
 
     /** Le geste est-il un coup de main offert ? */
+    /**
+     * TASK-1910 C5 — un solde lu en MINUTES seules (« 130 min ») : Cyril,
+     * 28/11 : « 2 h 10 · 130 pts », c'est convertir pour rien, et les points
+     * parlent la langue d'une place de marche.
+     */
+    public static function enMinutes(?int $points): string
+    {
+        return __('entraide.temps.minutes', ['n' => max(0, (int) $points) * self::MINUTES_PAR_POINT]);
+    }
+
     public static function estOffert(?int $points): bool
     {
         return max(0, (int) $points) === 0;

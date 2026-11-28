@@ -9,6 +9,9 @@
     'onCancelReply' => null,
     'showUpload' => false,
     'photo' => null,
+    // TASK-1910 C2 — la selection multiple (1 a 4 images), propriete `photos`
+    // du composant (trait `ImagesMultiples`).
+    'photos' => [],
     // TASK-1704 — ce que le bouton de la GALERIE propose.
     //
     // Le defaut reste `image/*`, et c'est deliberement conservateur : ce
@@ -44,6 +47,10 @@
     // qu'une OPTION d'affichage ; l'autorisation reelle est re-controlee au
     // serveur, a l'envoi.
     'canMentionAll' => false,
+    // TASK-1910 C7 — le menu `@` est ACTIF meme quand la liste est vide au
+    // chargement (Boucle sans autre membre) : le premier membre ajoute doit
+    // pouvoir etre mentionne sans recharger. `null` = deduit de la liste.
+    'mentions' => null,
     // TASK-1886 — le MESSAGE VOCAL, OPT-IN. Seule la Messagerie privee le
     // passe : c'est le seul serveur qui sait recevoir un vocal (`$voice`) et
     // le faire expirer. Le ChatLoop et le chat agent gardent leur bouton
@@ -53,6 +60,7 @@
 ])
 
 @php
+    $mentionsActives = $mentions ?? ($mentionables !== []);
     $placeholder ??= __('messages.write_message');
     $uploadLabel ??= __('messages.send_image');
 @endphp
@@ -117,6 +125,27 @@
     </div>
     @endif
 
+    @php
+        $_photos = $showUpload ? array_values(array_filter((array) $photos)) : [];
+        $_aUneImage = $showUpload && ($photo || $_photos !== []);
+    @endphp
+    @if($_photos !== [])
+    {{-- TASK-1910 C2 — apercu des images choisies, chacune retirable. --}}
+    <div class="mb-2 flex items-center gap-2 overflow-x-auto rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-900" data-composer-images="{{ count($_photos) }}">
+        @foreach($_photos as $_i => $_image)
+            <div class="relative h-14 w-14 flex-shrink-0" wire:key="composer-image-{{ $_i }}-{{ $_image->getFilename() }}">
+                <img src="{{ $_image->temporaryUrl() }}" class="h-14 w-14 rounded-lg object-cover" alt="{{ __('messages.image_preview') }}">
+                <button type="button" wire:click="removePhotoAt({{ $_i }})" data-composer-image-remove
+                        class="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900/80 text-white shadow transition hover:bg-red-600"
+                        aria-label="{{ __('messages.remove_image') }}" title="{{ __('messages.remove_image') }}">
+                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        @endforeach
+        <span class="ml-1 flex-shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ __('messages.images_count', ['count' => count($_photos) + ($photo ? 1 : 0), 'max' => 4]) }}</span>
+    </div>
+    @endif
+
     @if($showUpload && $photo)
     <div class="flex items-center gap-2 mb-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
         <img src="{{ $photo->temporaryUrl() }}" class="w-10 h-10 rounded object-cover flex-shrink-0" alt="{{ __('messages.image_preview') }}">
@@ -161,8 +190,13 @@
              une mention. Borne aux appelants qui ont des mentionnables, donc
              au seul ChatLoop : la Messagerie et le chat agent n'ont pas de
              menu `@` et ne doivent pas gagner un ecouteur. --}}
-        @if($mentionables !== [])
+        @if($mentionsActives)
         x-on:bp-mention-auto.window="mentionAutoSynchroniser($event.detail)"
+        {{-- TASK-1910 C7 — la liste des mentionnables vit dans l'etat Alpine,
+             copie UNE fois au montage : un morph Livewire ne la remplace pas.
+             `LoopChat` la renvoie donc quand la composition de la Boucle
+             change (membre ajoute ou retire), sans recharger la page. --}}
+        x-on:bp-mentionables.window="mentionables = $event.detail.liste; canMentionAll = $event.detail.tous"
         @endif
         {{-- TASK-1684 — `enterEnvoie` : Entree n'envoie que sur un clavier
              PHYSIQUE. Sur un clavier tactile il n'existe aucun Maj+Entree, donc
@@ -350,7 +384,14 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
                @endif
+            {{-- TASK-1910 C2 — un selecteur d'IMAGES seules (ChatLoop) devient
+                 multiple : jusqu'a 4 images d'un coup. Un selecteur de TOUT
+                 type (trombone de la Messagerie) reste un fichier unique. --}}
+            @if($uploadAccept === 'image/*')
+            <input type="file" x-ref="uploadInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+            @else
             <input type="file" x-ref="uploadInput" wire:model.live="photo" accept="{{ $uploadAccept }}" class="hidden">
+            @endif
         </label>
         {{-- TASK-1329 : second declencheur du MEME upload (`photo`), avec
              `capture` — sur mobile, il ouvre directement l'appareil photo au
@@ -376,7 +417,19 @@
              une image » doit, lui, ne montrer que des images. Meme modele
              `photo`, meme chemin serveur — seul l'`accept` change.
              Inerte tant qu'aucun bouton ne l'invoque, comme `cameraInput`. --}}
-        <input type="file" x-ref="imageInput" wire:model.live="photo" accept="image/*" class="hidden">
+        {{-- TASK-1910 C2 — la galerie choisit jusqu'a 4 images (`photos`). --}}
+        <input type="file" x-ref="imageInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+        @if($voice && $uploadAccept !== 'image/*')
+        {{-- TASK-1910 C2 — sur ordinateur, la Messagerie n'avait que le
+             trombone (un fichier) : ce bouton ouvre la galerie d'images. --}}
+        <button type="button" data-composer-images-button
+                x-show="! vocalActif"
+                x-on:click="$refs.imageInput.click()"
+                aria-label="{{ __('messages.add_images') }}" title="{{ __('messages.add_images') }}"
+                class="hidden h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white md:flex">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0 22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25 2.25 0 0 0 3.75 21Zm10.5-11.25h.008v.008h-.008V9.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+        </button>
+        @endif
         {{-- TASK-1693 bug AC — le declencheur de l'appareil photo, enfin pose.
              Le champ ci-dessus existait depuis TASK-1329 mais restait INERTE
              hors du ChatLoop : aucun bouton ne l'invoquait. Aucun pipeline
@@ -432,7 +485,7 @@
             : (isset($leading)
             ? 'flex items-end gap-1 rounded-[23px] border border-gray-300 bg-white px-[5px] py-[4px] shadow-sm transition focus-within:border-indigo-500 dark:border-gray-600 dark:bg-gray-900 md:block md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:focus-within:border-transparent md:dark:bg-transparent'
             : '') }}">
-            @if($mentionables !== [])
+            @if($mentionsActives)
             {{-- TASK-1772 — LE MENU PREDICTIF.
                  Pose dans le conteneur du champ, en ABSOLU au-dessus : il doit
                  couvrir la conversation, jamais pousser le composeur — sinon
@@ -502,7 +555,7 @@
                 data-composer-input
                 x-data="{ resize() { $el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 176) + 'px'; $el.scrollTop = $el.scrollHeight } }"
                 x-init="resize(); hasText = $el.value.trim().length > 0"
-                x-on:input="resize(); hasText = $el.value.trim().length > 0; @if($mentionables !== []) mentionDetecter($el) @endif"
+                x-on:input="resize(); hasText = $el.value.trim().length > 0; @if($mentionsActives) mentionDetecter($el) @endif"
                 x-on:message-sent.window="$nextTick(() => { resize(); hasText = $el.value.trim().length > 0 })"
                 {{-- TASK-1622 — une ecriture SERVEUR de la valeur (une
                      reformulation posee dans le composeur) ne declenche ni
@@ -522,7 +575,7 @@
                      est ouvert : Entree choisit la personne au lieu d'envoyer
                      le message. `mentionClavier()` rend `true` quand il a
                      consomme la touche. --}}
-                @if($mentionables !== [])
+                @if($mentionsActives)
                 {{-- TASK-1772 (recette Cyril) — `stopImmediatePropagation` et
                      NON `stopPropagation`.
                      `stopPropagation` arrete la REMONTEE vers les ancetres ;
@@ -700,7 +753,7 @@
             @if($voice)
             {{-- TASK-1886 — WhatsApp : la fleche n'existe que s'il y a
                  quelque chose a envoyer. A vide, le micro prend sa place. --}}
-            x-show="! vocalActif && (hasText || {{ ($showUpload && $photo) ? 'true' : 'false' }})"
+            x-show="! vocalActif && (hasText || {{ $_aUneImage ? 'true' : 'false' }})"
             @endif
             @if($canMentionAll)
             {{-- TASK-1797 — `preventDefault()` sur le CLIC d'un bouton
@@ -726,10 +779,10 @@
                  L'ECHELLE, l'etat inactif et le contrat CAN_SEND de T1329 sont INCHANGES —
                  seule la teinte active bouge. Le halo `shadow-indigo-500/30` disparait avec
                  l'indigo : une ombre teintee en dur aurait survecu au changement de theme. --}}
-            x-bind:class="(hasText || {{ ($showUpload && $photo) ? 'true' : 'false' }})
+            x-bind:class="(hasText || {{ $_aUneImage ? 'true' : 'false' }})
                 ? 'scale-100 text-white shadow-sm hover:opacity-90'
                 : 'scale-95 bg-gray-200 text-gray-400 dark:bg-gray-700 dark:text-gray-500'"
-            x-bind:style="(hasText || {{ ($showUpload && $photo) ? 'true' : 'false' }})
+            x-bind:style="(hasText || {{ $_aUneImage ? 'true' : 'false' }})
                 ? 'background-color: var(--bp-primary)'
                 : ''"
             {{-- TASK-1684 — deux gardes, deux portees distinctes :
@@ -776,7 +829,7 @@
              pas d'appui maintenu : au bureau, une souris ne « maintient » pas
              confortablement, et le geste doit etre le meme partout. --}}
         <button type="button"
-                x-show="! vocalActif && ! (hasText || {{ ($showUpload && $photo) ? 'true' : 'false' }})"
+                x-show="! vocalActif && ! (hasText || {{ $_aUneImage ? 'true' : 'false' }})"
                 x-on:click="demarrer()"
                 data-composer-mic
                 aria-label="{{ __('messages.voice_record') }}"

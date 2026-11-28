@@ -21,6 +21,7 @@
         <form method="POST" action="{{ $_reqUpdateAction }}" enctype="multipart/form-data" data-marketplace-validation
               x-data="{
                   selectedCategory: '{{ old('category_id', $request->category_id) }}',
+                  selectedSkill: '{{ old('skill_id', $request->skill_id) }}',
                   deleteAttachmentIds: [],
                   toggleDeleteAttachment(id) {
                       const idx = this.deleteAttachmentIds.indexOf(id);
@@ -47,13 +48,15 @@
 
             <div class="mb-5">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('requests.edit.category') }}</label>
-                <select name="category_id" required x-model="selectedCategory"
+                <select name="category_id" required x-model="selectedCategory" @change="selectedSkill = ''"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500">
                     @foreach($categories as $cat)
                     <option value="{{ $cat->id }}">{{ $cat->name_b2c }}</option>
                     @endforeach
                 </select>
             </div>
+
+            @include('requests.partials.sous-categorie')
 
             <div class="mb-5">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('requests.edit.delivery_mode') }}</label>

@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\Laravel\Facades\Image;
+use App\Livewire\Concerns\ImagesMultiples;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -30,6 +31,7 @@ use Livewire\WithFileUploads;
 
 class MessageThread extends Component
 {
+    use ImagesMultiples;
     use WithFileUploads;
 
     /**
@@ -686,10 +688,11 @@ class MessageThread extends Component
         $this->validate([
             // TASK-1886 — un vocal seul est un envoi valide, comme une image
             // seule : `required_without_all` remplace `required_without`.
-            'newMessage' => 'required_without_all:photo,voice|string|max:5000',
+            // TASK-1910 C2 — jusqu'a 4 images (`photos`), avec ou sans texte.
+            'newMessage' => 'required_without_all:photo,voice,photos|string|max:5000',
             'photo' => $this->photo ? $this->reglesDePieceJointe($this->photo) : ['nullable'],
             'voice' => $this->voice ? $this->reglesDeVocal() : ['nullable'],
-        ], [
+        ] + $this->reglesDesPhotos(), [
             'newMessage.required_without_all' => __('messages.body_or_image_required'),
         ]);
 
@@ -749,16 +752,20 @@ class MessageThread extends Component
         // disque — risque connu, non corrige dans cette TASK (documente au
         // TASK file : le corriger exigerait soit une ecriture differee du
         // fichier, soit un nettoyeur dedie, les deux hors perimetre minimal).
-        if ($this->photo) {
-            // Une image suit son chemin d'origine, INCHANGE : re-encodage WebP
-            // et disque public. Tout autre type part sur le disque prive.
-            if ($this->estUneImage($this->photo)) {
-                $imagePath = $this->storeImage($this->photo);
-            } else {
-                $piece = $this->storeFile($this->photo);
-            }
-            $this->photo = null;
+        // TASK-1910 C2 — jusqu'a 4 images, chacune par le chemin d'origine
+        // INCHANGE (re-encodage WebP, disque public). La 1re reste
+        // `image_path` ; la liste complete va dans `metadata.images`.
+        $photoUniqueImage = $this->photo && $this->estUneImage($this->photo) ? $this->photo : null;
+        $images = array_map(fn ($fichier) => $this->storeImage($fichier), $this->imagesAEnvoyer($photoUniqueImage));
+        $imagePath = $images[0] ?? null;
+
+        if ($this->photo && $photoUniqueImage === null) {
+            // Tout autre type part sur le disque prive.
+            $piece = $this->storeFile($this->photo);
         }
+
+        $this->photo = null;
+        $this->photos = [];
 
         // TASK-1886 — le vocal. Son fichier part dans les MEMES colonnes
         // `file_*` qu'une piece jointe (meme route gardee, meme disque), et
@@ -786,6 +793,7 @@ class MessageThread extends Component
         $metadonnees = array_filter([
             'url_preview' => $preview,
             'voice_waveform' => $vocal['waveform'] ?? null,
+            'images' => count($images) > 1 ? $images : null,
         ], fn ($valeur) => $valeur !== null && $valeur !== []);
 
         $newMessageBody = $this->newMessage;
@@ -1003,6 +1011,17 @@ class MessageThread extends Component
     public function removePhoto(): void
     {
         $this->photo = null;
+    }
+
+    /** TASK-1910 C2 — une image de la Messagerie : formats et poids existants. */
+    protected function regleDImage(): array
+    {
+        return ['file', 'mimetypes:'.implode(',', TypesDeFichiersAcceptes::IMAGES), 'max:'.self::TAILLE_MAX_IMAGE_KO];
+    }
+
+    protected function photoUniqueEstUneImage(): bool
+    {
+        return $this->photo !== null && $this->estUneImage($this->photo);
     }
 
     public function pinnedMessage(): ?Message

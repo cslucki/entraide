@@ -50,6 +50,9 @@ return [
     'request_description_placeholder' => "Décrivez votre besoin :\n- Ce dont vous avez besoin, précisément\n- Le résultat attendu\n- Vos contraintes (délai, format, lieu…)",
     'category' => 'Catégorie',
     'select' => 'Sélectionner...',
+    // TASK-1910 C6 — la sous-categorie unique d'une demande d'aide.
+    'subcategory' => 'Sous-catégorie',
+    'subcategory_help' => 'Choisissez-en une seule.',
     'skills' => 'Compétences',
     'images' => 'Images (max 5)',
     'image_help' => 'JPG, PNG ou WebP — max 2 Mo par image',
@@ -157,6 +160,7 @@ return [
         'title' => 'titre',
         'description' => 'description',
         'category_id' => 'catégorie',
+        'skill_id' => 'sous-catégorie',
         'delivery_mode' => 'comment se passe l’aide',
         'points_cost' => 'points demandés',
         'budget_min' => 'budget minimum',

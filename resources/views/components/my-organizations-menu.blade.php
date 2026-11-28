@@ -94,6 +94,32 @@
                 </form>
             @endif
         @endforeach
+    @elseif($variant === 'accueil')
+        {{-- TASK-1910 C9 — variant 'accueil' : le menu avatar des homepages
+             autonomes (classes `bpam-`, sans Tailwind). Memes entrees, memes
+             etats, meme POST que la side-nav. --}}
+        <div class="bpam-section bpam-section--sep">
+            <div class="bpam-titre" data-nav-my-organizations>{{ __('navigation.my_organizations') }}</div>
+            @if($orgCouranteMesOrgs)
+                <div class="bpam-item bpam-item--courante"><span>{{ $orgCouranteMesOrgs->name }}</span><span aria-hidden="true">&#10003;</span></div>
+            @endif
+            @foreach($entreesMesOrgs as $entree)
+                @if($entree->etat === \App\Services\Users\SiblingAccountsPanel::ETAT_INDISPONIBLE)
+                    <div class="bpam-item bpam-item--inactif" data-my-org-state="indisponible" aria-disabled="true">
+                        <span>{{ $entree->organization?->name ?? '—' }}</span>
+                        <span class="bpam-badge">{{ __('navigation.my_org_unavailable') }}</span>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('my-organizations.switch', ['org' => $entree->organization->slug]) }}">
+                        @csrf
+                        <button type="submit" class="bpam-item" data-my-org-switch="{{ $entree->organization->slug }}" data-my-org-state="{{ $entree->etat }}">
+                            <span>{{ $entree->organization->name }}</span>
+                            <span class="bpam-badge">{{ $entree->etat === \App\Services\Users\SiblingAccountsPanel::ETAT_A_CONFIRMER ? __('navigation.my_org_confirm_by_email') : __('navigation.my_org_switch') }}</span>
+                        </button>
+                    </form>
+                @endif
+            @endforeach
+        </div>
     @else
         {{-- variant 'side' : la side-nav applicative --}}
         <div class="border-t border-gray-100 pt-2 dark:border-gray-700">

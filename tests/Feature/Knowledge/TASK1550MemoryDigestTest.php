@@ -268,7 +268,13 @@ class TASK1550MemoryDigestTest extends TestCase
         $this->assertStringNotContainsString((string) $claim->id, $html,
             'aucun identifiant technique de ligne ne circule dans le rendu');
         $this->assertStringNotContainsString('subject_key', $html);
-        $this->assertStringNotContainsString('type="checkbox"', $html,
+        // TASK-1910 C1 — borne a la CARTE : le ChatLoop porte desormais, ailleurs,
+        // la fenetre « Transferer vers d'autres Boucles » et ses cases legitimes.
+        // L'assertion vise la carte de memoire, pas tout le chat.
+        $debutCarte = strpos($html, 'data-memory-digest');
+        $this->assertNotFalse($debutCarte, 'PREMISSE : la carte de memoire est rendue');
+        $carte = substr($html, $debutCarte, 6000);
+        $this->assertStringNotContainsString('type="checkbox"', $carte,
             'aucune case a cocher : rien n attend de validation, tout est deja enregistre');
 
         // La portee se dit en langage humain — UNE fois pour la carte, et non

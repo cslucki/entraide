@@ -27,6 +27,7 @@ class ServiceRequest extends Model
         'title',
         'description',
         'category_id',
+        'skill_id',
         'delivery_mode',
         'budget_min',
         'budget_max',
@@ -51,6 +52,12 @@ class ServiceRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** TASK-1910 C6 — la sous-categorie (une seule) de la demande. */
+    public function skill(): BelongsTo
+    {
+        return $this->belongsTo(Skill::class);
     }
 
     public function category(): BelongsTo

@@ -384,6 +384,12 @@ class AppServiceProvider extends ServiceProvider
                     return;
                 }
 
+                // TASK-1910 C1 (arbitrage Cyril) — un message TRANSFERE ne pose
+                // pas de question a l'agent : pas de reponse, donc pas de depense.
+                if ($message->isForwarded()) {
+                    return;
+                }
+
                 // TASK-1251 : aucune garde economique ICI, volontairement — le
                 // dispatch peut etre retarde et le budget changer entre-temps.
                 // La garde s'applique DANS le job, juste avant l'appel provider.

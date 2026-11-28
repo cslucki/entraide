@@ -9,6 +9,26 @@ return [
         'mercis' => '{0}no thanks yet|{1}:count thank-you received|[2,*]:count thanks received',
     ],
 
+    // TASK-1910 C5 — mutual-aid record details.
+    'echanges' => [
+        'title' => ':name’s exchanges',
+        'intro' => 'Completed mutual-aid exchanges, with the original listing and the other person.',
+        'given' => 'Help given',
+        'received' => 'Help received',
+        'helped' => 'Helped :name',
+        'helped_by' => 'Help received from :name',
+        'on_offer' => 'Help offer',
+        'on_request' => 'Help request',
+        'deleted' => 'Listing deleted',
+        'empty' => 'No completed exchange yet.',
+        'filtered' => 'Exchanges on the offer “:title”',
+        'show_all' => 'See all exchanges',
+        'back' => 'Back to profile',
+        'review_on' => 'About',
+        'open' => 'See exchange details',
+        'available_time' => 'Available time',
+    ],
+
     'back_to_directory' => 'Back to directory',
     'edit_profile' => 'Edit my profile',
     'publish_to_blog' => 'Publish to the blog',
@@ -136,11 +156,12 @@ return [
     // TASK-1762 point 18 — Cyril's request: the network's name changed.
     'link_type_twitter' => 'X (formerly Twitter)',
     'link_type_facebook' => 'Facebook',
+    'link_type_youtube' => 'YouTube',
     'link_type_website' => 'Website',
     'link_type_blog' => 'Blog',
     'link_type_app' => 'App',
     'avatar' => 'Avatar',
-    'avatar_help' => 'JPG, PNG or GIF — max 2 MB',
+    'avatar_help' => 'JPG, PNG, WebP or GIF — 2 MB max',
     // TASK-1749 — the "change my photo" window, opened by the pencil on the
     // avatar of the public profile.
     'avatar_change' => 'Change my photo',

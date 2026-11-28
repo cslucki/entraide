@@ -60,7 +60,9 @@
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
 
-        {{-- TASK-1772 (recette Cyril) — la barre NOMME l'auteur du message
+        {{-- TASK-1910 C1 bis (recette Cyril, telephone) — PRENOM seul : le nom de
+             famille prenait la place des actions (Transferer en plus).
+             TASK-1772 (recette Cyril) — la barre NOMME l'auteur du message
              selectionne (« Moi », ou le nom affiche). Avec « 1 message
              selectionne », passer d'un message a un autre ne changeait
              visiblement que l'anneau de la bulle : les trois premieres icones
@@ -69,7 +71,7 @@
              suite qu'on agit sur SON message ou sur celui d'un autre. --}}
         <span class="min-w-0 flex-1 truncate text-sm font-semibold text-white"
               data-selection-author
-              x-text="$store.bpSelection.auteur || @js(__('messages.selection_one'))"></span>
+              x-text="($store.bpSelection.auteur || '').trim().split(/\s+/)[0] || @js(__('messages.selection_one'))"></span>
 
         {{-- Les actions. Chacune ne s'affiche que si la bulle selectionnee l'a
              declaree : c'est elle qui connait les droits, pas cette barre. --}}
@@ -112,6 +114,17 @@
                     class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white"
                     aria-label="{{ __('messages.copy') }}" title="{{ __('messages.copy') }}">
                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="4" width="11" height="11" rx="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </template>
+
+        {{-- TASK-1910 C1 — transferer vers d'autres Boucles (ChatLoop seulement :
+             la bulle ne publie cette action que la ou elle existe). --}}
+        <template x-if="$store.bpSelection.actions.forward">
+            <button type="button" data-selection-action="forward"
+                    x-on:click="$dispatch('bp-selection-action', { id: $store.bpSelection.id, action: 'forward' })"
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/90 transition hover:bg-white/15 hover:text-white"
+                    aria-label="{{ __('messages.forward') }}" title="{{ __('messages.forward') }}">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 18v-1.5A5.5 5.5 0 0 1 9.5 11H16m-4-4 4 4-4 4m4-8 4 4-4 4"/></svg>
             </button>
         </template>
 

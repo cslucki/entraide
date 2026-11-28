@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use App\Http\Controllers\Admin\AdminAiBenchmarkController;
 use App\Http\Controllers\Admin\AdminAiConfigController;
 use App\Http\Controllers\Admin\AdminAiConstitutionController;
@@ -133,6 +134,7 @@ use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationLandingController;
 use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PointController;
+use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
@@ -645,7 +647,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
     // TASK-1229 : « Voir les offres » — page d'information (aucun paiement).
     Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // TASK-1910 C3 — Precognition : le navigateur fait verifier les regles AVANT l'envoi.
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
     // TASK-1749 — changer sa photo sans traverser le formulaire complet.
     // Declaree ici ET dans la forme prefixee par l'Organization, comme ses
     // voisines : la fenetre s'ouvre depuis le profil public, qui existe sous
@@ -779,6 +782,8 @@ Route::get('/requests/{request}', [RequestController::class, 'show'])->middlewar
 // anonyme. Mesure : sur une Organization is_public = false, cette page rendait
 // 200 a un anonyme avec nom, ville, biographie, disponibilite et points.
 // Fermer l'annuaire en laissant chaque fiche accessible serait un demi-correctif.
+// TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges');
 Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show');
 Route::middleware('ai-profiles.enabled')->group(function () {
     Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->name('agent-ia.profile.chat');
@@ -1979,7 +1984,7 @@ Route::prefix('/org/{organization}')
             // scope strict user courant + Organization courante.
             Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
             Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-            Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
             // TASK-1749 — jumelle prefixee de `profile.avatar`. Voir la note
             // sur la forme nue.
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
@@ -2326,6 +2331,8 @@ Route::prefix('/org/{organization}')
         //
         // La sous-route `agent-ia` juste en dessous GARDE son `whereUuid` :
         // elle resout par liaison implicite sur l'identifiant.
+        // TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+        Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::middleware('ai-profiles.enabled')->group(function () {
             Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->middleware('consume.org')->name('agent-ia.profile.chat')->whereUuid('user');

@@ -4,16 +4,20 @@ namespace App\Livewire;
 
 use App\Ai\MultiAssistant\AssistantOutcome;
 use App\Ai\ProviderResolver;
+use App\Livewire\Concerns\ImagesMultiples;
 use App\Models\BlogPost;
 use App\Models\DerivedKnowledgeNote;
 use App\Models\Dossier;
 use App\Models\DossierFile;
+use App\Models\FeedPost;
 use App\Models\Loop;
 use App\Models\LoopEvent;
+use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\LoopPermissionSetting;
 use App\Models\LoopRoadmapItem;
+use App\Models\LoopWatchItem;
 use App\Models\Reaction;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\ServiceRequest;
@@ -32,8 +36,11 @@ use App\Services\Loops\LoopAnswerCapitalizationService;
 use App\Services\Loops\LoopDossierAnswerService;
 use App\Services\Loops\LoopEventService;
 use App\Services\Loops\LoopLifecycleService;
+use App\Services\Loops\LoopMessageForwarder;
+use App\Services\Loops\LoopMessageForwardRefused;
 use App\Services\Loops\LoopMultiAiPublisher;
 use App\Services\Loops\LoopPluginActivation;
+use App\Services\Loops\LoopWatchService;
 use App\Services\UrlPreviewService;
 use App\Support\Ai\AiExecutionPath;
 use App\Support\Ai\AiTurnLock;
@@ -42,6 +49,7 @@ use App\Support\Ai\LoopAiTurnSignal;
 use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
+use App\Support\Loops\PostableLoops;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,6 +65,7 @@ use Livewire\WithFileUploads;
 
 class LoopChat extends Component
 {
+    use ImagesMultiples;
     use WithFileUploads;
 
     public Loop $loop;
@@ -1170,7 +1179,7 @@ class LoopChat extends Component
     {
         $user = auth()->user();
 
-        if (! $user || ! app(\App\Services\Loops\LoopWatchService::class)->canCreate($user, $this->loop)) {
+        if (! $user || ! app(LoopWatchService::class)->canCreate($user, $this->loop)) {
             return;
         }
 
@@ -1864,15 +1873,21 @@ class LoopChat extends Component
         // change, jamais lue depuis une propriete recopiee. Affichage
         // seulement : voir le docblock de la propriete.
         $this->peutMentionnerTous = $moi !== null && $this->calculerPeutMentionnerTous($moi);
+
+        // TASK-1910 C7 — le composeur garde sa liste dans l'etat Alpine :
+        // la lui renvoyer, sinon le membre ajoute n'est mentionnable qu'apres
+        // un rechargement de la page.
+        $this->dispatch('bp-mentionables', liste: array_values($this->mentionables), tous: $this->peutMentionnerTous);
     }
 
     public function sendMessage(LoopMessageService $service): void
     {
         $this->validate([
-            'body' => 'required_without:photo|string|max:5000',
+            // TASK-1910 C2 — jusqu'a 4 images (`photos`), avec ou sans texte.
+            'body' => 'required_without_all:photo,photos|string|max:5000',
             'photo' => 'nullable|image|max:10240',
-        ], [
-            'body.required_without' => __('messages.body_or_image_required'),
+        ] + $this->reglesDesPhotos(), [
+            'body.required_without_all' => __('messages.body_or_image_required'),
         ]);
 
         $user = auth()->user();
@@ -1924,12 +1939,16 @@ class LoopChat extends Component
         // le corps n'a pas change.
         $tour = function () use ($service, $mode, $user, $mentionTousDemandee): bool {
             try {
-                $imagePath = null;
-
-                if ($this->photo) {
-                    $imagePath = $this->storeImage($this->photo, 'loop-messages');
-                    $this->photo = null;
-                }
+                // TASK-1910 C2 — chaque image suit le pipeline existant
+                // (WebP, disque public) ; la 1re reste `image_path`, la liste
+                // complete va dans `metadata.images` des qu'il y en a deux.
+                $images = array_map(
+                    fn ($fichier) => $this->storeImage($fichier, 'loop-messages'),
+                    $this->imagesAEnvoyer($this->photo),
+                );
+                $imagePath = $images[0] ?? null;
+                $this->photo = null;
+                $this->photos = [];
 
                 $url = UrlPreviewService::extractFirstUrl($this->body);
                 $preview = $url ? app(UrlPreviewService::class)->fetchPreview($url) : null;
@@ -1938,6 +1957,10 @@ class LoopChat extends Component
 
                 if ($mode !== 'normal') {
                     $metadata = ($metadata ?? []) + ['requested_mode' => $mode];
+                }
+
+                if (count($images) > 1) {
+                    $metadata = ($metadata ?? []) + ['images' => $images];
                 }
 
                 $question = trim($this->body);
@@ -3336,6 +3359,17 @@ class LoopChat extends Component
         $this->capitalizeFlash = __('loops.capitalize_saved', ['dossier' => $dossierName]);
     }
 
+    /** TASK-1910 C2 — la regle existante d'une image du ChatLoop. */
+    protected function regleDImage(): array
+    {
+        return ['image', 'max:10240'];
+    }
+
+    protected function photoUniqueEstUneImage(): bool
+    {
+        return $this->photo !== null;
+    }
+
     public function removePhoto(): void
     {
         $this->photo = null;
@@ -3433,6 +3467,71 @@ class LoopChat extends Component
         }
 
         $this->dispatch('scroll-to-message', messageId: $message->id);
+    }
+
+    /**
+     * TASK-1910 C1 — les Boucles ou transferer un message, demandees UNE fois,
+     * a la premiere ouverture de la modale ; la selection vit ensuite dans
+     * Alpine. Commodite d'affichage : `forwardMessage()` revalide tout.
+     *
+     * @return list<array{id: string, name: string, image: string|null}>
+     */
+    public function forwardTargets(PostableLoops $postableLoops): array
+    {
+        $this->skipRender();
+
+        $user = auth()->user();
+
+        if ($user === null || $user->isDeactivated() || ! $this->isMember) {
+            return [];
+        }
+
+        return $postableLoops->forUser($user)
+            ->reject(fn (Loop $loop) => $loop->id === $this->loop->id)
+            ->map(fn (Loop $loop) => [
+                'id' => (string) $loop->id,
+                'name' => (string) $loop->name,
+                'image' => $loop->cover_image_thumb_url,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * TASK-1910 C1 — publie une copie du message dans chaque Boucle choisie.
+     * Le fil courant ne change pas : aucun re-rendu.
+     *
+     * @param  array<int, mixed>  $loopIds
+     * @return array{ok: bool, message: string, count?: int}
+     */
+    public function forwardMessage(string $messageId, array $loopIds, LoopMessageForwarder $forwarder): array
+    {
+        $this->skipRender();
+
+        $message = LoopMessage::where('id', $messageId)
+            ->where('loop_id', $this->loop->id)
+            ->where('organization_id', $this->loop->organization_id)
+            ->first();
+
+        $user = auth()->user();
+
+        if ($message === null || $user === null) {
+            return ['ok' => false, 'message' => __('loops.forward_not_allowed')];
+        }
+
+        try {
+            $copies = $forwarder->forward($this->loop, $message, $user, $loopIds);
+        } catch (LoopMessageForwardRefused $refus) {
+            return ['ok' => false, 'message' => __('loops.forward_'.$refus->reason, ['max' => LoopMessageForwarder::MAX_TARGETS])];
+        } catch (\RuntimeException) {
+            return ['ok' => false, 'message' => __('loops.forward_failed')];
+        }
+
+        return [
+            'ok' => true,
+            'count' => $copies->count(),
+            'message' => trans_choice('loops.forward_done', $copies->count(), ['count' => $copies->count()]),
+        ];
     }
 
     public function editMessage(string $messageId): void
@@ -4147,25 +4246,25 @@ class LoopChat extends Component
      * plugin est eteint dans la Boucle ou l'Organization, ou quand le lecteur
      * n'a pas `veille.view`. Bornee a l'Organization ET a la Boucle courantes.
      *
-     * @return Collection<string, \App\Models\LoopWatchItem>
+     * @return Collection<string, LoopWatchItem>
      */
     private function projectedWatchItems(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => $message->type === 'watch_item')
             ->map(fn (LoopMessage $message) => $message->metadata['watch_item_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
         $user = auth()->user();
 
         if ($ids->isEmpty() || ! $user instanceof User
-            || ! app(\App\Services\Loops\LoopWatchService::class)->canView($user, $this->loop)) {
+            || ! app(LoopWatchService::class)->canView($user, $this->loop)) {
             return collect();
         }
 
-        return \App\Models\LoopWatchItem::query()
+        return LoopWatchItem::query()
             ->where('organization_id', $this->loop->organization_id)
             ->where('loop_id', $this->loop->id)
             ->whereIn('id', $ids)
@@ -4179,14 +4278,14 @@ class LoopChat extends Component
      * Boucle (message `user`, `metadata.type = announcement`), relues EN DIRECT
      * et filtrees par ce que le lecteur a le droit de voir dans le Flux.
      *
-     * @return Collection<string, \App\Models\FeedPost>
+     * @return Collection<string, FeedPost>
      */
     private function projectedFeedPosts(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => ($message->metadata['type'] ?? null) === 'announcement')
             ->map(fn (LoopMessage $message) => $message->metadata['feed_post_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
@@ -4196,7 +4295,7 @@ class LoopChat extends Component
             return collect();
         }
 
-        return \App\Models\FeedPost::query()
+        return FeedPost::query()
             ->where('organization_id', $this->loop->organization_id)
             ->whereIn('id', $ids)
             ->published()
@@ -4211,25 +4310,25 @@ class LoopChat extends Component
      * relues EN DIRECT (une correction se voit, un retrait degrade la carte).
      * Rien ne resout sans `journal.view` pour le lecteur.
      *
-     * @return Collection<string, \App\Models\LoopJournalEntry>
+     * @return Collection<string, LoopJournalEntry>
      */
     private function projectedJournalEntries(Collection $messages): Collection
     {
         $ids = $messages
             ->filter(fn (LoopMessage $message) => $message->type === 'journal_entry')
             ->map(fn (LoopMessage $message) => $message->metadata['journal_entry_id'] ?? null)
-            ->filter(fn ($id) => is_string($id) && \Illuminate\Support\Str::isUuid($id))
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
             ->unique()
             ->values();
 
         $user = auth()->user();
 
         if ($ids->isEmpty() || ! $user instanceof User
-            || ! app(\App\Support\Loops\LoopPermissionResolver::class)->can($user, $this->loop, 'journal.view')) {
+            || ! app(LoopPermissionResolver::class)->can($user, $this->loop, 'journal.view')) {
             return collect();
         }
 
-        return \App\Models\LoopJournalEntry::query()
+        return LoopJournalEntry::query()
             ->where('organization_id', $this->loop->organization_id)
             ->where('loop_id', $this->loop->id)
             ->whereIn('id', $ids)

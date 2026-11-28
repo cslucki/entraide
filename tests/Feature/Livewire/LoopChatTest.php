@@ -190,7 +190,8 @@ class LoopChatTest extends TestCase
             ->set('body', '')
             ->set('photo', null)
             ->call('sendMessage')
-            ->assertHasErrors(['body' => 'required_without']);
+            // TASK-1910 C2 — le corps n'est requis qu'en l'absence de photo ET d'images.
+            ->assertHasErrors(['body' => 'required_without_all']);
     }
 
     public function test_body_max_length_is_5000(): void

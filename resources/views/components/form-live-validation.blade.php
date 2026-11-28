@@ -99,6 +99,10 @@
                reste donc affiche. Il ne sera leve que par la prochaine
                soumission — par lui, pas par nous. */
             if (champ.hasAttribute('data-server-invalid')) { return; }
+            // TASK-1910 C3 — une photo controlee (`data-max-ko`) est jugee au
+            // CHOIX, par `jugerFichier()` : son champ est vide apres un refus,
+            // et un `blur` ne doit pas effacer le message qui explique pourquoi.
+            if (champ.type === 'file' && champ.hasAttribute('data-max-ko')) { return; }
 
             if (champ.checkValidity()) {
                 champ.removeAttribute('aria-invalid');
@@ -246,7 +250,249 @@
             });
         });
 
+        /* TASK-1910 C3 — DEMANDER AU SERVEUR, AVANT L'ENVOI.
+           ==================================================================
+           Cyril, 28/11 : « Site web » et « LinkedIn » passaient le navigateur
+           et revenaient refuses par le serveur — avec la photo a choisir de
+           nouveau. Mesure : `type="url"` accepte `htps://x`, `javascript:`,
+           des espaces ; le `minlength` de la presentation ne joue jamais (TipTap
+           ecrit le champ par programme). Recopier les regles en JavaScript les
+           aurait fait diverger au premier changement.
+           Sur un formulaire marque `data-precognition`, on fait donc juger les
+           champs par le SERVEUR lui-meme, sans rien enregistrer (Laravel
+           Precognition : la methode du controleur n'est jamais executee) :
+           - a la sortie d'un champ, ce seul champ ;
+           - a l'envoi, tout le formulaire ; s'il est valide, on l'envoie pour
+             de bon, avec sa photo — sinon on reste sur la page, rien n'est
+             perdu.
+           Le verdict est porte par `setCustomValidity()` : `checkValidity()`
+           et `signaler()` le lisent comme n'importe quelle contrainte.
+           Reseau en panne, 419, 500 : on n'invente rien, l'envoi se fait et le
+           serveur tranche comme avant. */
+        var precog = form.hasAttribute('data-precognition');
+        var enCours = false;
+        var sequences = {};
+
+        function nomPoint(nom) {
+            return nom.replace(/\]\[/g, '.').replace(/\[/g, '.').replace(/\]/g, '');
+        }
+
+        function nomCrochets(cle) {
+            var parts = cle.split('.');
+            return parts[0] + parts.slice(1).map(function (p) { return '[' + p + ']'; }).join('');
+        }
+
+        function champJugeable(champ) {
+            return champ && champ.name && champ.form === form
+                && ['file', 'hidden', 'checkbox', 'radio', 'submit', 'button'].indexOf(champ.type) === -1;
+        }
+
+        /* `monsite.fr` -> `https://monsite.fr` : la MEME correction que
+           `UpdateProfileInformationRequest::avecSchema()` cote serveur. */
+        function prefixer(champ) {
+            if (! champ || ! champ.hasAttribute || ! champ.hasAttribute('data-prefixe-https')) { return; }
+            var valeur = champ.value.trim();
+            if (valeur === '' || /^[a-z][a-z0-9+.\-]*:/i.test(valeur)) { return; }
+            champ.value = 'https://' + valeur.replace(/^\/+/, '');
+            // `x-model` (lignes « Autres liens ») doit voir la valeur corrigee.
+            champ.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        function oublierVerdict(champ) {
+            if (champ.hasAttribute('data-precog-invalid')) {
+                champ.setCustomValidity('');
+                champ.removeAttribute('data-precog-invalid');
+            }
+        }
+
+        function poserVerdict(champ, message) {
+            // Le serveur vient de REEXAMINER le champ : son ancien refus (rendu
+            // au chargement) ne tient plus, le nouveau verdict le remplace.
+            champ.removeAttribute('data-server-invalid');
+            oublierVerdict(champ);
+            if (message) {
+                champ.setCustomValidity(message);
+                champ.setAttribute('data-precog-invalid', '');
+            }
+            signaler(champ);
+        }
+
+        function afficherSansChamp(cle, message) {
+            var bloc = document.getElementById(cle + '-error');
+            if (! bloc) { return; }
+            bloc.textContent = '';
+            if (message) {
+                var ligne = document.createElement('li');
+                ligne.textContent = message;
+                bloc.appendChild(ligne);
+            }
+            bloc.hidden = ! message;
+        }
+
+        function corps() {
+            var donnees = new FormData(form);
+            // Jamais de fichier : la photo est jugee au choix, et l'envoyer a
+            // chaque champ quitte serait un televersement pour rien.
+            Array.from(donnees.keys()).forEach(function (cle) {
+                if (donnees.get(cle) instanceof File) { donnees.delete(cle); }
+            });
+            return donnees;
+        }
+
+        function demander(seulement) {
+            var entetes = { 'Precognition': 'true', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+            if (seulement) { entetes['Precognition-Validate-Only'] = seulement; }
+            return fetch(form.action, { method: 'POST', body: corps(), headers: entetes, credentials: 'same-origin' })
+                .then(function (reponse) {
+                    if (reponse.status === 204) { return {}; }
+                    if (reponse.status === 422) {
+                        return reponse.json().then(function (json) { return (json && json.errors) || {}; });
+                    }
+                    return null;
+                })
+                .catch(function () { return null; });
+        }
+
+        function jugerChamp(champ) {
+            if (! precog || ! champJugeable(champ)) { return; }
+            oublierVerdict(champ);
+            // Le navigateur sait deja dire « obligatoire » ou « trop long » :
+            // inutile de demander au serveur ce qu'on vient d'afficher.
+            if (! champ.checkValidity()) { return; }
+            var cle = nomPoint(champ.name);
+            var numero = (sequences[cle] || 0) + 1;
+            sequences[cle] = numero;
+            demander(cle).then(function (erreurs) {
+                // Une reponse doublee par une plus recente ne parle plus.
+                if (erreurs === null || sequences[cle] !== numero) { return; }
+                poserVerdict(champ, (erreurs[cle] || [])[0] || '');
+            });
+        }
+
+        /* TASK-1910 C3 — la photo, jugee au CHOIX avec les bornes du serveur
+           (`data-mimes`, `data-max-ko`). Refusee : message sous le champ, et le
+           champ est VIDE — un fichier refuse ne doit ni s'apercevoir ni partir,
+           et le formulaire garde tout le reste. En CAPTURE : avant l'ecouteur
+           du champ (l'apercu Alpine), qui ne voit alors plus de fichier. */
+        function jugerFichier(champ) {
+            var fichier = champ.files && champ.files[0];
+            var message = '';
+            if (fichier) {
+                var types = (champ.getAttribute('data-mimes') || '').split(',').filter(Boolean);
+                var maxKo = parseInt(champ.getAttribute('data-max-ko'), 10);
+                if (types.length && types.indexOf(fichier.type) === -1) {
+                    message = champ.getAttribute('data-message-type') || '';
+                } else if (maxKo && fichier.size > maxKo * 1024) {
+                    message = champ.getAttribute('data-message-taille') || '';
+                }
+            }
+            champ.removeAttribute('data-server-invalid');
+            if (message) {
+                champ.value = '';
+                champ.setAttribute('aria-invalid', 'true');
+            } else {
+                champ.removeAttribute('aria-invalid');
+            }
+            afficherSansChamp(champ.name, message);
+        }
+
+        form.addEventListener('change', function (e) {
+            var champ = e.target;
+            if (champ && champ.type === 'file' && champ.hasAttribute('data-max-ko')) {
+                jugerFichier(champ);
+                return;
+            }
+            // `change` precede `blur` : la correction est faite avant que le
+            // navigateur ne juge le champ.
+            prefixer(champ);
+        }, true);
+
+        if (precog) {
+            // Delegue au formulaire : les lignes « Autres liens » naissent apres
+            // ce script (Alpine `x-for`), elles n'ont pas d'ecouteur propre.
+            form.addEventListener('input', function (e) {
+                if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-precog-invalid')) {
+                    oublierVerdict(e.target);
+                    signaler(e.target);
+                }
+            }, true);
+
+            form.addEventListener('focusout', function (e) {
+                var cible = e.target;
+                var editeur = cible && cible.closest && cible.closest('[data-tiptap-container]');
+                if (editeur) {
+                    if (e.relatedTarget && editeur.contains(e.relatedTarget)) { return; }
+                    jugerChamp(editeur.querySelector('textarea[name]'));
+                    return;
+                }
+                if (! champJugeable(cible)) { return; }
+                prefixer(cible);
+                signaler(cible);
+                jugerChamp(cible);
+            });
+        }
+
+        function allerAuPremier() {
+            var premier = null;
+            form.querySelectorAll('input, select, textarea').forEach(function (champ) {
+                signaler(champ);
+                var fautif = champ.hasAttribute('data-server-invalid') || ! champ.checkValidity();
+                if (! premier && fautif) { premier = champ; }
+            });
+            if (! premier) { return; }
+            var cible = cibleAtteignable(premier);
+            var bloc = premier.closest('[data-champ]');
+            if (bloc) {
+                bloc.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            } else {
+                cible.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
+            cible.focus({ preventScroll: true });
+        }
+
+        function verifierPuisEnvoyer(soumetteur) {
+            if (enCours) { return; }
+            enCours = true;
+            if (soumetteur) { soumetteur.disabled = true; soumetteur.setAttribute('aria-busy', 'true'); }
+            demander(null).then(function (erreurs) {
+                enCours = false;
+                if (soumetteur) { soumetteur.disabled = false; soumetteur.removeAttribute('aria-busy'); }
+                if (erreurs && Object.keys(erreurs).length) {
+                    form.querySelectorAll('input, select, textarea').forEach(function (champ) {
+                        if (champJugeable(champ)) {
+                            poserVerdict(champ, (erreurs[nomPoint(champ.name)] || [])[0] || '');
+                        }
+                    });
+                    // Une erreur sans champ propre (« 6 liens au plus ») va dans
+                    // l'emplacement emis par la vue sous le bloc concerne.
+                    Object.keys(erreurs).forEach(function (cle) {
+                        if (! form.querySelector('[name="' + nomCrochets(cle) + '"]')) {
+                            afficherSansChamp(cle, erreurs[cle][0]);
+                        }
+                    });
+                    allerAuPremier();
+                    return;
+                }
+                form.setAttribute('data-precog-ok', '');
+                if (form.requestSubmit) { form.requestSubmit(soumetteur || undefined); } else { form.submit(); }
+            });
+        }
+
         form.addEventListener('submit', function (e) {
+            if (precog && form.hasAttribute('data-precog-ok')) {
+                form.removeAttribute('data-precog-ok');
+                return;
+            }
+            if (precog) {
+                form.querySelectorAll('[data-prefixe-https]').forEach(prefixer);
+                form.querySelectorAll('[data-precog-invalid]').forEach(oublierVerdict);
+                if (form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    verifierPuisEnvoyer(e.submitter || null);
+                    return;
+                }
+            }
             if (form.checkValidity()) { return; }
 
             // Inutile de faire un aller-retour serveur pour apprendre ce que

@@ -25,7 +25,7 @@
          de validation, `$request->validate()` leve une `ValidationException`
          et Laravel renvoie vers `url()->previous()` — la page scopee d'ou
          l'on venait. C'est deja le cas aujourd'hui. --}}
-    <form method="post" action="{{ organizationScopedUrl('profile.update', 'organization.profile.update') }}" class="space-y-6" enctype="multipart/form-data" data-live-validation>
+    <form method="post" action="{{ organizationScopedUrl('profile.update', 'organization.profile.update') }}" class="space-y-6" enctype="multipart/form-data" data-live-validation data-precognition>
         @csrf
         @method('put')
 
@@ -123,7 +123,15 @@
                  },
                  choisir(fichiers) {
                      const f = fichiers && fichiers[0];
-                     if (! f) return;
+                     /* TASK-1910 C3 — une photo refusee a ete retiree du champ
+                        par `x-form-live-validation` (son ecouteur passe avant
+                        celui-ci). L'apercu suit le CHAMP : montrer encore une
+                        photo qui ne partira pas serait mentir. */
+                     if (! f) {
+                         this.preview = null;
+                         this.nom = null;
+                         return;
+                     }
                      this.nom = f.name;
                      this.preview = URL.createObjectURL(f);
                      /* Choisir une photo ANNULE la suppression : les deux
@@ -162,7 +170,16 @@
                     <span class="block text-sm font-semibold text-indigo-600 dark:text-indigo-400">{{ __('profile.avatar_drop') }}</span>
                     <span class="mt-0.5 block text-xs text-gray-400" x-text="nom ?? '{{ __('profile.avatar_help') }}'"></span>
                 </label>
-                <input id="avatar" name="avatar" type="file" accept="image/*"
+                {{-- TASK-1910 C3 — formats et poids du SERVEUR, controles des le
+                     choix par `x-form-live-validation` (`data-max-ko`,
+                     `data-mimes`) : une photo refusee ne part plus pour revenir
+                     en erreur — et un retour en erreur vidait ce champ. --}}
+                <input id="avatar" name="avatar" type="file"
+                    accept="{{ implode(',', \App\Http\Requests\UpdateProfileInformationRequest::AVATAR_MIMES) }}"
+                    data-max-ko="{{ \App\Http\Requests\UpdateProfileInformationRequest::AVATAR_MAX_KO }}"
+                    data-mimes="{{ implode(',', \App\Http\Requests\UpdateProfileInformationRequest::AVATAR_MIMES) }}"
+                    data-message-type="{{ __('validation.custom.avatar.mimes') }}"
+                    data-message-taille="{{ __('validation.custom.avatar.max') }}"
                     x-ref="champ" @change="choisir($event.target.files)"
                     class="sr-only">
             </div>
@@ -224,13 +241,13 @@
                          SANS le dire. Voir le commentaire de
                          `ProfileController::update()`. --}}
                     <x-input-label for="first_name" :required="true" :value="__('profile.first_name')" />
-                    <x-text-input :premium="true" id="first_name" name="first_name" type="text" class="mt-1 block w-full" :value="old('first_name', $user->first_name)" required autocomplete="given-name" />
+                    <x-text-input :premium="true" id="first_name" name="first_name" type="text" class="mt-1 block w-full" :value="old('first_name', $user->first_name)" required maxlength="{{ \App\Rules\NomDePersonneAcceptable::LONGUEUR_MAX }}" autocomplete="given-name" />
                     <x-input-error class="mt-2" field="first_name" :messages="$errors->get('first_name')" />
                 </div>
 
                 <div>
                     <x-input-label for="name" :required="true" :value="__('profile.name')" />
-                    <x-text-input :premium="true" id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="family-name" />
+                    <x-text-input :premium="true" id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required maxlength="{{ \App\Rules\NomDePersonneAcceptable::LONGUEUR_MAX }}" autofocus autocomplete="family-name" />
                     <x-input-error class="mt-2" field="name" :messages="$errors->get('name')" />
                 </div>
             </div>
@@ -238,7 +255,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <x-input-label for="email" :required="true" :value="__('profile.email')" />
-                    <x-text-input :premium="true" id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
+                    <x-text-input :premium="true" id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required maxlength="255" autocomplete="username" />
                     <x-input-error class="mt-2" field="email" :messages="$errors->get('email')" />
 
                     @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
@@ -262,7 +279,7 @@
 
                 <div>
                     <x-input-label for="phone" :required="true" :value="__('profile.phone')" />
-                    <x-text-input :premium="true" id="phone" name="phone" type="tel" inputmode="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" required placeholder="{{ __('profile.phone_placeholder') }}" autocomplete="tel" />
+                    <x-text-input :premium="true" id="phone" name="phone" type="tel" inputmode="tel" class="mt-1 block w-full" :value="old('phone', $user->phone)" required maxlength="30" placeholder="{{ __('profile.phone_placeholder') }}" autocomplete="tel" />
                     <p class="mt-1 text-xs text-gray-500">{{ __('profile.phone_help') }}</p>
                     <x-input-error class="mt-2" field="phone" :messages="$errors->get('phone')" />
                 </div>
@@ -297,7 +314,7 @@
                          vu le defaut : obligatoire pour publier, jamais
                          signale, et accepte vide a l'enregistrement. --}}
                     <x-input-label for="city" :required="true" :value="__('profile.city')" />
-                    <x-text-input :premium="true" id="city" name="city" type="text" class="mt-1 block w-full" :value="old('city', $user->city)" required autocomplete="address-level2" />
+                    <x-text-input :premium="true" id="city" name="city" type="text" class="mt-1 block w-full" :value="old('city', $user->city)" required maxlength="255" autocomplete="address-level2" />
                     <x-input-error class="mt-2" field="city" :messages="$errors->get('city')" />
                 </div>
 
@@ -326,7 +343,7 @@
             @if ($organization?->membership_enabled)
             <div class="md:w-1/2" data-profile-membership-field>
                 <x-input-label for="membership_value" :value="app()->getLocale() === 'en' ? ($organization->membership_label_en ?: __('profile.membership')) : ($organization->membership_label_fr ?: __('profile.membership'))" />
-                <x-text-input :premium="true" id="membership_value" name="membership_value" type="text" class="mt-1 block w-full" :value="old('membership_value', $user->membership_value)" />
+                <x-text-input :premium="true" id="membership_value" name="membership_value" type="text" class="mt-1 block w-full" :value="old('membership_value', $user->membership_value)" maxlength="255" />
                 <x-input-error class="mt-2" field="membership_value" :messages="$errors->get('membership_value')" />
             </div>
             @endif
@@ -419,6 +436,7 @@
                     <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-500 text-sm">🌐</span>
                     <x-text-input :premium="true" id="website" name="website" type="url" class="rounded-l-none block w-full"
                         :value="old('website', $user->website)"
+                        maxlength="255" inputmode="url" autocomplete="url" data-prefixe-https
                         placeholder="https://monsite.fr" />
                 </div>
                 <x-input-error class="mt-2" field="website" :messages="$errors->get('website')" />
@@ -430,7 +448,8 @@
                     <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-500 text-sm">in</span>
                     <x-text-input :premium="true" id="linkedin_url" name="linkedin_url" type="url" class="rounded-l-none block w-full"
                         :value="old('linkedin_url', $user->linkedin_url)"
-                        placeholder="https://linkedin.com/in/votre-profil" />
+                        maxlength="255" inputmode="url" data-prefixe-https
+                        placeholder="https://www.linkedin.com/in/votre-profil" />
                 </div>
                 <x-input-error class="mt-2" field="linkedin_url" :messages="$errors->get('linkedin_url')" />
             </div>
@@ -479,8 +498,8 @@
 
                     <div class="min-w-0 flex-1">
                         <input type="url" :name="'profile_links[' + i + '][url]'" x-model="lien.url"
-                               placeholder="https://..."
-                               class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm" />
+                               placeholder="https://..." maxlength="255" inputmode="url" data-prefixe-https
+                               class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm aria-[invalid=true]:border-red-500 dark:aria-[invalid=true]:border-red-500" />
                     </div>
 
                     <button type="button" @click="retirer(i)" data-profile-link-remove
@@ -660,19 +679,19 @@
 
             <div>
                 <x-input-label for="address_line1" :value="__('profile.address_line1')" />
-                <x-text-input :premium="true" id="address_line1" name="address_line1" type="text" class="mt-1 block w-full" :value="old('address_line1', $user->address_line1)" autocomplete="address-line1" />
+                <x-text-input :premium="true" id="address_line1" name="address_line1" type="text" class="mt-1 block w-full" :value="old('address_line1', $user->address_line1)" maxlength="255" autocomplete="address-line1" />
                 <x-input-error class="mt-2" field="address_line1" :messages="$errors->get('address_line1')" />
             </div>
 
             <div>
                 <x-input-label for="address_line2" :value="__('profile.address_line2')" />
-                <x-text-input :premium="true" id="address_line2" name="address_line2" type="text" class="mt-1 block w-full" :value="old('address_line2', $user->address_line2)" autocomplete="address-line2" />
+                <x-text-input :premium="true" id="address_line2" name="address_line2" type="text" class="mt-1 block w-full" :value="old('address_line2', $user->address_line2)" maxlength="255" autocomplete="address-line2" />
                 <x-input-error class="mt-2" field="address_line2" :messages="$errors->get('address_line2')" />
             </div>
 
             <div>
                 <x-input-label for="postal_code" :value="__('profile.postal_code')" />
-                <x-text-input :premium="true" id="postal_code" name="postal_code" type="text" class="mt-1 block w-full" :value="old('postal_code', $user->postal_code)" autocomplete="postal-code" />
+                <x-text-input :premium="true" id="postal_code" name="postal_code" type="text" class="mt-1 block w-full" :value="old('postal_code', $user->postal_code)" maxlength="30" autocomplete="postal-code" />
                 <x-input-error class="mt-2" field="postal_code" :messages="$errors->get('postal_code')" />
             </div>
         </div>

@@ -44,6 +44,8 @@ return [
     'joined_ago' => 'A rejoint :when',
 
     // TASK-1762 point 11.2 — le bloc qui charge la suite.
+    // TASK-1910 C8 — vue « Nouveaux arrives » : la suite arrive par pages.
+    'load_more_page' => 'Voir plus (:count restant)|Voir plus (:count restants)',
     'load_more' => 'Voir le membre suivant|Voir les :count membres suivants',
 
     // TASK-1762 point 9 — employé quand l'Organization a ouvert le champ Structure.

@@ -44,6 +44,8 @@ return [
     'joined_ago' => 'Joined :when',
 
     // TASK-1762 point 11.2 — the block that loads the next page.
+    // TASK-1910 C8 — vue « Nouveaux arrives » : la suite arrive par pages.
+    'load_more_page' => 'See more (:count left)|See more (:count left)',
     'load_more' => 'See the next member|See the next :count members',
 
     // TASK-1762 point 9 — used when the Organization has opened the Structure field.

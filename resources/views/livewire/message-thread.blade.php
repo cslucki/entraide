@@ -372,6 +372,7 @@
                         :my-reaction="$myReactions[$message->id] ?? null"
                         :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
+                            :image-paths="$message->imageUrls()"
                         :attachment="$_threadAttachment($message)"
                         :url-preview="$meta['url_preview'] ?? null"
                     >
@@ -399,6 +400,7 @@
                         :my-reaction="$myReactions[$message->id] ?? null"
                         :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
+                            :image-paths="$message->imageUrls()"
                         :attachment="$_threadAttachment($message)"
                         :url-preview="$meta['url_preview'] ?? null"
                     >
@@ -704,6 +706,7 @@
             on-cancel-reply="cancelReply"
             show-upload="true"
             :photo="$photo ?? null"
+            :photos="$photos ?? []"
             {{-- TASK-1704 — seule la Messagerie sait stocker autre chose
                  qu'une image : elle seule elargit le selecteur. --}}
             :upload-accept="\App\Support\Files\TypesDeFichiersAcceptes::pourAttributAccept()"
@@ -808,6 +811,10 @@
             @enderror
             @error('photo')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            {{-- TASK-1910 C2 — plus de 4 images, ou une image refusee. --}}
+            @error('photos')
+                <p class="text-red-500 text-xs mt-1" data-composer-images-error>{{ $message }}</p>
             @enderror
             {{-- TASK-1887 — un vocal refuse ne disparait plus en silence. --}}
             @error('voice')

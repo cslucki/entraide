@@ -243,7 +243,7 @@
         @endif
 
         <form method="POST" action="{{ $_reqStoreAction }}" enctype="multipart/form-data" data-marketplace-validation
-              x-data="{ selectedCategory: '{{ old('category_id', '') }}', files: [] }">
+              x-data="{ selectedCategory: '{{ old('category_id', '') }}', selectedSkill: '{{ old('skill_id', '') }}', files: [] }">
             @csrf
 
             {{-- TASK-1749 — la demande que l'on relance.
@@ -287,7 +287,7 @@
 
             <div class="mb-5">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('marketplace.category') }} {{ __('marketplace.required') }}</label>
-                <select name="category_id" required x-model="selectedCategory"
+                <select name="category_id" required x-model="selectedCategory" @change="selectedSkill = ''"
                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500">
                     <option value="">{{ __('marketplace.select') }}</option>
                     @foreach($categories as $cat)
@@ -295,6 +295,8 @@
                     @endforeach
                 </select>
             </div>
+
+            @include('requests.partials.sous-categorie')
 
             <div class="mb-5">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('marketplace.request_delivery_mode') }} {{ __('marketplace.required') }}</label>
