@@ -7,12 +7,13 @@ use App\Models\Loop;
 use App\Models\Organization;
 use App\Models\RequestAttachment;
 use App\Models\ServiceRequest;
+use App\Models\Skill;
 use App\Models\Transaction;
-use App\Support\Feed\FeedEventCatalogue;
-use App\Support\Feed\FeedEventEmitter;
 use App\Models\User;
 use App\Services\Ai\ClarifyUserHelpRequestService;
 use App\Services\LoopMessageService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\HelpRequestHandoff;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -40,7 +41,7 @@ class RequestController extends Controller
             abort(404);
         }
 
-        $request->load(['user', 'category', 'attachments']);
+        $request->load(['user', 'category', 'skill', 'attachments']);
 
         if ($request->user?->banned_at !== null) {
             abort(404);
@@ -120,13 +121,14 @@ class RequestController extends Controller
                 'title' => $relance->title,
                 'description' => $relance->description,
                 'category_id' => $relance->category_id,
+                'skill_id' => $relance->skill_id,
                 'delivery_mode' => $relance->delivery_mode,
                 'budget_min' => $relance->budget_min,
                 'budget_max' => $relance->budget_max,
             ]);
         }
 
-        $categories = Category::where('organization_id', $organization?->id)->with('pointGuidelines')->get();
+        $categories = Category::where('organization_id', $organization?->id)->with(['pointGuidelines', 'skills'])->get();
         $relayLoops = $this->relayLoopsFor($organization, $user);
 
         return view('requests.create', compact('categories', 'organization', 'relayLoops', 'draftProvenance', 'relance'));
@@ -227,6 +229,7 @@ class RequestController extends Controller
             'title' => $data['title'],
             'description' => $data['description'],
             'category_id' => $data['category_id'],
+            'skill_id' => $data['skill_id'] ?? null,
             'delivery_mode' => $data['delivery_mode'],
             'budget_min' => $data['budget_min'],
             'budget_max' => $data['budget_max'] ?? null,
@@ -314,7 +317,7 @@ class RequestController extends Controller
 
         $this->authorize('update', $request);
 
-        $categories = Category::where('organization_id', $organization->id)->with('pointGuidelines')->get();
+        $categories = Category::where('organization_id', $organization->id)->with(['pointGuidelines', 'skills'])->get();
         $request->load(['attachments']);
 
         return view('requests.edit', compact('request', 'categories', 'organization'));
@@ -349,6 +352,7 @@ class RequestController extends Controller
             'title' => $data['title'],
             'description' => $data['description'],
             'category_id' => $data['category_id'],
+            'skill_id' => $data['skill_id'] ?? null,
             'delivery_mode' => $data['delivery_mode'],
             'budget_min' => $data['budget_min'],
             'budget_max' => $data['budget_max'] ?? null,
@@ -378,6 +382,26 @@ class RequestController extends Controller
         return redirect()->route('dashboard')->with('success', __('requests.notification.closed'));
     }
 
+    /** TASK-1910 C6 — regles de la sous-categorie d'une demande. */
+    private function skillRules(Organization $organization): array
+    {
+        $categoryId = request()->input('category_id');
+        $categoryId = is_string($categoryId) && Str::isUuid($categoryId) ? $categoryId : null;
+
+        $categorieEnPropose = $categoryId !== null && Skill::query()
+            ->where('category_id', $categoryId)
+            ->whereHas('category', fn ($q) => $q->where('organization_id', $organization->id))
+            ->exists();
+
+        return [
+            'bail',
+            Rule::requiredIf($categorieEnPropose),
+            'nullable',
+            'uuid',
+            Rule::exists((new Skill)->getTable(), 'id')->where('category_id', $categoryId ?? ''),
+        ];
+    }
+
     private function validationRules(Organization $organization, array $deadlineRule): array
     {
         return [
@@ -390,6 +414,9 @@ class RequestController extends Controller
                 Rule::exists((new Category)->getTable(), 'id')
                     ->where(fn ($query) => $query->where('organization_id', $organization->id)),
             ],
+            // TASK-1910 C6 — UNE sous-categorie, prise dans la categorie
+            // choisie, et obligatoire des que cette categorie en propose.
+            'skill_id' => $this->skillRules($organization),
             'delivery_mode' => 'required|in:remote,onsite,both',
             'budget_min' => array_merge(['required', 'integer'], $this->pointLimitRules($organization)),
             'budget_max' => array_merge(['nullable', 'integer', 'gte:budget_min'], $this->pointLimitRules($organization)),
