@@ -5,6 +5,7 @@ namespace App\Support\Feed;
 use App\Models\BlogComment;
 use App\Models\BlogPost;
 use App\Models\Loop;
+use App\Models\LoopDecision;
 use App\Models\LoopEvent;
 use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
@@ -133,6 +134,20 @@ final class FeedEventCatalogue
      */
     public const COMMENTAIRE_ARTICLE = 'event.article_commented';
 
+    /**
+     * TASK-1911 C2 — Gouvernance de la Boucle. Une Decision consignee, saisie
+     * ou promue depuis un message (objet = la Decision). Les corrections,
+     * remplacements et retraits n'ont pas de ligne.
+     */
+    public const DECISION_CONSIGNEE = 'event.loop_decision_recorded';
+
+    /**
+     * TASK-1911 C2 — un Article designe comme Manifeste de la Boucle, depuis
+     * la Card (objet = l'Article). Une ligne par changement ; la creation
+     * automatique du Manifeste (naissance de la Boucle) n'en a pas.
+     */
+    public const MANIFESTE_DESIGNE = 'event.loop_manifesto_designated';
+
     public const VISIBILITE_ORGANIZATION = 'organization';
 
     public const VISIBILITE_BOUCLE = 'loop';
@@ -237,6 +252,16 @@ final class FeedEventCatalogue
                 // Defaut seulement : `audiencePour()` tranche sur l'Article.
                 'visibilite' => self::VISIBILITE_BOUCLE,
                 'libelle' => 'feed.events.article_commented',
+            ],
+            self::DECISION_CONSIGNEE => [
+                'object' => LoopDecision::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_decision_recorded',
+            ],
+            self::MANIFESTE_DESIGNE => [
+                'object' => BlogPost::class,
+                'visibilite' => self::VISIBILITE_BOUCLE,
+                'libelle' => 'feed.events.loop_manifesto_designated',
             ],
             self::ENTRAIDE_TERMINEE => [
                 'object' => Transaction::class,

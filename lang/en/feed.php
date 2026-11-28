@@ -21,6 +21,9 @@ return [
         'loop_roadmap_item_created' => ':name added an action to the Roadmap of the Loop :object',
         'loop_roadmap_item_moved' => ':name moved a Roadmap action forward in the Loop :object',
         'loop_journal_entry_created' => ':name wrote in the Journal of the Loop :object',
+        // TASK-1911 C2
+        'loop_decision_recorded' => ':name recorded a decision in the Loop :object',
+        'loop_manifesto_designated' => ':name designated a new Manifesto for the Loop :object',
         'files_count' => '1 file|:count files',
         // TASK-1809 (Cyril's decision, 12/11) — REPLACES the 05/11
         // arbitrage (only the helper was named): a trust-based platform
@@ -39,6 +42,8 @@ return [
         'loop_roadmap_item_created' => ':name added an action to the Roadmap',
         'loop_roadmap_item_moved' => ':name moved a Roadmap action forward',
         'loop_journal_entry_created' => ':name wrote in the Journal',
+        'loop_decision_recorded' => ':name recorded a decision',
+        'loop_manifesto_designated' => ':name designated a new Manifesto',
     ],
 
     'organization' => 'Organization',
@@ -68,6 +73,8 @@ return [
         'event_loop_roadmap_item_created' => 'Roadmap: new actions',
         'event_loop_roadmap_item_moved' => 'Roadmap: actions moved',
         'event_loop_journal_entry_created' => 'Journal',
+        'event_loop_decision_recorded' => 'Decisions',
+        'event_loop_manifesto_designated' => 'Manifestos',
     ],
     'subtitle' => 'Useful announcements, decisions and key information to keep in mind.',
     'dashboard' => 'My dashboard',

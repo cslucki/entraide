@@ -9,6 +9,8 @@ use App\Models\LoopMessage;
 use App\Services\ChatLoop\ChatLoopAiService;
 use App\Services\Loops\LoopDecisionService;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
@@ -195,13 +197,13 @@ class LoopDecisionsCard extends Component
 
                 $this->service()->update($decision, $this->title, $this->rationale ?: null, $this->decidedOn ?: null);
             } else {
-                $this->service()->record(
+                $this->publierDansLeFlux($this->service()->record(
                     $this->loop,
                     auth()->user(),
                     $this->title,
                     $this->rationale ?: null,
                     $this->decidedOn ?: null,
-                );
+                ));
             }
         } catch (ValidationException $e) {
             $this->reportProblem($e);
@@ -361,14 +363,14 @@ class LoopDecisionsCard extends Component
         }
 
         try {
-            $this->service()->promote(
+            $this->publierDansLeFlux($this->service()->promote(
                 $this->loop,
                 auth()->user(),
                 $this->resolveMessage($messageId),
                 $this->title,
                 $this->rationale ?: null,
                 $this->decidedOn ?: null,
-            );
+            ));
         } catch (ValidationException $e) {
             $this->reportProblem($e);
 
@@ -378,6 +380,17 @@ class LoopDecisionsCard extends Component
         $this->reset(['title', 'rationale', 'decidedOn', 'showPicker', 'showForm', 'suggestionMessageId', 'suggestionExcerpt']);
         $this->problem = '';
         $this->flash = __('loops.cards.decisions.recorded');
+    }
+
+    /**
+     * TASK-1911 C2 — une Decision consignee a sa ligne du Flux, pour la
+     * Boucle. Idempotente : une promotion deja faite ne double rien.
+     */
+    private function publierDansLeFlux(LoopDecision $decision): void
+    {
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            FeedEventCatalogue::DECISION_CONSIGNEE, $decision, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+        ), report: true);
     }
 
     /** Ouvrir le choix de ce que cette Decision remplace. */

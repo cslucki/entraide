@@ -6,6 +6,7 @@ use App\Models\BlogComment;
 use App\Models\BlogPost;
 use App\Models\FeedPost;
 use App\Models\Loop;
+use App\Models\LoopDecision;
 use App\Models\LoopEvent;
 use App\Models\LoopJournalEntry;
 use App\Models\LoopMember;
@@ -222,6 +223,10 @@ final class FeedEventRenderer
             // commentaire d'Article, mene a l'Article lui-meme.
             $objet instanceof BlogComment => self::lienArticle(self::articleDuCommentaire($objet), $organizationSlug, '#fil-commentaires'),
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => self::lienArticle($objet, $organizationSlug),
+            // TASK-1911 C2 — le Manifeste mene a l'Article (lisible par les
+            // membres de la Boucle), la Decision a sa Boucle (pas d'annonce ChatLoop).
+            $objet instanceof BlogPost && $post->type === FeedEventCatalogue::MANIFESTE_DESIGNE => self::lienArticle($objet, $organizationSlug) ?? self::lienDeBoucle($post->loop_id, $organizationSlug),
+            $objet instanceof LoopDecision => self::lienDeBoucle($objet->loop_id, $organizationSlug),
             $objet instanceof LoopEvent && ($objet->isOrganizationWide() || $objet->loop_id === null) => self::lienAgenda($objet, $organizationSlug),
             $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry,
             $objet instanceof BlogPost, $objet instanceof LoopWatchItem, $objet instanceof LoopEvent => self::lienVersLeMessage($post, $objet, $organizationSlug),
@@ -367,6 +372,9 @@ final class FeedEventRenderer
      */
     /** L'icone « Kanban » de la Card Roadmap (demande Cyril, 22/11). */
     private const ICONE_JOURNAL = 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25';
+
+    /** TASK-1911 C2 — « check-badge » (Heroicons outline). */
+    private const ICONE_DECISION = 'M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z';
 
     private const ICONE_ROADMAP = 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v12a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18V6ZM13.5 6A2.25 2.25 0 0 1 15.75 3.75H18A2.25 2.25 0 0 1 20.25 6v6A2.25 2.25 0 0 1 18 14.25h-2.25A2.25 2.25 0 0 1 13.5 12V6Z';
 
@@ -526,6 +534,19 @@ final class FeedEventRenderer
             ];
         }
 
+        // TASK-1911 C2 — Decision : son titre, et sa raison en extrait.
+        if ($objet instanceof LoopDecision) {
+            return [
+                'url' => self::lien($post, $organizationSlug),
+                'image' => null,
+                'icone' => self::ICONE_DECISION,
+                'teinte' => 'indigo',
+                'ronde' => false,
+                'titre' => (string) $objet->title,
+                'texte' => Str::limit(trim((string) $objet->rationale), 160),
+            ];
+        }
+
         // TASK-1879 (demande Cyril, 22/11) — Journal : l'icone « livre » de la
         // Card Journal, la date de l'entree en titre, un extrait en texte.
         if ($objet instanceof LoopJournalEntry) {
@@ -679,7 +700,7 @@ final class FeedEventRenderer
             $objet instanceof LoopWatchItem => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1879 — « dans la Boucle :object » : la Boucle du fait. Un
             // Article n'a pas de Boucle propre : c'est celle de la LIGNE.
-            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
+            $objet instanceof LoopPoll, $objet instanceof LoopMessage, $objet instanceof LoopRoadmapItem, $objet instanceof LoopJournalEntry, $objet instanceof LoopDecision => (string) (Loop::withoutGlobalScopes()->find($objet->loop_id)?->name ?? __('feed.events.object_gone')),
             // TASK-1911 C1 — la ligne d'Organization et le commentaire nomment l'ARTICLE.
             $objet instanceof BlogPost && $post->type === FeedEventCatalogue::ARTICLE_PUBLIE_ORG => $objet->trashed() ? __('feed.events.object_gone') : (string) $objet->title,
             $objet instanceof BlogComment => (string) (self::articleDuCommentaire($objet)?->title ?? __('feed.events.object_gone')),

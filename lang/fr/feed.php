@@ -25,6 +25,9 @@ return [
         'loop_roadmap_item_created' => ':name a ajouté une action à la Roadmap de la Boucle :object',
         'loop_roadmap_item_moved' => ':name a fait avancer une action de la Roadmap de la Boucle :object',
         'loop_journal_entry_created' => ':name a écrit dans le Journal de la Boucle :object',
+        // TASK-1911 C2
+        'loop_decision_recorded' => ':name a consigné une décision dans la Boucle :object',
+        'loop_manifesto_designated' => ':name a désigné un nouveau Manifeste pour la Boucle :object',
         'files_count' => '1 fichier|:count fichiers',
         // TASK-1809 (decision Cyril, 12/11) — REMPLACE l'arbitrage du 05/11
         // (« seul l'AIDANT est nomme, jamais Barnabe ») : « Si on nomme les
@@ -45,6 +48,8 @@ return [
         'loop_roadmap_item_created' => ':name a ajouté une action à la Roadmap',
         'loop_roadmap_item_moved' => ':name a fait avancer une action de la Roadmap',
         'loop_journal_entry_created' => ':name a écrit dans le Journal',
+        'loop_decision_recorded' => ':name a consigné une décision',
+        'loop_manifesto_designated' => ':name a désigné un nouveau Manifeste',
     ],
 
     'organization' => 'Organisation',
@@ -75,6 +80,8 @@ return [
         'event_loop_roadmap_item_created' => 'Roadmap : nouvelles actions',
         'event_loop_roadmap_item_moved' => 'Roadmap : actions avancées',
         'event_loop_journal_entry_created' => 'Journal',
+        'event_loop_decision_recorded' => 'Décisions',
+        'event_loop_manifesto_designated' => 'Manifestes',
     ],
     'subtitle' => 'Annonces utiles, décisions et informations à retenir.',
     'dashboard' => 'Mon tableau de bord',
