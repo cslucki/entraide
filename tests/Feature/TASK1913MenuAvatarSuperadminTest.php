@@ -21,7 +21,7 @@ class TASK1913MenuAvatarSuperadminTest extends TestCase
         $debut = strpos($html, 'class="bpam-panel"');
         $this->assertNotFalse($debut, 'Panneau du menu absent.');
 
-        return substr($html, $debut, strpos($html, '</div>', strpos($html, 'bpam-version', $debut)) - $debut);
+        return substr($html, $debut, strpos($html, '</div>', strpos($html, 'data-user-menu-deconnexion', $debut)) - $debut);
     }
 
     private function compte(Organization $organization, bool $superadmin): User

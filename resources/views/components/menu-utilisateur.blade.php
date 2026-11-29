@@ -211,7 +211,10 @@
     @endforeach
 
     <x-my-organizations-menu variant="accueil" />
-    <div class="bpam-section bpam-section--sep">
+    {{-- TASK-1913 C13 (Cyril, 29/11) — ni « Informations legales & securite »
+         ni numero de version dans le menu des homepages personnalisees ; le
+         rail, lui, les garde. --}}
+    <div class="bpam-section bpam-section--sep" data-user-menu-deconnexion>
         <form method="POST" action="{{ $_urlDeconnexion }}">
             @csrf
             <button type="submit" class="bpam-item">
@@ -219,11 +222,6 @@
                 <span>{{ __('navigation.logout') }}</span>
             </button>
         </form>
-        <a href="{{ $_urlMentions }}" class="bpam-item bpam-item--petit">
-            {!! $_svg('legal_notices', 'bpam-icon bpam-icon--petit') !!}
-            <span>{{ __('navigation.legal_notices') }}</span>
-        </a>
-        <p class="bpam-version">{{ __('navigation.version') }} {{ config('app.version') }}</p>
     </div>
 @endif
 @endauth

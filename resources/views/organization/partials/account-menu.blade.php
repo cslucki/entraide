@@ -120,18 +120,15 @@
 .bpam-panel form{margin:0}
 .bpam-item{display:flex !important;align-items:center;gap:11px}
 .bpam-icon{width:20px;height:20px;flex:0 0 auto;color:#7A8098}
-.bpam-icon--petit{width:16px;height:16px}
 .bpam-item--sky{color:#0369A1 !important}.bpam-item--sky .bpam-icon{color:#0284C7}
 .bpam-item--emerald{color:#047857 !important}.bpam-item--emerald .bpam-icon{color:#059669}
 .bpam-item--admin{color:#7E22CE !important}.bpam-item--admin .bpam-icon{color:#7E22CE}
-.bpam-item--petit{font-size:12px;font-weight:500;color:#7A8098 !important}
 .bpam-item--courante{justify-content:space-between;color:#4338CA !important;background:rgba(79,70,229,.08) !important;cursor:default}
 .bpam-item--inactif{justify-content:space-between;color:#9AA0AE !important;cursor:default}
 .bpam-panel form button.bpam-item[data-my-org-switch]{justify-content:space-between}
 .bpam-badge{flex:0 0 auto;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(16,185,129,.12);color:#047857}
 .bpam-pastille{width:10px;height:10px;border-radius:50%;background:#9AA0AE;flex:0 0 auto;margin:0 5px}
 .bpam-pastille--on{background:#10B981}
-.bpam-version{margin:6px 12px 4px;font-size:11px;font-weight:500;color:#9AA0AE !important}
 html.dark .bpam-section--sep{border-top-color:rgba(255,255,255,.12)}
 html.dark .bpam-icon{color:#9DA3B8}
 html.dark .bpam-item--sky{color:#7DD3FC !important}html.dark .bpam-item--sky .bpam-icon{color:#7DD3FC}
