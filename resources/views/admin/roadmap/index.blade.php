@@ -16,7 +16,11 @@
     <form method="GET" class="mb-5 flex flex-wrap items-end gap-3">
         <div>
             <label for="organization_id" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">{{ __('admin.roadmap_filter_organization') }}</label>
+            {{-- TASK-1913 C8 — choisir une Organization recharge la page aussitot :
+                 le menu des Boucles se remplit avec les SIENNES, sans passer par
+                 « Filtrer ». La Boucle choisie avant est oubliee (d'une autre org). --}}
             <select name="organization_id" id="organization_id" data-marqueur="filtre-organisation"
+                    onchange="this.form.loop_id.value = ''; this.form.submit()"
                     class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
                 <option value="">{{ __('admin.roadmap_all_organizations') }}</option>
                 @foreach($organizations as $org)
