@@ -839,12 +839,14 @@ return [
 
     // Emailer module
     'emailer_title' => 'Email&Messages',
-    'emailer_templates' => 'Templates',
+    'emailer_templates' => 'Modèles d\'email',
     'emailer_history' => 'Emails envoyés',
     'emailer_messages_history' => 'Historique de tous les messages',
     'notifications_cockpit' => 'Supervision notifications',
     'emailer_test' => 'Test',
     'emailer_system' => 'Emails système',
+    // TASK-1913 C14 — libelle du rail SuperAdmin seul (`emailer_system` reste celui du rail admin d'org et des titres).
+    'emailer_system_rail' => 'Template email système',
     'emailer_send' => 'Envoyer',
     'emailer_send_title' => 'Envoyer : :name',
     'emailer_select_recipients' => 'Sélectionner des destinataires',
