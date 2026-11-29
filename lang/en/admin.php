@@ -2175,6 +2175,18 @@ return [
 
     // TASK-1718 volet 2 — la Roadmap transversale du SuperAdmin.
     'roadmap_nav' => 'Roadmap',
+    // TASK-1913 C11 — /admin/users/create.
+    'users_create_optional' => 'optional',
+    'users_create_section_organization' => 'Target organization',
+    'users_create_organization' => 'Account organization',
+    'users_create_section_profile' => 'Profile',
+    'users_create_section_admin' => 'Administration',
+    'users_create_phone' => 'Phone number',
+    'users_create_photo' => 'Photo',
+    'users_create_slug' => 'Profile address',
+    'users_create_slug_hint' => 'Lowercase letters, digits and hyphens. Empty: derived from the first and last name.',
+    'users_create_bio_hint' => 'At least 100 characters if filled in, as on the Profile page.',
+    'users_create_email_verified_hint' => 'The account is created approved and its address considered verified: no email is sent.',
     // TASK-1913 C10 — /admin/loop-events.
     'loop_events_nav' => 'Events',
     'loop_events_title' => 'Loop events — all organizations',

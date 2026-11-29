@@ -2207,6 +2207,18 @@ return [
 
     // TASK-1718 volet 2 — la Roadmap transversale du SuperAdmin.
     'roadmap_nav' => 'Roadmap',
+    // TASK-1913 C11 — /admin/users/create.
+    'users_create_optional' => 'facultatif',
+    'users_create_section_organization' => 'Organisation cible',
+    'users_create_organization' => 'Organisation du compte',
+    'users_create_section_profile' => 'Profil',
+    'users_create_section_admin' => 'Administration',
+    'users_create_phone' => 'Numéro de téléphone',
+    'users_create_photo' => 'Photo',
+    'users_create_slug' => 'Adresse du profil',
+    'users_create_slug_hint' => 'Lettres minuscules, chiffres et tirets. Vide : dérivée du prénom et du nom.',
+    'users_create_bio_hint' => '100 caractères au moins si elle est renseignée, comme sur la page Profil.',
+    'users_create_email_verified_hint' => 'Le compte est créé approuvé et son adresse tenue pour vérifiée : aucun email n\'est envoyé.',
     // TASK-1913 C10 — /admin/loop-events.
     'loop_events_nav' => 'Événements',
     'loop_events_title' => 'Événements des Boucles — toutes les organisations',
