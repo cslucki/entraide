@@ -48,11 +48,25 @@ class AuthenticatedSessionController extends Controller
             //
             // La difference n'est pas cosmetique : une navigation change la
             // ROUTE, donc l'autorite reste exactement la ou T1728 l'a mise.
+            //
+            // TASK-1915 — l'Organization PAR DEFAUT (`is_default`, unique par
+            // index partiel) ne figure dans aucun menu d'une porte : elle porte
+            // le nom du produit, et qui arrive par la marque la choisissait au
+            // lieu de la sienne. Sur sa propre porte, elle n'est pas non plus
+            // rajoutee comme porte courante : la page n'est plus qu'un
+            // aiguillage. `/login` garde son selecteur complet (plus bas).
+            //
+            // La colonne seule, sans le repli de `DefaultOrganizationResolver`
+            // (la plus ancienne Organization active) : faute d'Organization
+            // marquee, rien n'est masque plutot qu'une vraie Organization.
+            $slugParDefaut = Organization::query()->where('is_default', true)->value('slug');
+
             return view('auth.login', [
                 'organizationsProposables' => collect(),
                 'organizationsAlternatives' => $proposables
-                    ->reject(fn ($o): bool => $o->slug === $slugCourant)
+                    ->reject(fn ($o): bool => $o->slug === $slugCourant || $o->slug === $slugParDefaut)
                     ->values(),
+                'porteCouranteAuMenu' => $slugCourant !== $slugParDefaut,
             ]);
         }
 

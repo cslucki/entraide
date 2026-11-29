@@ -111,10 +111,19 @@ class TASK1742LoginOrganizationChoiceTest extends TestCase
         // Ce que MASTER demande — pouvoir changer d'Organization depuis
         // n'importe quelle page de connexion — sans contredire la regle
         // ci-dessus : on NAVIGUE vers l'autre porte, on ne poste pas un champ.
+        //
+        // TASK-1915 : l'Organization par defaut n'est plus proposee dans ce
+        // menu ; une seconde Organization publique sert de destination.
+        $seconde = Organization::factory()->create([
+            'slug' => 'seconde-pub', 'name' => 'Seconde Publique',
+            'is_active' => true, 'is_public' => true, 'is_default' => false,
+        ]);
+
         $html = $this->get(route('organization.login', $this->autre))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-login-organization-switch', $html);
-        $this->assertStringContainsString(route('organization.login', $this->defaut), $html);
+        $this->assertStringContainsString(route('organization.login', $seconde), $html);
+        $this->assertStringNotContainsString(route('organization.login', $this->defaut), $html);
         $this->assertStringNotContainsString(route('organization.login', $this->privee), $html);
 
         // Et pas de lien vers sa propre porte : on y est.
