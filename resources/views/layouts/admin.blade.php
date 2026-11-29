@@ -44,7 +44,12 @@
                             </svg>
                         </button>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1 truncate">{{ auth()->user()->full_name }}</p>
+                    {{-- TASK-1913 C12 — la version deployee, lue du fichier `VERSION`
+                         (VersionServiceProvider), comme le pied de page du site. --}}
+                    <div class="mt-1 flex items-center justify-between gap-2 text-xs text-gray-500">
+                        <p class="truncate">{{ auth()->user()->full_name }}</p>
+                        <span class="shrink-0 tabular-nums" data-marqueur="version-application">{{ __('navigation.version') }} {{ config('app.version') }}</span>
+                    </div>
                 </div>
 
                 <nav @click="if ($event.target.closest('a')) { pinned || (sidebarOpen = false) }" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
