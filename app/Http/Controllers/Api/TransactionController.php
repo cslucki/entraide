@@ -8,7 +8,6 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\ServiceRequestLifecycle;
 use App\Support\Entraide\EvaluationEntraide;
 use App\Support\Entraide\MessageSysteme;
 use Illuminate\Http\JsonResponse;
@@ -55,6 +54,11 @@ class TransactionController extends Controller
             $seller = $service->user;
         } else {
             $serviceReq = ServiceRequest::findOrFail($data['request_id']);
+
+            // TASK-1916 C2 — une demande POURVUE ne recoit plus de proposition.
+            if ($serviceReq->status === 'closed') {
+                return response()->json(['message' => __('requests.lifecycle.request_fulfilled')], 422);
+            }
             $seller = $buyer;
             $buyer = $serviceReq->user;
         }
@@ -129,7 +133,8 @@ class TransactionController extends Controller
         }
 
         // TASK-1693 bug W — le solde est verifie AU MOMENT DE L'ENGAGEMENT.
-        if ($transaction->buyer->points_balance < $transaction->points_proposed) {
+        // TASK-1916 C2 — et ce qu'il a deja engage ailleurs.
+        if (! $transaction->soldeCouvreLAcceptation()) {
             return response()->json(['message' => __('requests.lifecycle.insufficient_balance')], 422);
         }
 
@@ -140,7 +145,7 @@ class TransactionController extends Controller
 
         MessageSysteme::ecrire($transaction, 'echange_accepte');
 
-        app(ServiceRequestLifecycle::class)->markHandled($transaction);
+        // TASK-1916 C2 — accepter ne pourvoit plus la demande.
 
         return response()->json($this->freshTransactionPayload($transaction));
     }
@@ -160,8 +165,6 @@ class TransactionController extends Controller
         $transaction->update(['status' => 'refused']);
         MessageSysteme::ecrire($transaction, 'echange_decline');
 
-        app(ServiceRequestLifecycle::class)->releaseIfNothingHolds($transaction);
-
         return response()->json($this->freshTransactionPayload($transaction));
     }
 
@@ -179,8 +182,6 @@ class TransactionController extends Controller
 
         $transaction->update(['status' => 'cancelled']);
         MessageSysteme::ecrire($transaction, 'echange_annule');
-
-        app(ServiceRequestLifecycle::class)->releaseIfNothingHolds($transaction);
 
         return response()->json($this->freshTransactionPayload($transaction));
     }
@@ -248,8 +249,6 @@ class TransactionController extends Controller
                 'buyer_confirmed_at' => $tx->buyer_confirmed_at ?? now(),
                 'completed_at' => now(),
             ]);
-
-            app(ServiceRequestLifecycle::class)->close($tx);
         });
 
         $fresh = $transaction->fresh();
@@ -345,8 +344,6 @@ class TransactionController extends Controller
                 'seller_confirmed_at' => now(),
                 'completed_at' => now(),
             ]);
-
-            app(ServiceRequestLifecycle::class)->close($transaction);
         });
 
         MessageSysteme::ecrire($transaction, 'echange_termine', ['points' => (int) ($transaction->points_agreed ?? $transaction->points_proposed)]);

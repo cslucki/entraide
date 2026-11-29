@@ -59,6 +59,9 @@ final class MessageSysteme
         'aide_recue',
         'echange_termine',
         'pas_encore_termine',
+        // TASK-1916 C2
+        'echange_repris',
+        'demande_pourvue',
     ];
 
     /**

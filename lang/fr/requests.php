@@ -5,7 +5,7 @@ return [
         'created' => 'Demande publiée avec succès.',
         'created_and_relayed' => 'Demande publiée et annoncée dans la Boucle.',
         'updated' => 'Demande mise à jour.',
-        'closed' => 'Demande fermée.',
+        'closed' => 'Votre demande est marquée comme pourvue.',
     ],
 
     'relay_loop_label' => 'Partager aussi dans une Boucle',
@@ -74,7 +74,12 @@ return [
     // TASK-1693 bug W — plusieurs personnes peuvent proposer leur aide.
     'lifecycle' => [
         'another_offer_accepted' => "L'auteur de la demande a retenu une autre proposition. Cet échange est donc clos — merci de votre proposition.",
-        'insufficient_balance' => "Le solde de l'auteur de la demande ne couvre plus ce montant. L'echange ne peut pas etre accepte.",
+        // TASK-1916 C2 — le solde doit couvrir l'echange EN PLUS de ceux deja
+        // acceptes (plusieurs aidants, pas de decouvert).
+        'insufficient_balance' => 'Le solde de la personne aidée ne couvre pas cet échange en plus de ceux déjà acceptés. L’échange ne peut pas être accepté.',
+        // TASK-1916 C2
+        'request_fulfilled' => 'Cette demande est pourvue : elle ne reçoit plus de proposition.',
+        'exchange_already_active' => 'Un autre échange est déjà en cours avec cette personne sur cette demande.',
     ],
     // TASK-1749 — le bandeau du formulaire de relance.
     'relaunch_notice' => 'Vous relancez une demande similaire à « :title ». Les textes et les pièces jointes sont repris ; ajustez ce que vous voulez avant de publier. L\'échéance est à redéfinir.',

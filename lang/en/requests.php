@@ -5,7 +5,7 @@ return [
         'created' => 'Request published successfully.',
         'created_and_relayed' => 'Request published and announced in the Loop.',
         'updated' => 'Request updated.',
-        'closed' => 'Request closed.',
+        'closed' => 'Your request is marked as fulfilled.',
     ],
 
     'relay_loop_label' => 'Also share in a Loop',
@@ -68,7 +68,12 @@ return [
     // TASK-1693 bug W — several people may offer their help.
     'lifecycle' => [
         'another_offer_accepted' => 'The requester accepted another offer. This exchange is therefore closed — thank you for offering.',
-        'insufficient_balance' => 'The requester\u2019s balance no longer covers this amount. The exchange cannot be accepted.',
+        // TASK-1916 C2 — the balance must cover this exchange ON TOP of those
+        // already accepted (several helpers, no overdraft).
+        'insufficient_balance' => 'The helped member’s balance does not cover this exchange on top of those already accepted. The exchange cannot be accepted.',
+        // TASK-1916 C2
+        'request_fulfilled' => 'This request is fulfilled: it no longer accepts offers.',
+        'exchange_already_active' => 'Another exchange with this person is already active on this request.',
     ],
     // TASK-1749 — the relaunch form banner.
     'relaunch_notice' => 'You are posting a request similar to \":title\". The text and attachments are carried over; adjust anything before publishing. The deadline needs setting again.',

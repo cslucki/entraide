@@ -276,6 +276,13 @@ final class CarteEntraide
                 'secondaire' => null,
                 'menu' => [$acte('cancel', 'cancel_exchange')],
             ],
+            // TASK-1916 C2 — une proposition declinee sur une demande encore
+            // ouverte peut etre reprise par l'aide (plusieurs aidants).
+            'refused' => [
+                'principale' => $lecteur->can('resume', $echange) ? $acte('resume', 'resume', ['ton' => 'vert']) : null,
+                'secondaire' => null,
+                'menu' => [],
+            ],
             // `buyer_done` est un statut HERITE que plus aucun code ne
             // produit. Il n'emet plus aucune action : la confirmation de
             // l'aidant a quitte le parcours visible, et une telle ligne se

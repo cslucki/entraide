@@ -25,6 +25,7 @@ return [
         'proposition_envoyee' => 'Proposition envoyée !',
         'echange_accepte' => 'Aide acceptée.',
         'echange_decline' => 'Proposition déclinée.',
+        'echange_repris' => 'Échange repris : la proposition est de nouveau en attente.',
         'ajustement_impossible' => 'Le temps ne peut être ajusté que tant que la proposition est en attente.',
         'temps_ajuste' => 'Temps ajusté.',
         'echange_annule' => 'Entraide annulée.',

@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Ai\ClarifyUserHelpRequestService;
 use App\Services\LoopMessageService;
+use App\Services\ServiceRequestLifecycle;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\HelpRequestHandoff;
@@ -377,9 +378,14 @@ class RequestController extends Controller
 
         $this->authorize('delete', $request);
 
-        $request->update(['status' => 'closed']);
+        // TASK-1916 C2 — « Ma demande est pourvue » : la demande se ferme, et
+        // les propositions encore en attente sont declinees avec un message
+        // dans leur fil. Les echanges acceptes continuent.
+        if ($request->status !== 'closed') {
+            app(ServiceRequestLifecycle::class)->markFulfilled($request);
+        }
 
-        return redirect()->route('dashboard')->with('success', __('requests.notification.closed'));
+        return back()->with('success', __('requests.notification.closed'));
     }
 
     /** TASK-1910 C6 — regles de la sous-categorie d'une demande. */

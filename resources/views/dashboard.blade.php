@@ -362,12 +362,17 @@
                              restait offert sur une demande DEJA close : un geste
                              sans effet, propose au seul endroit ou il ne veut
                              plus rien dire. --}}
-                        @if(! $reqPriseEnCharge && ! $reqPourvue)
+                        {{-- TASK-1916 C2 — « Ma demande est pourvue » est offert tant
+                             que la demande n'est pas pourvue, aidant accepte ou non :
+                             les propositions encore en attente sont declinees AVEC un
+                             message dans leur fil (`ServiceRequestLifecycle::
+                             markFulfilled()`), ce qui leve la reserve ci-dessus. --}}
+                        @if(! $reqPourvue)
                         <form method="POST" action="{{ $_dashRoute('requests.destroy', ['request' => $req]) }}" class="flex-shrink-0" x-data="{ asked: false }"
                               data-dashboard-request-close="{{ $req->id }}">
                             @csrf @method('DELETE')
                             <template x-if="!asked">
-                                <button type="button" @click="asked = true" class="text-xs text-red-500 hover:text-red-700 whitespace-nowrap">{{ __('dashboard.close_request') }}</button>
+                                <button type="button" @click="asked = true" class="text-xs text-red-500 hover:text-red-700 whitespace-nowrap">{{ __('dashboard.mark_fulfilled') }}</button>
                             </template>
                             <template x-if="asked">
                                 <span class="flex flex-wrap gap-x-1 items-center text-xs">

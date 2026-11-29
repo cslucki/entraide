@@ -52,6 +52,8 @@ return [
         'adjust' => 'Suggest a different time',
         'cancel' => 'Cancel',
         'cancel_withdraw' => 'Withdraw my offer',
+        // TASK-1916 C2
+        'resume' => 'Continue the exchange',
         'cancel_exchange' => 'Cancel the mutual aid',
         // TASK-1806 — now the label of the CLOSING button, in the bottom-of-
         // thread card that also carries the review. The only gesture of step 3.
@@ -78,6 +80,9 @@ return [
         'aide_recue' => ':prenom confirmed receiving the help.',
         'echange_termine' => '🎉 Mutual aid completed — :temps shared.',
         'pas_encore_termine' => 'The help is not finished yet: the mutual aid is active again.',
+        // TASK-1916 C2 — several helpers per request.
+        'echange_repris' => '🔄 The exchange resumes: the offer is pending again.',
+        'demande_pourvue' => 'The request has been fulfilled. This exchange is therefore closed — thank you for your offer.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     'sens' => [
