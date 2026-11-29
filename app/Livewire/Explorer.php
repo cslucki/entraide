@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Entraide\EntraidesRealisees;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -274,6 +275,24 @@ class Explorer extends Component
                     ->pluck('service_id')
                     ->flip()
                 : collect();
+        } elseif ($this->tab === 'completed') {
+            // TASK-1916 C3 — « Entraides realisees » : les memes filtres
+            // (recherche, categories, sous-categories, mode, membre), toujours
+            // la plus recente d'abord ; le tri de l'en-tete n'y est pas propose.
+            $page = $orgId
+                ? EntraidesRealisees::page($orgId, auth()->user(), $this->perPage, [
+                    'search' => $this->search,
+                    'categories' => $this->selectedCategories,
+                    'skills' => $this->selectedSkills,
+                    'delivery' => $this->deliveryMode,
+                    'membre' => $membreFiltre?->id,
+                    'impossible' => $filtreImpossible,
+                ])
+                : ['fiches' => collect(), 'aSuivre' => false];
+
+            $items = $page['fiches'];
+            $hasMore = $page['aSuivre'];
+            $favoritedIds = collect();
         } else {
             $query = ServiceRequest::withoutGlobalScopes()
                 ->with(['user', 'category', 'skill'])
