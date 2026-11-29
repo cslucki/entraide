@@ -178,8 +178,10 @@
                 @php
                     // TOUTES les portes publiques, la courante comprise, triees
                     // par nom : le menu ne doit designer personne d'office.
+                    // TASK-1915 : sauf la porte de l'Organization par defaut,
+                    // qui n'est qu'un aiguillage (voir le controleur).
                     $portes = $organizationsAlternatives
-                        ->concat($organisationDeLaPorte ? [$organisationDeLaPorte] : [])
+                        ->concat($organisationDeLaPorte && ($porteCouranteAuMenu ?? true) ? [$organisationDeLaPorte] : [])
                         ->sortBy('name')
                         ->values();
 
