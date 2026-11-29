@@ -44,7 +44,12 @@
                             </svg>
                         </button>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1 truncate">{{ auth()->user()->full_name }}</p>
+                    {{-- TASK-1913 C12 — la version deployee, lue du fichier `VERSION`
+                         (VersionServiceProvider), comme le pied de page du site. --}}
+                    <div class="mt-1 flex items-center justify-between gap-2 text-xs text-gray-500">
+                        <p class="truncate">{{ auth()->user()->full_name }}</p>
+                        <span class="shrink-0 tabular-nums" data-marqueur="version-application">{{ __('navigation.version') }} {{ config('app.version') }}</span>
+                    </div>
                 </div>
 
                 <nav @click="if ($event.target.closest('a')) { pinned || (sidebarOpen = false) }" class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -76,7 +81,7 @@
                             // notifications plutot que d'email.
                             ['route' => 'admin.email-logs', 'label' => __('admin.emailer_history'), 'icon' => 'M3 19v-8.93a2 2 0 01.89-1.664l7-4.666a2 2 0 012.22 0l7 4.666A2 2 0 0121 10.07V19M3 19a2 2 0 002 2h14a2 2 0 002-2M3 19l6.75-4.5M21 19l-6.75-4.5M3 10l6.75 4.5M21 10l-6.75 4.5m0 4.5v-4.5m0 4.5l-6.75-4.5M21 10l-6.75 4.5'],
                             ['route' => 'admin.email-test', 'label' => __('admin.emailer_test'), 'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
-                            ['route' => 'admin.system-email-templates', 'label' => __('admin.emailer_system'), 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
+                            ['route' => 'admin.system-email-templates', 'label' => __('admin.emailer_system_rail'), 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'],
                         ];
                         $echangesItems = [
                             ['route' => 'admin.services', 'label' => 'Services', 'icon' => 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
@@ -91,11 +96,6 @@
                             // LECTURE SEULE, qui explique pourquoi une ecriture empeche la
                             // suppression d'un compte.
                             ['route' => 'admin.points', 'label' => __('admin.points_nav'), 'icon' => 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
-                            // TASK-1718 volet 2 — la Roadmap transversale. Dans les
-                            // ECHANGES, juste avant les Boucles : c'est leur contenu
-                            // qu'elle rassemble, et on la cherche la ou on cherche les
-                            // Boucles.
-                            ['route' => 'admin.roadmap', 'label' => __('admin.roadmap_nav'), 'icon' => 'M9 12l2 2 4-4m-6 8h8a2 2 0 002-2V6a2 2 0 00-2-2H9a2 2 0 00-2 2v10a2 2 0 002 2zM5 8H4a1 1 0 00-1 1v10a1 1 0 001 1h1'],
                             ['route' => 'admin.tags', 'label' => 'Tags', 'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'],
                             // TASK-1456 : ateliers, vue transversale (icone a coordonnees entieres :
                             // aucune sequence de montant, cf. T1450/T1228).
@@ -126,6 +126,14 @@
                         // GROUPEMENT visuel change.
                         $boucleItems = [
                             ['route' => 'admin.loops', 'label' => 'Boucles', 'icon' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4'],
+                            // TASK-1913 C9 — les Sondages de toutes les Organizations.
+                            ['route' => 'admin.surveys', 'label' => __('admin.surveys_nav'), 'icon' => 'M3 13h4v8H3v-8zm7-6h4v14h-4V7zm7-4h4v18h-4V3z'],
+                            // TASK-1913 C10 — les Evenements de Boucle de toutes les Organizations.
+                            ['route' => 'admin.loop-events', 'label' => __('admin.loop_events_nav'), 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                            // TASK-1718 volet 2, deplacee par TASK-1913 C10 (demande Cyril) :
+                            // la Roadmap transversale quitte « Echanges » pour « Boucles »,
+                            // dont elle rassemble le contenu.
+                            ['route' => 'admin.roadmap', 'label' => __('admin.roadmap_nav'), 'icon' => 'M9 12l2 2 4-4m-6 8h8a2 2 0 002-2V6a2 2 0 00-2-2H9a2 2 0 00-2 2v10a2 2 0 002 2zM5 8H4a1 1 0 00-1 1v10a1 1 0 001 1h1'],
                             ['route' => 'admin.loop-types', 'label' => __('loops.types_admin_title'), 'icon' => 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 6A2.25 2.25 0 0 1 15.75 3.75H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z'],
                             ['route' => 'admin.loop-permissions', 'label' => 'Permissions Boucles', 'icon' => 'M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z'],
                             // TASK-1614 : ou chaque plugin de Boucle est disponible.
@@ -138,7 +146,7 @@
                         if (! auth()->user()?->is_admin) {
                             $boucleItems = array_values(array_filter(
                                 $boucleItems,
-                                fn ($item) => ! in_array($item['route'], ['admin.loop-types', 'admin.loop-plugins', 'admin.loop-permissions'], true),
+                                fn ($item) => ! in_array($item['route'], ['admin.loop-types', 'admin.loop-plugins', 'admin.loop-permissions', 'admin.surveys', 'admin.loop-events', 'admin.roadmap'], true),
                             ));
                         }
 
@@ -194,18 +202,8 @@
 
                         $orgItems = [
                             ['route' => 'admin.organizations', 'label' => 'Organisations', 'icon' => 'M17 20h5v-2a3 3 0 00-5.356-1.857A17.983 17.983 0 0112 16c-2.071 0-4.065.332-5.932.943A3 3 0 001 20h5v2a3 3 0 005.356 1.857A17.983 17.983 0 0112 18c2.071 0 4.065.332 5.932.943A3 3 0 0017 20z'],
-                            // TASK-1694 bug AM — « Utilisateurs » remonte JUSTE APRES
-                            // « Organisations », et porte une couleur a lui.
-                            //
-                            // Demande de Cyril : « j'y vais souvent, ainsi j'aurais un
-                            // repere visuel ». Un rail de dix-sept entrees se parcourt a
-                            // la forme avant de se lire : la couleur fait de celle-ci une
-                            // cible, pas une ligne de plus.
-                            //
-                            // `accent` est une DONNEE de l'entree, pas un nom de route
-                            // teste dans la vue : la meme marque pourra servir ailleurs
-                            // sans ajouter une condition de plus au rendu.
-                            ['route' => 'admin.users', 'label' => 'Utilisateurs', 'accent' => true, 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'],
+                            // TASK-1913 C3 — « Utilisateurs » a quitte ce groupe : entree
+                            // autonome en haut du rail, sous le tableau de bord de l'org.
                             // TASK-1506 : ce que sert la RACINE de la plateforme.
                             ['route' => 'admin.homepage', 'label' => __('admin.root_destination_nav'), 'icon' => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],
                             // TASK-1514 : les fichiers de toutes les Organizations.
@@ -242,6 +240,8 @@
                             ['route' => 'admin.outils.integrite', 'label' => __('admin.integrity.nav_label'), 'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
                             // TASK-1873 — optimisation des images (variantes WebP, rattrapage borne).
                             ['route' => 'admin.images', 'label' => __('admin.image_optimizer.nav_label'), 'icon' => 'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                            // TASK-1909 — supervision du worker planifie (indexation IA des articles, texte des PDF).
+                            ['route' => 'admin.outils.files-attente', 'label' => __('admin.queue_console.nav_label'), 'icon' => 'M4 6h16M4 10h16M4 14h10M4 18h7m9-4v6m0 0l-2-2m2 2l2-2'],
                             // TASK-1744 (demande Cyril, 02/11) — lire les
                             // notifications emises et en rejouer une.
                             //
@@ -358,6 +358,7 @@
                             ->flatten(1)
                             ->pluck('route')
                             ->push('admin.dashboard')   // l'entree autonome compte aussi
+                            ->push('admin.users')       // TASK-1913 C3 — autonome elle aussi
                             ->unique()
                             ->all();
 
@@ -438,6 +439,20 @@
                             {{ __('admin.org_dashboard_nav') }}
                         </a>
                     @endif
+
+                    {{-- TASK-1913 C3 (demande Cyril) — « Utilisateurs » remonte en haut du
+                         rail, sous le tableau de bord de l'Organization. Il garde sa couleur
+                         (TASK-1694 bug AM : « j'y vais souvent ») tant qu'il n'est pas actif. --}}
+                    @php $active = $isNavActive('admin.users'); @endphp
+                    <a href="{{ route('admin.users') }}"
+                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition mb-2
+                              {{ $active ? 'bg-indigo-600 text-white' : 'text-amber-300 font-semibold hover:text-amber-200 hover:bg-amber-500/10' }}"
+                       data-admin-nav-accent="admin.users" data-admin-nav-users>
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        Utilisateurs
+                    </a>
 
                     <!-- Design group -->
                     @php $groupActive = $isGroupActive($designItems); @endphp

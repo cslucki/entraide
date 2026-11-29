@@ -105,7 +105,7 @@ class TASK1729ConcurrentOrphanInvariantTest extends TestCase
                 ]));
             },
             'admin creation' => fn () => $this->actingAs($this->superAdmin())->post(route('admin.users.store'), [
-                'name' => 'Cree', 'email' => 'admin-ordre@exemple.test',
+                'first_name' => 'Prenom', 'name' => 'Cree', 'email' => 'admin-ordre@exemple.test',
                 'password' => 'motdepasse1729', 'password_confirmation' => 'motdepasse1729',
                 'points' => 0,
             ]),
@@ -315,7 +315,7 @@ class TASK1729ConcurrentOrphanInvariantTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->actingAs($this->superAdmin())->post(route('admin.users.store'), [
-            'name' => 'Cree', 'email' => 'conflit@exemple.test',
+            'first_name' => 'Prenom', 'name' => 'Cree', 'email' => 'conflit@exemple.test',
             'password' => 'motdepasse1729', 'password_confirmation' => 'motdepasse1729',
             'points' => 0,
         ])->assertSessionHasErrors('email');

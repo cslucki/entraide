@@ -5,6 +5,8 @@ namespace App\Observers;
 use App\Models\BlogPost;
 use App\Services\Dossiers\DossierArticleIndexingDispatcher;
 use App\Services\LoopMessageService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Facades\Log;
 
@@ -14,6 +16,21 @@ class BlogPostObserver implements ShouldHandleEventsAfterCommit
         private DossierArticleIndexingDispatcher $indexing,
         private LoopMessageService $loopMessages,
     ) {}
+
+    /**
+     * TASK-1911 C1 — un Article peut naitre DEJA publie (`BlogController::store()`) :
+     * aucune transition `updated` ne le verrait.
+     */
+    public function created(BlogPost $post): void
+    {
+        // Relu en base : le modele cree ne porte pas les defauts de colonne
+        // (`listed_in_blog`), que `statusIsPublished()` exige.
+        $frais = $post->fresh();
+
+        if ($frais?->statusIsPublished()) {
+            $this->publierDansLeFlux($frais);
+        }
+    }
 
     public function updated(BlogPost $post): void
     {
@@ -38,6 +55,28 @@ class BlogPostObserver implements ShouldHandleEventsAfterCommit
         if ($post->wasChanged(['status', 'published_at']) && $post->statusIsPublished()) {
             $this->annoncerDansSesBoucles($post);
         }
+
+        if ($post->wasChanged(['status', 'published_at']) && ($frais = $post->fresh())?->statusIsPublished()) {
+            $this->publierDansLeFlux($frais);
+        }
+    }
+
+    /**
+     * TASK-1911 C1 (arbitrage Cyril, 28/11) — l'Article publie, ouvert a toute
+     * l'Organization, a SA ligne de Flux pour l'Organization, qu'il soit lie
+     * a une Boucle ou non. Un Article reserve a une Boucle n'en a pas ici
+     * (son annonce de Boucle s'en charge) ; un Article importe par RSS non
+     * plus : un import peut en publier des dizaines d'un coup (anti-infobesite).
+     */
+    private function publierDansLeFlux(BlogPost $post): void
+    {
+        if (! $post->estOuvertALOrganisation() || $post->source_guid !== null || $post->user === null) {
+            return;
+        }
+
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            FeedEventCatalogue::ARTICLE_PUBLIE_ORG, $post, $post->user, (string) $post->organization_id,
+        ), report: true);
     }
 
     private function annoncerDansSesBoucles(BlogPost $post): void

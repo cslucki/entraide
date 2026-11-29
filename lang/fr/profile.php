@@ -9,6 +9,26 @@ return [
         'mercis' => '{0}aucun merci reçu|{1}:count merci reçu|[2,*]:count mercis reçus',
     ],
 
+    // TASK-1910 C5 — detail du bilan d'entraide.
+    'echanges' => [
+        'title' => 'Échanges de :name',
+        'intro' => 'Les échanges d’entraide terminés, avec l’annonce d’origine et la personne concernée.',
+        'given' => 'Aide apportée',
+        'received' => 'Aide reçue',
+        'helped' => 'A aidé :name',
+        'helped_by' => 'Aide reçue de :name',
+        'on_offer' => 'Proposition d’aide',
+        'on_request' => 'Demande d’aide',
+        'deleted' => 'Annonce supprimée',
+        'empty' => 'Aucun échange terminé pour le moment.',
+        'filtered' => 'Échanges sur la proposition « :title »',
+        'show_all' => 'Voir tous les échanges',
+        'back' => 'Retour au profil',
+        'review_on' => 'À propos de',
+        'open' => 'Voir le détail des échanges',
+        'available_time' => 'Temps disponible',
+    ],
+
     'back_to_directory' => 'Retour à l’annuaire',
     'edit_profile' => 'Modifier mon profil',
     'publish_to_blog' => 'Publier dans le blog',
@@ -132,11 +152,12 @@ return [
     // TASK-1762 point 18 — demande de Cyril : le reseau a change de nom.
     'link_type_twitter' => 'X (ex Twitter)',
     'link_type_facebook' => 'Facebook',
+    'link_type_youtube' => 'YouTube',
     'link_type_website' => 'Site web',
     'link_type_blog' => 'Blog',
     'link_type_app' => 'Application',
     'avatar' => 'Avatar',
-    'avatar_help' => 'JPG, PNG ou GIF — max 2 Mo',
+    'avatar_help' => 'JPG, PNG, WebP ou GIF — 2 Mo maximum',
     // TASK-1749 — la fenetre « changer ma photo », ouverte par le crayon de
     // l'avatar sur le profil public.
     'avatar_change' => 'Changer ma photo',

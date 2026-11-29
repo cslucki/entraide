@@ -3,7 +3,9 @@
 namespace App\Services\Dossiers;
 
 use App\Models\DossierFile;
+use App\Support\Files\DisqueSousJacent;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -73,7 +75,7 @@ class DossierFileTransport
         ?\DateTimeInterface $expireAuPlusTard = null,
     ): RedirectResponse|StreamedResponse {
         try {
-            if (config("filesystems.disks.{$disque}.driver") === 'local') {
+            if (DisqueSousJacent::estLocal($disque)) {
                 return Storage::disk($disque)->download($chemin, $nom, $entetes);
             }
 
@@ -86,7 +88,7 @@ class DossierFileTransport
             $fin = now()->addMinutes(30);
 
             if ($expireAuPlusTard !== null && $expireAuPlusTard < $fin) {
-                $fin = max(now()->addMinute(), \Illuminate\Support\Carbon::instance($expireAuPlusTard));
+                $fin = max(now()->addMinute(), Carbon::instance($expireAuPlusTard));
             }
 
             return redirect()->away(
@@ -129,7 +131,7 @@ class DossierFileTransport
          * vers une URL temporaire, et c'est S3 qui gere les plages : les deux
          * chemins tiennent la meme promesse par des moyens differents.
          */
-        if (config("filesystems.disks.{$disque}.driver") === 'local') {
+        if (DisqueSousJacent::estLocal($disque)) {
             try {
                 $absolu = Storage::disk($disque)->path($chemin);
 

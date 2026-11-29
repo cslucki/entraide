@@ -165,14 +165,48 @@
         @if(!empty($selectedCategories))
         @php $visibleSkills = $categories->whereIn('id', $selectedCategories)->flatMap(fn($c) => $c->skills); @endphp
         @if($visibleSkills->isNotEmpty())
-        <div class="flex overflow-x-auto snap-x gap-2 pb-2 pl-2 ml-2 border-l-2 border-indigo-200 dark:border-indigo-700 -mx-2 px-2 no-scrollbar" style="scrollbar-width: none; -ms-overflow-style: none;">
-            <span class="self-center text-xs text-gray-400 dark:text-gray-500 mr-1 shrink-0">{{ __('explorer.skills_label') }}</span>
-            @foreach($visibleSkills as $skill)
-            <button wire:click="toggleSkill('{{ $skill->id }}')"
-                class="shrink-0 px-3 py-1.5 h-9 rounded-full text-xs font-medium border transition whitespace-nowrap {{ in_array($skill->id, $selectedSkills) ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm active:scale-95' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-600 hover:border-indigo-400 active:scale-95' }}">
-                {{ $skill->name }}
+        {{-- TASK-1910 C6 — la rangee des sous-categories defile comme celle des
+             categories : fleches a partir de `md` (sans elles, une souris ne
+             peut pas faire defiler une rangee sans barre de defilement), glisser
+             au doigt sur smartphone. --}}
+        <div class="flex items-center gap-2 ml-2 pl-2 border-l-2 border-indigo-200 dark:border-indigo-700" data-explorer-skills
+            x-data="{
+                canScrollLeft: false,
+                canScrollRight: false,
+                update() {
+                    const el = this.$refs.skillScroller;
+                    this.canScrollLeft = el.scrollLeft > 1;
+                    this.canScrollRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+                },
+                scroll(direction) {
+                    const el = this.$refs.skillScroller;
+                    el.scrollBy({ left: direction * Math.round(el.clientWidth * 0.75), behavior: 'smooth' });
+                    window.setTimeout(() => this.update(), 250);
+                },
+            }"
+            x-init="$nextTick(() => update()); window.addEventListener('resize', () => update())"
+            wire:key="skill-scroller-{{ $tab }}-{{ implode('-', $selectedCategories) }}-{{ count($selectedSkills) }}">
+            <span class="self-center text-xs text-gray-400 dark:text-gray-500 shrink-0">{{ __('explorer.skills_label') }}</span>
+            <button type="button" data-skills-scroll-left
+                :class="canScrollLeft ? 'hidden md:inline-flex' : 'hidden'"
+                class="h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
+                aria-label="{{ __('ui.scroll_left') }}" @click="scroll(-1)">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
             </button>
-            @endforeach
+            <div x-ref="skillScroller" @scroll="update()" class="flex min-w-0 flex-1 overflow-x-auto snap-x gap-2 py-1 no-scrollbar" style="scrollbar-width: none; -ms-overflow-style: none;">
+                @foreach($visibleSkills as $skill)
+                <button wire:click="toggleSkill('{{ $skill->id }}')"
+                    class="shrink-0 px-3 py-1.5 h-9 rounded-full text-xs font-medium border transition whitespace-nowrap {{ in_array($skill->id, $selectedSkills) ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm active:scale-95' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-gray-600 hover:border-indigo-400 active:scale-95' }}">
+                    {{ $skill->name }}
+                </button>
+                @endforeach
+            </div>
+            <button type="button" data-skills-scroll-right
+                :class="canScrollRight ? 'hidden md:inline-flex' : 'hidden'"
+                class="h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
+                aria-label="{{ __('ui.scroll_right') }}" @click="scroll(1)">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
         </div>
         @endif
         @endif
@@ -223,8 +257,11 @@
             @else
                 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     @foreach($items as $service)
-                    <div class="{{ auth()->id() === $service->user_id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' }} rounded-xl shadow-sm border hover:shadow-md transition overflow-hidden flex flex-col active:scale-[0.98]">
-                        <a href="{{ $_orgSlug ? route('organization.services.show', ['organization' => $_orgSlug, 'service' => $service]) : route('services.show', $service) }}" class="block p-4 sm:p-5 flex-1">
+                    <div class="{{ auth()->id() === $service->user_id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' }} rounded-xl shadow-sm border hover:shadow-md transition overflow-hidden flex flex-col active:scale-[0.98] relative" data-explorer-card>
+                        {{-- TASK-1910 C6 — TOUTE la carte mene au detail : le lien est
+                             « etire » sur la carte (pseudo-element `after:inset-0`). Le
+                             profil, le favori et les tags passent au-dessus (`relative z-10`). --}}
+                        <a href="{{ $_orgSlug ? route('organization.services.show', ['organization' => $_orgSlug, 'service' => $service]) : route('services.show', $service) }}" class="block p-4 sm:p-5 flex-1 after:absolute after:inset-0 after:content-['']" data-explorer-card-link>
                             <div class="flex items-center justify-between mb-3">
                                 <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $service->category->color }}">
                                     {{ $service->category->displayName('transactions') }}
@@ -255,7 +292,7 @@
                             <div class="flex flex-wrap gap-1 mb-3">
                                 @foreach($service->tags as $tag)
                                 <button wire:click.prevent="filterByTag('{{ $tag->slug }}')" type="button"
-                                    class="px-2 py-0.5 rounded text-xs transition {{ $tagFilter === $tag->slug ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100' }}">
+                                    class="relative z-10 px-2 py-0.5 rounded text-xs transition {{ $tagFilter === $tag->slug ? 'bg-indigo-600 text-white' : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100' }}">
                                     #{{ $tag->name }}
                                 </button>
                                 @endforeach
@@ -264,7 +301,8 @@
                         </a>
                         <div class="px-4 sm:px-5 pb-4 flex items-center justify-between">
                             <a href="{{ $_orgSlug ? route('organization.profile.show', ['organization' => $_orgSlug, 'user' => $service->user->profileRouteKey()]) : route('profile.show', $service->user->profileRouteKey()) }}"
-                               class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                               data-explorer-card-profile
+                               class="relative z-10 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
                                 <img src="{{ $service->user->avatar_url }}" class="w-5 h-5 rounded-full" alt="">
                                 {{ $service->user->fullName }}
                                 @if($service->user->rating)
@@ -273,7 +311,7 @@
                             </a>
                             @auth
                             @if(auth()->id() !== $service->user_id)
-                            <form method="POST" action="{{ $_orgSlug ? route('organization.favorites.toggle', ['organization' => $_orgSlug, 'service' => $service]) : route('favorites.toggle', $service) }}">
+                            <form method="POST" action="{{ $_orgSlug ? route('organization.favorites.toggle', ['organization' => $_orgSlug, 'service' => $service]) : route('favorites.toggle', $service) }}" class="relative z-10">
                                 @csrf
                                 @php $faved = isset($favoritedIds[$service->id]); @endphp
                                 <button type="submit" title="{{ $faved ? __('explorer.remove_favorite') : __('explorer.add_favorite') }}"
@@ -304,7 +342,7 @@
             @else
                 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     @foreach($items as $request)
-                    <div class="{{ auth()->id() === $request->user_id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' }} rounded-xl shadow-sm border overflow-hidden active:scale-[0.98]">
+                    <div class="{{ auth()->id() === $request->user_id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700' : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700' }} rounded-xl shadow-sm border overflow-hidden active:scale-[0.98] relative hover:shadow-md transition" data-explorer-card>
                         <div class="p-4 sm:p-5">
                             <div class="flex items-center justify-between mb-3">
                                 <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $request->category->color }}">
@@ -315,13 +353,20 @@
                                     <span data-entraide-temps>{{ \App\Support\Entraide\TempsPartage::duree($request->budget_min, offertSiZero: false) }}{{ $request->budget_max ? ' – '.\App\Support\Entraide\TempsPartage::duree($request->budget_max, offertSiZero: false) : '+' }}</span>
                                 </span>
                             </div>
-                            <a href="{{ $_orgSlug ? route('organization.requests.show', ['organization' => $_orgSlug, 'request' => $request]) : route('requests.show', $request) }}">
+                            {{-- TASK-1910 C6 — lien etire : toute la carte mene au detail,
+                                 sauf le profil (au-dessus, `relative z-10`). --}}
+                            @if($request->skill)
+                            <span class="mb-2 inline-block px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded text-xs" data-explorer-request-skill>{{ $request->skill->name }}</span>
+                            @endif
+                            <a href="{{ $_orgSlug ? route('organization.requests.show', ['organization' => $_orgSlug, 'request' => $request]) : route('requests.show', $request) }}"
+                               class="block after:absolute after:inset-0 after:content-['']" data-explorer-card-link>
                                 <h3 class="font-semibold text-gray-900 dark:text-gray-100 mb-1 line-clamp-1 hover:text-indigo-600">{{ $request->title }}</h3>
                             </a>
                             <p class="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mb-3">{{ $request->description }}</p>
                             <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-3">
                                 <a href="{{ $_orgSlug ? route('organization.profile.show', ['organization' => $_orgSlug, 'user' => $request->user->profileRouteKey()]) : route('profile.show', $request->user->profileRouteKey()) }}"
-                                   class="flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                                   data-explorer-card-profile
+                                   class="relative z-10 flex items-center gap-2 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
                                     <img src="{{ $request->user->avatar_url }}" class="w-5 h-5 rounded-full" alt="">
                                     {{ $request->user->fullName }}
                                 </a>

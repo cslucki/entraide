@@ -7,6 +7,8 @@ use App\Models\CourseModule;
 use App\Models\CourseSequence;
 use App\Models\Loop;
 use App\Services\Loops\CourseMaterialService;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -113,8 +115,8 @@ class LoopCourseMaterialCard extends Component
         $this->authorizeManage();
 
         try {
-            app(CourseMaterialService::class)
-                ->createModule($this->loop, auth()->user(), $this->moduleTitle, $this->moduleSummary);
+            $this->publierDansLeFlux(FeedEventCatalogue::MODULE_AJOUTE, app(CourseMaterialService::class)
+                ->createModule($this->loop, auth()->user(), $this->moduleTitle, $this->moduleSummary));
         } catch (ValidationException $e) {
             $this->addError('moduleTitle', $e->getMessage());
 
@@ -123,6 +125,14 @@ class LoopCourseMaterialCard extends Component
 
         $this->reset(['moduleTitle', 'moduleSummary', 'showModuleForm']);
         $this->flash = __('loops.cards.course_material.saved');
+    }
+
+    /** TASK-1911 C3 — une ligne du Flux pour la Boucle (idempotente par objet). */
+    private function publierDansLeFlux(string $type, mixed $objet): void
+    {
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            $type, $objet, auth()->user(), (string) $this->loop->organization_id, $this->loop,
+        ), report: true);
     }
 
     public function startEditingModule(string $moduleId): void

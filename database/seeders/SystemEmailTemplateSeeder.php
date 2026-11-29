@@ -390,6 +390,19 @@ class SystemEmailTemplateSeeder extends Seeder
             'variables' => ['organization_name', 'report_date', 'admin_url', 'app_name'],
         ],
 
+        // TASK-1913 C2 — acceptation groupee de plusieurs demandes d'adhesion
+        // d'une meme personne. Pose AUSSI par la migration jumelle
+        // `2026_11_28_120000_add_loop_join_requests_accepted_grouped_email_template`.
+        'loop_join_requests_accepted_grouped' => [
+            'name_fr' => 'Demandes d\'adhésion acceptées (groupées)',
+            'name_en' => 'Join requests accepted (grouped)',
+            'subject_fr' => 'Vos demandes pour rejoindre {{ loops_count }} Boucles de {{ organization_name }} ont été acceptées',
+            'subject_en' => 'Your requests to join {{ loops_count }} Loops in {{ organization_name }} have been accepted',
+            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>Vos demandes pour rejoindre les Boucles <strong>{{ loop_names }}</strong> au sein de {{ organization_name }} ont été acceptées. Vous en êtes désormais membre.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir mes Boucles</a></p><p>À bientôt,<br>{{ app_name }}</p>',
+            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>Your requests to join the <strong>{{ loop_names }}</strong> Loops in {{ organization_name }} have been accepted. You are now a member.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See my Loops</a></p><p>See you soon,<br>{{ app_name }}</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'organization_name', 'loop_names', 'loops_count', 'loops_url', 'app_name'],
+        ],
+
         'entraide_comment_created' => [
             'name_fr' => 'Commentaire sur votre entraide',
             'name_en' => 'Comment on your mutual aid',
@@ -472,8 +485,8 @@ class SystemEmailTemplateSeeder extends Seeder
             'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> tagged you in a Feed announcement:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the announcement in the Feed</a></p>',
             'variables' => [
                 'recipient_name', 'recipient_email', 'author_first_name',
-                    'organization_name', 'post_message', 'post_url',
-                    'preferences_url', 'app_name',
+                'organization_name', 'post_message', 'post_url',
+                'preferences_url', 'app_name',
             ],
         ],
 

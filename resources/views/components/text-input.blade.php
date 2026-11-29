@@ -62,7 +62,9 @@
     $_classesPremium = 'w-full rounded-lg border border-[color:color-mix(in_srgb,var(--bp-muted)_55%,var(--bp-surface))] bg-[color:var(--bp-surface)] px-3 py-2 text-[color:var(--bp-text)] shadow-sm transition-colors duration-150 placeholder:text-[color:var(--bp-muted)] focus:outline-none focus:border-[color:var(--bp-primary)] focus:ring-2 focus:ring-[color:var(--bp-primary)] '
         .($_enFaute
             ? 'border-s-[3px] border-s-red-500 focus:border-s-red-500'
-            : 'border-s-[3px] border-s-transparent focus:border-s-[color:var(--bp-primary)]');
+            // TASK-1910 C3 — la meme bordure quand le NAVIGATEUR signale le champ
+            // (`aria-invalid`, pose par `x-form-live-validation`).
+            : 'border-s-[3px] border-s-transparent focus:border-s-[color:var(--bp-primary)] aria-[invalid=true]:border-s-red-500');
 @endphp
 
 {{-- TASK-1871, correctif MASTER — `aria-describedby` ne pointe QUE vers un

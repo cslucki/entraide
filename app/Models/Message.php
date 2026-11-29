@@ -170,6 +170,25 @@ class Message extends Model
         return $this->morphMany(Reaction::class, 'reactionable');
     }
 
+    /**
+     * TASK-1910 C2 — toutes les images du message (1 a 4), dans l'ordre.
+     * `metadata.images` des qu'il y en a deux ; sinon `image_path` seule.
+     *
+     * @return list<string>
+     */
+    public function imagePaths(): array
+    {
+        $chemins = $this->metadata['images'] ?? ($this->image_path ? [$this->image_path] : []);
+
+        return array_values(array_filter((array) $chemins, fn ($chemin) => is_string($chemin) && $chemin !== ''));
+    }
+
+    /** @return list<string> */
+    public function imageUrls(): array
+    {
+        return array_map(fn (string $chemin) => Storage::disk('public')->url($chemin), $this->imagePaths());
+    }
+
     public function imageUrl(): ?string
     {
         return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;

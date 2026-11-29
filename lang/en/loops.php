@@ -903,6 +903,23 @@ return [
     'composer_more_actions' => 'More actions',
     // TASK-1772 — refus explicite, jamais une troncature.
     'mentions_too_many' => 'You can only mention :max people in a single message.',
+    // TASK-1910 C1 — forwarding a message to other Loops.
+    'forward_title' => 'Forward message',
+    'forward_preview_photo' => 'Photo',
+    'forward_choose' => 'Choose Loops',
+    'forward_loading' => 'Loading Loops…',
+    'forward_empty' => 'No other Loop where you can post.',
+    'forward_counter' => ':count selected out of :max maximum',
+    'forward_max_reached' => 'Limit reached: :max Loops per forward.',
+    'forward_submit' => 'Forward to :count loop(s)',
+    'forward_sending' => 'Forwarding…',
+    'forward_cancel' => 'Cancel',
+    'forward_done' => '{1} Message forwarded to 1 loop.|[2,*] Message forwarded to :count loops.',
+    'forward_not_allowed' => 'This forward is not allowed.',
+    'forward_none_selected' => 'Choose at least one Loop.',
+    'forward_too_many' => 'You can forward to :max Loops at most.',
+    'forward_duplicate' => 'This forward has just been sent.',
+    'forward_failed' => 'The forward failed. Please try again.',
     // TASK-1797 — the collective mention. Mirror of lang/fr/loops.php, keep both in sync.
     'mention_all_unauthorized' => 'Only this Loop\'s owner and facilitator can mention all members.',
     'mention_all_option' => 'All members',

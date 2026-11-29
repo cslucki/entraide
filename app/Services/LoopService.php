@@ -614,7 +614,13 @@ class LoopService
         $joinRequest->update(['status' => LoopJoinRequest::STATUS_CANCELLED]);
     }
 
-    public function acceptJoinRequest(LoopJoinRequest $joinRequest, User $decidedBy): LoopMember
+    /**
+     * @param  bool  $avisGroupe  TASK-1913 C2 — acceptation groupee depuis
+     *                            l'administration : la notification reste dans
+     *                            le Centre (in-app), SANS email ni Push ; un seul
+     *                            email groupe part ensuite pour toutes les Boucles.
+     */
+    public function acceptJoinRequest(LoopJoinRequest $joinRequest, User $decidedBy, bool $avisGroupe = false): LoopMember
     {
         $member = DB::transaction(function () use ($joinRequest, $decidedBy) {
             $joinRequest = LoopJoinRequest::where('id', $joinRequest->id)->lockForUpdate()->firstOrFail();
@@ -657,6 +663,9 @@ class LoopService
             $joinRequest->fresh() ?? $joinRequest,
             NotificationCatalogue::LOOP_JOIN_REQUEST_ACCEPTED,
             $decidedBy,
+            $avisGroupe
+                ? [NotificationCatalogue::CHANNEL_EMAIL => false, NotificationCatalogue::CHANNEL_WEB_PUSH => false]
+                : null,
         );
 
         // TASK-1752 — quatrieme et dernier site d'adhesion. Hors transaction
@@ -899,6 +908,7 @@ class LoopService
         LoopJoinRequest $joinRequest,
         string $notificationKey,
         User $decidedBy,
+        ?array $canauxAutorises = null,
     ): void {
         $destinataire = User::find($joinRequest->user_id);
 
@@ -915,6 +925,7 @@ class LoopService
                 objectType: NotificationCatalogue::objectTypeFor($notificationKey),
                 objectId: (string) $joinRequest->id,
                 actor: $decidedBy->organization_id === $joinRequest->organization_id ? $decidedBy : null,
+                canauxAutorises: $canauxAutorises,
             );
         } catch (NotificationEmissionConflict) {
             // La personne a deja ete prevenue de ce fait. Un rejeu n'est pas une

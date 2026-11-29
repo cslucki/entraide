@@ -276,7 +276,7 @@ class Explorer extends Component
                 : collect();
         } else {
             $query = ServiceRequest::withoutGlobalScopes()
-                ->with(['user', 'category'])
+                ->with(['user', 'category', 'skill'])
                 ->open()
                 ->where('organization_id', $orgId);
 
@@ -297,6 +297,12 @@ class Explorer extends Component
 
             if ($this->deliveryMode) {
                 $query->where(fn ($q) => $q->where('delivery_mode', $this->deliveryMode)->orWhere('delivery_mode', 'both'));
+            }
+
+            // TASK-1910 C6 — une demande porte desormais UNE sous-categorie :
+            // le sous-filtre s'applique aussi a cet onglet.
+            if (! empty($this->selectedSkills)) {
+                $query->whereIn('skill_id', $this->selectedSkills);
             }
 
             $query = match ($this->sortBy) {

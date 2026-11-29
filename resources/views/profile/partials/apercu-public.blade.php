@@ -23,6 +23,9 @@
     fois dans le document, et garanti que les deux copies divergent au premier
     changement. Meme lecon qu'en T1762 sur la structure.
 --}}
+{{-- TASK-1910 C5 — la page detaillee des echanges, ouverte depuis « N
+     echanges » et depuis la ligne du bilan. --}}
+@php($_urlEchanges = $urlOrg('profile.exchanges', ['user' => $user->profileRouteKey()]))
 @php($_aQuelqueChoseAMontrer = $user->rating || $completedCount || ! \App\Support\Entraide\BilanEntraide::estVide($bilan))
 
 @if($_aQuelqueChoseAMontrer)
@@ -42,10 +45,11 @@
             ⭐ {{ number_format($user->rating, 1) }}
         </span>
         @endif
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 rounded-lg text-xs font-medium">
+        <a href="{{ $_urlEchanges }}" data-profile-exchanges-link
+           class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 rounded-lg text-xs font-medium transition hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-900/30 dark:hover:text-indigo-300">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             {{ trans_choice('profile.exchanges', $completedCount, ['count' => $completedCount]) }}
-        </span>
+        </a>
         {{-- TASK-1755 §9.6 — le TEMPS disponible, pas un solde comptable. Meme
              donnee, lecture d'entraide (arbitrage Q8 : double affichage). --}}
         {{-- `data-profile-temps` EN PLUS de `data-entraide-temps` : ce dernier
@@ -53,9 +57,12 @@
              d'annonce de cette meme page. Il ne peut donc pas servir a dire ou
              se trouve CE bandeau. --}}
         <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-300 rounded-lg text-xs font-medium"
-              data-profile-temps data-entraide-temps>
-            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            {{ \App\Support\Entraide\TempsPartage::solde($user->points_balance) }}
+              data-profile-temps data-entraide-temps
+              title="{{ __('profile.echanges.available_time') }}">
+            {{-- TASK-1910 C5 — un sablier et des minutes seules (« 130 min »),
+                 plus un dollar et « 2 h 10 · 130 pts ». --}}
+            <x-icone-sablier class="w-3.5 h-3.5" />
+            {{ \App\Support\Entraide\TempsPartage::enMinutes($user->points_balance) }}
         </span>
     </div>
 
@@ -69,12 +76,16 @@
          Rien ne s'affiche quand le bilan est vide : « 0 personne · 0 fois ·
          0 min » est un reproche, pas un bilan. --}}
     @unless(\App\Support\Entraide\BilanEntraide::estVide($bilan))
-    <div class="mt-4" data-entraide-bilan>
-        <div class="grid grid-cols-3 gap-2 text-center">
-            @foreach([
-                ['valeur' => $bilan['personnes_aidees'], 'cle' => 'personnes_aidees', 'marqueur' => 'personnes'],
-                ['valeur' => $bilan['fois_aide'], 'cle' => 'fois_aide', 'marqueur' => 'fois'],
-            ] as $_chiffre)
+    {{-- TASK-1910 C5 — la ligne entiere ouvre le detail des echanges, et
+         « 0 fois aide » ne s'affiche plus (un zero n'apprend rien). --}}
+    @php($_chiffres = array_values(array_filter([
+        ['valeur' => $bilan['personnes_aidees'], 'cle' => 'personnes_aidees', 'marqueur' => 'personnes'],
+        $bilan['fois_aide'] > 0 ? ['valeur' => $bilan['fois_aide'], 'cle' => 'fois_aide', 'marqueur' => 'fois'] : null,
+    ])))
+    <a href="{{ $_urlEchanges }}" class="mt-4 block rounded-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 [&>div>div]:hover:border-indigo-300 dark:[&>div>div]:hover:border-indigo-600"
+       aria-label="{{ __('profile.echanges.open') }}" title="{{ __('profile.echanges.open') }}" data-entraide-bilan>
+        <div class="grid {{ count($_chiffres) === 2 ? 'grid-cols-3' : 'grid-cols-2' }} gap-2 text-center">
+            @foreach($_chiffres as $_chiffre)
                 <div class="rounded-xl border border-gray-200 bg-white px-2 py-3 dark:border-gray-700 dark:bg-gray-800">
                     <p class="text-xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums"
                        data-entraide-bilan-{{ $_chiffre['marqueur'] }}>{{ $_chiffre['valeur'] }}</p>
@@ -95,7 +106,7 @@
              les porte deja en entier, avec leur note et leur date. Le compteur
              du bilan les compte toujours ; seule la reprise des citations
              disparait. --}}
-    </div>
+    </a>
     @endunless
 
 </div>

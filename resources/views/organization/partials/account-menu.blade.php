@@ -35,42 +35,6 @@
     d'eux. C'est ce qui avait produit le « noir et plus petit » de LaunchPals,
     dont le bouton est declare sur la balise `a.btn-join--outline`.
 --}}
-@php
-    $org = $organization->slug;
-
-    // Meme idiome que `app-side-nav` : la forme org-scopee quand elle existe,
-    // la globale sinon. Aucune des trois n'est supposee presente.
-    $lien = function (string $orgRoute, string $globalRoute) use ($org) {
-        return Route::has($orgRoute)
-            ? route($orgRoute, ['organization' => $org])
-            : route($globalRoute);
-    };
-
-    $entrees = [
-        ['url' => route('dashboard'), 'label' => __('navigation.dashboard')],
-
-        // TASK-1745 (demande Cyril, 03/11) — le Centre de notifications.
-        //
-        // Place en DEUXIEME, juste apres le tableau de bord : c'est une
-        // destination « ce qui me concerne », et elle se consulte plus
-        // souvent que les reglages ou le signalement de bug.
-        //
-        // Une seule ligne couvre les TROIS homepages — `hero-v2`,
-        // `artscilab-hero` et `ofsh-hero` partagent ce partiel depuis T1720,
-        // precisement pour qu'une entree ajoutee ne le soit pas trois fois,
-        // ni oubliee sur l'une des trois.
-        //
-        // Org-scopee quand la route existe sous cette forme, globale sinon :
-        // le meme idiome que les trois entrees voisines. Arriver sur le
-        // Centre d'un autre tenant que celui de la page serait une bascule
-        // silencieuse.
-        ['url' => $lien('organization.notifications.index', 'notifications.index'), 'label' => __('navigation.notifications')],
-
-        ['url' => $lien('organization.profile.edit', 'profile.edit'), 'label' => __('navigation.settings')],
-        ['url' => $lien('organization.loops.index', 'loops.index'), 'label' => __('navigation.loops')],
-        ['url' => $lien('organization.bug-reports.index', 'bug-reports.index'), 'label' => __('footer.bug')],
-    ];
-@endphp
 
 <div class="bpam" data-marqueur="menu-compte-accueil">
     {{-- Le declencheur est l'AVATAR, comme au rail gauche. Un libelle
@@ -92,31 +56,10 @@
     </button>
 
     <div class="bpam-panel" hidden>
-        {{-- L'en-tete dit QUI est connecte. Le libelle du bouton le disait
-             jusqu'ici par sa seule presence ; l'avatar seul ne suffit pas a
-             lever le doute sur un poste partage. --}}
-        <div class="bpam-head">
-            <img src="{{ auth()->user()->avatar_url }}" alt="" class="bpam-head-avatar" aria-hidden="true">
-            <span class="bpam-head-text">
-                <strong>{{ auth()->user()->full_name }}</strong>
-                {{-- TASK-1749 (demande Cyril, 04/11) — sous le nom, l'Organization
-                     et non plus le solde de points, comme dans le rail gauche.
-
-                     Ici, aucune precedence a arbitrer : `$organization` est
-                     l'Organization de la page, celle que le gabarit de homepage
-                     rend deja. Les trois vitrines passent la leur. --}}
-                @if($organization->name)
-                    <span>{{ $organization->name }}</span>
-                @endif
-            </span>
-        </div>
-        @foreach($entrees as $entree)
-            <a href="{{ $entree['url'] }}" class="bpam-item">{{ $entree['label'] }}</a>
-        @endforeach
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="bpam-item bpam-logout">{{ __('navigation.logout') }}</button>
-        </form>
+        {{-- TASK-1910 C9 — le MEME menu que le rail gauche (entrees, ordre,
+             conditions, icones), rendu par le composant partage avec
+             l'habillage `bpam-` : modifier une entree la modifie ici aussi. --}}
+        <x-menu-utilisateur variant="accueil" />
     </div>
 </div>
 
@@ -168,6 +111,30 @@
   text-align:left;
 }
 .bpam-panel[hidden]{display:none}
+/* TASK-1910 C9 — le menu complet du rail : plus long, donc borne en hauteur
+   et defilant, un peu plus large (256px = le `w-64` du rail), avec icones. */
+.bpam-panel{width:256px;max-height:min(78vh,640px);overflow-y:auto;overscroll-behavior:contain}
+.bpam-section{padding:4px 0}
+.bpam-section--sep{border-top:1px solid rgba(20,24,60,.09);margin-top:4px;padding-top:8px}
+.bpam-titre{padding:4px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9AA0AE !important}
+.bpam-panel form{margin:0}
+.bpam-item{display:flex !important;align-items:center;gap:11px}
+.bpam-icon{width:20px;height:20px;flex:0 0 auto;color:#7A8098}
+.bpam-item--sky{color:#0369A1 !important}.bpam-item--sky .bpam-icon{color:#0284C7}
+.bpam-item--emerald{color:#047857 !important}.bpam-item--emerald .bpam-icon{color:#059669}
+.bpam-item--admin{color:#7E22CE !important}.bpam-item--admin .bpam-icon{color:#7E22CE}
+.bpam-item--courante{justify-content:space-between;color:#4338CA !important;background:rgba(79,70,229,.08) !important;cursor:default}
+.bpam-item--inactif{justify-content:space-between;color:#9AA0AE !important;cursor:default}
+.bpam-panel form button.bpam-item[data-my-org-switch]{justify-content:space-between}
+.bpam-badge{flex:0 0 auto;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(16,185,129,.12);color:#047857}
+.bpam-pastille{width:10px;height:10px;border-radius:50%;background:#9AA0AE;flex:0 0 auto;margin:0 5px}
+.bpam-pastille--on{background:#10B981}
+html.dark .bpam-section--sep{border-top-color:rgba(255,255,255,.12)}
+html.dark .bpam-icon{color:#9DA3B8}
+html.dark .bpam-item--sky{color:#7DD3FC !important}html.dark .bpam-item--sky .bpam-icon{color:#7DD3FC}
+html.dark .bpam-item--emerald{color:#6EE7B7 !important}html.dark .bpam-item--emerald .bpam-icon{color:#6EE7B7}
+html.dark .bpam-item--admin{color:#D8B4FE !important}html.dark .bpam-item--admin .bpam-icon{color:#D8B4FE}
+html.dark .bpam-item--courante{color:#A5B4FC !important;background:rgba(99,102,241,.18) !important}
 .bpam-item{
   display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:11px;
   text-align:left;font-size:14px;font-weight:600;line-height:1.3;

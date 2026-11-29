@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAccountCloneController;
 use App\Http\Controllers\Admin\AdminAiBenchmarkController;
 use App\Http\Controllers\Admin\AdminAiConfigController;
 use App\Http\Controllers\Admin\AdminAiConstitutionController;
@@ -33,12 +34,14 @@ use App\Http\Controllers\Admin\AdminIaDesignLabController;
 use App\Http\Controllers\Admin\AdminIaUsageByUserController;
 use App\Http\Controllers\Admin\AdminImageManualStepController;
 use App\Http\Controllers\Admin\AdminLoopController;
+use App\Http\Controllers\Admin\AdminLoopEventController;
 use App\Http\Controllers\Admin\AdminLoopPermissionController;
 use App\Http\Controllers\Admin\AdminLoopPluginController;
 use App\Http\Controllers\Admin\AdminLoopTypeController;
 use App\Http\Controllers\Admin\AdminMemberAiProfileController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\AdminMyPushDevicesController;
+use App\Http\Controllers\Admin\AdminNewsletterController;
 use App\Http\Controllers\Admin\AdminNotificationCockpitController;
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\AdminNotificationInspectorController;
@@ -53,6 +56,7 @@ use App\Http\Controllers\Admin\AdminScenarioManagerController;
 use App\Http\Controllers\Admin\AdminScenarioPackController;
 use App\Http\Controllers\Admin\AdminScenarioPersonaController;
 use App\Http\Controllers\Admin\AdminShortcutController;
+use App\Http\Controllers\Admin\AdminSurveyController;
 use App\Http\Controllers\Admin\AdminSystemEmailTemplatesController;
 use App\Http\Controllers\Admin\AdminTagController;
 use App\Http\Controllers\Admin\AdminTestNotificationController;
@@ -87,6 +91,7 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BlogDossierApiController;
 use App\Http\Controllers\BlogExplorerController;
 use App\Http\Controllers\BlogInvitationController;
+use App\Http\Controllers\BlogPostFileController;
 use App\Http\Controllers\BlogPostLoopController;
 use App\Http\Controllers\BlogSnapshotController;
 use App\Http\Controllers\BlogTodoController;
@@ -123,6 +128,7 @@ use App\Http\Controllers\MemberAiProfileInteractionController;
 use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyceliumController;
+use App\Http\Controllers\NewsletterSubscriptionController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\NotificationDeviceController;
 use App\Http\Controllers\NotificationPreferenceController;
@@ -133,6 +139,7 @@ use App\Http\Controllers\OrganizationLandingController;
 use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PointController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
@@ -153,6 +160,7 @@ use App\Http\Controllers\WorkshopPageController;
 use App\Http\Controllers\WorkshopRegistrationController;
 use App\Http\Middleware\OrgAdminMiddleware;
 use App\Livewire\Admin\ImageOptimizer;
+use App\Livewire\Admin\QueueConsole;
 use App\Livewire\Admin\RssArticleFiche;
 use App\Livewire\Admin\RssEditorialHistory;
 use App\Livewire\Admin\RssSourceArticles;
@@ -164,6 +172,7 @@ use App\Livewire\MyFeedPosts;
 use App\Livewire\OrganizationFeed;
 use App\Livewire\ViewFeedPost;
 use App\Models\MemberAiProfile;
+use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
 
 // Auth routes (loaded early so they take priority over {community} prefix)
@@ -197,9 +206,9 @@ Route::post('/locale/{locale}', [LocaleController::class, 'switch'])->name('loca
 // `organization.member` ferme le cross-tenant authentifie — les deux sont
 // necessaires, et un sabotage le prouve.
 // TASK-1883 — desinscription de la newsletter : lien SIGNE, sans connexion.
-Route::get('/newsletter/desinscription/{compte}', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
-Route::post('/newsletter/desinscription/{compte}', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
-Route::post('/newsletter/desinscription/{compte}/annuler', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
+Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
+Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
 Route::get('/explorer', [ExplorerController::class, 'index'])->middleware(['auth', 'organization.member'])->name('explorer');
 Route::view('/about', 'about')->name('about');
 
@@ -288,6 +297,8 @@ Route::middleware('auth')->group(function () {
 
     // Blog editor AJAX endpoints
     Route::post('/blog/upload-image', [BlogController::class, 'uploadImage'])->name('blog.upload-image');
+    // TASK-1907 — depot d'un fichier PRIVE d'article (PDF, audio).
+    Route::post('/blog/fichiers', [BlogPostFileController::class, 'store'])->middleware('throttle:10,1')->name('blog.files.store');
     Route::post('/blog/ai-generate', [BlogController::class, 'aiGenerate'])->name('blog.ai-generate');
     Route::post('/blog/ai-correct', [BlogController::class, 'aiCorrect'])->name('blog.ai-correct');
     Route::post('/blog/ai-method-selection', [BlogController::class, 'aiMethodSelection'])->name('blog.ai-method-selection');
@@ -362,6 +373,8 @@ Route::middleware('auth')->group(function () {
 });
 
 // Blog — wildcard slug EN DERNIER
+// TASK-1907 — lecture d'un fichier prive d'article : memes droits que l'article.
+Route::get('/blog/fichiers/{file}', [BlogPostFileController::class, 'show'])->name('blog.files.show')->whereUuid('file');
 Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
 
 // Blog invitation public routes (no auth required)
@@ -534,7 +547,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/preferences', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
     Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
     // TASK-1883 — case « Newsletter hebdomadaire » des preferences.
-    Route::post('/notifications/preferences/newsletter', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+    Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
     Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
     // TASK-1877 — « Notifications sur cet appareil », sur sa PROPRE page.
     // Declarees AVANT les routes `{notification}` par precaution d'ordre.
@@ -639,7 +652,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
     // TASK-1229 : « Voir les offres » — page d'information (aucun paiement).
     Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // TASK-1910 C3 — Precognition : le navigateur fait verifier les regles AVANT l'envoi.
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
     // TASK-1749 — changer sa photo sans traverser le formulaire complet.
     // Declaree ici ET dans la forme prefixee par l'Organization, comme ses
     // voisines : la fenetre s'ouvre depuis le profil public, qui existe sous
@@ -773,6 +787,8 @@ Route::get('/requests/{request}', [RequestController::class, 'show'])->middlewar
 // anonyme. Mesure : sur une Organization is_public = false, cette page rendait
 // 200 a un anonyme avec nom, ville, biographie, disponibilite et points.
 // Fermer l'annuaire en laissant chaque fiche accessible serait un demi-correctif.
+// TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges');
 Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show');
 Route::middleware('ai-profiles.enabled')->group(function () {
     Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->name('agent-ia.profile.chat');
@@ -825,6 +841,23 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/roadmap', [AdminRoadmapController::class, 'index'])->name('roadmap');
     Route::put('/roadmap/{item}', [AdminRoadmapController::class, 'update'])->name('roadmap.update');
     Route::delete('/roadmap/{item}', [AdminRoadmapController::class, 'destroy'])->name('roadmap.destroy');
+    // TASK-1913 C9 — les Sondages de toutes les Organizations (voir, corriger,
+    // clore/rouvrir, supprimer). Meme garde `is_admin` que la Roadmap.
+    Route::get('/surveys', [AdminSurveyController::class, 'index'])->name('surveys');
+    Route::put('/surveys/{poll}', [AdminSurveyController::class, 'update'])->name('surveys.update')->whereUuid('poll');
+    Route::patch('/surveys/{poll}/close', [AdminSurveyController::class, 'close'])->name('surveys.close')->whereUuid('poll');
+    Route::patch('/surveys/{poll}/reopen', [AdminSurveyController::class, 'reopen'])->name('surveys.reopen')->whereUuid('poll');
+    Route::delete('/surveys/{poll}', [AdminSurveyController::class, 'destroy'])->name('surveys.destroy')->whereUuid('poll');
+    // TASK-1913 C10 — les Evenements de Boucle de toutes les Organizations :
+    // voir, modifier, annuler, supprimer, gerer les participants.
+    Route::get('/loop-events', [AdminLoopEventController::class, 'index'])->name('loop-events');
+    Route::get('/loop-events/{event}', [AdminLoopEventController::class, 'show'])->name('loop-events.show')->whereUuid('event');
+    Route::put('/loop-events/{event}', [AdminLoopEventController::class, 'update'])->name('loop-events.update')->whereUuid('event');
+    Route::patch('/loop-events/{event}/cancel', [AdminLoopEventController::class, 'cancel'])->name('loop-events.cancel')->whereUuid('event');
+    Route::delete('/loop-events/{event}', [AdminLoopEventController::class, 'destroy'])->name('loop-events.destroy')->whereUuid('event');
+    Route::post('/loop-events/{event}/participants', [AdminLoopEventController::class, 'addParticipants'])->name('loop-events.participants.add')->whereUuid('event');
+    Route::put('/loop-events/{event}/participants/{participant}', [AdminLoopEventController::class, 'updateParticipant'])->name('loop-events.participants.update')->whereUuid('event')->whereUuid('participant');
+    Route::delete('/loop-events/{event}/participants/{participant}', [AdminLoopEventController::class, 'removeParticipant'])->name('loop-events.participants.remove')->whereUuid('event')->whereUuid('participant');
 
     // TASK-1752 — le Flux, toutes Organizations. Meme groupe `['auth','admin']`
     // que la Roadmap : surface PLATEFORME, jamais un administrateur d'Org.
@@ -1118,12 +1151,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/email-bulksending/{bulkEmailSend}', [AdminEmailBulkSendingController::class, 'show'])->name('email-bulksending.show');
     Route::post('/email-bulksending/{bulkEmailSend}/batch', [AdminEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
     // TASK-1883 — newsletter des demandes et propositions d'aide (envoi manuel).
-    Route::get('/newsletter', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'index'])->name('newsletter');
-    Route::post('/newsletter/apercu', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'preview'])->name('newsletter.preview');
-    Route::post('/newsletter', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'store'])->name('newsletter.store');
-    Route::get('/newsletter/{send}', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
-    Route::post('/newsletter/{send}/lot', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
-    Route::get('/newsletter/{send}/progression', [\App\Http\Controllers\Admin\AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+    Route::get('/newsletter', [AdminNewsletterController::class, 'index'])->name('newsletter');
+    Route::post('/newsletter/apercu', [AdminNewsletterController::class, 'preview'])->name('newsletter.preview');
+    Route::post('/newsletter', [AdminNewsletterController::class, 'store'])->name('newsletter.store');
+    Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
+    Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
+    Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
 
     // Email logs
     // TASK-1380 — supervision des notifications. Il COMPTE, il ne lit pas :
@@ -1326,6 +1359,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // l'URL pour que le controleur puisse verifier que la demande lui
     // appartient vraiment.
     Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [AdminLoopController::class, 'acceptJoinRequest'])->name('loops.join-requests.accept');
+    // TASK-1913 C2 — accepter en une fois plusieurs demandes d'une meme personne (un seul email).
+    Route::post('/loops/join-requests/accept-selection', [AdminLoopController::class, 'acceptJoinRequestsSelection'])->name('loops.join-requests.accept-selection');
     Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [AdminLoopController::class, 'rejectJoinRequest'])->name('loops.join-requests.reject');
     Route::put('/loops/{loop}/members/{member}/role', [AdminLoopController::class, 'updateMemberRole'])->name('loops.members.role');
     // TASK-1693 bug O — transferer la propriete : designer qui reprend, et le
@@ -1394,6 +1429,12 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // garde `boot()` dans le composant. « Optimiser » enregistre un lot et le
     // MET EN FILE : aucune conversion dans la requete.
     Route::get('/images', ImageOptimizer::class)->name('images');
+
+    // TASK-1909 — console « Files d'attente » : supervision du worker planifie
+    // `queue:work database` (AGENTS.md section 16). Composant Livewire pleine
+    // page, SuperAdmin (groupe `admin` + garde `boot()`), meme modele que
+    // `/admin/images`.
+    Route::get('/outils/files-attente', QueueConsole::class)->name('outils.files-attente');
 
     // TASK-1875 — lot MANUEL : UNE image par requete, enchainees par le
     // navigateur du SuperAdmin (PROD sans worker). CSRF du groupe `web`,
@@ -1471,8 +1512,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
             ->name('outils.my-push-devices.destroy');
     });
     // TASK-1882 — clonage d'un compte (et de ses billets) vers une autre Organization.
-    Route::get('/outils/clonage-de-comptes', [\App\Http\Controllers\Admin\AdminAccountCloneController::class, 'index'])->name('outils.clonage-de-comptes');
-    Route::post('/outils/clonage-de-comptes', [\App\Http\Controllers\Admin\AdminAccountCloneController::class, 'store'])->name('outils.clonage-de-comptes.store');
+    Route::get('/outils/clonage-de-comptes', [AdminAccountCloneController::class, 'index'])->name('outils.clonage-de-comptes');
+    Route::post('/outils/clonage-de-comptes', [AdminAccountCloneController::class, 'store'])->name('outils.clonage-de-comptes.store');
     Route::get('/outils/fix-categories', [AdminOutilsController::class, 'fixCategories'])->name('outils.fix-categories');
     Route::post('/outils/fix-categories', [AdminOutilsController::class, 'doFixCategories'])->name('outils.fix-categories.do');
 
@@ -1656,9 +1697,9 @@ Route::prefix('/org/{organization}')
         // l'organisation du membre. Lien SIGNE, sans connexion (comme
         // `/newsletter/desinscription/{compte}`, garde pour les lettres deja
         // parties) ; le compte doit appartenir a cette organisation.
-        Route::get('/newsletter/desinscription/{compte}', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
-        Route::post('/newsletter/desinscription/{compte}', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
-        Route::post('/newsletter/desinscription/{compte}/annuler', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+        Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
+        Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
+        Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
         // TASK-1442 — SW-8a : la surface publique du Shell Welcome (lecture pure + premier geste). Distincte du Shell membre.
         Route::get('/shell', [GuestShellController::class, 'show'])->middleware('throttle:60,1')->name('shell.show');
         Route::post('/shell/message', [GuestShellController::class, 'message'])->middleware('throttle:30,1')->name('shell.message');
@@ -1935,7 +1976,7 @@ Route::prefix('/org/{organization}')
             Route::post('/notifications/read-all', [NotificationCenterController::class, 'readAll'])->middleware('throttle:30,1')->name('notifications.read-all');
             Route::get('/notifications/preferences', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
             Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
-            Route::post('/notifications/preferences/newsletter', [\App\Http\Controllers\NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+            Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
             Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
             // TASK-1877 — meme page « cet appareil », forme Organization.
             Route::get('/notifications/appareil', [NotificationDeviceController::class, 'edit'])->name('notifications.device.edit');
@@ -1967,7 +2008,7 @@ Route::prefix('/org/{organization}')
             // scope strict user courant + Organization courante.
             Route::get('/profile/ai-usage', [UserAiUsageController::class, 'index'])->name('profile.ai-usage');
             Route::get('/profile/ai-usage/offers', [UserAiUsageController::class, 'offers'])->name('profile.ai-offers');
-            Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile', [ProfileController::class, 'update'])->middleware(HandlePrecognitiveRequests::class)->name('profile.update');
             // TASK-1749 — jumelle prefixee de `profile.avatar`. Voir la note
             // sur la forme nue.
             Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
@@ -2211,6 +2252,7 @@ Route::prefix('/org/{organization}')
                 Route::post('/blog/{post:slug}/commentaires', [BlogCommentController::class, 'orgStore'])->name('blog.comment.store');
                 Route::delete('/commentaires/{comment}', [BlogCommentController::class, 'orgDestroy'])->name('blog.comment.destroy');
                 Route::post('/blog/upload-image', [BlogController::class, 'orgUploadImage'])->name('blog.upload-image');
+                Route::post('/blog/fichiers', [BlogPostFileController::class, 'orgStore'])->middleware('throttle:10,1')->name('blog.files.store');
                 Route::post('/blog/ai-generate', [BlogController::class, 'orgAiGenerate'])->name('blog.ai-generate');
                 Route::post('/blog/ai-correct', [BlogController::class, 'orgAiCorrect'])->name('blog.ai-correct');
                 Route::post('/blog/ai-method-selection', [BlogController::class, 'orgAiMethodSelection'])->name('blog.ai-method-selection');
@@ -2313,6 +2355,8 @@ Route::prefix('/org/{organization}')
         //
         // La sous-route `agent-ia` juste en dessous GARDE son `whereUuid` :
         // elle resout par liaison implicite sur l'identifiant.
+        // TASK-1910 C5 — le detail du bilan d'entraide (echanges termines).
+        Route::get('/profile/{user}/echanges', ProfileExchangesController::class)->middleware(['auth', 'organization.member'])->name('profile.exchanges')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::get('/profile/{user}', [ProfileController::class, 'show'])->middleware(['auth', 'organization.member'])->name('profile.show')->where('user', '[A-Za-z0-9][A-Za-z0-9-]*');
         Route::middleware('ai-profiles.enabled')->group(function () {
             Route::get('/profile/{user}/agent-ia', [ProfileController::class, 'aiAgentChat'])->middleware('consume.org')->name('agent-ia.profile.chat')->whereUuid('user');
@@ -2391,6 +2435,11 @@ Route::prefix('/org/{organization}')
                 // d'Organization bute sur le MEME invariant.
                 Route::put('/loops/{loop}/members/{member}/transfer-ownership', [OrgAdminController::class, 'transferLoopOwnership'])->name('loops.members.transfer-ownership');
                 Route::delete('/loops/{loop}/members/{member}', [OrgAdminController::class, 'removeLoopMember'])->name('loops.members.remove');
+                // TASK-1913 C5 — les demandes d'adhesion de l'Organization, depuis sa
+                // page Boucles : accepter, refuser, accepter en une fois (un email).
+                Route::post('/loops/join-requests/accept-selection', [OrgAdminController::class, 'acceptLoopJoinRequestsSelection'])->name('loops.join-requests.accept-selection');
+                Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [OrgAdminController::class, 'acceptLoopJoinRequest'])->name('loops.join-requests.accept');
+                Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [OrgAdminController::class, 'rejectLoopJoinRequest'])->name('loops.join-requests.reject');
                 Route::get('/messages', [OrgAdminController::class, 'messages'])->name('messages');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
@@ -2589,5 +2638,6 @@ Route::prefix('/org/{organization}')
         Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
         Route::get('/blog/categorie/{slug}', [BlogController::class, 'orgByCategory'])->name('blog.category');
         Route::get('/blog/tag/{slug}', [BlogController::class, 'orgByTag'])->name('blog.tag');
+        Route::get('/blog/fichiers/{file}', [BlogPostFileController::class, 'orgShow'])->name('blog.files.show')->whereUuid('file');
         Route::get('/blog/{post:slug}', [BlogController::class, 'orgShow'])->name('blog.show');
     });

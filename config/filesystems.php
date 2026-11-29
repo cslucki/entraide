@@ -176,6 +176,40 @@ return [
             ],
         ],
 
+        /*
+         * TASK-1907 — fichiers PRIVES des articles de blog (PDF, audio).
+         *
+         * Meme doctrine que `message_files` : ni `serve` ni `url`, la SEULE
+         * porte est la route gardee `blog.files.show`, qui applique les droits
+         * de l'article.
+         *
+         * TASK-1914 — un disque `scoped` sur `message_files`, prefixe
+         * `blog-files/`. Laravel Cloud configure ses disques PAR NOM au
+         * demarrage (`LARAVEL_CLOUD_DISK_CONFIG`, `CloudBootstrapper`) : en
+         * PROD, seuls `public`, `dossier_files` et `message_files` sont
+         * attaches, et `MESSAGE_FILES_DRIVER` n'existe pas. L'ancien
+         * `env('BLOG_FILES_DRIVER', env('MESSAGE_FILES_DRIVER', 'local'))`
+         * valait donc `local` = le disque EPHEMERE de l'instance, vide a chaque
+         * deploiement (preflight 1.913, 29/11/2026). Un `scoped` lit la
+         * configuration de son parent au moment ou il est construit : il herite
+         * du bucket injecte par Cloud en PROD, et de la racine locale
+         * `storage/app/private/message-files` ailleurs. Aucune variable a poser.
+         *
+         * Les chemins stockes en base restent relatifs (`{organisation}/{uuid}.ext`) :
+         * le prefixe ne s'ajoute qu'a l'acces. Il separe les articles des pieces
+         * de messagerie (`{organisation}/{transaction}/...`, `message-voice/...`)
+         * et les tient hors de la regle d'expiration des vocaux.
+         *
+         * Le driver lu dans la configuration vaut `scoped` : pour savoir si le
+         * stockage est local, passer par `App\Support\Files\DisqueSousJacent`.
+         * Exige `league/flysystem-path-prefixing`.
+         */
+        'blog_files' => [
+            'driver' => 'scoped',
+            'disk' => 'message_files',
+            'prefix' => 'blog-files',
+        ],
+
     ],
 
     /*

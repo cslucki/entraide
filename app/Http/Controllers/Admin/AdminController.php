@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\UpdateProfileInformationRequest;
+use App\Jobs\ProcessImageVariants;
 use App\Models\Category;
 use App\Models\Country;
 use App\Models\CrmContact;
@@ -23,22 +25,29 @@ use App\Models\ServiceRequest;
 use App\Models\Skill;
 use App\Models\Tag;
 use App\Models\Transaction;
-use App\Notifications\WelcomeNotification;
 use App\Models\User;
-use App\Jobs\ProcessImageVariants;
-use App\Support\Images\ImageVariantService;
+use App\Models\UserSlug;
+use App\Notifications\WelcomeNotification;
+use App\Rules\NomDePersonneAcceptable;
 use App\Rules\UniqueEmailInOrganization;
 use App\Services\Admin\PlatformDashboardMetrics;
+use App\Services\Crm\CrmContactService;
 use App\Services\Crm\CrmTimelineService;
 use App\Services\EmailerService;
 use App\Services\UserDataLifecycleRegistry;
 use App\Services\Users\Exceptions\UserDeletionBlockedException;
+use App\Services\Users\PasswordResetAccountResolver;
 use App\Services\Users\UserDeletionExecutor;
-use App\Support\ScenarioManifest\ManifestAvatarBank;
+use App\Services\UserSlugService;
 use App\Support\Devices\DeviceKind;
 use App\Support\Entraide\ReviewModeration;
+use App\Support\Images\ImageVariantService;
+use App\Support\Loops\DemandesDAdhesionEnAttente;
+use App\Support\ProfileLinks;
+use App\Support\ScenarioManifest\ManifestAvatarBank;
 use App\Support\Tenancy\DefaultOrganizationResolver;
 use App\Support\Tenancy\UserWriteLock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,7 +87,7 @@ class AdminController extends Controller
             // explicite de Cyril. La frontiere n'est pas a la lecture mais a la
             // DECISION : `LoopPolicy::manageJoinRequests()` autorise un
             // `is_admin` partout, et une liste qui montre ne decide de rien.
-            'demandesDAdhesion' => \App\Support\Loops\DemandesDAdhesionEnAttente::lister(),
+            'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister(),
         ]);
     }
 
@@ -288,18 +297,18 @@ class AdminController extends Controller
         $row = User::query()
             ->when($organizationId, fn ($q) => $q->where('organization_id', $organizationId))
             ->toBase()->selectRaw(
-            'count(*) as total,'
-            .' sum(case when banned_at is null and is_available then 1 else 0 end) as disponibles,'
-            .' sum(case when banned_at is not null then 1 else 0 end) as bannis,'
-            .' sum(case when is_admin then 1 else 0 end) as admins,'
-            .' sum(case when created_at >= ? then 1 else 0 end) as nouveaux,'
-            // TASK-1693 bug C — dans la MEME requete agregee. Une seconde
-            // requete pour ce seul compteur ferait grandir le cout de l'ecran
-            // avec le nombre de compteurs, ce que la garde de cout de
-            // `/admin/users` interdit precisement.
-            .' sum(case when email_verified_at is null then 1 else 0 end) as non_verifies',
-            [now()->startOfMonth()]
-        )->first();
+                'count(*) as total,'
+                .' sum(case when banned_at is null and is_available then 1 else 0 end) as disponibles,'
+                .' sum(case when banned_at is not null then 1 else 0 end) as bannis,'
+                .' sum(case when is_admin then 1 else 0 end) as admins,'
+                .' sum(case when created_at >= ? then 1 else 0 end) as nouveaux,'
+                // TASK-1693 bug C — dans la MEME requete agregee. Une seconde
+                // requete pour ce seul compteur ferait grandir le cout de l'ecran
+                // avec le nombre de compteurs, ce que la garde de cout de
+                // `/admin/users` interdit precisement.
+                .' sum(case when email_verified_at is null then 1 else 0 end) as non_verifies',
+                [now()->startOfMonth()]
+            )->first();
 
         return [
             'total' => (int) $row->total,
@@ -403,7 +412,7 @@ class AdminController extends Controller
         unset($data['slug']);
 
         if ($slugDemande !== null && $slugDemande !== '' && $slugDemande !== $user->slug) {
-            $slugs = app(\App\Services\UserSlugService::class);
+            $slugs = app(UserSlugService::class);
 
             if (! $slugs->formeValide($slugDemande)) {
                 return back()->withInput()->withErrors(['slug' => __('profile.slug_invalid')]);
@@ -923,34 +932,83 @@ class AdminController extends Controller
             : back()->with('error', __('admin.users_send_email_failed', ['name' => $user->email]));
     }
 
+    /**
+     * TASK-1913 C11 (demande Cyril, 29/11) — un condense de l'inscription et de
+     * la page Profil : Organization cible d'abord, puis l'identite, le contact,
+     * la photo, la presentation et les liens ; tout est facultatif sauf le
+     * prenom, le nom, l'email et le mot de passe. Points de depart : 100, comme
+     * a l'inscription.
+     */
     public function createUser(): View
     {
-        return view('admin.users.create');
+        $colonne = app()->getLocale() === 'en' ? 'name_en' : 'name_fr';
+
+        return view('admin.users.create', [
+            'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']),
+            'defaultOrganizationId' => DefaultOrganizationResolver::resolve()?->getKey(),
+            'countries' => Country::query()->where('active', true)->orderBy($colonne)->get(),
+        ]);
     }
 
     public function storeUser(Request $request): RedirectResponse
     {
+        // L'Organization d'abord : la regle d'unicite de l'email en depend.
+        // Absente (ancien formulaire, script), c'est l'Organization d'accueil
+        // par defaut, comme avant C11.
+        $request->validate([
+            'organization_id' => ['nullable', 'uuid', Rule::exists('organizations', 'id')->where('is_active', true)->whereNull('deleted_at')],
+        ]);
+        $organization = $request->filled('organization_id')
+            ? Organization::query()->findOrFail($request->string('organization_id')->toString())
+            : $this->organizationDAccueilParDefaut();
+
+        $slugs = app(UserSlugService::class);
+
         $data = $request->validate([
-            'name' => 'required|string|max:255',
-            // TASK-1729 (A4) + D3 — meme ajout de `lowercase` que ci-dessus.
-            // L'Organization d'accueil est celle resolue plus bas par
-            // `organizationDAccueilParDefaut()` ; la regle la resout ici.
+            'first_name' => ['required', 'string', 'max:255', new NomDePersonneAcceptable],
+            'name' => ['required', 'string', 'max:255', new NomDePersonneAcceptable],
+            // TASK-1729 (A4) + D3 — `lowercase`, unicite DANS l'Organization cible.
             'email' => ['required', 'email', 'lowercase', 'max:255',
-                new UniqueEmailInOrganization($this->organizationDAccueilParDefaut()->getKey())],
+                new UniqueEmailInOrganization($organization->getKey())],
             'password' => 'required|string|min:8|confirmed',
+            'phone' => ['nullable', 'string', 'max:30'],
+            'avatar' => ['nullable', 'image', 'mimes:'.implode(',', UpdateProfileInformationRequest::AVATAR_EXTENSIONS), 'max:'.UpdateProfileInformationRequest::AVATAR_MAX_KO],
+            'city' => ['nullable', 'string', 'max:255'],
+            'country_code' => ['nullable', 'string', 'size:2', Rule::exists('countries', 'code')->where('active', true)],
+            // Memes bornes que la page Profil : un texte saisi ici ne doit pas
+            // etre refuse au premier enregistrement du profil par son titulaire.
+            'slogan' => ['nullable', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'min:100', 'max:3500'],
+            'website' => ['nullable', 'string', 'max:255', 'url:'.implode(',', ProfileLinks::SCHEMAS)],
+            'linkedin_url' => ['nullable', 'string', 'max:255', 'url:'.implode(',', ProfileLinks::SCHEMAS),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $hote = strtolower((string) parse_url((string) $value, PHP_URL_HOST));
+                    $linkedin = UpdateProfileInformationRequest::LINKEDIN_HOTE;
+                    if ($hote !== $linkedin && ! str_ends_with($hote, '.'.$linkedin)) {
+                        $fail('validation.custom.linkedin_url.linkedin')->translate();
+                    }
+                }],
+            // « Autres liens » (ajout Cyril, 29/11) : memes types, meme plafond
+            // et memes regles que la page Profil.
+            'profile_links' => ['nullable', 'array', 'max:'.ProfileLinks::MAXIMUM],
+            'profile_links.*.type' => ['nullable', Rule::in(ProfileLinks::clefs())],
+            'profile_links.*.url' => ['nullable', 'string', 'max:255', 'url:'.implode(',', ProfileLinks::SCHEMAS)],
+            'slug' => ['nullable', 'string', 'max:60',
+                function (string $attribute, mixed $value, \Closure $fail) use ($slugs, $organization): void {
+                    if (! $slugs->formeValide((string) $value)) {
+                        $fail(__('profile.slug_invalid'));
+                    } elseif (UserSlug::query()->where('organization_id', $organization->getKey())->where('slug', $value)->exists()) {
+                        $fail(__('profile.slug_taken'));
+                    }
+                }],
+            'show_email' => ['nullable', 'boolean'],
+            'show_phone' => ['nullable', 'boolean'],
             'is_admin' => 'boolean',
             'points' => 'required|integer|min:0',
         ]);
 
-        $organization = $this->organizationDAccueilParDefaut();
-
         // TASK-1729 phase 2 — verrou et recontrole.
-        //
-        // La creation depuis l'administration vise l'Organization d'accueil par
-        // defaut, c'est-a-dire la plus peuplee et la plus exposee aux
-        // inscriptions publiques concurrentes. C'est la porte ou la collision
-        // est la PLUS probable, pas la moins.
-        $user = DB::transaction(function () use ($data, $organization) {
+        $user = DB::transaction(function () use ($data, $organization, $request, $slugs) {
             UserWriteLock::acquire();
 
             UniqueEmailInOrganization::refuserSiPrise(
@@ -958,19 +1016,42 @@ class AdminController extends Controller
             );
 
             $user = User::create([
+                'first_name' => $data['first_name'],
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
                 'organization_id' => $organization->id,
+                'phone' => $data['phone'] ?? null,
+                'city' => $data['city'] ?? null,
+                'country_code' => $data['country_code'] ?? null,
+                'slogan' => $data['slogan'] ?? null,
+                'bio' => $data['bio'] ?? null,
+                'website' => $data['website'] ?? null,
+                'linkedin_url' => $data['linkedin_url'] ?? null,
+                'profile_links' => ProfileLinks::assainir($data['profile_links'] ?? null),
+                // Decoches par defaut (demande Cyril) : rien n'est montre sans
+                // que la case ait ete cochee.
+                'show_email' => $request->boolean('show_email'),
+                'show_phone' => $request->boolean('show_phone'),
                 'is_admin' => $data['is_admin'] ?? false,
                 'points_balance' => $data['points'],
             ]);
 
-            // TASK-1714 volet 2 (arbitrage MASTER A2) — approuve d'office. Le geste
-            // de creation par un SuperAdmin EST l'approbation : lui demander de
-            // valider ce qu'il vient de creer n'ajouterait aucune decision.
-            // Hors assignation de masse, comme les autres drapeaux d'acces.
-            $user->forceFill(['approved_at' => now()])->save();
+            // TASK-1714 volet 2 (arbitrage MASTER A2) — approuve d'office : le
+            // geste de creation par un SuperAdmin EST l'approbation.
+            //
+            // TASK-1913 C11 (demande Cyril) — l'adresse est tenue pour verifiee
+            // pour la meme raison : c'est le SuperAdmin qui l'a saisie. Ni
+            // email de confirmation d'adresse, ni attente de validation, ni
+            // annonce des points (elle part sur `Verified`, qui n'est pas
+            // emis ici). Hors assignation de masse, comme a l'inscription.
+            $user->forceFill(['approved_at' => now(), 'email_verified_at' => now()])->save();
+
+            // L'adresse publique du profil : celle saisie, sinon derivee du nom
+            // (meme regle que le clonage de comptes, T1882).
+            filled($data['slug'] ?? null)
+                ? $slugs->attribuer($user, (string) $data['slug'])
+                : $slugs->attribuerDepuisLeNom($user);
 
             if ($data['points'] > 0) {
                 PointLedger::create([
@@ -984,7 +1065,17 @@ class AdminController extends Controller
             return $user;
         });
 
-        return redirect()->route('admin.users')->with('success', "Utilisateur {$user->name} créé avec succès.");
+        if ($request->hasFile('avatar')) {
+            $user->update(['avatar' => $this->remplacerAvatar($user, $request->file('avatar'))]);
+        }
+
+        // Ce que l'inscription fait sur `Registered` et qui vaut ici : rattacher
+        // la fiche du Mini-CRM qui porterait deja cette adresse. `Registered`
+        // n'est PAS emis : il enverrait l'email de verification et attribuerait
+        // au compte le visiteur anonyme du navigateur... du SuperAdmin.
+        rescue(fn () => app(CrmContactService::class)->linkOnRegistration($user), report: true);
+
+        return redirect()->route('admin.users')->with('success', "Utilisateur {$user->full_name} créé avec succès.");
     }
 
     public function changePassword(Request $request, User $user): RedirectResponse
@@ -1016,7 +1107,7 @@ class AdminController extends Controller
     public function sendPasswordResetLink(User $user): RedirectResponse
     {
         $status = Password::broker()->sendResetLink(
-            app(\App\Services\Users\PasswordResetAccountResolver::class)->credentials($user)
+            app(PasswordResetAccountResolver::class)->credentials($user)
         );
 
         if ($status === Password::RESET_LINK_SENT) {
@@ -1891,7 +1982,7 @@ class AdminController extends Controller
      *
      * @return list<array{cle: string, libelle: string, total: int, pourcentage: float}>
      */
-    private function statistiquesAppareils(\Illuminate\Database\Eloquent\Builder $query): array
+    private function statistiquesAppareils(Builder $query): array
     {
         $cles = $query->pluck('user_agent')->map(fn (?string $agent) => DeviceKind::statKey($agent));
 
@@ -2393,7 +2484,7 @@ class AdminController extends Controller
      * aurait pu annoncer « 1 echange » et montrer zero lien, sans que rien ne le
      * signale. La politique ne vit qu'au registre.
      *
-     * @return \Illuminate\Support\Collection<int, string>
+     * @return Collection<int, string>
      */
     private function blockingRowIds(User $user, string $key): Collection
     {

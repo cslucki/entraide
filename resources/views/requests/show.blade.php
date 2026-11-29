@@ -37,6 +37,10 @@
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $request->category->color }}">
                             {{ $request->category->displayName('transactions') }}
                         </span>
+                        {{-- TASK-1910 C6 — la sous-categorie choisie. --}}
+                        @if($request->skill)
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" data-request-skill>{{ $request->skill->name }}</span>
+                        @endif
                         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $request->title }}</h1>
                     </div>
                     {{-- TASK-1754 §9.1 — le TEMPS en premier. La demande porte une

@@ -139,6 +139,38 @@ final class BilanEntraide
     }
 
     /** « 4 h offertes » — le temps, jamais un nombre de points. */
+    /**
+     * TASK-1910 C5 — le DETAIL du bilan : les echanges termines de ce membre,
+     * dans CETTE Organization, avec l'annonce (proposition OU demande d'aide)
+     * et l'autre personne. Meme perimetre que `pour()` : jamais une
+     * conversation directe (elle n'a ni annonce ni temps echange).
+     *
+     * Le membre AIDE quand il est `seller_id` — que l'echange soit ne de sa
+     * proposition ou de la demande d'un autre.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public static function echanges(User $membre, Organization $organization, ?string $serviceId = null): Collection
+    {
+        return Transaction::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $organization->id)
+            ->where('status', 'completed')
+            ->where(fn ($q) => $q->where('seller_id', $membre->id)->orWhere('buyer_id', $membre->id))
+            ->whereNot(fn ($q) => $q->directConversation())
+            ->when($serviceId !== null, fn ($q) => $q->where('service_id', $serviceId))
+            ->with([
+                // `withoutGlobalScopes` : une annonce SUPPRIMEE depuis garde son
+                // titre dans l'historique (la vue ne la lie plus).
+                'service' => fn ($q) => $q->withoutGlobalScopes(),
+                'serviceRequest' => fn ($q) => $q->withoutGlobalScopes(),
+                'buyer',
+                'seller',
+            ])
+            ->orderByDesc('completed_at')
+            ->get();
+    }
+
     public static function tempsOffert(int $points): string
     {
         return TempsPartage::duree($points, offertSiZero: false);

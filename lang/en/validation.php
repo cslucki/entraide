@@ -179,6 +179,23 @@ return [
     */
 
     'custom' => [
+        // TASK-1910 C3 — profile form.
+        'website' => [
+            'url' => 'Enter a full web address, for example https://mysite.com.',
+        ],
+        'linkedin_url' => [
+            'url' => 'Enter your LinkedIn profile address, for example https://www.linkedin.com/in/your-name.',
+            'linkedin' => 'This address must lead to LinkedIn, for example https://www.linkedin.com/in/your-name.',
+        ],
+        'profile_links.*.url' => [
+            'url' => 'Enter a full web address, for example https://mysite.com.',
+        ],
+        'avatar' => [
+            'image' => 'The photo must be a JPG, PNG, WebP or GIF image.',
+            'mimes' => 'The photo must be a JPG, PNG, WebP or GIF image.',
+            'max' => 'The photo must not exceed 2 MB.',
+            'uploaded' => 'The photo could not be uploaded. Choose an image of 2 MB or less.',
+        ],
         'organisation_confirmee' => [
             'required' => 'Please choose your organization.',
             'in' => 'This organization is not open to sign-ups.',
@@ -228,6 +245,22 @@ return [
     */
 
     'attributes' => [
+        // TASK-1910 C3 — profile form uses on-screen labels.
+        'name' => 'last name',
+        'email' => 'email address',
+        'slogan' => 'tagline',
+        'avatar' => 'profile photo',
+        'website' => 'website',
+        'linkedin_url' => 'LinkedIn profile',
+        'profile_link' => 'link',
+        'profile_link_type' => 'link type',
+        'slug' => 'profile address',
+        'structure' => 'organisation',
+        'membership_value' => 'membership',
+        'address_line1' => 'address',
+        'address_line2' => 'address line 2',
+        'postal_code' => 'postal code',
+        'preferred_locale' => 'language',
         // TASK-1872 correctif 01 — see the French file: these four fields
         // become required, so their names now surface in error messages.
         // Without these lines the message read "The country code field is

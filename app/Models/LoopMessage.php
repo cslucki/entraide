@@ -90,6 +90,29 @@ class LoopMessage extends Model
         return $this->morphMany(Reaction::class, 'reactionable');
     }
 
+    /**
+     * TASK-1910 C2 — toutes les images du message (1 a 4), dans l'ordre.
+     * `metadata.images` des qu'il y en a deux ; sinon `image_path` seule.
+     *
+     * @return list<string>
+     */
+    public function imagePaths(): array
+    {
+        if ($this->isDeleted()) {
+            return [];
+        }
+
+        $chemins = $this->metadata['images'] ?? ($this->image_path ? [$this->image_path] : []);
+
+        return array_values(array_filter((array) $chemins, fn ($chemin) => is_string($chemin) && $chemin !== ''));
+    }
+
+    /** @return list<string> */
+    public function imageUrls(): array
+    {
+        return array_map(fn (string $chemin) => Storage::disk('public')->url($chemin), $this->imagePaths());
+    }
+
     public function imageUrl(): ?string
     {
         if ($this->isDeleted()) {
@@ -170,7 +193,16 @@ class LoopMessage extends Model
         // capacite : DECISION_REQUIRED_CYRIL, pas pris ici.
         return in_array($this->type, ['user', 'member_agent'], true)
             && ! $this->isDeleted()
+            // TASK-1910 C1 — une copie transferee n'est pas modifiable : la
+            // mention « Message transfere » doit rester vraie.
+            && ! $this->isForwarded()
             && $this->sender_id === $user->id;
+    }
+
+    /** TASK-1910 C1 — copie publiee par `LoopMessageForwarder`. */
+    public function isForwarded(): bool
+    {
+        return ! empty($this->metadata['forwarded']);
     }
 
     public function isPinned(): bool

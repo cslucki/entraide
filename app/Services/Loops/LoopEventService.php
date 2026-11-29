@@ -4,12 +4,13 @@ namespace App\Services\Loops;
 
 use App\Models\Loop;
 use App\Models\LoopEvent;
-use App\Support\Feed\FeedEventCatalogue;
-use App\Support\Feed\FeedEventEmitter;
 use App\Models\LoopEventResponse;
 use App\Models\LoopMember;
 use App\Models\User;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\LoopPermissionResolver;
+use App\Support\Loops\LoopTypeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -118,9 +119,9 @@ class LoopEventService
      * cela n'existe pas — mais sa VISIBILITE.
      *
      * @return array{loops: Collection<int, Loop>, refus: ?string}
-     *                                             `refus` vaut `no_loop`,
-     *                                             `card` ou `role`, et n'est
-     *                                             pose que si `loops` est vide.
+     *                                                             `refus` vaut `no_loop`,
+     *                                                             `card` ou `role`, et n'est
+     *                                                             pose que si `loops` est vide.
      */
     public function creationContextFor(User $user, string $organizationId): array
     {
@@ -136,7 +137,7 @@ class LoopEventService
             return ['loops' => $creatables, 'refus' => 'no_loop'];
         }
 
-        $registry = app(\App\Support\Loops\LoopTypeRegistry::class);
+        $registry = app(LoopTypeRegistry::class);
 
         $avecLaCard = $candidates->filter(
             fn (Loop $loop) => in_array('core.events', $registry->activeCardsFor($loop), true)
@@ -387,6 +388,77 @@ class LoopEventService
     }
 
     // ── Lectures ────────────────────────────────────────────────────────────
+
+    // ── SuperAdmin (TASK-1913 C10, `/admin/loop-events`) ─────────────────────
+    //
+    // Modifier et annuler passent par `update()` / `cancel()` : le SuperAdmin y
+    // est une autorite plateforme (`LoopPermissionResolver`). Ce qui suit est
+    // ce que la Boucle ne permet pas, arbitre par Cyril (29/11) : gerer les
+    // reponses des autres, et supprimer meme avec des reponses. Aucune
+    // verification de droit ici : la route vit derriere `is_admin`.
+
+    /**
+     * Qui peut etre AJOUTE : les membres actifs de la Boucle, et pour un
+     * Evenement ouvert a l'Organization, ses membres aussi — jamais un compte
+     * banni, jamais quelqu'un qui a deja repondu.
+     *
+     * @return Collection<int, User>
+     */
+    public function adminCandidates(LoopEvent $event): Collection
+    {
+        $membres = LoopMember::query()->where('loop_id', $event->loop_id)->where('status', 'active')->select('user_id');
+        $repondu = LoopEventResponse::query()->where('event_id', $event->id)->select('user_id');
+
+        return User::query()
+            ->assignable()
+            ->where(function ($q) use ($event, $membres) {
+                $q->whereIn('id', $membres);
+
+                if ($event->isOrganizationWide()) {
+                    $q->orWhere('organization_id', $event->organization_id);
+                }
+            })
+            ->whereNotIn('id', $repondu)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Ajouter une personne (parmi `adminCandidates()`) ou changer sa reponse.
+     *
+     * @throws EventException
+     */
+    public function adminSetResponse(LoopEvent $event, User $personne, string $response): LoopEventResponse
+    {
+        $this->assert(in_array($response, LoopEventResponse::RESPONSES, true), 'events.error_response');
+
+        return DB::transaction(function () use ($event, $personne, $response) {
+            $fresh = LoopEvent::whereKey($event->id)->lockForUpdate()->firstOrFail();
+            $this->assert(! $fresh->isCancelled(), 'events.error_cancelled');
+
+            $existante = LoopEventResponse::query()->where('event_id', $fresh->id)->where('user_id', $personne->id)->first();
+
+            if ($existante === null) {
+                $this->assert($this->adminCandidates($fresh)->contains('id', $personne->id), 'admin.loop_events_not_candidate');
+            }
+
+            return LoopEventResponse::updateOrCreate(
+                ['event_id' => $fresh->id, 'user_id' => $personne->id],
+                ['organization_id' => $fresh->organization_id, 'response' => $response],
+            );
+        });
+    }
+
+    public function adminRemoveResponse(LoopEvent $event, string $userId): void
+    {
+        LoopEventResponse::query()->where('event_id', $event->id)->where('user_id', $userId)->delete();
+    }
+
+    /** Les reponses partent avec l'Evenement (cle etrangere en cascade). */
+    public function adminDelete(LoopEvent $event): void
+    {
+        DB::transaction(fn () => LoopEvent::whereKey($event->id)->lockForUpdate()->firstOrFail()->delete());
+    }
 
     /**
      * Les Evenements d'une Boucle.

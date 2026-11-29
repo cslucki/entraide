@@ -5,14 +5,16 @@ namespace App\Livewire;
 use App\Models\BlogComment;
 use App\Models\BlogPost;
 use App\Models\User;
+use App\Support\Feed\FeedEventCatalogue;
+use App\Support\Feed\FeedEventEmitter;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use Ramsey\Uuid\Uuid;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Ramsey\Uuid\Uuid;
 
 /**
  * TASK-1697 — les commentaires d'un article deviennent un composant Livewire.
@@ -90,7 +92,8 @@ class BlogComments extends Component
 
         $post = $this->post();
 
-        $this->creer($post, $this->content, null);
+        $commentaire = $this->creer($post, $this->content, null);
+        $this->publierDansLeFlux($post, $commentaire);
 
         $this->content = '';
         $this->dispatch('comment-added');
@@ -160,6 +163,38 @@ class BlogComments extends Component
         $comment->delete();
 
         $this->dispatch('comment-removed');
+    }
+
+    /**
+     * TASK-1911 C1 (arbitrage Cyril, 28/11) — un commentaire de PREMIER niveau
+     * a sa ligne de Flux ; les reponses (`addReply()`) n'en ont pas.
+     *
+     * L'audience est celle de l'Article (`FeedEventCatalogue::audiencePour()`) :
+     * toute l'Organization pour un Article ouvert, sa Boucle seule pour un
+     * Article reserve. Article reserve sans Boucle UNIQUE : aucune ligne —
+     * on ne devine pas une audience, et son titre ne doit jamais sortir.
+     */
+    private function publierDansLeFlux(BlogPost $post, BlogComment $commentaire): void
+    {
+        $acteur = auth()->user();
+
+        if (! $acteur instanceof User || $post->status !== 'published') {
+            return;
+        }
+
+        $boucle = null;
+
+        if (! $post->estOuvertALOrganisation()) {
+            $boucle = $post->boucleUnique();
+
+            if ($boucle === null) {
+                return;
+            }
+        }
+
+        rescue(fn () => app(FeedEventEmitter::class)->emettre(
+            FeedEventCatalogue::COMMENTAIRE_ARTICLE, $commentaire, $acteur, (string) $post->organization_id, $boucle,
+        ), report: true);
     }
 
     private function creer(BlogPost $post, string $contenu, ?string $parentId): BlogComment

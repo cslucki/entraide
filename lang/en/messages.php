@@ -190,6 +190,14 @@ return [
     'delete_modal_body' => 'The message will be hidden in the loop and replaced with a deletion notice.',
     'copy' => 'Copy',
     'copied' => 'Copied',
+    // TASK-1910 C1 — forwarding a Loop message.
+    'forward' => 'Forward',
+    'forwarded' => 'Forwarded message',
+    // TASK-1910 C2 — up to 4 images per message.
+    'images_max' => 'You can send up to :max images per message.',
+    'images_count' => ':count/:max images',
+    'remove_image' => 'Remove this image',
+    'add_images' => 'Add images',
     'copy_failed' => 'Unable to copy',
     'edited' => 'edited',
     'deleted_message_placeholder' => 'This message has been deleted.',

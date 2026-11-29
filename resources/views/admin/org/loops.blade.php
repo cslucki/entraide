@@ -23,16 +23,32 @@
     <form method="GET" class="mb-5 flex flex-wrap gap-3">
         <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('navigation.org_admin_search_loop') }}"
             class="flex-1 min-w-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-indigo-500">
+        @if($typeOptions->count() > 1)
+            <select name="type" data-marqueur="filtre-type" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
+                <option value="">{{ __('admin.org_loops_all_types') }}</option>
+                @foreach($typeOptions as $valeur => $libelle)
+                    <option value="{{ $valeur }}" @selected($selectedType === $valeur)>{{ $libelle }}</option>
+                @endforeach
+            </select>
+        @endif
         <select name="status" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
             <option value="">{{ __('navigation.org_admin_loops_all') }}</option>
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('navigation.org_admin_loops_active') }}</option>
             <option value="archived" {{ request('status') === 'archived' ? 'selected' : '' }}>{{ __('navigation.org_admin_loops_archived') }}</option>
         </select>
         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">{{ __('navigation.org_admin_filter') }}</button>
-        @if(request()->hasAny(['search', 'status']))
+        @if(request()->hasAny(['search', 'status', 'type']))
         <a href="{{ route('organization.admin.loops', $organization) }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400">{{ __('navigation.org_admin_clear') }}</a>
         @endif
     </form>
+
+    {{-- TASK-1913 C5 — comme `/admin/loops` : le total de l'Organization et la
+         carte des demandes d'adhesion (bornee a l'Organization, liens vers SES
+         routes). --}}
+    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400" data-marqueur="total-boucles">
+        {{ trans_choice('admin.org_loops_total', $totalLoops, ['count' => $totalLoops]) }}
+    </p>
+    <x-admin.demandes-adhesion :demandes="$demandesDAdhesion" :organization-id="$organization->id" :organisation-admin="$organization" class="mb-6" />
 
     <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
         <x-admin-table>
@@ -54,6 +70,11 @@
                     <td data-label="{{ __('navigation.org_admin_table_name') }}" data-title class="px-4 py-3">
                         <p class="font-medium text-gray-900 dark:text-gray-100">{{ $boucle->name }}</p>
                         <p class="text-xs text-gray-500">{{ $boucle->slug }}</p>
+                        @if(($demandesParBoucle[$boucle->id] ?? 0) > 0)
+                            <p class="mt-1 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-marqueur="demandes-par-boucle">
+                                {{ trans_choice('admin.org_loops_pending_requests', $demandesParBoucle[$boucle->id], ['count' => $demandesParBoucle[$boucle->id]]) }}
+                            </p>
+                        @endif
                         <p class="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] text-gray-400">
                             <span>{{ $boucle->active_members_count }} membre{{ $boucle->active_members_count !== 1 ? 's' : '' }}</span>
                             <span>· {{ $boucle->invitations_count }} {{ mb_strtolower(__('loops.invitations_sent_count')) }}@if($boucle->pending_invitations_count) ({{ $boucle->pending_invitations_count }} en attente)@endif</span>
@@ -85,6 +106,10 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ route('organization.admin.loops.edit', ['organization' => $organization->slug, 'loop' => $boucle->id]) }}"
                                class="text-xs font-semibold text-indigo-600 hover:underline">Modifier</a>
+                            {{-- TASK-1913 C5 — les outils (Cards) de la Boucle, en un clic. --}}
+                            <a href="{{ route('organization.admin.loops.configure', ['organization' => $organization->slug, 'loop' => $boucle->id]) }}"
+                               data-marqueur="outils-boucle"
+                               class="text-xs font-semibold text-indigo-600 hover:underline">{{ __('admin.org_loops_tools') }}</a>
                             {{-- The workspace requires an active membership, with no
                                  administrator bypass: offered to a non-member it only
                                  produced a 404. --}}

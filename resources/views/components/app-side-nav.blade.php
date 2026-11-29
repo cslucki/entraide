@@ -28,7 +28,6 @@
     $unreadNotificationsCount = $unreadNotifications ?? ($notificationsOrganization
         ? auth()->user()->unreadNotificationsCount((string) $notificationsOrganization->id)
         : 0);
-    $canSeeFlux = auth()->check() && auth()->user()->can('create', \App\Models\FeedPost::class);
     $loopsEnabled = $currentOrganization?->loops_enabled ?? $menuOrganization?->loops_enabled ?? true;
 
     // TASK-1725 (demande Cyril, 29/10) — le selecteur FR/EN suit le drapeau
@@ -46,9 +45,6 @@
     // replis opposes entre la colonne et la vue finiraient par se contredire.
     $organizationDuRail = request()->route('organization') ? $currentOrganization : $menuOrganization;
     $multilingue = (bool) ($organizationDuRail?->multilingual_enabled ?? false);
-    $bugReportUrl = $organizationRouteParam && Route::has('organization.bug-reports.index')
-        ? route('organization.bug-reports.index', ['organization' => $organizationRouteParam])
-        : route('bug-reports.index');
 
     $routeUrl = function (string $rootRoute, ?string $organizationRoute = null) use ($organizationRouteParam): string {
         if ($organizationRouteParam && $organizationRoute && Route::has($organizationRoute)) {
@@ -142,7 +138,8 @@
             // Arbitrage Cyril 10/09 : l'entree se montre TOUJOURS, connecte ou non.
             // C'est la page qui applique les droits (policy `create FeedPost`),
             // pas le rail — un rail qui cache ce qu'on n'a pas le droit de faire
-            // cache aussi ce qui existe. `$canSeeFlux` reste pour le menu avatar.
+            // cache aussi ce qui existe. Le menu avatar porte sa propre
+            // garde (`components/menu-utilisateur`, TASK-1910 C9).
             'visible' => true,
             'tone' => 'flux',
         ],
@@ -488,193 +485,9 @@
                         </button>
                     </x-slot>
                     <x-slot name="content">
-                        <div class="flex items-center gap-3 px-4 pb-3 pt-2">
-                            <img src="{{ Auth::user()->avatar_url }}" class="h-10 w-10 rounded-full object-cover" alt="{{ Auth::user()->full_name }}">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{{ Auth::user()->full_name }}</p>
-                                {{-- TASK-1749 (demande Cyril, 04/11) — sous le nom, l'Organization
-                                     et non plus le solde de points. Le solde a deja sa porte
-                                     dediee (« Mes points ») ; ce que la ligne doit lever, c'est
-                                     le doute sur le locataire ou l'on se trouve.
-
-                                     `$organizationDuRail` et PAS `currentOrganization()` : c'est
-                                     la precedence deja retenue plus haut pour le selecteur de
-                                     langue et la garde IA — le parametre d'URL s'il existe, sinon
-                                     l'Organization du membre. `currentOrganization()` en premier
-                                     rendrait l'Organization PAR DEFAUT de la plateforme sur une
-                                     page sans prefixe, et ce menu annoncerait « main » a un
-                                     membre d'un autre locataire : exactement le doute qu'on
-                                     cherche a lever.
-
-                                     `truncate` : un nom d'Organization est bien plus long que
-                                     « 100 pts », et cette ligne n'etait pas tronquee. --}}
-                                @if($organizationDuRail?->name)
-                                    <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $organizationDuRail->name }}</p>
-                                @endif
-                            </div>
-                        </div>
-
-                        <div class="border-t border-gray-100 py-2 dark:border-gray-700">
-                            <a href="{{ route('dashboard') }}" data-user-menu-dashboard @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40">
-                                <svg class="h-5 w-5 text-sky-600 dark:text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/></svg>
-                                <span>{{ __('navigation.dashboard') }}</span>
-                            </a>
-                            @if($canSeeFlux && $organizationRouteParam)
-                                <a href="{{ route('organization.flux', ['organization' => $organizationRouteParam]) }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40">
-                                    <svg class="h-5 w-5 text-emerald-600 dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h7l2 2h5a2 2 0 012 2v10a2 2 0 01-2 2z"/></svg>
-                                    <span>{{ __('navigation.feed') }}</span>
-                                </a>
-                            @endif
-                            {{-- TASK-1694 bug AE — « dans le menu utilisateur ». La bascule
-                                 disparait avec la fonctionnalite : laisser un bouton qui
-                                 change une valeur que plus personne ne voit serait un
-                                 geste sans effet visible, donc un piege. --}}
-                            @if(availabilityIsShown())
-                            <form method="POST" action="{{ $routeUrl('profile.availability', 'organization.profile.availability') }}"
-                                  data-availability-toggle>
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" @click="open = false" class="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-semibold transition {{ Auth::user()->is_available ? 'text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/40' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' }}">
-                                    <span class="h-2.5 w-2.5 rounded-full {{ Auth::user()->is_available ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-500' }}"></span>
-                                    <span>{{ Auth::user()->is_available ? __('dashboard.available') : __('dashboard.unavailable') }}</span>
-                                </button>
-                            </form>
-                            @endif
-                            <a href="{{ $organizationRouteParam ? route('organization.profile.show', ['organization' => $organizationRouteParam, 'user' => Auth::user()->profileRouteKey()]) : route('profile.show', Auth::user()->profileRouteKey()) }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/><path d="M4.5 20.25a8.25 8.25 0 1116.5 0"/></svg>
-                                <span>{{ __('navigation.profile') }}</span>
-                            </a>
-                            {{-- TASK-1725 (demande Cyril, 29/10) — l'autorite UNIQUE, pas le
-                                 seul choix produit.
-
-                                 La condition lisait `ai_profiles_enabled` : le reglage
-                                 « profils IA », et rien d'autre. Elle ignorait
-                                 « Activer les fonctions IA pour cette organisation » —
-                                 l'interrupteur maitre. Sur une Organization dont l'IA est
-                                 ETEINTE, l'entree restait donc au menu et menait a un
-                                 assistant que le serveur refuse. C'est mot pour mot le
-                                 defaut corrige en TASK-1693 bug AF sur l'etape d'accueil ;
-                                 il survivait ici.
-
-                                 `memberAgentAvailableFor()` porte les DEUX conditions, et
-                                 ce gabarit n'en ecrit aucune. Le service etait deja injecte
-                                 en tete de ce fichier (ligne 1) sans etre employe ici.
-
-                                 L'Organization interrogee est celle vers laquelle le lien
-                                 POINTE, et c'est `$organizationRouteParam` qui la decide
-                                 juste en dessous : le parametre d'URL s'il existe, sinon
-                                 `$menuOrganization`. La garde suit donc la MEME precedence.
-
-                                 Premier jet : `$currentOrganization ?? $menuOrganization`,
-                                 par analogie avec `$loopsEnabled`. FAUX, et
-                                 `TASK1698NavigationFurnitureTenantTest` l'a montre — sur une
-                                 page SANS prefixe (`/profile/edit`), `currentOrganization()`
-                                 rend l'Organization PAR DEFAUT de la plateforme, pas celle du
-                                 membre. La garde jugeait « main » pendant que le lien
-                                 pointait vers « ofsh » : l'entree disparaissait pour un
-                                 membre dont l'IA est pourtant allumee. C'est exactement le
-                                 defaut que T1698 avait corrige sur l'URL, reparu sur la
-                                 condition. --}}
-                            @if($_aiGate->memberAgentAvailableFor(request()->route('organization') ? $currentOrganization : $menuOrganization))
-                            {{-- TASK-1698 — meme defaut que dans la topbar : `route()` nu alors que
-                                 ce fichier scope deja ailleurs par `$organizationRouteParam`,
-                                 qui porte le repli vers l'Organization du membre (ligne 9). --}}
-                            <a href="{{ $organizationRouteParam && Route::has('organization.agent-ia.wizard') ? route('organization.agent-ia.wizard', ['organization' => $organizationRouteParam]) : route('agent-ia.wizard') }}" data-side-nav-ai-wizard @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
-                                <span>{{ __('navigation.ai_profile') }}</span>
-                            </a>
-                            @endif
-                            {{-- TASK-1697 — scope. `$organizationRouteParam` porte DEJA le repli vers
-                                 l'Organization de la personne connectee (ligne 9), donc le lien
-                                 reste juste depuis une page sans prefixe. Mesure avant correctif :
-                                 sur `/profile/edit`, `currentOrganization()` vaut `main` et non
-                                 l'Organization du membre — c'est le defaut du bug AI de T1694,
-                                 jusqu'ici rustine dans un seul helper. --}}
-                            <a href="{{ $organizationRouteParam && Route::has('organization.profile.edit') ? route('organization.profile.edit', ['organization' => $organizationRouteParam]) : route('profile.edit') }}" data-user-menu-profile @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.573c1.757.426 1.757 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.065c-.426 1.757-2.924 1.757-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.573c-1.757-.426-1.757-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.573-1.065z"/><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                <span>{{ __('navigation.settings') }}</span>
-                            </a>
-                            {{-- TASK-1693 bug AP — « Mes usages IA » ne s'offre que si
-                                 l'IA est utilisable ici. Sans elle, cet ecran ne peut
-                                 rien montrer d'autre qu'un registre vide : une poignee
-                                 sur une porte muree. --}}
-                            @if($_aiGate->availableHere())
-                            <a href="{{ $routeUrl('profile.ai-usage', 'organization.profile.ai-usage') }}" data-nav-ai-usage @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                                <span>{{ __('navigation.my_ai_usage') }}</span>
-                            </a>
-                            @endif
-                            <a href="{{ $routeUrl('points.index', 'organization.points.index') }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6l4 2"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>{{ __('navigation.points_history') }}</span>
-                            </a>
-                            <a href="{{ $routeUrl('invitations.index', 'organization.invitations.index') }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" /></svg>
-                                <span>{{ __('navigation.invitations') }}</span>
-                            </a>
-                            {{-- TASK-1697 — scope. Celui-ci n'etait pas casse : `/favorites` est deja
-                                 rattrape par la redirection canonique (mesure : 302 vers
-                                 `/org/ofsh/favorites`). Le scoper supprime simplement cet
-                                 aller-retour. --}}
-                            <a href="{{ $organizationRouteParam && Route::has('organization.favorites.index') ? route('organization.favorites.index', ['organization' => $organizationRouteParam]) : route('favorites.index') }}" data-user-menu-favorites @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.48 3.499a.562.562 0 011.04 0l2.125 5.111 5.52.442a.563.563 0 01.32.988l-4.205 3.602 1.285 5.385a.562.562 0 01-.84.61L12 16.75l-4.725 2.887a.562.562 0 01-.84-.61l1.285-5.385-4.205-3.602a.563.563 0 01.32-.988l5.52-.442 2.125-5.111z"/></svg>
-                                <span>{{ __('navigation.favorites') }}</span>
-                            </a>
-                        </div>
-
-                        <div class="border-t border-gray-100 py-2 dark:border-gray-700">
-                            {{-- TASK-1725 (demande Cyril, 29/10) — « A propos » remplace « Aide »
-                                 dans le menu avatar, pour TOUTES les Organizations.
-
-                                 Le lien est ORG-SCOPE, la ou `route('help')` ne l'etait pas :
-                                 meme idiome que les autres liens de ce menu, le parametre
-                                 d'URL s'il existe, sinon l'Organization du membre
-                                 (`$organizationRouteParam`, ligne 9). Une page « a propos »
-                                 appartient a un locataire — l'envoyer vers la forme globale
-                                 ferait lire la presentation de l'Organization PAR DEFAUT de
-                                 la plateforme. C'est le defaut que TASK-1698 a corrige sur
-                                 six liens de ce meme fichier ; celui-ci y avait echappe. --}}
-                            <a href="{{ $organizationRouteParam && Route::has('organization.about') ? route('organization.about', ['organization' => $organizationRouteParam]) : route('about') }}" data-side-nav-about @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.178-.43.326-.67.442-.745.361-1.451.999-1.451 1.827v.75"/><path d="M12 18h.01"/><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>{{ __('navigation.about') }}</span>
-                            </a>
-                            <a href="{{ $bugReportUrl }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-                                <span>{{ __('navigation.report_bug') }}</span>
-                            </a>
-                        @if(Auth::user()->is_admin)
-                            <a href="{{ route('admin.dashboard') }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm font-medium text-purple-700 transition hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-900/30">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m0 0v10m6-14v2m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v8M6 6v8m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v2"/></svg>
-                                <span>{{ __('navigation.administration') }}</span>
-                            </a>
-                        @elseif($adminOrganization)
-                            <a href="{{ route('organization.admin.dashboard', ['organization' => $adminOrganization->slug]) }}" @click="open = false" class="flex items-center gap-3 px-4 py-2 text-sm font-medium text-purple-700 transition hover:bg-purple-50 dark:text-purple-300 dark:hover:bg-purple-900/30">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m0 0v10m6-14v2m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v8M6 6v8m0 0a2 2 0 100 4m0-4a2 2 0 110 4m0 0v2"/></svg>
-                                <span>{{ __('navigation.org_admin') }}</span>
-                            </a>
-                        @endif
-                        </div>
-
-                        {{-- TASK-1734 — « Mes organisations » remplace les deux
-                             entrees de T1730/T1731, desormais dans Profil ->
-                             Securite. Meme section qu'aux deux autres surfaces. --}}
-                        <x-my-organizations-menu variant="side" />
-                        <div class="border-t border-gray-100 pt-2 dark:border-gray-700">
-                            <form method="POST" action="{{ $currentOrganization ? route('organization.logout', $currentOrganization) : route('logout') }}">
-                                @csrf
-                                <button type="submit" @click="open = false" class="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700">
-                                    <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-                                    <span>{{ __('navigation.logout') }}</span>
-                                </button>
-                            </form>
-                            <a href="{{ organizationScopedUrl('mentions-legales', 'organization.mentions-legales') }}" @click="open = false" class="mt-1 flex items-center gap-3 px-4 py-2 text-xs text-gray-500 transition hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h6m-6 4h6"/><path d="M5 3h10l4 4v17H5z"/><path d="M15 3v4h4"/></svg>
-                                <span>{{ __('navigation.legal_notices') }}</span>
-                            </a>
-                            <p class="px-4 pb-1 pt-2 text-[11px] font-medium text-gray-400 dark:text-gray-500">
-                                {{ __('navigation.version') }} {{ config('app.version') }}
-                            </p>
-                        </div>
+                        {{-- TASK-1910 C9 — le contenu du menu vit dans UN composant,
+                             partage avec les homepages personnalisees. --}}
+                        <x-menu-utilisateur variant="rail" />
                     </x-slot>
                 </x-dropdown>
             @else

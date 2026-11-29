@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Dossiers\DossierTreePurger;
 use App\Services\LoopGovernanceService;
 use App\Services\LoopManifestoService;
+use App\Services\Loops\AcceptationGroupeeDesDemandes;
 use App\Services\Loops\LoopCardCompositionService;
 use App\Services\Loops\LoopLifecycleService;
 use App\Services\Loops\LoopPluginActivation;
@@ -772,6 +773,35 @@ class AdminLoopController extends Controller
         // Le repli restitue exactement le comportement d'avant la TASK.
         return back(fallback: route('admin.loops.edit', $loop))
             ->with('success', __($accepte ? 'admin.loop_join_request_accepted' : 'admin.loop_join_request_rejected'));
+    }
+
+    /**
+     * TASK-1913 C2 — accepte en une fois les demandes cochees d'une meme
+     * personne (carte « Demandes a rejoindre une Boucle »).
+     *
+     * Chaque demande passe par le MEME service et la MEME autorisation que
+     * l'acceptation unitaire (`manageJoinRequests` sur SA Boucle). Les
+     * demandes d'une meme personne dans une meme Organization, des qu'elles
+     * sont plusieurs, ne recoivent ni email ni Push par Boucle : un seul email
+     * groupe part ensuite. Une demande seule suit le chemin habituel.
+     */
+    public function acceptJoinRequestsSelection(Request $request, AcceptationGroupeeDesDemandes $acceptation): RedirectResponse
+    {
+        $ids = $request->validate([
+            'demandes' => ['required', 'array', 'min:1', 'max:50'],
+            'demandes.*' => ['required', 'string', 'distinct'],
+        ])['demandes'];
+
+        $demandes = $acceptation->enAttente($ids);
+
+        foreach ($demandes as $demande) {
+            $this->authorize('manageJoinRequests', $demande->loop);
+        }
+
+        $acceptees = $acceptation->accepter($demandes, $request->user());
+
+        return back(fallback: route('admin.dashboard'))
+            ->with('success', trans_choice('admin.join_requests_grouped_accepted', $acceptees, ['count' => $acceptees]));
     }
 
     public function addMember(Request $request, Loop $loop): RedirectResponse
