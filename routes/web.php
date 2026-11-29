@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\AdminIaDesignLabController;
 use App\Http\Controllers\Admin\AdminIaUsageByUserController;
 use App\Http\Controllers\Admin\AdminImageManualStepController;
 use App\Http\Controllers\Admin\AdminLoopController;
+use App\Http\Controllers\Admin\AdminLoopEventController;
 use App\Http\Controllers\Admin\AdminLoopPermissionController;
 use App\Http\Controllers\Admin\AdminLoopPluginController;
 use App\Http\Controllers\Admin\AdminLoopTypeController;
@@ -847,6 +848,16 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::patch('/surveys/{poll}/close', [AdminSurveyController::class, 'close'])->name('surveys.close')->whereUuid('poll');
     Route::patch('/surveys/{poll}/reopen', [AdminSurveyController::class, 'reopen'])->name('surveys.reopen')->whereUuid('poll');
     Route::delete('/surveys/{poll}', [AdminSurveyController::class, 'destroy'])->name('surveys.destroy')->whereUuid('poll');
+    // TASK-1913 C10 — les Evenements de Boucle de toutes les Organizations :
+    // voir, modifier, annuler, supprimer, gerer les participants.
+    Route::get('/loop-events', [AdminLoopEventController::class, 'index'])->name('loop-events');
+    Route::get('/loop-events/{event}', [AdminLoopEventController::class, 'show'])->name('loop-events.show')->whereUuid('event');
+    Route::put('/loop-events/{event}', [AdminLoopEventController::class, 'update'])->name('loop-events.update')->whereUuid('event');
+    Route::patch('/loop-events/{event}/cancel', [AdminLoopEventController::class, 'cancel'])->name('loop-events.cancel')->whereUuid('event');
+    Route::delete('/loop-events/{event}', [AdminLoopEventController::class, 'destroy'])->name('loop-events.destroy')->whereUuid('event');
+    Route::post('/loop-events/{event}/participants', [AdminLoopEventController::class, 'addParticipants'])->name('loop-events.participants.add')->whereUuid('event');
+    Route::put('/loop-events/{event}/participants/{participant}', [AdminLoopEventController::class, 'updateParticipant'])->name('loop-events.participants.update')->whereUuid('event')->whereUuid('participant');
+    Route::delete('/loop-events/{event}/participants/{participant}', [AdminLoopEventController::class, 'removeParticipant'])->name('loop-events.participants.remove')->whereUuid('event')->whereUuid('participant');
 
     // TASK-1752 — le Flux, toutes Organizations. Meme groupe `['auth','admin']`
     // que la Roadmap : surface PLATEFORME, jamais un administrateur d'Org.

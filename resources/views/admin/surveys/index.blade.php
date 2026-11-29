@@ -4,16 +4,7 @@
          le texte se corrige toujours ; options et mode seulement sans aucune voix ;
          la suppression emporte les voix, et la confirmation en donne le nombre. --}}
 
-    @if(session('success'))
-        <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300" data-marqueur="sondage-erreur">
-            {{ session('error') }}
-        </div>
-    @endif
+    {{-- Succes et erreurs : le toast du layout admin les affiche deja. --}}
 
     {{-- Filtres : Organization puis Boucle. Choisir l'Organization recharge la
          page (idiome TASK-1913 C8) : le menu des Boucles ne propose que les siennes. --}}

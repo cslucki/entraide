@@ -91,11 +91,6 @@
                             // LECTURE SEULE, qui explique pourquoi une ecriture empeche la
                             // suppression d'un compte.
                             ['route' => 'admin.points', 'label' => __('admin.points_nav'), 'icon' => 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
-                            // TASK-1718 volet 2 — la Roadmap transversale. Dans les
-                            // ECHANGES, juste avant les Boucles : c'est leur contenu
-                            // qu'elle rassemble, et on la cherche la ou on cherche les
-                            // Boucles.
-                            ['route' => 'admin.roadmap', 'label' => __('admin.roadmap_nav'), 'icon' => 'M9 12l2 2 4-4m-6 8h8a2 2 0 002-2V6a2 2 0 00-2-2H9a2 2 0 00-2 2v10a2 2 0 002 2zM5 8H4a1 1 0 00-1 1v10a1 1 0 001 1h1'],
                             ['route' => 'admin.tags', 'label' => 'Tags', 'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'],
                             // TASK-1456 : ateliers, vue transversale (icone a coordonnees entieres :
                             // aucune sequence de montant, cf. T1450/T1228).
@@ -128,6 +123,12 @@
                             ['route' => 'admin.loops', 'label' => 'Boucles', 'icon' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4'],
                             // TASK-1913 C9 — les Sondages de toutes les Organizations.
                             ['route' => 'admin.surveys', 'label' => __('admin.surveys_nav'), 'icon' => 'M3 13h4v8H3v-8zm7-6h4v14h-4V7zm7-4h4v18h-4V3z'],
+                            // TASK-1913 C10 — les Evenements de Boucle de toutes les Organizations.
+                            ['route' => 'admin.loop-events', 'label' => __('admin.loop_events_nav'), 'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
+                            // TASK-1718 volet 2, deplacee par TASK-1913 C10 (demande Cyril) :
+                            // la Roadmap transversale quitte « Echanges » pour « Boucles »,
+                            // dont elle rassemble le contenu.
+                            ['route' => 'admin.roadmap', 'label' => __('admin.roadmap_nav'), 'icon' => 'M9 12l2 2 4-4m-6 8h8a2 2 0 002-2V6a2 2 0 00-2-2H9a2 2 0 00-2 2v10a2 2 0 002 2zM5 8H4a1 1 0 00-1 1v10a1 1 0 001 1h1'],
                             ['route' => 'admin.loop-types', 'label' => __('loops.types_admin_title'), 'icon' => 'M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 6A2.25 2.25 0 0 1 15.75 3.75H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z'],
                             ['route' => 'admin.loop-permissions', 'label' => 'Permissions Boucles', 'icon' => 'M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z'],
                             // TASK-1614 : ou chaque plugin de Boucle est disponible.
@@ -140,7 +141,7 @@
                         if (! auth()->user()?->is_admin) {
                             $boucleItems = array_values(array_filter(
                                 $boucleItems,
-                                fn ($item) => ! in_array($item['route'], ['admin.loop-types', 'admin.loop-plugins', 'admin.loop-permissions', 'admin.surveys'], true),
+                                fn ($item) => ! in_array($item['route'], ['admin.loop-types', 'admin.loop-plugins', 'admin.loop-permissions', 'admin.surveys', 'admin.loop-events', 'admin.roadmap'], true),
                             ));
                         }
 
