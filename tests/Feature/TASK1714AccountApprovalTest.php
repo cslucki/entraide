@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
-use App\Services\OrganizationInvitationService;
 use App\Notifications\WelcomeNotification;
+use App\Services\OrganizationInvitationService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -158,7 +158,7 @@ class TASK1714AccountApprovalTest extends TestCase
      * definitivement inutilisable. Un compte en attente, lui, n'a RIEN a
      * corriger : l'attente ne depend pas de lui.
      */
-    public function test_le_profil_n_est_PAS_une_exception(): void
+    public function test_le_profil_n_est_pa_s_une_exception(): void
     {
         $this->actingAs($this->membre())
             ->get(route('profile.edit'))
@@ -318,7 +318,7 @@ class TASK1714AccountApprovalTest extends TestCase
         $admin = $this->membre(['is_admin' => true, 'approved_at' => now()]);
 
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Cree Par Admin',
+            'first_name' => 'Prenom', 'name' => 'Cree Par Admin',
             'email' => 'par-admin-1714@example.test',
             'password' => 'MotDePasse!2026',
             'password_confirmation' => 'MotDePasse!2026',

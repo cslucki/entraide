@@ -78,11 +78,17 @@
                         'published' => 'text-green-700 bg-green-50 dark:bg-green-900/20',
                         'archived'  => 'text-red-600 bg-red-50 dark:bg-red-900/20',
                     ];
+                    // TASK-1913 C7 — l'apercu s'ouvre dans l'Organization de
+                    // l'article : `/blog/{slug}` le cherche dans l'Organization
+                    // du SuperAdmin et rend 404 pour toutes les autres.
+                    $_apercu = $post->organization?->slug
+                        ? route('organization.blog.show', ['organization' => $post->organization->slug, 'post' => $post->slug])
+                        : route('blog.show', $post);
                     $statusLabels = ['draft' => __('blog.status_draft'), 'pending' => __('blog.status_pending'), 'published' => __('blog.status_published'), 'archived' => __('blog.status_archived')];
                 @endphp
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-750">
                     <td class="px-4 py-3">
-                        <a href="{{ route('blog.show', $post) }}" target="_blank"
+                        <a href="{{ $_apercu }}" data-marqueur="apercu-article" target="_blank"
                            class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition line-clamp-1">
                             {{ $post->title }}
                         </a>
@@ -117,7 +123,7 @@
                     <td class="px-4 py-3 text-right whitespace-nowrap">
                         <a href="{{ route('admin.blog.edit', $post) }}"
                            class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline mr-2">{{ __('blog.btn_edit') }}</a>
-                        <a href="{{ route('blog.show', $post) }}" target="_blank"
+                        <a href="{{ $_apercu }}" data-marqueur="apercu-article" target="_blank"
                            class="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 mr-2">{{ __('blog.btn_preview') }}</a>
                         <form action="{{ route('admin.blog.destroy', $post) }}" method="POST" class="inline"
                               onsubmit="return confirm('{{ __('blog.confirm_delete_post_admin', ['title' => addslashes($post->title)]) }}')">

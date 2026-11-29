@@ -256,8 +256,10 @@ class TASK1795SystemEmailTemplatesViewTest extends TestCase
             ->assertOk();
 
         // L'ORDRE, pas seulement la presence : c'est la demande.
+        $this->assertSame("Sujet de l'email", trans('admin.system_email_subject_column', [], 'fr'));
         $reponse->assertSeeInOrder([
-            __('admin.common_subject'),
+            // TASK-1913 C15 — l'en-tete est desormais « Sujet de l'email ».
+            __('admin.system_email_subject_column'),
             __('admin.common_name'),
         ]);
     }

@@ -41,7 +41,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [
-                'name' => 'Alice Dupont',
+                'first_name' => 'Prenom', 'name' => 'Alice Dupont',
                 'email' => 'alice@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
@@ -64,7 +64,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [
-                'name' => 'Bob Martin',
+                'first_name' => 'Prenom', 'name' => 'Bob Martin',
                 'email' => 'bob@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
@@ -87,7 +87,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [
-                'name' => 'Super Admin',
+                'first_name' => 'Prenom', 'name' => 'Super Admin',
                 'email' => 'super@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
@@ -104,7 +104,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [])
-            ->assertSessionHasErrors(['name', 'email', 'password', 'points']);
+            ->assertSessionHasErrors(['first_name', 'name', 'email', 'password', 'points']);
     }
 
     public function test_create_user_rejects_duplicate_email(): void
@@ -114,7 +114,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [
-                'name' => 'Test',
+                'first_name' => 'Prenom', 'name' => 'Test',
                 'email' => 'taken@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
@@ -129,7 +129,7 @@ class AdminUserCreateTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.users.store'), [
-                'name' => 'Zero',
+                'first_name' => 'Prenom', 'name' => 'Zero',
                 'email' => 'zero@example.com',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',

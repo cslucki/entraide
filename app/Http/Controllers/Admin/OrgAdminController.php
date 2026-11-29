@@ -9,17 +9,20 @@ use App\Ai\Context\DossierAccessScope;
 use App\Ai\NervousSystemCoverage;
 use App\Ai\ProviderResolver;
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessImageVariants;
 use App\Models\AdminAiPrompt;
 use App\Models\AiInteraction;
 use App\Models\AiProviderInvocation;
 use App\Models\BlogPost;
 use App\Models\BugReport;
+use App\Models\BugReportAction;
 use App\Models\Category;
 use App\Models\Dossier;
 use App\Models\DossierFile;
 use App\Models\LoginLog;
 use App\Models\Loop;
 use App\Models\LoopInvitation;
+use App\Models\LoopJoinRequest;
 use App\Models\LoopMember;
 use App\Models\Message;
 use App\Models\Organization;
@@ -36,8 +39,6 @@ use App\Models\Theme;
 use App\Models\Transaction;
 use App\Models\TranslationOverride;
 use App\Models\User;
-use App\Jobs\ProcessImageVariants;
-use App\Support\Images\ImageVariantService;
 use App\Services\Admin\OrganizationDashboardMetrics;
 use App\Services\Ai\AiUserCreditSettings;
 use App\Services\Ai\DTO\AiConsumptionFilters;
@@ -55,6 +56,7 @@ use App\Services\GuestShell\GuestShellDisplayModeResolver;
 use App\Services\GuestShell\GuestShellPolicyService;
 use App\Services\GuestShell\GuestShellUsageService;
 use App\Services\LoopGovernanceService;
+use App\Services\Loops\AcceptationGroupeeDesDemandes;
 use App\Services\Loops\LoopCardCompositionService;
 use App\Services\Loops\LoopLifecycleService;
 use App\Services\Loops\LoopPresetConfigurator;
@@ -65,7 +67,9 @@ use App\Services\TranslationService;
 use App\Services\UserDataLifecycleRegistry;
 use App\Support\Ai\AiQualityReport;
 use App\Support\Ai\NervousSystemMap;
+use App\Support\Images\ImageVariantService;
 use App\Support\Loops\CouvertureDeBoucle;
+use App\Support\Loops\DemandesDAdhesionEnAttente;
 use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
@@ -74,6 +78,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -257,12 +262,28 @@ class OrgAdminController extends Controller
             };
         }
 
+        // TASK-1913 C5 — filtre par type, comme `/admin/loops` : seuls les
+        // types PRESENTS dans l'Organization sont proposes.
+        $typesPresents = Loop::where('organization_id', $orgId)->distinct()->orderBy('type')->pluck('type');
+        $selectedType = (string) $request->input('type', '');
+        if ($selectedType !== '' && $typesPresents->contains($selectedType)) {
+            $query->where('type', $selectedType);
+        }
+
         $loops = $query->latest()->paginate(25)->withQueryString();
+        $registre = app(LoopTypeRegistry::class);
 
         return view('admin.org.loops', [
             'organization' => $organization,
             'loops' => $loops,
-            'loopTypes' => app(LoopTypeRegistry::class)->all(),
+            'loopTypes' => $registre->all(),
+            'typeOptions' => $typesPresents->mapWithKeys(fn ($type) => [$type => $registre->label($type, $organization)]),
+            'selectedType' => $selectedType,
+            'totalLoops' => Loop::where('organization_id', $orgId)->count(),
+            // TASK-1913 C5 — la carte des demandes d'adhesion, bornee a CETTE
+            // Organization, et leur nombre par Boucle (une requete groupee).
+            'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister((string) $orgId),
+            'demandesParBoucle' => DemandesDAdhesionEnAttente::compterParBoucle((string) $orgId),
         ]);
     }
 
@@ -806,6 +827,66 @@ class OrgAdminController extends Controller
         return back()->with('success', __('loops.member_removed'));
     }
 
+    /**
+     * TASK-1913 C5 — decider une demande d'adhesion depuis la page Boucles de
+     * l'Organization. MEME service et MEME autorisation (`manageJoinRequests`)
+     * que la Boucle elle-meme et que le SuperAdmin ; la demande doit
+     * appartenir a CETTE Boucle de CETTE Organization.
+     */
+    public function acceptLoopJoinRequest(Request $request, Organization $organization, Loop $loop, string $joinRequest): RedirectResponse
+    {
+        return $this->decideLoopJoinRequest($request, $organization, $loop, $joinRequest, true);
+    }
+
+    public function rejectLoopJoinRequest(Request $request, Organization $organization, Loop $loop, string $joinRequest): RedirectResponse
+    {
+        return $this->decideLoopJoinRequest($request, $organization, $loop, $joinRequest, false);
+    }
+
+    private function decideLoopJoinRequest(Request $request, Organization $organization, Loop $loop, string $joinRequestId, bool $accepte): RedirectResponse
+    {
+        abort_if($loop->organization_id !== $organization->id, 404);
+
+        $demande = LoopJoinRequest::query()->withoutGlobalScopes()
+            ->whereKey($joinRequestId)
+            ->where('loop_id', $loop->id)
+            ->where('organization_id', $organization->id)
+            ->firstOrFail();
+
+        $this->authorize('manageJoinRequests', $loop);
+
+        try {
+            $accepte
+                ? app(LoopService::class)->acceptJoinRequest($demande, $request->user())
+                : app(LoopService::class)->rejectJoinRequest($demande, $request->user());
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back(fallback: route('organization.admin.loops', $organization))
+            ->with('success', __($accepte ? 'admin.loop_join_request_accepted' : 'admin.loop_join_request_rejected'));
+    }
+
+    /** TASK-1913 C5 — l'acceptation groupee de C2, bornee a CETTE Organization. */
+    public function acceptLoopJoinRequestsSelection(Request $request, Organization $organization, AcceptationGroupeeDesDemandes $acceptation): RedirectResponse
+    {
+        $ids = $request->validate([
+            'demandes' => ['required', 'array', 'min:1', 'max:50'],
+            'demandes.*' => ['required', 'string', 'distinct'],
+        ])['demandes'];
+
+        $demandes = $acceptation->enAttente($ids, (string) $organization->id);
+
+        foreach ($demandes as $demande) {
+            $this->authorize('manageJoinRequests', $demande->loop);
+        }
+
+        $acceptees = $acceptation->accepter($demandes, $request->user());
+
+        return back(fallback: route('organization.admin.loops', $organization))
+            ->with('success', trans_choice('admin.join_requests_grouped_accepted', $acceptees, ['count' => $acceptees]));
+    }
+
     public function publishBlogPost(Organization $organization, BlogPost $blogPost): RedirectResponse
     {
         abort_if($blogPost->organization_id !== $organization->id, 404);
@@ -1136,12 +1217,12 @@ class OrgAdminController extends Controller
         abort_if($bugReport->isChildSafety(), 404);
 
         // TASK-1905 — l'auteur et la date de la resolution entrent dans l'historique.
-        \Illuminate\Support\Facades\DB::transaction(function () use ($bugReport): void {
+        DB::transaction(function () use ($bugReport): void {
             $bugReport->update([
                 'status' => 'resolved',
                 'fixed_at' => now(),
             ]);
-            $bugReport->recordAction(\App\Models\BugReportAction::RESOLVED, auth()->user());
+            $bugReport->recordAction(BugReportAction::RESOLVED, auth()->user());
         });
 
         return back()->with('success', __('navigation.org_admin_report_resolved'));

@@ -100,7 +100,7 @@ class TASK1726OrganizationImmuableTest extends TestCase
         }
     }
 
-    public function test_le_modele_refuse_meme_par_forceFill(): void
+    public function test_le_modele_refuse_meme_par_force_fill(): void
     {
         // `forceFill()` contourne `$fillable`. C'est le chemin qu'emprunte
         // deja le code du depot pour poser `approved_at` ou `must_set_password`
@@ -118,7 +118,7 @@ class TASK1726OrganizationImmuableTest extends TestCase
         }
     }
 
-    public function test_un_updateOrCreate_par_email_seul_ne_vole_plus_un_compte(): void
+    public function test_un_update_or_create_par_email_seul_ne_vole_plus_un_compte(): void
     {
         // La forme exacte des packs de scenario. Trois d'entre eux cherchaient
         // par `['email' => …]` seul puis reecrivaient `organization_id` : le
@@ -194,7 +194,7 @@ class TASK1726OrganizationImmuableTest extends TestCase
         $this->assertSame($this->origine->id, $compte->organization_id);
     }
 
-    public function test_un_PUT_sans_organization_id_ne_verse_plus_le_compte_dans_l_organization_par_defaut(): void
+    public function test_un_pu_t_sans_organization_id_ne_verse_plus_le_compte_dans_l_organization_par_defaut(): void
     {
         // LE defaut du perimetre 4, et le plus silencieux de tous.
         //
@@ -248,7 +248,7 @@ class TASK1726OrganizationImmuableTest extends TestCase
 
         $this->actingAs($this->superAdmin)
             ->post(route('admin.users.store'), [
-                'name' => 'Cree par admin',
+                'first_name' => 'Prenom', 'name' => 'Cree par admin',
                 'email' => 'cree-par-admin-1726@exemple.test',
                 'password' => 'motdepasse1726',
                 'password_confirmation' => 'motdepasse1726',
@@ -275,7 +275,7 @@ class TASK1726OrganizationImmuableTest extends TestCase
         $this->assertSame($this->destination->id, $orphelin->fresh()->organization_id);
     }
 
-    public function test_une_sauvegarde_qui_reecrit_la_MEME_organization_passe(): void
+    public function test_une_sauvegarde_qui_reecrit_la_mem_e_organization_passe(): void
     {
         // Une garde posee sur « le champ est present » plutot que sur « la
         // valeur change » aurait casse tous les appels qui repostent la valeur

@@ -171,7 +171,7 @@ class TASK1729UniqueEmailPerOrganizationTest extends TestCase
         $admin->forceFill(['is_admin' => true])->save();
 
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Tentative',
+            'first_name' => 'Prenom', 'name' => 'Tentative',
             'email' => 'mixte@exemple.test',
             'password' => 'motdepasse1729',
             'password_confirmation' => 'motdepasse1729',
@@ -285,7 +285,7 @@ class TASK1729UniqueEmailPerOrganizationTest extends TestCase
         // majuscules est donc REFUSEE a la saisie, au lieu d'etre enregistree
         // telle quelle et de contourner le composite par la casse.
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Majuscules',
+            'first_name' => 'Prenom', 'name' => 'Majuscules',
             'email' => 'MAJUSCULES@Exemple.test',
             'password' => 'motdepasse1729',
             'password_confirmation' => 'motdepasse1729',
@@ -294,7 +294,7 @@ class TASK1729UniqueEmailPerOrganizationTest extends TestCase
 
         // En minuscules : accepte.
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Minuscules',
+            'first_name' => 'Prenom', 'name' => 'Minuscules',
             'email' => 'majuscules@exemple.test',
             'password' => 'motdepasse1729',
             'password_confirmation' => 'motdepasse1729',

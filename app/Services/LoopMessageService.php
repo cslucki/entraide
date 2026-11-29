@@ -472,7 +472,13 @@ class LoopMessageService
      */
     public function sendEventMessage(Loop $loop, User $sender, LoopEvent $event, string $eventKind, bool $reporte = false): LoopMessage
     {
-        $this->assertCanSend($loop, $sender);
+        // TASK-1913 C10 — le SuperAdmin qui modifie ou annule un Evenement depuis
+        // `/admin/loop-events` l'annonce comme l'animateur le ferait (arbitrage
+        // Cyril, 29/11), en SON nom : il n'est pas membre de la Boucle. Cette
+        // exception vaut pour les annonces d'Evenement seulement.
+        if (! $sender->is_admin) {
+            $this->assertCanSend($loop, $sender);
+        }
 
         // TASK-1802 (demande Cyril) — « sur le message qui est poste dans la
         // boucle, il faut ajouter date et heure. Et URL si en ligne. » La date

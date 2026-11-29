@@ -64,6 +64,9 @@
     // Blade ordinaires, sans composant Livewire autour, et leur formulaire
     // `DELETE` continue de servir tel quel. Une seule regle, deux transports.
     'removeDispatch' => null,
+    // TASK-1913 C6 — l'ecran SuperAdmin seul : l'email du PROPRIETAIRE sous son
+    // nom, pour le joindre sans quitter la page. Ailleurs, rien ne change.
+    'ownerEmails' => false,
 ])
 
 @php
@@ -156,6 +159,10 @@
                                 </span>
                             @endisset
                         </span>
+                        @if($ownerEmails && $role === $OWNER && $member->user?->email)
+                            <a href="mailto:{{ $member->user->email }}" data-marqueur="email-proprietaire"
+                               class="block truncate text-xs text-indigo-600 hover:underline dark:text-indigo-400">{{ $member->user->email }}</a>
+                        @endif
 
                         @php
                             $notes = [];

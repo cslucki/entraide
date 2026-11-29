@@ -35,9 +35,13 @@ class TASK1910MenuAvatarAccueilTest extends TestCase
             __('navigation.about'),
             __('navigation.report_bug'),
             __('navigation.logout'),
-            __('navigation.legal_notices'),
-            __('navigation.version'),
         ];
+    }
+
+    /** TASK-1913 C13 — propres au rail : absents du menu des homepages. */
+    private function entreesDuRailSeul(): array
+    {
+        return [__('navigation.legal_notices'), __('navigation.version').' '.config('app.version')];
     }
 
     private function membre(Organization $organization): User
@@ -55,7 +59,7 @@ class TASK1910MenuAvatarAccueilTest extends TestCase
         $debut = strpos($html, 'class="bpam-panel"');
         $this->assertNotFalse($debut, 'Panneau du menu absent.');
 
-        return substr($html, $debut, strpos($html, '</div>', strpos($html, 'bpam-version', $debut)) - $debut);
+        return substr($html, $debut, strpos($html, '</div>', strpos($html, 'data-user-menu-deconnexion', $debut)) - $debut);
     }
 
     public function test_les_trois_homepages_portent_le_menu_complet_du_rail(): void
@@ -73,8 +77,13 @@ class TASK1910MenuAvatarAccueilTest extends TestCase
             $this->assertStringContainsString('data-user-menu-notifications', $panneau, $gabarit);
             $this->assertStringContainsString('data-user-menu-loops', $panneau, $gabarit);
             $this->assertStringContainsString(route('organization.notifications.index', ['organization' => $slug]), $panneau, $gabarit);
-            // Les icones du rail sont la.
-            $this->assertGreaterThanOrEqual(12, substr_count($panneau, 'class="bpam-icon'), $gabarit);
+            foreach ($this->entreesDuRailSeul() as $entree) {
+                $this->assertStringNotContainsString(e($entree), $panneau, "{$gabarit} : entree retiree par T1913 C13 : {$entree}");
+            }
+            $this->assertStringNotContainsString('mentions-legales', $panneau, $gabarit);
+            // Les icones du rail sont la (11 : celle des informations legales est
+            // partie avec son entree, T1913 C13).
+            $this->assertGreaterThanOrEqual(11, substr_count($panneau, 'class="bpam-icon'), $gabarit);
         }
     }
 
@@ -85,7 +94,7 @@ class TASK1910MenuAvatarAccueilTest extends TestCase
 
         $html = $this->actingAs($membre)->get(route('organization.members.index', $organization))->assertOk()->getContent();
 
-        foreach ($this->entreesDuRail() as $entree) {
+        foreach ([...$this->entreesDuRail(), ...$this->entreesDuRailSeul()] as $entree) {
             $this->assertStringContainsString(e($entree), $html, "rail : entree absente : {$entree}");
         }
         $this->assertStringContainsString('data-user-menu-dashboard', $html);

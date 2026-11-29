@@ -75,57 +75,27 @@ class TASK1694AdminNavUsersAccentTest extends TestCase
     }
 
     /**
-     * LA position demandée, mesurée dans le HTML rendu.
-     *
-     * Juste après « Organisations », juste avant « Page d'accueil de la
-     * plateforme ». L'ordre du tableau source ne prouverait rien : c'est
-     * l'ordre rendu qui se parcourt à l'œil.
+     * TASK-1913 C3 (demande Cyril, 28/11) — « Utilisateurs » a QUITTE la
+     * section « Organisations » (position de TASK-1694 bug AM) : il est en
+     * haut du rail, juste sous le lien vers le tableau de bord de
+     * l'Organization, avant la premiere section (Design).
      */
-    public function test_it_sits_between_organizations_and_the_root_destination(): void
+    public function test_it_sits_at_the_top_under_the_organization_dashboard(): void
     {
         $html = $this->html();
 
         $utilisateurs = strpos($html, 'data-admin-nav-accent="admin.users"');
         $this->assertNotFalse($utilisateurs);
 
-        // Les positions sont ANCREES sur l'entree « Utilisateurs », pas prises
-        // au premier `strpos` venu : mesure faite, `route('admin.homepage')`
-        // apparait des le debut de la page, HORS du rail. Un `strpos` naif
-        // comparait donc deux endroits sans rapport — il a rougi pour la
-        // mauvaise raison avant d'etre corrige.
-        $organisations = strrpos(substr($html, 0, $utilisateurs), route('admin.organizations'));
-        $accueil = strpos($html, route('admin.homepage'), $utilisateurs);
+        $tableauOrg = strrpos(substr($html, 0, $utilisateurs), 'data-admin-nav-org-dashboard=');
+        $this->assertNotFalse($tableauOrg, 'Le tableau de bord de l\'org doit preceder « Utilisateurs ».');
+        $this->assertSame(1, substr_count(substr($html, $tableauOrg, $utilisateurs - $tableauOrg), '<a '), 'Aucune entree entre les deux (seul le lien « Utilisateurs » lui-meme).');
 
-        $this->assertNotFalse($organisations, '« Organisations » doit preceder « Utilisateurs » dans le rail');
-        $this->assertNotFalse($accueil, '« Page d\'accueil » doit suivre « Utilisateurs » dans le rail');
-
-        // « JUSTE apres » et « JUSTE avant » : aucune AUTRE entree de rail entre
-        // les deux. Sans cette mesure, le test passerait avec cinq entrees
-        // intercalees — l'ordre serait bon, la demande non.
-        //
-        // On compte entre les CLASSES des deux entrees, pas entre leurs `href` :
-        // le `class` d'un lien vient apres son `href`, donc une fenetre bornee
-        // aux href embarque la classe de « Organisations » elle-meme. Premiere
-        // version du test, rouge pour cette raison — « 2 au lieu de 1 » : mon
-        // attendu etait faux, pas le code.
-        $marqueur = 'pl-7 rounded-lg';
-        $classeOrganisations = strpos($html, $marqueur, $organisations);
-        $classeAccueil = strpos($html, $marqueur, $accueil);
-
-        $this->assertNotFalse($classeOrganisations);
-        $this->assertNotFalse($classeAccueil);
-
-        $entre = substr(
-            $html,
-            $classeOrganisations + strlen($marqueur),
-            $classeAccueil - $classeOrganisations - strlen($marqueur),
-        );
-
-        $this->assertSame(
-            1,
-            substr_count($entre, $marqueur),
-            'une seule entree de rail doit separer « Organisations » de « Page d\'accueil » : « Utilisateurs »',
-        );
+        $design = strpos($html, '<!-- Design group -->', $utilisateurs);
+        $organisations = strpos($html, '<!-- Organisations group -->');
+        $this->assertNotFalse($design, '« Utilisateurs » doit preceder la premiere section.');
+        $this->assertLessThan($organisations, $utilisateurs, '« Utilisateurs » n\'est plus dans la section Organisations.');
+        $this->assertSame(1, substr_count($html, 'href="'.route('admin.users').'"'), 'Une seule entree « Utilisateurs ».');
     }
 
     /**

@@ -3,11 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Organization;
-use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Services\OrganizationInvitationService;
+use App\Services\Users\LoginAccountResolver;
 use App\Support\Tenancy\RegistrationGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -74,7 +75,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         // La colonne est NOT NULL : un drapeau de securite n'a pas d'etat
         // « inconnu », qui se lirait `false` dans un `if` distrait.
         $this->assertNotNull(
-            \Illuminate\Support\Facades\DB::table('organizations')
+            DB::table('organizations')
                 ->where('id', $neuve->id)->value('registration_disabled'),
             'La colonne est NOT NULL : la base doit porter false, jamais null.'
         );
@@ -110,7 +111,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         $this->get(route('organization.login', ['organization' => 'main-1787']))->assertOk();
 
         // Mesure directe des deux methodes, plutot qu'une deduction.
-        $resolver = app(\App\Services\Users\LoginAccountResolver::class);
+        $resolver = app(LoginAccountResolver::class);
 
         $this->assertNotNull(
             $resolver->organizationSelectionnable('main-1787'),
@@ -152,7 +153,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
 
     // ------------------------------------------- PORTE 1 : le formulaire web
 
-    public function test_un_POST_forge_vers_main_ne_cree_aucun_compte(): void
+    public function test_un_pos_t_forge_vers_main_ne_cree_aucun_compte(): void
     {
         $this->fermer($this->main);
 
@@ -206,7 +207,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         ]);
     }
 
-    public function test_une_organization_fermee_AUTRE_que_main_bloque_ecran_et_POST(): void
+    public function test_une_organization_fermee_autr_e_que_main_bloque_ecran_et_post(): void
     {
         $this->fermer($this->ofsh);
 
@@ -235,7 +236,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
      * prefixe d'Organization, donc `currentOrganization()` y est nul et c'est
      * l'Organization PAR DEFAUT qui s'applique — `main`.
      */
-    public function test_l_API_publique_refuse_aussi_quand_main_est_fermee(): void
+    public function test_l_ap_i_publique_refuse_aussi_quand_main_est_fermee(): void
     {
         $this->fermer($this->main);
 
@@ -252,7 +253,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'api-1787@example.test']);
     }
 
-    public function test_l_API_accepte_toujours_quand_l_organization_par_defaut_est_ouverte(): void
+    public function test_l_ap_i_accepte_toujours_quand_l_organization_par_defaut_est_ouverte(): void
     {
         // TEMOIN de la porte 2.
         $this->postJson('/api/auth/register', [
@@ -287,7 +288,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'invite-1787@example.test']);
     }
 
-    public function test_une_invitation_PENDANTE_ne_cree_plus_de_compte_apres_fermeture(): void
+    public function test_une_invitation_pendant_e_ne_cree_plus_de_compte_apres_fermeture(): void
     {
         $admin = $this->membre($this->main, ['is_admin' => true]);
 
@@ -337,7 +338,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
      * invitation : il n'est pas touche, et ce test le prouve plutot que de le
      * supposer.
      */
-    public function test_le_SuperAdmin_cree_toujours_un_compte_sur_une_organization_fermee(): void
+    public function test_le_super_admin_cree_toujours_un_compte_sur_une_organization_fermee(): void
     {
         $this->fermer($this->main);
         $admin = $this->membre($this->main, ['is_admin' => true]);
@@ -346,7 +347,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
         // n'attend ni `phone` ni `country_code`. Les recopier depuis le
         // formulaire d'inscription aurait fait rougir pour une mauvaise raison.
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Compte Test',
+            'first_name' => 'Prenom', 'name' => 'Compte Test',
             'email' => 'superadmin-1787@example.test',
             'password' => 'MotDePasse!2026',
             'password_confirmation' => 'MotDePasse!2026',
@@ -436,7 +437,7 @@ class TASK1787RegistrationDisabledTest extends TestCase
 
     // ----------------------------------------------- le reglage, cote SuperAdmin
 
-    public function test_le_SuperAdmin_bascule_le_reglage_sans_toucher_is_public(): void
+    public function test_le_super_admin_bascule_le_reglage_sans_toucher_is_public(): void
     {
         $admin = $this->membre($this->main, ['is_admin' => true]);
 

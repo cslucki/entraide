@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Dossiers\DossierFileRemover;
 use App\Services\Dossiers\DossierFileTransport;
 use App\Services\LoopMessageService;
+use App\Support\Dossiers\ImageDeDossierCompressee;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -179,11 +180,15 @@ class DossierFileController extends Controller
 
         try {
             $quota = $organization->dossierStorageQuotaBytes();
-            $incomingFiles = collect($uploadedFiles)->map(fn ($file) => [
-                'file' => $file,
-                'name' => $file->getClientOriginalName(),
-                'checksum' => hash_file('sha256', $file->getRealPath()),
-            ]);
+            // TASK-1913 C4 — une photo (JPEG/PNG) part en WebP reduit ; noms,
+            // doublons, quota, taille et empreinte portent sur le fichier ENVOYE.
+            $incomingFiles = collect($uploadedFiles)
+                ->map(fn ($file) => ImageDeDossierCompressee::appliquer($file))
+                ->map(fn ($file) => [
+                    'file' => $file,
+                    'name' => $file->getClientOriginalName(),
+                    'checksum' => hash_file('sha256', $file->getRealPath()),
+                ]);
 
             if ($incomingFiles->pluck('name')->duplicates()->isNotEmpty()) {
                 DB::rollBack();

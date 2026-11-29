@@ -45,6 +45,8 @@ final class HabillageOrganisation
         'transaction_status_changed',
         'entraide_evaluation_invite',
         'entraide_review_received',
+        // TASK-1913 C2 — envoye quelle que soit la preference (arbitrage Cyril).
+        'loop_join_requests_accepted_grouped',
     ];
 
     /**
