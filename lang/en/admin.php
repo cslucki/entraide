@@ -840,6 +840,8 @@ return [
     'emailer_system' => 'System emails',
     // TASK-1913 C14 — libelle du rail SuperAdmin seul (`emailer_system` reste celui du rail admin d'org et des titres).
     'emailer_system_rail' => 'System email templates',
+    // TASK-1913 C15 — en-tete de colonne de /admin/system-email-templates (`common_subject` reste partage).
+    'system_email_subject_column' => 'Email subject',
     'emailer_send' => 'Send',
     'emailer_send_title' => 'Send: :name',
     'emailer_select_recipients' => 'Select recipients',
