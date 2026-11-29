@@ -176,35 +176,38 @@ return [
             ],
         ],
 
-
         /*
          * TASK-1907 — fichiers PRIVES des articles de blog (PDF, audio).
          *
          * Meme doctrine que `message_files` : ni `serve` ni `url`, la SEULE
          * porte est la route gardee `blog.files.show`, qui applique les droits
-         * de l'article. En distant, le driver suit `MESSAGE_FILES_DRIVER` sauf
-         * `BLOG_FILES_DRIVER` explicite : aucune variable neuve n'est requise
-         * en PROD. Les objets vont dans le meme bucket prive, sous leur propre
-         * racine (`root`, qui sert aussi de prefixe en S3) : jamais melanges aux
-         * pieces de messagerie ni vises par la regle d'expiration des vocaux.
+         * de l'article.
+         *
+         * TASK-1914 — un disque `scoped` sur `message_files`, prefixe
+         * `blog-files/`. Laravel Cloud configure ses disques PAR NOM au
+         * demarrage (`LARAVEL_CLOUD_DISK_CONFIG`, `CloudBootstrapper`) : en
+         * PROD, seuls `public`, `dossier_files` et `message_files` sont
+         * attaches, et `MESSAGE_FILES_DRIVER` n'existe pas. L'ancien
+         * `env('BLOG_FILES_DRIVER', env('MESSAGE_FILES_DRIVER', 'local'))`
+         * valait donc `local` = le disque EPHEMERE de l'instance, vide a chaque
+         * deploiement (preflight 1.913, 29/11/2026). Un `scoped` lit la
+         * configuration de son parent au moment ou il est construit : il herite
+         * du bucket injecte par Cloud en PROD, et de la racine locale
+         * `storage/app/private/message-files` ailleurs. Aucune variable a poser.
+         *
+         * Les chemins stockes en base restent relatifs (`{organisation}/{uuid}.ext`) :
+         * le prefixe ne s'ajoute qu'a l'acces. Il separe les articles des pieces
+         * de messagerie (`{organisation}/{transaction}/...`, `message-voice/...`)
+         * et les tient hors de la regle d'expiration des vocaux.
+         *
+         * Le driver lu dans la configuration vaut `scoped` : pour savoir si le
+         * stockage est local, passer par `App\Support\Files\DisqueSousJacent`.
+         * Exige `league/flysystem-path-prefixing`.
          */
         'blog_files' => [
-            'driver' => env('BLOG_FILES_DRIVER', env('MESSAGE_FILES_DRIVER', 'local')),
-            'root' => storage_path('app/private/blog-files'),
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
-            'report' => false,
-            'permissions' => [
-                'dir' => [
-                    'public' => 0755,
-                    'private' => 0770,
-                ],
-            ],
+            'driver' => 'scoped',
+            'disk' => 'message_files',
+            'prefix' => 'blog-files',
         ],
 
     ],

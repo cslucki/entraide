@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\BlogPostFile;
 use App\Services\Dossiers\DossierArticleIndexingDispatcher;
 use App\Services\Dossiers\Extractors\PdfTextExtractor;
+use App\Support\Files\DisqueSousJacent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
@@ -113,7 +114,7 @@ class ExtractBlogPostFileText implements ShouldQueue
     {
         $disk = Storage::disk($file->disk);
 
-        if (config("filesystems.disks.{$file->disk}.driver") === 'local') {
+        if (DisqueSousJacent::estLocal($file->disk)) {
             return $extractor->extract($disk->path($file->path));
         }
 
