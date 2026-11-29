@@ -6,6 +6,7 @@ use App\Jobs\ExtractBlogPostFileText;
 use App\Models\BlogPostFile;
 use App\Services\Blog\BlogPostReadAccess;
 use App\Services\Dossiers\DossierFileTransport;
+use App\Support\Files\DisqueSousJacent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -145,7 +146,7 @@ class BlogPostFileController extends Controller
      */
     private function pdfStreamedFromRemoteDisk(BlogPostFile $file): ?StreamedResponse
     {
-        if ($file->kind !== BlogPostFile::KIND_PDF || config("filesystems.disks.{$file->disk}.driver") === 'local') {
+        if ($file->kind !== BlogPostFile::KIND_PDF || DisqueSousJacent::estLocal($file->disk)) {
             return null;
         }
 
