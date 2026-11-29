@@ -257,6 +257,79 @@ class LoopPollService
         });
     }
 
+    // ── SuperAdmin (TASK-1913 C9, `/admin/surveys`) ─────────────────────────
+    //
+    // Aucune verification de droit ici : la route vit derriere `is_admin`
+    // (`AdminMiddleware`), et c'est elle qui garde. Arbitrages Cyril (28/11) :
+    // le TEXTE se corrige toujours ; options et mode de reponse seulement sans
+    // aucune voix (sinon les voix porteraient sur une autre question) ; la
+    // suppression est possible meme avec des voix, qui partent avec le sondage.
+
+    /**
+     * @param  array<int, string>|null  $labels  null = options et mode inchanges
+     *
+     * @throws PollException
+     */
+    public function adminUpdate(LoopPoll $poll, string $question, ?string $description, ?string $selectionType = null, ?array $labels = null): LoopPoll
+    {
+        $question = trim($question);
+        $this->assert($question !== '', 'polls.error_question_required');
+
+        if ($labels !== null) {
+            $this->assert(in_array($selectionType, LoopPoll::TYPES, true), 'polls.error_selection_type');
+            $labels = $this->cleanLabels($labels);
+        }
+
+        return DB::transaction(function () use ($poll, $question, $description, $selectionType, $labels) {
+            $fresh = LoopPoll::whereKey($poll->id)->lockForUpdate()->firstOrFail();
+
+            $data = [
+                'question' => Str::limit($question, 500, ''),
+                'description' => $description !== null && trim($description) !== '' ? trim($description) : null,
+            ];
+
+            if ($labels !== null) {
+                // Relu sous verrou : une voix arrivee depuis l'affichage du
+                // formulaire verrouille les options.
+                $this->assert(! $fresh->hasVotes(), 'polls.error_already_voted');
+                $data['selection_type'] = $selectionType;
+            }
+
+            $fresh->update($data);
+
+            if ($labels !== null) {
+                $fresh->options()->delete();
+                $this->writeOptions($fresh, $labels);
+            }
+
+            return $fresh->fresh(['options']);
+        });
+    }
+
+    public function adminClose(User $admin, LoopPoll $poll): void
+    {
+        if ($poll->isClosed()) {
+            return;
+        }
+
+        $poll->update(['status' => LoopPoll::STATUS_CLOSED, 'closed_at' => now(), 'closed_by' => $admin->id]);
+    }
+
+    public function adminReopen(LoopPoll $poll): void
+    {
+        if ($poll->isOpen()) {
+            return;
+        }
+
+        $poll->update(['status' => LoopPoll::STATUS_OPEN, 'closed_at' => null, 'closed_by' => null]);
+    }
+
+    /** Les voix partent avec le sondage (cles etrangeres en cascade). */
+    public function adminDelete(LoopPoll $poll): void
+    {
+        DB::transaction(fn () => LoopPoll::whereKey($poll->id)->lockForUpdate()->firstOrFail()->delete());
+    }
+
     // ── Depouillement ───────────────────────────────────────────────────────
 
     /**

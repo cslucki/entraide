@@ -55,6 +55,7 @@ use App\Http\Controllers\Admin\AdminScenarioManagerController;
 use App\Http\Controllers\Admin\AdminScenarioPackController;
 use App\Http\Controllers\Admin\AdminScenarioPersonaController;
 use App\Http\Controllers\Admin\AdminShortcutController;
+use App\Http\Controllers\Admin\AdminSurveyController;
 use App\Http\Controllers\Admin\AdminSystemEmailTemplatesController;
 use App\Http\Controllers\Admin\AdminTagController;
 use App\Http\Controllers\Admin\AdminTestNotificationController;
@@ -839,6 +840,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/roadmap', [AdminRoadmapController::class, 'index'])->name('roadmap');
     Route::put('/roadmap/{item}', [AdminRoadmapController::class, 'update'])->name('roadmap.update');
     Route::delete('/roadmap/{item}', [AdminRoadmapController::class, 'destroy'])->name('roadmap.destroy');
+    // TASK-1913 C9 — les Sondages de toutes les Organizations (voir, corriger,
+    // clore/rouvrir, supprimer). Meme garde `is_admin` que la Roadmap.
+    Route::get('/surveys', [AdminSurveyController::class, 'index'])->name('surveys');
+    Route::put('/surveys/{poll}', [AdminSurveyController::class, 'update'])->name('surveys.update')->whereUuid('poll');
+    Route::patch('/surveys/{poll}/close', [AdminSurveyController::class, 'close'])->name('surveys.close')->whereUuid('poll');
+    Route::patch('/surveys/{poll}/reopen', [AdminSurveyController::class, 'reopen'])->name('surveys.reopen')->whereUuid('poll');
+    Route::delete('/surveys/{poll}', [AdminSurveyController::class, 'destroy'])->name('surveys.destroy')->whereUuid('poll');
 
     // TASK-1752 — le Flux, toutes Organizations. Meme groupe `['auth','admin']`
     // que la Roadmap : surface PLATEFORME, jamais un administrateur d'Org.
