@@ -109,6 +109,7 @@ use App\Http\Controllers\DossierSeriesController;
 use App\Http\Controllers\ExplorerController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuestShellController;
+use App\Http\Controllers\HelpRequestRelayController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationPasswordController;
@@ -989,6 +990,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Requests
     Route::get('/requests', [AdminController::class, 'requests'])->name('requests');
+    // TASK-1916 C4 — envois de demandes d'aide dans les Boucles, en attente de validation.
+    Route::get('/requests-moderation', [HelpRequestRelayController::class, 'adminIndex'])->name('requests-moderation');
+    Route::post('/requests-moderation/{relay}/approve', [HelpRequestRelayController::class, 'adminApprove'])->name('requests-moderation.approve');
+    Route::post('/requests-moderation/{relay}/reject', [HelpRequestRelayController::class, 'adminReject'])->name('requests-moderation.reject');
     Route::get('/requests/{serviceRequest}/edit', [AdminController::class, 'editRequest'])->name('requests.edit');
     Route::put('/requests/{serviceRequest}', [AdminController::class, 'updateRequest'])->name('requests.update');
     Route::patch('/requests/{serviceRequest}/close', [AdminController::class, 'closeRequest'])->name('requests.close');
@@ -2083,6 +2088,10 @@ Route::prefix('/org/{organization}')
                 // dans le cockpit admin, jamais sur une page dediee.
                 Route::post('/join-requests/{joinRequest}/accept', [LoopController::class, 'acceptJoinRequest'])->name('loop-join-requests.accept');
                 Route::post('/join-requests/{joinRequest}/reject', [LoopController::class, 'rejectJoinRequest'])->name('loop-join-requests.reject');
+                // TASK-1916 C4 — le proprietaire de la Boucle (ou l'admin d'Organization)
+                // valide ou refuse l'envoi d'une demande d'aide dans la Boucle.
+                Route::post('/help-relays/{relay}/approve', [HelpRequestRelayController::class, 'approve'])->name('help-relays.approve');
+                Route::post('/help-relays/{relay}/reject', [HelpRequestRelayController::class, 'reject'])->name('help-relays.reject');
                 Route::get('/loops/{loop}/invite', [LoopController::class, 'invite'])->name('loops.invite');
                 Route::post('/loops/{loop}/invite/members', [LoopController::class, 'storeMembers'])->middleware('throttle:10,1')->name('loops.invite.members');
                 Route::post('/loops/{loop}/invitations', [LoopInvitationController::class, 'store'])->middleware('throttle:10,1')->name('loops.invitations.store');
@@ -2395,6 +2404,8 @@ Route::prefix('/org/{organization}')
                 Route::get('/services', [OrgAdminController::class, 'services'])->name('services');
                 Route::get('/requests', [OrgAdminController::class, 'requests'])->name('requests');
                 Route::patch('/requests/{serviceRequest}/close', [OrgAdminController::class, 'closeRequest'])->name('requests.close');
+                // TASK-1916 C4 — envois de demandes d'aide dans les Boucles, a valider.
+                Route::get('/requests-moderation', [HelpRequestRelayController::class, 'orgIndex'])->name('requests-moderation');
                 Route::get('/transactions', [OrgAdminController::class, 'transactions'])->name('transactions');
 
                 // Content

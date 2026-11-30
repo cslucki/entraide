@@ -11,7 +11,7 @@ use App\Models\Skill;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Ai\ClarifyUserHelpRequestService;
-use App\Services\LoopMessageService;
+use App\Services\HelpRequestRelayService;
 use App\Services\ServiceRequestLifecycle;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -31,7 +31,7 @@ class RequestController extends Controller
 {
     public function __construct(
         private readonly ClarifyUserHelpRequestService $clarifier,
-        private readonly LoopMessageService $loopMessages,
+        private readonly HelpRequestRelayService $relais,
         private readonly HelpRequestHandoff $handoff,
     ) {}
 
@@ -131,8 +131,10 @@ class RequestController extends Controller
 
         $categories = Category::where('organization_id', $organization?->id)->with(['pointGuidelines', 'skills'])->get();
         $relayLoops = $this->relayLoopsFor($organization, $user);
+        // TASK-1916 C4 — le formulaire dit, Boucle par Boucle, si l'envoi attendra une validation.
+        $relayLoopsDirect = $this->relais->idsEnvoiDirect($user, $relayLoops);
 
-        return view('requests.create', compact('categories', 'organization', 'relayLoops', 'draftProvenance', 'relance'));
+        return view('requests.create', compact('categories', 'organization', 'relayLoops', 'relayLoopsDirect', 'draftProvenance', 'relance'));
     }
 
     /** L'aide IA ne remplit que le titre et la description, sans rien publier. */
@@ -216,11 +218,19 @@ class RequestController extends Controller
         // ici et pas seulement a l'affichage.
         $relance = $this->demandeARelancer($httpRequest->input('relancer_de'), $user, $organization);
 
-        $relayLoop = $this->relayLoopOrNull($data['relay_loop_id'] ?? null, $organization, $user);
+        // TASK-1916 C4 — plusieurs Boucles. `relay_loop_id` (une seule) reste
+        // accepte : le brouillon venu d'une Boucle le pose encore.
+        $idsBoucles = collect($data['relay_loop_ids'] ?? [])
+            ->push($data['relay_loop_id'] ?? null)
+            ->filter()
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values();
+        $relayLoops = $this->relayLoopsAmong($idsBoucles, $organization, $user);
 
-        if (! empty($data['relay_loop_id']) && $relayLoop === null) {
+        if ($relayLoops->count() !== $idsBoucles->count()) {
             throw ValidationException::withMessages([
-                'relay_loop_id' => __('requests.relay_loop_invalid'),
+                (empty($data['relay_loop_ids']) ? 'relay_loop_id' : 'relay_loop_ids') => __('requests.relay_loop_invalid'),
             ]);
         }
 
@@ -263,31 +273,40 @@ class RequestController extends Controller
             $this->copierLesPiecesJointes($relance, $serviceRequest);
         }
 
-        if ($relayLoop !== null) {
-            try {
-                $message = $this->loopMessages->sendServiceRequestProjection(
-                    $relayLoop,
-                    $user,
-                    $serviceRequest,
-                );
+        // TASK-1916 C4 — le proprietaire de la Boucle et les administrateurs
+        // envoient directement ; les autres attendent sa validation.
+        $envoi = $relayLoops->isNotEmpty()
+            ? $this->relais->envoyer($serviceRequest, $user, $relayLoops)
+            : null;
 
-                return redirect()->route('organization.loops.show', [
-                    'organization' => $organization->slug,
-                    'loop' => $relayLoop,
-                ])->with('success', __('requests.notification.created_and_relayed'))
-                    ->with('help_request_message_id', $message->id);
-            } catch (\Throwable $exception) {
-                report($exception);
-            }
+        // Un seul envoi, parti tout de suite : on ouvre la Boucle, comme avant.
+        if ($envoi !== null && $envoi['envoyees']->count() === 1 && $envoi['en_attente']->isEmpty() && $envoi['echecs']->isEmpty()) {
+            $envoyee = $envoi['envoyees']->first();
+
+            return redirect()->route('organization.loops.show', [
+                'organization' => $organization->slug,
+                'loop' => $envoyee['boucle'],
+            ])->with('success', __('requests.notification.created_and_relayed'))
+                ->with('help_request_message_id', $envoyee['message_id']);
         }
 
         $redirectRoute = $organization && Route::has('organization.dashboard.requests')
             ? route('organization.dashboard.requests', ['organization' => $organization->slug])
             : route('dashboard.requests');
 
-        $response = redirect($redirectRoute)->with('success', __('requests.notification.created'));
+        $message = __('requests.notification.created');
 
-        return $relayLoop !== null
+        if ($envoi !== null && $envoi['envoyees']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_sent_to', ['loops' => $envoi['envoyees']->pluck('boucle.name')->implode(', ')]);
+        }
+
+        if ($envoi !== null && $envoi['en_attente']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_pending_for', ['loops' => $envoi['en_attente']->pluck('name')->implode(', ')]);
+        }
+
+        $response = redirect($redirectRoute)->with('success', $message);
+
+        return $envoi !== null && $envoi['echecs']->isNotEmpty()
             ? $response->with('warning', __('requests.relay_failed'))
             : $response;
     }
@@ -430,6 +449,8 @@ class RequestController extends Controller
             'attachments' => 'nullable|array|max:5',
             'attachments.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx|max:10240',
             'relay_loop_id' => ['bail', 'nullable', 'uuid'],
+            'relay_loop_ids' => ['nullable', 'array', 'max:20'],
+            'relay_loop_ids.*' => ['bail', 'uuid'],
             // TASK-1749 — jamais une regle `exists` : l'appartenance est
             // verifiee par `demandeARelancer()`, qui borne aussi a l'auteur et
             // au statut. Une regle `exists` ici confirmerait a qui bricole le
@@ -563,24 +584,22 @@ class RequestController extends Controller
             ->get(['id', 'name', 'organization_id']);
     }
 
-    private function relayLoopOrNull(mixed $loopId, Organization $organization, User $user): ?Loop
+    /** Les Boucles demandees, gardees seulement si la personne y est membre active. */
+    private function relayLoopsAmong($loopIds, Organization $organization, User $user)
     {
-        if ($loopId === null || $loopId === '') {
-            return null;
-        }
-
-        if (! is_string($loopId) || ! Str::isUuid($loopId)) {
-            return null;
+        if ($loopIds->isEmpty()) {
+            return collect();
         }
 
         return Loop::query()
-            ->whereKey($loopId)
+            ->whereIn('id', $loopIds->all())
             ->where('organization_id', $organization->id)
             ->where('status', 'active')
             ->whereHas('members', fn ($query) => $query
                 ->where('user_id', $user->id)
                 ->where('status', 'active'))
-            ->first();
+            ->orderBy('name')
+            ->get();
     }
 
     private function nonDestructiveSuggestion(string $current, ?string $candidate, bool $title = false): string

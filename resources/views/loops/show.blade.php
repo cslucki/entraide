@@ -400,6 +400,13 @@
         @endif
 
         {{-- Workspace: neutral parent, two sibling cards (chat | splitter | side) --}}
+        {{-- TASK-1916 C4 — demandes d'aide a valider avant leur envoi dans cette
+             Boucle : visibles du proprietaire et des administrateurs, et
+             seulement quand il y en a. --}}
+        @if(($relaisEnAttente ?? collect())->isNotEmpty())
+            <x-admin.relais-demandes-aide :relais="$relaisEnAttente" :organisation="$currentLoop->organization" class="mb-3 flex-shrink-0" />
+        @endif
+
         <section
             class="chatloop-workspace"
             x-ref="panes"
