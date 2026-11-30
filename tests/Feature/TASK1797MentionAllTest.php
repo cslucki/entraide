@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Livewire\Livewire;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,7 @@ use Tests\TestCase;
  */
 class TASK1797MentionAllTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private Organization $org;
@@ -595,9 +597,10 @@ class TASK1797MentionAllTest extends TestCase
                 );
             }
 
-            $this->assertSame($definition['subject_'.$etape['locale']], $etape['apres_subject'],
+            // TASK-1922 — puis la reprise des guillemets (espaces insécables, FR).
+            $this->assertSame($definition['subject_'.$etape['locale']], $this->apresGuillemets($etape['apres_subject'], $etape['locale'], true),
                 'le catalogue doit porter exactement le texte posé par la reprise T1922');
-            $this->assertSame($definition['content_html_'.$etape['locale']], $etape['apres_content'],
+            $this->assertSame($definition['content_html_'.$etape['locale']], $this->apresGuillemets($etape['apres_content'], $etape['locale']),
                 'le catalogue doit porter exactement le texte posé par la reprise T1922');
         }
     }
