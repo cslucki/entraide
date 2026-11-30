@@ -909,6 +909,23 @@ class LoopChat extends Component
     }
 
     /**
+     * TASK-1917 C2 (demande Cyril, 30/11) — « Je peux aider », le pendant de
+     * « Qui peut m'aider ? » pour les aidants : il mene au formulaire de
+     * proposition d'aide. MEME precaution d'URL que `helpRequestRoute()`
+     * (l'Organization vient de la BOUCLE sur une mise a jour Livewire).
+     */
+    public function helpOfferRoute(): string
+    {
+        $organization = request()->route('organization') ?? $this->loop->organization?->slug;
+
+        if ($organization && Route::has('organization.services.create')) {
+            return route('organization.services.create', ['organization' => $organization]);
+        }
+
+        return route('services.create');
+    }
+
+    /**
      * TASK-1684 — « Ajouter un fichier dans la Boucle » (feuille mobile).
      *
      * Le fichier va DANS LA BOUCLE, pas dans le message : l'upload du composeur
