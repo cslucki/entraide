@@ -139,7 +139,28 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
         $merci = $rendu($this->surUneDemande(['status' => 'completed', 'points_agreed' => 20]), $this->aidant);
         $this->assertSame('Merci pour votre aide à Camille D.', $merci->subject);
         $this->assertStringContainsString('est terminée. 20 points vous ont été transférés.', $html($merci));
+        // Arbitrage de Cyril : « coup de main » ne revient pas deux fois.
+        $this->assertStringContainsString('Merci pour votre aide :', $html($merci));
         $this->assertStringNotContainsString('SLUCKI', $html($merci));
+    }
+
+    public function test_la_reprise_du_merci_ne_remplace_que_l_ancien_texte_exact_et_se_defait(): void
+    {
+        $migration = require database_path('migrations/2026_11_30_255000_reformuler_merci_a_l_aidant.php');
+        $fr = collect($migration::reprises())->firstWhere('locale', 'fr');
+        $ligne = fn () => DB::table('system_email_templates')->whereNull('organization_id')
+            ->where('slug', 'entraide_completed_thanks')->where('locale', 'fr');
+        $this->assertSame($fr['apres_content'], $ligne()->value('content_html'), 'une base neuve porte déjà la nouvelle phrase');
+
+        $ligne()->update(['content_html' => $fr['avant_content']]);
+        $migration->up();
+        $this->assertSame($fr['apres_content'], $ligne()->value('content_html'));
+        $migration->down();
+        $this->assertSame($fr['avant_content'], $ligne()->value('content_html'));
+
+        $ligne()->update(['content_html' => '<p>Texte écrit par l’organisation</p>']);
+        $migration->up();
+        $this->assertSame('<p>Texte écrit par l’organisation</p>', $ligne()->value('content_html'), 'jamais écrasé');
     }
 
     public function test_a_la_cloture_seul_l_aidant_recoit_un_email_de_statut(): void
