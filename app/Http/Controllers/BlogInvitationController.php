@@ -86,12 +86,17 @@ class BlogInvitationController extends Controller
         $vars = [
             'sender_name' => $sender->fullName,
             'recipient_name' => $data['recipient_name'] ?? $data['recipient_email'],
+            // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+            // « Bonjour, » : jamais l'adresse email dans le salut.
+            'recipient_greeting' => filled(trim((string) ($data['recipient_name'] ?? '')))
+                ? __('notifications.greeting_named', ['name' => trim((string) $data['recipient_name'])])
+                : __('notifications.greeting_anonymous'),
             'sender_message' => $senderMessage,
             'invitation_url' => $invitationUrl,
             'article_title' => $post->title,
         ];
 
-        $extraKeys = ['sender_name', 'recipient_name', 'sender_message', 'invitation_url', 'article_title'];
+        $extraKeys = ['sender_name', 'recipient_name', 'recipient_greeting', 'sender_message', 'invitation_url', 'article_title'];
 
         if (! $isExistingMember && $sender->organization?->slug && $sender->referral_code) {
             $vars['register_url'] = route('organization.register', [

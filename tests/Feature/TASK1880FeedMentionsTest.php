@@ -246,12 +246,13 @@ class TASK1880FeedMentionsTest extends TestCase
         ]);
 
         $reel = app(FeedMentionMailer::class)->compose($post, $alice, $this->auteur, 'https://exemple.test/a', 'fr');
-        $this->assertSame('Paul vous a identifié sur le Flux', $reel['subject']);
+        // TASK-1922 — 1re mention en « Prénom I. ».
+        $this->assertSame($this->auteur->publicShortName().' vous a identifié sur le Flux', $reel['subject']);
         $this->assertStringContainsString('Fin du message.', $reel['body']);
         $this->assertStringContainsString(e(trim($long)), $reel['body']);
 
         $en = app(FeedMentionMailer::class)->compose($post, $alice, $this->auteur, 'https://exemple.test/a', 'en');
-        $this->assertSame('Paul tagged you on the Feed', $en['subject']);
+        $this->assertSame($this->auteur->publicShortName().' tagged you on the Feed', $en['subject']);
 
         $journal = app(FeedMentionMailer::class)->compose($post, $alice, $this->auteur, '[url]', 'fr', pourJournal: true);
         $this->assertStringContainsString(FeedMentionMailer::MESSAGE_EXPURGE, $journal['body']);

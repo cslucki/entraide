@@ -155,16 +155,18 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_fr' => 'Invitation contribuer article',
             'name_en' => 'Blog contribution invitation',
             'subject_fr' => '{{ sender_name }} vous invite à lire « {{ article_title }} »',
-            'subject_en' => '{{ sender_name }} invites you to read « {{ article_title }} »',
-            'content_html_fr' => '<h1>{{ sender_name }} vous invite à lire et contribuer</h1>
-<p>Bonjour {{ recipient_name }},</p>
+            'subject_en' => '{{ sender_name }} invites you to read “{{ article_title }}”',
+            'content_html_fr' => '<p>{{ recipient_greeting }}</p>
+<p><strong>{{ sender_name }}</strong> vous invite à lire l’article <strong>{{ article_title }}</strong> et à y contribuer.</p>
 <blockquote>{{ sender_message }}</blockquote>
-<p><a href="{{ article_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire l\'article : {{ article_title }}</a></p>',
-            'content_html_en' => '<h1>{{ sender_name }} invites you to read and contribute</h1>
-<p>Hello {{ recipient_name }},</p>
+<p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire l’article</a></p>
+',
+            'content_html_en' => '<p>{{ recipient_greeting }}</p>
+<p><strong>{{ sender_name }}</strong> invites you to read the article <strong>{{ article_title }}</strong> and contribute to it.</p>
 <blockquote>{{ sender_message }}</blockquote>
-<p><a href="{{ article_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the article: {{ article_title }}</a></p>',
-            'variables' => ['sender_name', 'recipient_name', 'sender_message', 'article_url', 'article_title', 'register_url'],
+<p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the article</a></p>
+',
+            'variables' => ['sender_name', 'recipient_name', 'sender_message', 'article_url', 'article_title', 'register_url', 'recipient_greeting', 'invitation_url'],
         ],
         /*
          * TASK-1720 volet C — « ajoute » n'est pas « invite ».
@@ -396,20 +398,16 @@ class SystemEmailTemplateSeeder extends Seeder
         'blog_comment_created' => [
             'name_fr' => 'Commentaire sur votre article',
             'name_en' => 'Comment on your article',
-            'subject_fr' => '{{ author_name }} a commenté « {{ post_title }} »',
-            'subject_en' => '{{ author_name }} commented on “{{ post_title }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> a laissé un commentaire sur votre article <strong>{{ post_title }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le commentaire</a></p><p>Rien ne presse : le commentaire vous attend, vous y répondrez quand vous voudrez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> left a comment on your article <strong>{{ post_title }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the comment</a></p><p>No rush: the comment will wait for you.</p>',
+            'subject_fr' => '{{ author_short_name }} a commenté votre article « {{ post_title }} »',
+            'subject_en' => '{{ author_short_name }} commented on your article “{{ post_title }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a commenté votre article <strong>{{ post_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le commentaire</a></p><p>Rien ne presse : le commentaire vous attend, vous y répondrez quand vous voudrez.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} commented on your article <strong>{{ post_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the comment</a></p><p>No rush: the comment will wait for you.</p>',
             // Obligatoire : `ligne()` lit `$def['variables']` SANS repli
             // (`SystemEmailTemplateSeeder:450`). L'omettre ne casse pas le
             // seeder tout seul — il casse TOUT ce qui l'invoque, soit 209
             // tests en `ErrorException` et zero assertion. Meme liste que la
             // migration jumelle.
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_name',
-                'organization_name', 'post_title', 'comment_url',
-                'comment_excerpt', 'preferences_url', 'app_name',
-            ],
+            'variables' => ['recipient_name', 'recipient_email', 'author_name', 'organization_name', 'post_title', 'comment_url', 'comment_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
         // TASK-1810 (demande Cyril, 12/11) — « Commentaire sur le flux ».
@@ -428,18 +426,14 @@ class SystemEmailTemplateSeeder extends Seeder
         'feed_post_comment_created' => [
             'name_fr' => 'Commentaire sur le flux',
             'name_en' => 'Comment on the Feed',
-            'subject_fr' => 'Commentaire sur le flux',
-            'subject_en' => 'Comment on the Feed',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> vient de commenter le flux à propos d\'un sujet qui vous concerne : <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir dans le Flux</a></p><p>Rien ne presse : vous n\'avez pas besoin de vous connecter pour en prendre connaissance.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> just commented on the Feed about something that concerns you: <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View in the Feed</a></p><p>No rush: you don\'t need to sign in to read it.</p>',
+            'subject_fr' => '{{ author_short_name }} a réagi sur le Flux',
+            'subject_en' => '{{ author_short_name }} replied on the Feed',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi sur le Flux, à propos d’un sujet qui vous concerne : <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir dans le Flux</a></p><p>Rien ne presse : le commentaire vous attend.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} replied on the Feed about something that concerns you: <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View in the Feed</a></p><p>No rush: the comment will wait for you.</p>',
             // Obligatoire : `ligne()` lit `$def['variables']` SANS repli — voir
             // le commentaire identique sur `blog_comment_created` ci-dessus.
             // Meme liste que la migration jumelle.
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_first_name',
-                'organization_name', 'feed_context', 'comment_url',
-                'comment_excerpt', 'preferences_url', 'app_name',
-            ],
+            'variables' => ['recipient_name', 'recipient_email', 'author_first_name', 'organization_name', 'feed_context', 'comment_url', 'comment_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_short_name'],
         ],
 
         // TASK-1880 (demande Cyril, 22/11) — « Prenom vous a identifie sur le
@@ -450,15 +444,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'feed_post_mention_created' => [
             'name_fr' => 'Mention dans une annonce du Flux',
             'name_en' => 'Mention in a Feed announcement',
-            'subject_fr' => '{{ author_first_name }} vous a identifié sur le Flux',
-            'subject_en' => '{{ author_first_name }} tagged you on the Feed',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> vous a identifié dans une annonce du Flux :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir l\'annonce dans le Flux</a></p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> tagged you in a Feed announcement:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the announcement in the Feed</a></p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_first_name',
-                'organization_name', 'post_message', 'post_url',
-                'preferences_url', 'app_name',
-            ],
+            'subject_fr' => '{{ author_short_name }} vous a identifié sur le Flux',
+            'subject_en' => '{{ author_short_name }} tagged you on the Feed',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} vous a identifié dans une annonce du Flux :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir l’annonce dans le Flux</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} tagged you in a Feed announcement:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the announcement in the Feed</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'author_first_name', 'organization_name', 'post_message', 'post_url', 'preferences_url', 'app_name', 'recipient_first_name', 'author_short_name'],
         ],
 
         // TASK-1884 #1 (demande Cyril, 22/11) — « Prenom vous a nomme co-auteur
@@ -485,13 +475,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'blog_todo_assigned' => [
             'name_fr' => 'Tâche confiée sur un article',
             'name_en' => 'Task assigned on an article',
-            'subject_fr' => '{{ todo_title }} sur « {{ post_title_short }} »',
-            'subject_en' => '{{ todo_title }} on “{{ post_title_short }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> vous a confié une tâche sur l’article <strong>{{ post_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ todo_title }}</blockquote><p>Tâche saisie le {{ todo_date }}.</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir l’article</a></p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_first_name }}</strong> assigned you a task on the article <strong>{{ post_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ todo_title }}</blockquote><p>Task created on {{ todo_date }}.</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the article</a></p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_first_name', 'organization_name', 'todo_title', 'todo_date', 'post_title', 'post_title_short', 'post_url', 'preferences_url', 'app_name',
-            ],
+            'subject_fr' => '{{ author_short_name }} vous confie une tâche : {{ todo_title }}',
+            'subject_en' => '{{ author_short_name }} has a task for you: {{ todo_title }}',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} vous confie une tâche sur l’article <strong>{{ post_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ todo_title }}</blockquote><p>Tâche saisie le {{ todo_date }}.</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir l’article</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} has a task for you on the article <strong>{{ post_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ todo_title }}</blockquote><p>Task created on {{ todo_date }}.</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the article</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'author_first_name', 'organization_name', 'todo_title', 'todo_date', 'post_title', 'post_title_short', 'post_url', 'preferences_url', 'app_name', 'recipient_first_name', 'author_short_name'],
         ],
 
         'loop_mention_created' => [
