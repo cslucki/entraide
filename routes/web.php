@@ -962,6 +962,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/users/bulk-create/invitations/{invitation}', [AdminUserBulkCreationController::class, 'show'])->name('users.bulk-create.invitations.show');
     Route::post('/users/bulk-create/invitations/{invitation}/resend', [AdminUserBulkCreationController::class, 'resend'])->name('users.bulk-create.invitations.resend');
     Route::post('/users/bulk-create/invitations/{invitation}/revoke', [AdminUserBulkCreationController::class, 'revoke'])->name('users.bulk-create.invitations.revoke');
+    // TASK-1917 C1 — supprimer definitivement une invitation, quel que soit son etat.
+    Route::delete('/users/bulk-create/invitations/{invitation}', [AdminUserBulkCreationController::class, 'destroy'])->name('users.bulk-create.invitations.destroy');
 
     // Services
     Route::get('/services', [AdminController::class, 'services'])->name('services');

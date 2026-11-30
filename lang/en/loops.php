@@ -72,6 +72,7 @@ return [
     'describe_need' => 'Describe your need in a few words',
     'intention_placeholder' => 'E.g.: I\'m looking for advice on finding my first clients...',
     'who_can_help' => 'Who can help me?',
+    'i_can_help' => 'I can help', // TASK-1917 C2
     'cancel' => 'Cancel',
     'publish_in_loop' => 'Publish in the loop',
     'your_intention' => 'Your request',
