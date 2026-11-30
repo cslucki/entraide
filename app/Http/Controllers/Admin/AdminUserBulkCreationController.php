@@ -271,6 +271,33 @@ class AdminUserBulkCreationController extends Controller
         return back()->with('success', __('organization_invitations.admin_revoked'));
     }
 
+    /**
+     * TASK-1917 C1 — supprimer definitivement une invitation, quel que soit
+     * son etat (arbitrage Cyril, 30/11). Aucune table ne la reference : la
+     * ligne disparait seule. Une invitation en attente devient inutilisable
+     * (son jeton n'existe plus) ; le compte cree par une invitation activee
+     * n'est pas touche. La trace de la suppression reste dans le journal.
+     */
+    public function destroy(Request $request, OrganizationInvitation $invitation): RedirectResponse
+    {
+        Log::info('Invitation supprimee depuis la creation de comptes en masse', [
+            'invitation_id' => $invitation->id,
+            'organization_id' => $invitation->organization_id,
+            'status' => $invitation->status,
+            'accepted_by_user_id' => $invitation->accepted_by_user_id,
+            'deleted_by_user_id' => $request->user()->id,
+        ]);
+
+        $invitation->delete();
+
+        // Depuis la fiche, revenir sur elle menerait a une page introuvable.
+        $retour = $request->input('depuis') === 'fiche'
+            ? redirect()->route('admin.users.bulk-create')
+            : back();
+
+        return $retour->with('success', __('organization_invitations.admin_deleted'));
+    }
+
     public function show(OrganizationInvitation $invitation): View
     {
         $invitation->load(['organization', 'loop', 'createdBy', 'acceptedBy']);
