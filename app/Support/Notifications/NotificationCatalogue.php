@@ -624,9 +624,9 @@ final class NotificationCatalogue
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
 
                 // TASK-1744 — CDC 6.2 : « Oui, si opt-in. Pas de nom de Boucle
-                // privee ». Le titre de Push ne nomme donc aucune Boucle, la
-                // ou le libelle du Centre le fait depuis T1725 : un Push
-                // s'affiche sur un ecran verrouille, le Centre non.
+                // privee ». TASK-1920 : remplace par l'arbitrage de Cyril du
+                // 28/11 — le Push nomme le prenom et la Boucle, meme privee,
+                // jamais un contenu (`NotificationPushText`).
                 self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],

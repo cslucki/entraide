@@ -187,6 +187,10 @@ class NotificationCenterController extends Controller
      * (CDC notifications §6.4/6.5). Nommer la personne et l'annonce y exposerait
      * l'entraide de quelqu'un a qui passe devant le telephone.
      *
+     * TASK-1920 — le Push nomme desormais le PRENOM (arbitrage de Cyril du
+     * 28/11, `NotificationPushText`), mais toujours ni l'annonce ni le temps :
+     * le titre de l'annonce reste propre a cette liste authentifiee.
+     *
      * Les deux CDC ne se contredisent qu'en apparence : les SURFACES sont
      * differentes. `push_title`, `push_body` et le sujet d'email restent
      * generiques ; la liste en-appli, elle, n'est lisible qu'une fois
@@ -371,9 +375,9 @@ class NotificationCenterController extends Controller
      *
      * Meme doctrine que `sujetsDEntraide()` juste au-dessus, et pour la meme
      * raison : cette liste n'est lisible qu'une fois AUTHENTIFIE, donc le fait
-     * peut s'y raconter en entier. `push_title`, `push_body` et le sujet d'email
-     * restent generiques — un Push s'affiche sur un ecran verrouille, un email
-     * se previsualise sans deverrouiller.
+     * peut s'y raconter en entier. Le sujet d'email reste generique — un email
+     * se previsualise sans deverrouiller ; le Push, depuis TASK-1920, nomme le
+     * prenom mais jamais l'annonce commentee.
      *
      * C'est le texte que le CDC T1786 §7 demande : « Marie a commente votre
      * proposition d'aide : Creation d'un site web. »

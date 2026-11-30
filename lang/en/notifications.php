@@ -77,13 +77,12 @@ return [
 
     // TASK-1740 — text that lands on a LOCKED screen.
     //
-    // CDC 6.4: no person's name, no excerpt, no CONFIDENTIAL Loop name. It
-    // must stay true in front of anyone — the detail is read AFTER the tap,
-    // on a page the server re-authorises.
-    //
-    // TASK-1744 nuances it the way the CDC itself does: a PUBLIC Loop's name
-    // may travel (6.2 says "no PRIVATE Loop name"), and the deliverer is the
-    // only place that decides — see `nomDeBouclePublique()`.
+    // TASK-1920 — the CDC 6.4 rule ("no person's name, no excerpt, no
+    // confidential Loop name") is REPLACED by Cyril's decision of 28/11: the
+    // actor's FIRST NAME and the Loop's NAME (even private) appear, NO
+    // content. Those named texts live in `push_named`; `push_title` and
+    // `push_body` below stay GENERIC: they are the fallback when the actor is
+    // missing or deactivated. See `NotificationPushText`.
     'push_title_fallback' => 'BouclePro',
     'push_body_generic' => 'Tap to see.',
     /*
@@ -92,9 +91,10 @@ return [
      * "Tap to see" said nothing the title did not already say. It
      * remains the last resort, for a key without its own sentence.
      *
-     * These sentences are used ONLY when the Loop is not public:
-     * when it is, the deliverer puts its NAME here instead, which
-     * is what the person is looking for.
+     * TASK-1920 — these sentences are now only the FALLBACK, when
+     * the named text (`push_named`) cannot be filled; even then, if
+     * the Loop is known (public or private), the deliverer puts its
+     * NAME here instead, which is what the person is looking for.
      */
     'push_body' => [
         'loop_poll_created' => 'Open BouclePro to vote.',
@@ -145,10 +145,8 @@ return [
         'loop_journal_entry_created' => 'A new entry in the Journal',
         // TASK-1879
         'loop_watch_item_created' => 'A new watch item in your Loop',
-        // TASK-1772 — ni le nom de la personne, ni celui de la Boucle :
-        // ce texte s'affiche sur un ecran VERROUILLE. Le corps sera
-        // complete du nom de la Boucle si elle est PUBLIQUE, par
-        // `nomDeBouclePublique()`, et seulement dans ce cas.
+        // TASK-1772 — texte GENERIQUE (repli de `push_named`, TASK-1920) :
+        // le corps porte le nom de la Boucle quand elle est connue.
         'loop_mention_created' => 'You were mentioned',
         'loop_invitation' => 'An invitation is waiting',
         'loop_member_added' => 'You have joined a Boucle',
@@ -181,6 +179,46 @@ return [
         // context, on a locked screen.
         'feed_post_comment_created' => 'New comment on the Feed',
         'feed_post_mention_created' => 'You were tagged on the Feed',
+    ],
+
+    /*
+     * TASK-1920 — WhatsApp-style Push (Cyril's decision, 28/11).
+     *
+     * For a Loop, the title says "First name · Loop" and the body says the
+     * action, like a WhatsApp group. Allowed variables only: `:prenom`,
+     * `:loop` and `:count` (`NotificationPushText::VARIABLES_PERMISES`, test
+     * guard) — NEVER a title, an excerpt or a file name. A missing variant or
+     * an unresolvable variable falls back to `push_title` / `push_body`.
+     */
+    'push_named' => [
+        'conversation_private_received' => ['title' => ':prenom', 'body' => 'New message'],
+        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => 'Mentioned you'],
+        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'Mentioned all members'],
+        'loop_invitation' => ['title' => ':prenom invites you to “:loop”', 'body' => 'Tap to respond.'],
+        'loop_member_added' => ['title' => ':prenom added you to “:loop”', 'body' => 'You can now take part.'],
+        'loop_join_request_accepted' => ['title' => 'Welcome to “:loop”', 'body' => ':prenom accepted your request.'],
+        'transaction_proposal_created' => ['title' => ':prenom can help you', 'body' => 'Tap to see their offer.'],
+        'transaction_proposal_created_service' => ['title' => ':prenom replied to your offer of help', 'body' => 'Tap to see their request.'],
+        'entraide_comment_created_request' => ['title' => ':prenom commented on your help request', 'body' => 'Tap to read.'],
+        'entraide_comment_created_service' => ['title' => ':prenom commented on your offer of help', 'body' => 'Tap to read.'],
+        'blog_comment_created' => ['title' => ':prenom commented on your article', 'body' => 'Tap to read.'],
+        'blog_co_author_added' => ['title' => ':prenom invites you to co-write an article', 'body' => 'Tap to get started.'],
+        'blog_todo_assigned' => ['title' => ':prenom assigned you a task', 'body' => 'In an article being written.'],
+        'feed_post_comment_created' => ['title' => ':prenom commented on your post', 'body' => 'Tap to read.'],
+        'feed_post_mention_created' => ['title' => ':prenom tagged you in the Feed', 'body' => 'Tap to see.'],
+        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Is asking for help'],
+        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Is proposing an event'],
+        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Started a poll'],
+        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Published an article'],
+        'loop_dossier_file_uploaded' => [
+            'title' => ':prenom · :loop',
+            'body' => 'Uploaded files',
+            'body_count' => '{1} Uploaded a file|[2,*] Uploaded :count files',
+        ],
+        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Added an action'],
+        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Moved an action forward'],
+        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Wrote in the Journal'],
+        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Shared a watch item'],
     ],
 
     'keys' => [
