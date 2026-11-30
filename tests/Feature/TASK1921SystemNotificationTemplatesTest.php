@@ -1,0 +1,241 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Loop;
+use App\Models\MemberNotification;
+use App\Models\Organization;
+use App\Models\SystemNotificationTemplate;
+use App\Models\User;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationPushTemplates;
+use App\Support\Notifications\NotificationPushText;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+/**
+ * TASK-1921 — « Template notification système » : les textes des Push en
+ * base, modifiables depuis le SuperAdmin, avec le fichier de langue en repli.
+ */
+class TASK1921SystemNotificationTemplatesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Organization $org;
+
+    private User $superAdmin;
+
+    private User $patrick;
+
+    private User $destinataire;
+
+    private Loop $boucle;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app()->setLocale('fr');
+        $this->org = Organization::factory()->create(['is_active' => true]);
+        $this->superAdmin = User::factory()->create(['is_admin' => true, 'preferred_locale' => 'fr']);
+        $this->patrick = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Patrick', 'name' => 'Nomdefamille']);
+        $this->destinataire = User::factory()->create(['organization_id' => $this->org->id]);
+        $this->boucle = Loop::factory()->create([
+            'organization_id' => $this->org->id,
+            'name' => 'Jardin partagé',
+            'visibility' => 'private',
+            'created_by' => $this->patrick->id,
+        ]);
+    }
+
+    private function sondage(?Organization $org = null): MemberNotification
+    {
+        return MemberNotification::create([
+            'organization_id' => ($org ?? $this->org)->id,
+            'recipient_id' => $this->destinataire->id,
+            'notification_key' => NotificationCatalogue::LOOP_POLL_CREATED,
+            'event_id' => (string) Str::uuid(),
+            'object_type' => NotificationCatalogue::OBJECT_LOOP,
+            'object_id' => $this->boucle->id,
+            'actor_id' => $this->patrick->id,
+        ]);
+    }
+
+    private function modele(string $slug, ?Organization $org = null, string $locale = 'fr'): SystemNotificationTemplate
+    {
+        return SystemNotificationTemplate::query()
+            ->where('slug', $slug)
+            ->where('locale', $locale)
+            ->where('organization_id', $org?->id)
+            ->firstOrFail();
+    }
+
+    /** @return array{title: string, body: string} */
+    private function texte(MemberNotification $notification): array
+    {
+        return app(NotificationPushText::class)->pour($notification);
+    }
+
+    public function test_la_migration_seme_chaque_modele_en_global_fr_et_en_avec_le_texte_actuel(): void
+    {
+        $this->assertSame(count(NotificationPushTemplates::slugs()) * 2, SystemNotificationTemplate::query()->whereNull('organization_id')->count());
+        $this->assertSame(0, SystemNotificationTemplate::query()->whereNotNull('organization_id')->count(), 'Rien n est seme pour une Organization.');
+        $this->assertSame(0, SystemNotificationTemplate::query()->where('enabled', false)->count());
+
+        $sondage = $this->modele('loop.poll.created');
+        $this->assertSame(['{{ prenom }} · {{ boucle }}', 'Lance un sondage'], [$sondage->title, $sondage->body]);
+        $this->assertSame('A déposé {{ nombre }} fichiers', $this->modele('loop.dossier_file.uploaded')->body);
+        $this->assertSame('A déposé un fichier', $this->modele('loop.dossier_file.uploaded.one')->body);
+        $this->assertSame('Mentioned you', $this->modele('loop.mention.created', null, 'en')->body);
+
+        foreach (SystemNotificationTemplate::all() as $ligne) {
+            $this->assertSame([], array_values(array_diff(
+                NotificationPushTemplates::variablesDuTexte($ligne->title.' '.$ligne->body),
+                NotificationPushTemplates::variablesPermises($ligne->slug),
+            )), "{$ligne->slug} [{$ligne->locale}] porte une variable que l envoi ne sait pas remplir.");
+        }
+    }
+
+    public function test_le_push_part_avec_le_texte_modifie_dans_le_superadmin(): void
+    {
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'], $this->texte($this->sondage()),
+            'Seme a l identique, le modele ne change rien au Push de TASK-1920.');
+
+        $this->modele('loop.poll.created')->update(['title' => '{{ prenom }} demande votre avis', 'body' => 'Dans {{ boucle }}']);
+
+        $this->assertSame(['title' => 'Patrick demande votre avis', 'body' => 'Dans Jardin partagé'], $this->texte($this->sondage()));
+    }
+
+    public function test_un_modele_desactive_laisse_la_place_au_texte_du_code(): void
+    {
+        $this->modele('loop.poll.created')->update(['title' => 'Texte en base', 'enabled' => false]);
+
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'], $this->texte($this->sondage()));
+    }
+
+    public function test_le_modele_d_une_organization_l_emporte_sur_le_global_et_seulement_chez_elle(): void
+    {
+        $autre = Organization::factory()->create(['is_active' => true]);
+
+        SystemNotificationTemplate::create(['organization_id' => $this->org->id, 'locale' => 'fr', 'slug' => 'loop.poll.created', 'title' => '{{ prenom }} sonde la Boucle', 'body' => 'Votez', 'enabled' => true]);
+        SystemNotificationTemplate::create(['organization_id' => $autre->id, 'locale' => 'fr', 'slug' => 'loop.poll.created', 'title' => 'Texte de l autre tenant', 'body' => 'Jamais ici', 'enabled' => true]);
+
+        $this->assertSame(['title' => 'Patrick sonde la Boucle', 'body' => 'Votez'], $this->texte($this->sondage()));
+
+        $this->modele('loop.poll.created', $this->org)->update(['enabled' => false]);
+
+        $this->assertSame('Patrick · Jardin partagé', $this->texte($this->sondage())['title'], 'Desactive, il rend la main au Global.');
+    }
+
+    public function test_sans_acteur_le_texte_generique_revient_meme_avec_un_modele_en_base(): void
+    {
+        $notification = $this->sondage();
+        $notification->forceFill(['actor_id' => null]);
+
+        $this->assertSame(['title' => __('notifications.push_title.loop_poll_created'), 'body' => 'Jardin partagé'], $this->texte($notification));
+    }
+
+    public function test_la_liste_s_ouvre_en_francais_avec_ses_compteurs_et_ses_colonnes(): void
+    {
+        $nombre = count(NotificationPushTemplates::slugs());
+
+        $reponse = $this->actingAs($this->superAdmin)->get(route('admin.system-notification-templates'))->assertOk();
+
+        $reponse->assertSee('data-system-notification-count-shown="'.$nombre.'"', false)
+            ->assertSee('data-system-notification-count-total="'.($nombre * 2).'"', false)
+            ->assertSee(e(route('admin.system-notification-templates.edit', $this->modele('conversation.private.received'))), false)
+            ->assertSee('Messagerie privée')
+            ->assertSee('Push fermé')
+            ->assertDontSee('data-template-locale="en"', false);
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates', ['locale' => 'en', 'organization_id' => 'global']))
+            ->assertOk()
+            ->assertSee('Mentioned you')
+            ->assertDontSee('Lance un sondage');
+    }
+
+    public function test_la_modification_refuse_une_variable_que_l_envoi_ne_sait_pas_remplir(): void
+    {
+        $message = $this->modele('conversation.private.received');
+
+        $this->actingAs($this->superAdmin)
+            ->put(route('admin.system-notification-templates.update', $message), ['title' => '{{ prenom }} dans {{ boucle }}', 'body' => 'Nouveau message', 'enabled' => '1'])
+            ->assertSessionHasErrors('title');
+
+        $this->actingAs($this->superAdmin)
+            ->put(route('admin.system-notification-templates.update', $message), ['title' => '{{ prenom }}', 'body' => str_repeat('a', 201), 'enabled' => '1'])
+            ->assertSessionHasErrors('body');
+
+        $this->assertSame('{{ prenom }}', $message->fresh()->title, 'Rien n est ecrit quand la validation echoue.');
+
+        $this->actingAs($this->superAdmin)
+            ->put(route('admin.system-notification-templates.update', $message), ['title' => '{{ prenom }} vous écrit', 'body' => 'Touchez pour lire.', 'enabled' => '0'])
+            ->assertRedirect(route('admin.system-notification-templates.edit', $message))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(['{{ prenom }} vous écrit', 'Touchez pour lire.', false], [$message->fresh()->title, $message->fresh()->body, $message->fresh()->enabled]);
+    }
+
+    public function test_personnaliser_pour_une_organization_cree_une_copie_desactivee_sans_doublon(): void
+    {
+        $donnees = ['slug' => 'loop.poll.created', 'organization_id' => $this->org->id, 'locale' => 'fr'];
+
+        $this->actingAs($this->superAdmin)->post(route('admin.system-notification-templates.store'), $donnees)->assertRedirect();
+        $this->actingAs($this->superAdmin)->post(route('admin.system-notification-templates.store'), $donnees)->assertRedirect();
+
+        $copie = $this->modele('loop.poll.created', $this->org);
+        $this->assertFalse($copie->enabled, 'Creee desactivee : on relit avant d activer.');
+        $this->assertSame('{{ prenom }} · {{ boucle }}', $copie->title);
+        $this->assertSame(1, SystemNotificationTemplate::query()->where('organization_id', $this->org->id)->count());
+    }
+
+    public function test_tout_voir_rend_chaque_modele_comme_sur_un_telephone(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates.view-all', ['locale' => 'fr']))
+            ->assertOk()
+            ->assertSee('data-system-notification-view-all-count="'.count(NotificationPushTemplates::slugs()).'"', false)
+            ->assertSee('Patrick · Jardin partagé')
+            ->assertSee('A déposé 3 fichiers')
+            ->assertSee('Patrick vous invite dans « Jardin partagé »')
+            ->assertDontSee('{{ prenom }}', false);
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates.view-all', ['locale' => 'en']))
+            ->assertOk()
+            ->assertSee('Patrick · Shared garden');
+    }
+
+    public function test_le_formulaire_affiche_les_variables_possibles_et_l_apercu(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates.edit', $this->modele('loop.dossier_file.uploaded')))
+            ->assertOk()
+            ->assertSee('data-system-notification-variable="nombre"', false)
+            ->assertSee('data-apercu-titre', false)
+            ->assertSee('data-system-notification-customize', false);
+    }
+
+    public function test_seul_le_superadmin_voit_et_modifie_les_modeles(): void
+    {
+        $modele = $this->modele('loop.poll.created');
+
+        $this->actingAs($this->patrick)->get(route('admin.system-notification-templates'))->assertForbidden();
+        $this->actingAs($this->patrick)->get(route('admin.system-notification-templates.view-all'))->assertForbidden();
+        $this->actingAs($this->patrick)
+            ->put(route('admin.system-notification-templates.update', $modele), ['title' => 'Pirate', 'body' => 'Pirate', 'enabled' => '1'])
+            ->assertForbidden();
+
+        $this->assertSame('{{ prenom }} · {{ boucle }}', $modele->fresh()->title);
+    }
+
+    public function test_le_rail_porte_l_entree_dans_la_section_notifications(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates'))
+            ->assertSee(e(route('admin.system-notification-templates')), false)
+            ->assertSee('Template notification système');
+    }
+}

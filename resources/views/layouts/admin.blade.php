@@ -200,6 +200,8 @@
                             ['route' => 'admin.outils.notifications', 'label' => __('admin.notif_inspector_title'), 'icon' => 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
                             ['route' => 'admin.outils.my-push-devices', 'label' => __('admin.all_push_devices_nav_label'), 'icon' => 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'],
                             ['route' => 'admin.notifications', 'label' => __('admin.notifications_admin_nav'), 'icon' => 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'],
+                            // TASK-1921 — les TEXTES des Push, comme « Template email système » pour les emails.
+                            ['route' => 'admin.system-notification-templates', 'label' => __('admin.system_notification_nav'), 'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
                         ];
 
                         $orgItems = [

@@ -5,6 +5,7 @@ namespace App\Support\Notifications;
 use App\Models\MemberNotification;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\SystemNotificationTemplate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 
@@ -37,6 +38,20 @@ use Illuminate\Support\Facades\Lang;
  * retombe ENTIEREMENT sur le texte generique (`push_title` / `push_body`) :
  * jamais un prenom vide, jamais un texte a moitie rempli.
  *
+ * ## D'ou vient le texte (TASK-1921)
+ *
+ * Le SuperAdmin peut modifier les textes (« Template notification système »,
+ * table `system_notification_templates`). L'envoi lit, dans cet ordre, le
+ * premier qui sait se remplir :
+ *
+ * 1. le modele ACTIF de l'Organization de la notification ;
+ * 2. le modele ACTIF Global ;
+ * 3. le texte du fichier de langue (`push_named`) ;
+ * 4. le texte generique.
+ *
+ * Le slug d'un modele est la cle du catalogue, ou sa variante
+ * ({@see NotificationPushTemplates}).
+ *
  * ## Pourquoi `DB::table`
  *
  * Ce code tourne dans un WORKER : il n'y a pas de `current_organization`, et
@@ -60,7 +75,17 @@ final class NotificationPushText
      */
     public function pour(MemberNotification $notification): array
     {
-        return $this->nomme($notification) ?? $this->generique($notification);
+        $slug = $this->slug($notification);
+
+        if ($slug !== null) {
+            $texte = $this->depuisLaBase($notification, $slug) ?? $this->depuisLaLangue($notification, $slug);
+
+            if ($texte !== null) {
+                return $texte;
+            }
+        }
+
+        return $this->generique($notification);
     }
 
     /**
@@ -71,29 +96,67 @@ final class NotificationPushText
      */
     private function generique(MemberNotification $notification): array
     {
-        $cle = str_replace('.', '_', (string) $notification->notification_key);
-        $titre = 'notifications.push_title.'.$cle;
-        $corps = 'notifications.push_body.'.$cle;
-
-        return [
-            'title' => Lang::has($titre) ? __($titre) : __('notifications.push_title_fallback'),
-            'body' => $this->nomDeBoucle($notification)
-                ?? (Lang::has($corps) ? __($corps) : __('notifications.push_body_generic')),
-        ];
+        return NotificationPushTemplates::texteDeRepli(
+            (string) $notification->notification_key,
+            app()->getLocale(),
+            $this->nomDeBoucle($notification),
+        );
     }
 
     /**
+     * TASK-1921 — le modele modifie depuis le SuperAdmin : celui de
+     * l'Organization s'il est actif, sinon le Global actif.
+     *
      * @return array{title: string, body: string}|null
      */
-    private function nomme(MemberNotification $notification): ?array
+    private function depuisLaBase(MemberNotification $notification, string $slug): ?array
     {
-        $variante = $this->variante($notification);
+        $modele = SystemNotificationTemplate::query()
+            ->where('slug', $slug)
+            ->where('locale', app()->getLocale())
+            ->where('enabled', true)
+            ->where(fn ($requete) => $requete
+                ->whereNull('organization_id')
+                ->orWhere('organization_id', $notification->organization_id))
+            ->orderByRaw('CASE WHEN organization_id IS NULL THEN 1 ELSE 0 END')
+            ->first(['title', 'body']);
 
-        if ($variante === null) {
+        if ($modele === null) {
             return null;
         }
 
-        $chemin = 'notifications.push_named.'.$variante;
+        $variables = NotificationPushTemplates::variablesDuTexte($modele->title.' '.$modele->body);
+        $valeurs = [];
+
+        foreach ($variables as $variable) {
+            $valeurs[$variable] = $this->valeur($notification, $variable);
+        }
+
+        $titre = NotificationPushTemplates::remplir((string) $modele->title, $valeurs);
+        $corps = NotificationPushTemplates::remplir((string) $modele->body, $valeurs);
+
+        return $titre === null || $corps === null ? null : ['title' => $titre, 'body' => $corps];
+    }
+
+    private function valeur(MemberNotification $notification, string $variable): ?string
+    {
+        return match ($variable) {
+            'prenom' => $this->prenomDeLActeur($notification),
+            'boucle' => $this->nomDeBoucle($notification),
+            'nombre' => ($nombre = $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
+            default => null,
+        };
+    }
+
+    /**
+     * Le texte du fichier de langue (TASK-1920) : le repli quand aucun modele
+     * actif n'existe en base.
+     *
+     * @return array{title: string, body: string}|null
+     */
+    private function depuisLaLangue(MemberNotification $notification, string $slug): ?array
+    {
+        $chemin = NotificationPushTemplates::cheminDeLangue($slug);
 
         if (! Lang::has($chemin.'.title') || ! Lang::has($chemin.'.body')) {
             return null;
@@ -135,26 +198,25 @@ final class NotificationPushText
     }
 
     /**
-     * La variante de texte : la cle du catalogue, sauf quand le meme fait se
-     * dit autrement selon son objet.
+     * Le slug du modele : la cle du catalogue, sauf quand le meme fait se dit
+     * autrement selon son objet ({@see NotificationPushTemplates}).
      */
-    private function variante(MemberNotification $notification): ?string
+    private function slug(MemberNotification $notification): ?string
     {
         $cle = (string) $notification->notification_key;
-        $variante = str_replace('.', '_', $cle);
 
-        return match ($cle) {
+        $slug = match ($cle) {
             // TASK-1797 — une mention collective ne vous a pas nommement
             // appele : meme doctrine que `keys_named.loop_mention_all_created`.
             NotificationCatalogue::LOOP_MENTION_CREATED => $this->estUneMentionCollective($notification)
-                ? 'loop_mention_all_created'
-                : $variante,
+                ? $cle.'.all'
+                : $cle,
 
             // « votre demande d'aide » ou « votre proposition d'aide » : lu sur
             // l'annonce commentee, jamais suppose.
             NotificationCatalogue::ENTRAIDE_COMMENT_CREATED => match ($this->typeDAnnonceCommentee($notification)) {
-                'request' => $variante.'_request',
-                'service' => $variante.'_service',
+                'request' => $cle.'.request',
+                'service' => $cle.'.service',
                 default => null,
             },
 
@@ -162,13 +224,21 @@ final class NotificationPushText
             // PROPOSITION, c'est en demander. « Patrick peut vous aider » ne
             // vaut que pour la premiere.
             NotificationCatalogue::TRANSACTION_PROPOSAL_CREATED => match ($this->typeDAnnonceDeLEchange($notification)) {
-                'request' => $variante,
-                'service' => $variante.'_service',
+                'request' => $cle,
+                'service' => $cle.'.service',
                 default => null,
             },
 
-            default => $variante,
+            // Un seul fichier se dit autrement que plusieurs (TASK-1921 : en
+            // base, chaque forme est son propre modele).
+            NotificationCatalogue::LOOP_DOSSIER_FILE_UPLOADED => $this->nombreDeFichiers($notification) === 1
+                ? $cle.'.one'
+                : $cle,
+
+            default => $cle,
         };
+
+        return $slug !== null && NotificationPushTemplates::has($slug) ? $slug : null;
     }
 
     /**

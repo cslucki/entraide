@@ -58,6 +58,7 @@ use App\Http\Controllers\Admin\AdminScenarioPersonaController;
 use App\Http\Controllers\Admin\AdminShortcutController;
 use App\Http\Controllers\Admin\AdminSurveyController;
 use App\Http\Controllers\Admin\AdminSystemEmailTemplatesController;
+use App\Http\Controllers\Admin\AdminSystemNotificationTemplatesController;
 use App\Http\Controllers\Admin\AdminTagController;
 use App\Http\Controllers\Admin\AdminTestNotificationController;
 use App\Http\Controllers\Admin\AdminThemeController;
@@ -1221,6 +1222,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1809 (micro-sequence C) — apercu fidele : rendu REEL (theme +
     // interpolation de variables de demonstration), jamais un envoi.
     Route::post('/system-email-templates/{systemEmailTemplate}/preview', [AdminSystemEmailTemplatesController::class, 'preview'])->name('system-email-templates.preview');
+
+    // TASK-1921 — « Template notification système » : les textes des Push.
+    Route::get('/system-notification-templates', [AdminSystemNotificationTemplatesController::class, 'index'])->name('system-notification-templates');
+    Route::get('/system-notification-templates/view-all', [AdminSystemNotificationTemplatesController::class, 'viewAll'])->name('system-notification-templates.view-all');
+    Route::post('/system-notification-templates', [AdminSystemNotificationTemplatesController::class, 'store'])->name('system-notification-templates.store');
+    Route::get('/system-notification-templates/{systemNotificationTemplate}/edit', [AdminSystemNotificationTemplatesController::class, 'edit'])->name('system-notification-templates.edit');
+    Route::put('/system-notification-templates/{systemNotificationTemplate}', [AdminSystemNotificationTemplatesController::class, 'update'])->name('system-notification-templates.update');
 
     // IA Design Lab (test interne)
     Route::get('/ia-design-lab', [AdminIaDesignLabController::class, 'index'])->name('ia-design-lab');
