@@ -271,7 +271,10 @@ class TASK1761NotificationDemandeAdhesionTest extends TestCase
         // Le nom reste ALEATOIRE a dessein : figer la valeur aurait masque la
         // classe de defaut au lieu de la corriger, et cette assertion attrape
         // desormais tout probleme d'echappement.
-        $this->assertStringContainsString(e($this->proprietaire->publicDisplayName()), $contenu['body'],
+        //
+        // TASK-1922 étape 2 — le gabarit salue au PRÉNOM seul
+        // (`{{ recipient_first_name }}`), plus au nom affiché complet.
+        $this->assertStringContainsString('Bonjour '.e($this->proprietaire->publicFirstName()).',', $contenu['body'],
             'Le corps ne salue pas le proprietaire.');
     }
 

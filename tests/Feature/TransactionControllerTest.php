@@ -273,9 +273,10 @@ class TransactionControllerTest extends TestCase
             'points_agreed' => 50,
         ]);
 
-        // TASK-1806 — la confirmation notifie desormais les DEUX parties
-        // (elle a absorbe `confirm()`), d'ou deux envois simules en echec.
-        $this->mockMailTransportFailure(2);
+        // TASK-1806 — la confirmation notifiait les DEUX parties (elle a
+        // absorbe `confirm()`). TASK-1922 étape 3 — plus d'email à qui vient
+        // d'agir : seul l'aidant (vendeur) est notifie, d'ou UN envoi en echec.
+        $this->mockMailTransportFailure(1);
 
         $this->actingAs($buyer)->patch(route('transactions.complete', $transaction));
         $this->assertEquals('completed', $transaction->fresh()->status);
