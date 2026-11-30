@@ -539,5 +539,8 @@ return [
     // points transférés, ou « coup de main offert » à 0 point (décision Q7).
     'entraide_points_sentence' => '{1} :count point has been sent to them.|[2,*] :count points have been sent to them.',
     'entraide_points_sentence_offert' => 'It was a helping hand, freely given.',
+    // TASK-1922 — salut des invitations extérieures (calculé par le code).
+    'greeting_named' => 'Hello :name,',
+    'greeting_anonymous' => 'Hello,',
     'loop_event_email_practical_in_person' => 'In person: :location',
 ];

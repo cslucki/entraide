@@ -189,14 +189,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_member_added' => [
             'name_fr' => 'Ajout a une Boucle',
             'name_en' => 'Added to a Loop',
-            'subject_fr' => 'Vous avez été ajouté à la Boucle {{ loop_name }}',
-            'subject_en' => 'You have been added to the {{ loop_name }} Loop',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>{{ sender_name }} vous a ajouté à la Boucle <strong>{{ loop_name }}</strong> au sein de {{ organization_name }}. Vous en êtes désormais membre.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ invitation_url }}</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>{{ sender_name }} added you to the <strong>{{ loop_name }}</strong> Loop in {{ organization_name }}. You are now a member.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p><p>If the link does not work, copy this address into your browser:<br>{{ invitation_url }}</p>',
-            'variables' => [
-                'recipient_name', 'sender_name', 'organization_name',
-                'loop_name', 'loop_tagline', 'invitation_url', 'app_name',
-            ],
+            'subject_fr' => '{{ sender_short_name }} vous accueille dans la Boucle « {{ loop_name }} »',
+            'subject_en' => '{{ sender_short_name }} welcomes you to the “{{ loop_name }}” Loop',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous accueille dans la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}. Vous en faites maintenant partie : venez dire bonjour !</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} has welcomed you into the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}. You’re now part of it: come and say hello!</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p>',
+            'variables' => ['recipient_name', 'sender_name', 'organization_name', 'loop_name', 'loop_tagline', 'invitation_url', 'app_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name'],
         ],
 
         /**
@@ -223,15 +220,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_join_request_accepted' => [
             'name_fr' => 'Demande d\'adhésion acceptée',
             'name_en' => 'Join request accepted',
-            'subject_fr' => 'Votre demande pour rejoindre la Boucle {{ loop_name }} a été acceptée',
-            'subject_en' => 'Your request to join the {{ loop_name }} Loop has been accepted',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>Votre demande pour rejoindre la Boucle <strong>{{ loop_name }}</strong> au sein de {{ organization_name }} a été acceptée. Vous en êtes désormais membre.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ invitation_url }}</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>Your request to join the <strong>{{ loop_name }}</strong> Loop in {{ organization_name }} has been accepted. You are now a member.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p><p>If the link does not work, copy this address into your browser:<br>{{ invitation_url }}</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
-                'loop_name', 'loop_tagline', 'personal_message', 'invitation_url',
-                'expires_at', 'app_name',
-            ],
+            'subject_fr' => 'Bienvenue dans la Boucle « {{ loop_name }} » !',
+            'subject_en' => 'Welcome to the “{{ loop_name }}” Loop!',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté votre demande : vous faites maintenant partie de la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} accepted your request: you’re now part of the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'organization_name', 'loop_name', 'loop_tagline', 'personal_message', 'invitation_url', 'expires_at', 'app_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name'],
         ],
 
         /*
@@ -378,11 +371,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_join_requests_accepted_grouped' => [
             'name_fr' => 'Demandes d\'adhésion acceptées (groupées)',
             'name_en' => 'Join requests accepted (grouped)',
-            'subject_fr' => 'Vos demandes pour rejoindre {{ loops_count }} Boucles de {{ organization_name }} ont été acceptées',
-            'subject_en' => 'Your requests to join {{ loops_count }} Loops in {{ organization_name }} have been accepted',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>Vos demandes pour rejoindre les Boucles <strong>{{ loop_names }}</strong> au sein de {{ organization_name }} ont été acceptées. Vous en êtes désormais membre.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir mes Boucles</a></p><p>À bientôt,<br>{{ app_name }}</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>Your requests to join the <strong>{{ loop_names }}</strong> Loops in {{ organization_name }} have been accepted. You are now a member.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See my Loops</a></p><p>See you soon,<br>{{ app_name }}</p>',
-            'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'organization_name', 'loop_names', 'loops_count', 'loops_url', 'app_name'],
+            'subject_fr' => 'Bienvenue dans {{ loops_count }} Boucles sur {{ organization_name }} !',
+            'subject_en' => 'Welcome to {{ loops_count }} Loops on {{ organization_name }}!',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Vos demandes sont acceptées : les Boucles <strong>{{ loop_names }}</strong> vous accueillent sur {{ organization_name }}.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir mes Boucles</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>Your requests have been accepted: the <strong>{{ loop_names }}</strong> Loops welcome you on {{ organization_name }}.</p><p><a href="{{ loops_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See my Loops</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'organization_name', 'loop_names', 'loops_count', 'loops_url', 'app_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name'],
         ],
 
         'entraide_comment_created' => [
@@ -504,21 +497,17 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_mention_created' => [
             'name_fr' => 'Mention dans une Boucle',
             'name_en' => 'Mention in a Loop',
-            'subject_fr' => '{{ author_name }} vous a mentionné dans « {{ loop_name }} »',
-            'subject_en' => '{{ author_name }} mentioned you in “{{ loop_name }}”',
+            'subject_fr' => '{{ author_short_name }} s’adresse à vous dans « {{ loop_name }} »',
+            'subject_en' => '{{ author_short_name }} mentioned you in “{{ loop_name }}”',
             // Le contenu suit la migration
             // `2026_11_06_150000_add_message_and_preferences_to_mention_email` :
             // une base reconstruite de zero recoit directement la version
             // qui porte l'extrait et le lien de desabonnement, sans passer
             // par la precedente. La suite TASK-1772 verifie que ces deux
             // chaines ne divergent pas.
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> vous a mentionné dans un message de la Boucle <strong>{{ loop_name }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le message dans la Boucle</a></p><p>Rien ne presse : le message vous attend, vous le lirez quand vous voudrez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> mentioned you in a message from the Loop <strong>{{ loop_name }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the message in the Loop</a></p><p>No rush: the message will wait for you.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'organization_name',
-                'loop_name', 'author_name', 'message_url', 'message_excerpt',
-                'preferences_url', 'app_name',
-            ],
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} s’adresse à vous dans la Boucle <strong>{{ loop_name }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Rien ne presse : le message vous attend.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} is talking to you in the <strong>{{ loop_name }}</strong> Loop:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>No rush: the message will wait for you.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'organization_name', 'loop_name', 'author_name', 'message_url', 'message_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
         // TASK-1797 — la mention COLLECTIVE (`@tous`), gabarit DISTINCT du
@@ -530,28 +519,21 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_mention_all_created' => [
             'name_fr' => 'Mention collective dans une Boucle',
             'name_en' => 'Collective mention in a Loop',
-            'subject_fr' => '{{ author_name }} a mentionné tous les membres de « {{ loop_name }} »',
-            'subject_en' => '{{ author_name }} mentioned all the members of “{{ loop_name }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> a mentionné <strong>tous les membres</strong> de la Boucle <strong>{{ loop_name }}</strong>, dont vous.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le message dans la Boucle</a></p><p>Rien ne presse : le message vous attend, vous le lirez quand vous voudrez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> mentioned <strong>all the members</strong> of the Loop <strong>{{ loop_name }}</strong>, including you.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the message in the Loop</a></p><p>No rush: the message will wait for you.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'organization_name',
-                'loop_name', 'author_name', 'message_url', 'message_excerpt',
-                'preferences_url', 'app_name',
-            ],
+            'subject_fr' => '{{ author_short_name }} s’adresse à toute la Boucle « {{ loop_name }} »',
+            'subject_en' => '{{ author_short_name }} is talking to the whole “{{ loop_name }}” Loop',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} s’adresse à tous les membres de la Boucle <strong>{{ loop_name }}</strong>, dont vous :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Rien ne presse : le message vous attend.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} is talking to every member of the <strong>{{ loop_name }}</strong> Loop, including you:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>No rush: the message will wait for you.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'organization_name', 'loop_name', 'author_name', 'message_url', 'message_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
         'loop_join_request_created' => [
             'name_fr' => 'Demande pour rejoindre une Boucle',
             'name_en' => 'Request to join a Loop',
-            'subject_fr' => 'Quelqu’un demande à rejoindre « {{ loop_name }} »',
-            'subject_en' => 'Someone is asking to join “{{ loop_name }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ requester_name }}</strong> demande à rejoindre la Boucle <strong>{{ loop_name }}</strong>, dont vous êtes responsable.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la demande et répondre</a></p><p>Tant que vous n’avez pas répondu, cette personne reste en attente.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ requester_name }}</strong> is asking to join the Loop <strong>{{ loop_name }}</strong>, which you are responsible for.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the request and reply</a></p><p>Until you reply, this person stays on hold.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'organization_name',
-                'loop_name', 'requester_name', 'request_url', 'app_name',
-            ],
+            'subject_fr' => '{{ requester_short_name }} aimerait rejoindre « {{ loop_name }} »',
+            'subject_en' => '{{ requester_short_name }} would like to join “{{ loop_name }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ requester_short_name }} aimerait rejoindre la Boucle <strong>{{ loop_name }}</strong>, que vous animez.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ requester_first_name }}</a></p><p>{{ requester_first_name }} attend votre réponse : un oui comme un non est une marque d’attention.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ requester_short_name }} would like to join the <strong>{{ loop_name }}</strong> Loop, which you look after.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ requester_first_name }}</a></p><p>{{ requester_first_name }} is waiting for your answer: a yes or a no is a sign of care.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'organization_name', 'loop_name', 'requester_name', 'request_url', 'app_name', 'recipient_first_name', 'requester_first_name', 'requester_short_name'],
         ],
 
         // TASK-1775 (CDC C3) — un gabarit pose par migration doit entrer au
@@ -560,14 +542,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_help_request_created' => [
             'name_fr' => 'Demande d’aide publiée dans une Boucle',
             'name_en' => 'Help request published in a Loop',
-            'subject_fr' => 'Une demande d’aide dans « {{ loop_name }} »',
-            'subject_en' => 'A help request in “{{ loop_name }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ requester_name }}</strong> a publié une demande d’aide dans la Boucle <strong>{{ loop_name }}</strong>, dont vous êtes membre.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p><p>Rien ne presse : la demande vous attend, vous la lirez quand vous voudrez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ requester_name }}</strong> published a help request in the Loop <strong>{{ loop_name }}</strong>, which you are a member of.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p><p>No rush: the request will wait for you.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'organization_name',
-                'loop_name', 'requester_name', 'request_url', 'app_name',
-            ],
+            'subject_fr' => '{{ requester_short_name }} a besoin d’un coup de main dans « {{ loop_name }} »',
+            'subject_en' => '{{ requester_short_name }} could use a hand in “{{ loop_name }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ requester_short_name }} a besoin d’un coup de main dans la Boucle <strong>{{ loop_name }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ request_title }}</blockquote><p>Si vous pouvez aider, même un peu, votre réponse comptera. Et si ce n’est pas possible, aucun souci.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la demande</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ requester_short_name }} could use a hand in the <strong>{{ loop_name }}</strong> Loop:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ request_title }}</blockquote><p>If you can help, even a little, your reply will count. And if you can’t, no worries.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See the request</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'organization_name', 'loop_name', 'requester_name', 'request_url', 'app_name', 'recipient_first_name', 'requester_first_name', 'requester_short_name', 'request_title'],
         ],
 
         // TASK-1802 (demande Cyril) — un Evenement propose dans une Boucle.
@@ -581,44 +560,21 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_event_created' => [
             'name_fr' => 'Nouvel évènement proposé dans une Boucle',
             'name_en' => 'New event proposed in a Loop',
-            'subject_fr' => '{{ event_title }} — {{ event_date }}',
-            'subject_en' => '{{ event_title }} — {{ event_date }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> a proposé un nouvel évènement dans la Boucle <strong>{{ loop_name }}</strong> : <strong>{{ event_title }}</strong>, le {{ event_date }}.</p><p>{{ event_practical_info }}</p><p>{{ event_description }}</p><p><a href="{{ event_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p><p>Rien ne presse : l’évènement vous attend, vous y répondrez quand vous voudrez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> proposed a new event in the Loop <strong>{{ loop_name }}</strong>: <strong>{{ event_title }}</strong>, on {{ event_date }}.</p><p>{{ event_practical_info }}</p><p>{{ event_description }}</p><p><a href="{{ event_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p><p>No rush: the event will wait for you.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_name',
-                'organization_name', 'loop_name', 'event_title', 'event_date',
-                'event_description', 'event_practical_info', 'event_url',
-                'preferences_url', 'app_name',
-            ],
+            'subject_fr' => '{{ author_short_name }} propose : {{ event_title }}, {{ event_date }}',
+            'subject_en' => '{{ author_short_name }} suggests: {{ event_title }}, {{ event_date }}',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} vous propose un moment ensemble dans la Boucle <strong>{{ loop_name }}</strong> : <strong>{{ event_title }}</strong>, le {{ event_date }}.</p><p>{{ event_practical_info }}</p><p>{{ event_description }}</p><p><a href="{{ event_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p><p>Rien ne presse : l’évènement vous attend, vous y répondrez quand vous voudrez.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} suggests getting together in the <strong>{{ loop_name }}</strong> Loop: <strong>{{ event_title }}</strong>, on {{ event_date }}.</p><p>{{ event_practical_info }}</p><p>{{ event_description }}</p><p><a href="{{ event_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p><p>No rush: the event will wait for you.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'author_name', 'organization_name', 'loop_name', 'event_title', 'event_date', 'event_description', 'event_practical_info', 'event_url', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
         'loop_invitation' => [
             'name_fr' => 'Invitation à rejoindre une Boucle',
             'name_en' => 'Invitation to join a Loop',
-            'subject_fr' => '{{ sender_name }} vous invite à rejoindre la Boucle {{ loop_name }}',
-            'subject_en' => '{{ sender_name }} invites you to join the {{ loop_name }} Loop',
-            'content_html_fr' => '<h1>{{ sender_name }} vous invite à rejoindre {{ loop_name }}</h1>
-<p>Bonjour {{ recipient_name }},</p>
-<p><strong>{{ sender_name }}</strong> vous invite à rejoindre la Boucle <strong>{{ loop_name }}</strong> au sein de {{ organization_name }}.</p>
-<p><em>{{ loop_tagline }}</em></p>
-<blockquote>{{ personal_message }}</blockquote>
-<p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir l\'invitation et rejoindre la Boucle</a></p>
-<p>Cette invitation expire le {{ expires_at }}.</p>
-',
-            'content_html_en' => '<h1>{{ sender_name }} invites you to join {{ loop_name }}</h1>
-<p>Hello {{ recipient_name }},</p>
-<p><strong>{{ sender_name }}</strong> invites you to join the <strong>{{ loop_name }}</strong> Loop within {{ organization_name }}.</p>
-<p><em>{{ loop_tagline }}</em></p>
-<blockquote>{{ personal_message }}</blockquote>
-<p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the invitation and join the Loop</a></p>
-<p>This invitation expires on {{ expires_at }}.</p>
-',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
-                'loop_name', 'loop_tagline', 'personal_message', 'invitation_url',
-                'expires_at', 'app_name',
-            ],
+            'subject_fr' => '{{ sender_name }} vous invite dans la Boucle « {{ loop_name }} »',
+            'subject_en' => '{{ sender_name }} invites you to the “{{ loop_name }}” Loop',
+            'content_html_fr' => '<p>{{ recipient_greeting }}</p><p><strong>{{ sender_name }}</strong> vous invite à rejoindre la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}.</p><p><em>{{ loop_tagline }}</em></p><blockquote>{{ personal_message }}</blockquote><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir l’invitation et rejoindre la Boucle</a></p><p>Cette invitation expire le {{ expires_at }}.</p>',
+            'content_html_en' => '<p>{{ recipient_greeting }}</p><p><strong>{{ sender_name }}</strong> invites you to join the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}.</p><p><em>{{ loop_tagline }}</em></p><blockquote>{{ personal_message }}</blockquote><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the invitation and join the Loop</a></p><p>This invitation expires on {{ expires_at }}.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'organization_name', 'loop_name', 'loop_tagline', 'personal_message', 'invitation_url', 'expires_at', 'app_name', 'recipient_greeting'],
         ],
         // TASK-1659 — "Création de comptes en masse" : contrairement a
         // loop_invitation, ce lien cree DIRECTEMENT le compte au clic (pas

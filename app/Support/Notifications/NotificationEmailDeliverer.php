@@ -34,6 +34,7 @@ use App\Support\ScopedReadCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -1064,8 +1065,18 @@ final class NotificationEmailDeliverer
 
             $auteur = $notification->actor_id ? User::find((string) $notification->actor_id) : null;
 
-            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale);
-            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale);
+            // TASK-1922 — l'email dit CE QUI est demandé. `event_id` est
+            // l'identifiant du message de demande (`LoopMessageService::
+            // notifierLaDemandeDAide()`), relu dans la même Boucle.
+            $demande = LoopMessage::withoutGlobalScopes()
+                ->whereKey((string) $notification->event_id)
+                ->where('loop_id', $loop->id)
+                ->first();
+            $titre = $demande === null ? '' : (trim((string) ($demande->metadata['title'] ?? ''))
+                ?: Str::limit(trim((string) $demande->body), 140));
+
+            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre);
+            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale, $titre);
 
             return [
                 'subject' => $reel['subject'],

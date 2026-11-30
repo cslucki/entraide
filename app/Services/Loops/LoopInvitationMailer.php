@@ -382,6 +382,7 @@ class LoopInvitationMailer
         ?User $auteur = null,
         ?string $urlOverride = null,
         ?string $locale = null,
+        string $titreDemande = '',
     ): array {
         $langue = $locale ?: app()->getLocale();
         $langueOrigine = app()->getLocale();
@@ -412,6 +413,8 @@ class LoopInvitationMailer
                     'recipient_first_name' => $destinataire->publicFirstName(),
                     'requester_first_name' => $auteur?->publicFirstName() ?? __('profile.deactivated_user'),
                     'requester_short_name' => $auteur?->publicShortName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — le titre de la demande, pour dire ce qui est demandé.
+                    'request_title' => $titreDemande,
                     'request_url' => $url,
                     'app_name' => config('app.name'),
                 ],
@@ -494,12 +497,17 @@ class LoopInvitationMailer
         $extraKeys = [
             'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
             'loop_name', 'loop_tagline', 'personal_message', 'invitation_url',
-            'expires_at', 'app_name',
+            'expires_at', 'app_name', 'recipient_greeting',
         ];
         $vars = array_merge(
             $sender ? $emailer->availableVariables($sender) : [],
             [
                 'recipient_name' => $invitation->recipient_name ?: $invitation->recipient_email,
+                // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+                // « Bonjour, » : jamais l'adresse email dans le salut.
+                'recipient_greeting' => filled(trim((string) $invitation->recipient_name))
+                    ? __('notifications.greeting_named', ['name' => trim((string) $invitation->recipient_name)])
+                    : __('notifications.greeting_anonymous'),
                 'recipient_email' => $invitation->recipient_email,
                 'sender_name' => $sender?->fullName ?? '',
                 'organization_name' => $organization?->name ?? '',

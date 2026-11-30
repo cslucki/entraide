@@ -159,13 +159,21 @@ class TASK1922PrenomsDansLesEmailsTest extends TestCase
         $this->assertNotNull(DB::table('system_email_templates')->whereNull('organization_id')
             ->where('slug', 'loop_mention_created')->where('locale', 'fr')->first(), 'précondition : le gabarit global existe');
 
+        // Une base installée avant T1922 : sa liste ignore encore les prénoms.
+        // (Une base neuve naît avec, le catalogue les déclarant désormais.)
+        $avant = ['recipient_name', 'author_name', 'loop_name', 'message_excerpt'];
+        DB::table('system_email_templates')->whereNull('organization_id')
+            ->where('slug', 'loop_mention_created')->where('locale', 'fr')
+            ->update(['variables' => json_encode($avant)]);
+
         $migration = require database_path(self::MIGRATION);
+        $migration->up();
         $textesApres = $instantane();
         $declarees = $variables('loop_mention_created');
 
         $migration->down();
         $this->assertSame($textesApres, $instantane(), 'down() ne touche à aucun sujet ni corps');
-        $this->assertNotContains('author_short_name', $variables('loop_mention_created'), 'down() remet la liste d\'avant');
+        $this->assertSame($avant, $variables('loop_mention_created'), 'down() remet la liste d\'avant');
 
         $migration->up();
         $this->assertSame($textesApres, $instantane(), 'up() ne touche à aucun sujet ni corps');

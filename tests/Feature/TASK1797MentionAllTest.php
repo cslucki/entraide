@@ -400,8 +400,11 @@ class TASK1797MentionAllTest extends TestCase
         );
 
         $this->assertNotNull($contenu);
-        $this->assertStringContainsString('tous les membres', $contenu['subject']);
+        // TASK-1922 — « s’adresse à toute la Boucle » a remplacé « a mentionné
+        // tous les membres » : le collectif ne dit toujours pas « vous ».
+        $this->assertStringContainsString('toute la Boucle', $contenu['subject']);
         $this->assertStringNotContainsString('vous a mentionné', $contenu['subject']);
+        $this->assertStringNotContainsString('à vous', $contenu['subject']);
         $this->assertStringContainsString($this->loop->name, $contenu['subject']);
     }
 
@@ -429,7 +432,9 @@ class TASK1797MentionAllTest extends TestCase
             $this->membre->fresh(),
         );
 
-        $this->assertStringContainsString('vous a mentionné', $contenu['subject']);
+        // TASK-1922 — « s’adresse à vous » a remplacé « vous a mentionné ».
+        $this->assertStringContainsString('s’adresse à vous', $contenu['subject']);
+        $this->assertStringNotContainsString('toute la Boucle', $contenu['subject']);
     }
 
     // =========================================================================
@@ -575,17 +580,25 @@ class TASK1797MentionAllTest extends TestCase
         $reprise = require database_path('migrations/2026_11_24_100100_habillage_organisation_tous_les_gabarits.php');
         $migration = $reprise::transformer($migration);
 
-        foreach ([
-            $definition['subject_fr'],
-            $definition['subject_en'],
-            $definition['content_html_fr'],
-            $definition['content_html_en'],
-        ] as $texte) {
-            $this->assertStringContainsString(
-                str_replace("'", "\\'", $texte),
-                $migration,
-                'la migration doit porter exactement le texte du catalogue',
-            );
+        // TASK-1922 — puis la reprise humanisée : son texte « avant » est celui
+        // que T1894 a laissé, son texte « après » est le catalogue.
+        $humanisation = require database_path('migrations/2026_11_30_220000_humaniser_gabarits_famille_boucles.php');
+        $etapes = collect($humanisation::reprises())->where('slug', 'loop_mention_all_created');
+        $this->assertCount(2, $etapes);
+
+        foreach ($etapes as $etape) {
+            foreach (['avant_subject', 'avant_content'] as $cle) {
+                $this->assertStringContainsString(
+                    str_replace("'", "\\'", $etape[$cle]),
+                    $migration,
+                    'la reprise T1922 doit partir exactement du texte que T1894 a laissé',
+                );
+            }
+
+            $this->assertSame($definition['subject_'.$etape['locale']], $etape['apres_subject'],
+                'le catalogue doit porter exactement le texte posé par la reprise T1922');
+            $this->assertSame($definition['content_html_'.$etape['locale']], $etape['apres_content'],
+                'le catalogue doit porter exactement le texte posé par la reprise T1922');
         }
     }
 }
