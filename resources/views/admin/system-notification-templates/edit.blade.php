@@ -55,8 +55,8 @@
                         </p>
                     @endunless
 
-                    <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem]">
-                        <form method="POST" action="{{ route('admin.system-notification-templates.update', $template) }}" class="space-y-5">
+                    <div class="grid gap-6 md:grid-cols-3">
+                        <form method="POST" action="{{ route('admin.system-notification-templates.update', $template) }}" class="space-y-5 md:col-span-2">
                             @csrf
                             @method('PUT')
 
@@ -168,7 +168,9 @@
 
     <script>
         (function () {
-            var exemples = @json($exemples);
+            // Seulement les variables PERMISES : une variable refusee reste
+            // visible telle quelle dans l'apercu, comme elle le serait a l'envoi.
+            var exemples = @json(array_intersect_key($exemples, array_flip($variablesPermises)));
             var titre = document.getElementById('title');
             var corps = document.getElementById('body');
             var apercuTitre = document.querySelector('[data-apercu-titre]');
