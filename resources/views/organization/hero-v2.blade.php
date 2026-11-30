@@ -45,6 +45,16 @@ $primaryCtaUrl = $showInternalHomepageContent
 $secondaryCtaUrl = $showInternalHomepageContent
     ? $safeUrl($settings['secondary_cta_url'] ?? null, route('organization.loops.index', $organization))
     : route('organization.login', $organization);
+
+// TASK-1921 correctif D (demande de Cyril, 30/11) — une porte vers `/login`,
+// la connexion GLOBALE, pour la recette : sur le jumeau local, la connexion
+// par `/org/main/login` ne permet pas a Cyril d'entrer.
+//
+// Seulement en LOCAL, ou servi par un tunnel Cloudflare (`*.trycloudflare.com`,
+// qui pointe sur le poste local). JAMAIS en production, meme avec un en-tete
+// `Host` fabrique : l'environnement est verifie d'abord.
+$connexionDeRecette = ! app()->isProduction()
+    && (app()->environment('local') || str_ends_with(mb_strtolower(request()->getHost()), '.trycloudflare.com'));
 ?>
 <!DOCTYPE html>
 {{-- TASK-1471 : la cle de theme est posee cote SERVEUR. Un visiteur anonyme
@@ -202,6 +212,14 @@ $secondaryCtaUrl = $showInternalHomepageContent
       </div>
       <div class="cta-row" data-anim>
         <a href="{{ $primaryCtaUrl }}" class="cta-primary">{{ $settingText('primary_cta_label', 'hero.cta_primary', ['CTA primaire — label']) }} <i class="ti ti-arrow-right"></i></a>
+        {{-- TASK-1921 correctif D — la connexion de recette, voir `$connexionDeRecette`.
+             Elle ne contredit pas T1745 (un seul « Connexion » visible) : un
+             visiteur de la production ne la voit jamais. --}}
+        @if($connexionDeRecette)
+          @guest
+            <a href="{{ route('login') }}" class="cta-secondary" data-hero-local-login><i class="ti ti-login"></i>{{ __('hero.local_login') }}</a>
+          @endguest
+        @endif
         {{-- TASK-1745 (demande Cyril, 03/11) — plus de « Connexion » ICI.
 
              La barre du haut en porte deja un, visible sur bureau comme sur

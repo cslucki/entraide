@@ -42,6 +42,8 @@ return [
     'country_label' => 'Country',
     'country_placeholder' => 'Select your country',
     'password_label' => 'Password',
+    'password_show' => 'Show password',
+    'password_hide' => 'Hide password',
     'password_placeholder' => '8 characters minimum',
     'password_confirm_label' => 'Confirm password',
     'has_account' => 'Already have an account?',

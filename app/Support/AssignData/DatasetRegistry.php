@@ -267,6 +267,11 @@ class DatasetRegistry
             new Dataset('image_optimization_batches', 'image_optimization_batches', $g, ['id', 'surface', 'status', 'total', 'organization_id', 'created_at']),
             new Dataset('image_optimization_batch_items', 'image_optimization_batch_items', $g, ['id', 'batch_id', 'surface', 'status', 'organization_id', 'created_at']),
             new Dataset('system_email_templates', 'system_email_templates', $g, ['id', 'slug', 'name', 'locale', 'enabled', 'organization_id', 'created_at']),
+            // TASK-1921 — meme sens que les gabarits d'emails : NULL est le
+            // modele GLOBAL, celui que toutes les Organizations recoivent. Le
+            // rattacher a une Organization retirerait le texte a toutes les
+            // autres.
+            new Dataset('system_notification_templates', 'system_notification_templates', $g, ['id', 'slug', 'locale', 'enabled', 'organization_id', 'created_at']),
             new Dataset('admin_ai_interactions', 'admin_ai_interactions', $g, ['id', 'user_id', 'provider', 'model', 'status', 'organization_id', 'created_at']),
             // TASK-1803 — NULL signifie litteralement « toutes les
             // Organizations » : c'est la cible deliberee d'un envoi en masse
