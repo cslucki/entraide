@@ -5,14 +5,37 @@ return [
         'created' => 'Demande publiée avec succès.',
         'created_and_relayed' => 'Demande publiée et annoncée dans la Boucle.',
         'updated' => 'Demande mise à jour.',
-        'closed' => 'Demande fermée.',
+        'closed' => 'Votre demande est marquée comme pourvue.',
     ],
 
-    'relay_loop_label' => 'Partager aussi dans une Boucle',
+    'relay_loop_label' => 'Envoyer aussi dans des Boucles',
     'relay_loop_none' => 'Ne pas partager dans une Boucle',
-    'relay_loop_help' => 'Votre demande sera partagée dans la Boucle sélectionnée après sa publication.',
+    'relay_loop_help' => 'Les membres de chaque Boucle cochée sont prévenus, y compris par email. Dans une Boucle dont vous n’êtes pas propriétaire, l’envoi attend sa validation.',
     'relay_loop_invalid' => 'Cette Boucle n’est pas une destination de relais autorisée.',
     'relay_failed' => 'La demande a bien été créée, mais son annonce dans la Boucle n’a pas pu être publiée.',
+    // TASK-1916 C4 — envoi dans plusieurs Boucles, et validation par le proprietaire.
+    'relay_needs_approval' => 'Envoi après validation du propriétaire',
+    'relay_loops_none_available' => 'Vous n’êtes membre d’aucune Boucle pour l’instant.',
+    'relay_sent_to' => 'Envoyée dans : :loops.',
+    'relay_pending_for' => 'En attente de validation pour : :loops.',
+    'relay_moderation' => [
+        'nav' => 'Validation des envois',
+        'title' => 'Demandes d’aide à valider',
+        'intro' => 'Ces demandes d’aide attendent votre accord avant d’être envoyées dans la Boucle, à tous ses membres (notification et email). La demande est déjà publiée dans l’organisation.',
+        'empty' => 'Aucune demande d’aide n’attend de validation.',
+        'count' => '{1} 1 en attente|[2,*] :count en attente',
+        'see_all' => 'Tout voir',
+        'loop' => 'Boucle « :loop »',
+        'by' => 'Demandée par :name',
+        'organization' => 'Organisation : :name',
+        'read' => 'Voir la demande',
+        'approve' => 'Valider l’envoi',
+        'reject' => 'Refuser',
+        'approved' => 'Demande envoyée dans la Boucle « :loop ».',
+        'rejected' => 'Envoi refusé : la demande n’est pas envoyée dans la Boucle « :loop ».',
+        'failed' => 'Cette demande ne peut plus être envoyée dans la Boucle (demande close, ou personne sortie de la Boucle). Vous pouvez refuser l’envoi.',
+        'already' => 'Cet envoi a déjà été traité.',
+    ],
     'chat_projection_body' => 'Nouvelle demande d’aide : :title',
     'view_request' => 'Voir la demande',
     'projection_unavailable' => 'Cette demande n’est plus accessible.',
@@ -74,7 +97,12 @@ return [
     // TASK-1693 bug W — plusieurs personnes peuvent proposer leur aide.
     'lifecycle' => [
         'another_offer_accepted' => "L'auteur de la demande a retenu une autre proposition. Cet échange est donc clos — merci de votre proposition.",
-        'insufficient_balance' => "Le solde de l'auteur de la demande ne couvre plus ce montant. L'echange ne peut pas etre accepte.",
+        // TASK-1916 C2 — le solde doit couvrir l'echange EN PLUS de ceux deja
+        // acceptes (plusieurs aidants, pas de decouvert).
+        'insufficient_balance' => 'Le solde de la personne aidée ne couvre pas cet échange en plus de ceux déjà acceptés. L’échange ne peut pas être accepté.',
+        // TASK-1916 C2
+        'request_fulfilled' => 'Cette demande est pourvue : elle ne reçoit plus de proposition.',
+        'exchange_already_active' => 'Un autre échange est déjà en cours avec cette personne sur cette demande.',
     ],
     // TASK-1749 — le bandeau du formulaire de relance.
     'relaunch_notice' => 'Vous relancez une demande similaire à « :title ». Les textes et les pièces jointes sont repris ; ajustez ce que vous voulez avant de publier. L\'échéance est à redéfinir.',

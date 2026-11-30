@@ -32,8 +32,8 @@ use Tests\TestCase;
  * L'audit prealable (section 1 du mandat) a identifie quatre endroits ou
  * une ligne `messages` nait pour la messagerie privee :
  * `MessageThread::sendMessage()` (TASK-1844), `MessageSysteme::ecrire()`
- * (messages systeme d'entraide), `ServiceRequestLifecycle::markHandled()`
- * (un message systeme PAR transaction concurrente refusee) et
+ * (messages systeme d'entraide), `ServiceRequestLifecycle::markFulfilled()`
+ * (un message systeme PAR proposition en attente declinee, TASK-1916 C2) et
  * `MessageController` (premiere ligne d'une conversation directe). Les
  * quatre passent par le MEME point d'entree,
  * `ConversationBroadcaster::diffuserApresCommit()` — ce fichier verifie
@@ -248,17 +248,21 @@ class TASK1845ConversationBroadcastTest extends TestCase
     // ── 3. Offres concurrentes refusees : ServiceRequestLifecycle ──────────
 
     /**
-     * TASK-1845 — `markHandled()` ecrit UN message systeme PAR transaction
-     * concurrente refusee, dans une boucle : la diffusion doit suivre
-     * exactement ce decompte, une fois par CONVERSATION distincte, jamais
-     * une fois pour tout le lot.
+     * TASK-1845 — le cycle de vie ecrit UN message systeme PAR proposition
+     * declinee, dans une boucle : la diffusion doit suivre exactement ce
+     * decompte, une fois par CONVERSATION distincte, jamais une fois pour
+     * tout le lot.
+     *
+     * TASK-1916 C2 — ce n'est plus l'acceptation (`markHandled()`, supprime)
+     * mais « Ma demande est pourvue » (`markFulfilled()`) qui decline les
+     * propositions en attente. L'echange accepte, lui, ne recoit rien.
      */
-    public function test_markhandled_diffuse_une_fois_par_transaction_concurrente_refusee(): void
+    public function test_markfulfilled_diffuse_une_fois_par_proposition_en_attente_declinee(): void
     {
         config()->set('conversation_realtime.enabled', true);
 
-        // `ServiceRequestLifecycle::markHandled()` relit les transactions
-        // concurrentes via une requete scopee (`BelongsToOrganizationScope`) :
+        // `ServiceRequestLifecycle::markFulfilled()` relit les propositions
+        // en attente via une requete scopee (`BelongsToOrganizationScope`) :
         // sans contexte tenant courant, elle echoue fail-closed (`0 = 1`,
         // TASK-1670) et ne trouverait silencieusement AUCUNE concurrente.
         app()->instance('current_organization', $this->organization);
@@ -300,7 +304,9 @@ class TASK1845ConversationBroadcastTest extends TestCase
 
         Event::fake([ConversationMessageCreated::class]);
 
-        (new ServiceRequestLifecycle)->markHandled($accepted);
+        (new ServiceRequestLifecycle)->markFulfilled($request);
+
+        $this->assertSame('accepted', $accepted->fresh()->status);
 
         Event::assertDispatchedTimes(ConversationMessageCreated::class, 2);
         Event::assertDispatched(

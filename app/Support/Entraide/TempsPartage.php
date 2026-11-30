@@ -99,6 +99,42 @@ final class TempsPartage
         return __('entraide.temps.minutes', ['n' => max(0, (int) $points) * self::MINUTES_PAR_POINT]);
     }
 
+    /**
+     * TASK-1916 C2 (Cyril, 29/11) — le temps EN MINUTES, puis son equivalent en
+     * points : « 30 min · 30 pts ». Un coup de main offert reste « Offert ».
+     */
+    public static function minutesEtPoints(?int $points, bool $offertSiZero = true): string
+    {
+        $n = max(0, (int) $points);
+
+        if ($n === 0 && $offertSiZero) {
+            return __('entraide.temps.offert');
+        }
+
+        return trans_choice('entraide.temps.double', $n, ['temps' => self::enMinutes($n), 'points' => $n]);
+    }
+
+    /**
+     * TASK-1916 C2 — la fourchette d'une demande d'aide, en minutes : « 20 – 30 min »,
+     * « 20+ min » sans plafond ; avec `$avecPoints`, suivie de l'equivalent en
+     * points (« 20 – 30 min · 20–30 pts »).
+     */
+    public static function fourchette(?int $min, ?int $max, bool $avecPoints = false): string
+    {
+        $min = max(0, (int) $min);
+        $max = $max ? max(0, (int) $max) : null;
+
+        $temps = __('entraide.temps.minutes', [
+            'n' => $max ? ($min * self::MINUTES_PAR_POINT).' – '.($max * self::MINUTES_PAR_POINT) : ($min * self::MINUTES_PAR_POINT).'+',
+        ]);
+
+        if (! $avecPoints) {
+            return $temps;
+        }
+
+        return trans_choice('entraide.temps.double', $max ?? $min, ['temps' => $temps, 'points' => $max ? $min.'–'.$max : $min.'+']);
+    }
+
     public static function estOffert(?int $points): bool
     {
         return max(0, (int) $points) === 0;

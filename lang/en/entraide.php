@@ -22,6 +22,7 @@ return [
         'proposition_envoyee' => 'Offer sent!',
         'echange_accepte' => 'Help accepted.',
         'echange_decline' => 'Offer declined.',
+        'echange_repris' => 'Exchange resumed: the offer is pending again.',
         'ajustement_impossible' => 'The time can only be adjusted while the offer is pending.',
         'temps_ajuste' => 'Time adjusted.',
         'echange_annule' => 'Mutual aid cancelled.',

@@ -260,7 +260,7 @@ class DashboardController extends Controller
 
         $serviceRequests = ServiceRequest::where('organization_id', $organization->id)
             ->where('user_id', $user->id)
-            ->with(['category', 'attachments', 'transactions'])
+            ->with(['category', 'skill', 'transactions'])
             ->latest()
             ->paginate(20);
 
@@ -338,7 +338,8 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        $serviceRequest->load(['user', 'category', 'attachments', 'transactions.buyer']);
+        // TASK-1916 C2 — le repondant a une demande est l'aidant (`seller`).
+        $serviceRequest->load(['user', 'category', 'skill', 'attachments', 'transactions.seller']);
 
         $respondents = $serviceRequest->transactions;
 
@@ -357,7 +358,7 @@ class DashboardController extends Controller
 
         $services = Service::where('organization_id', $organization->id)
             ->where('user_id', $user->id)
-            ->with(['category', 'images', 'transactions'])
+            ->with(['category', 'skills', 'transactions'])
             ->latest()
             ->paginate(20);
 
@@ -378,7 +379,8 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        $service->load(['user', 'category', 'images', 'transactions.buyer']);
+        // TASK-1916 C2 — `skills` : les sous-categories de competences.
+        $service->load(['user', 'category', 'skills', 'images', 'transactions.buyer']);
 
         $respondents = $service->transactions;
 

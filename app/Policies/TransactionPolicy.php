@@ -34,6 +34,25 @@ class TransactionPolicy
             && $user->id === $transaction->decisionMakerId() && $transaction->status === 'pending';
     }
 
+    /**
+     * TASK-1916 C2 — « Continuer l'echange » : l'AIDE rouvre une proposition
+     * declinee sur sa demande, tant que celle-ci n'est pas pourvue.
+     *
+     * Seul l'aide : c'est lui qui decide sur une demande (`decisionMakerId()`),
+     * donc lui qui avait decline — ou pour qui la proposition l'avait ete
+     * d'office, avant que plusieurs aidants soient possibles.
+     */
+    public function resume(User $user, Transaction $transaction): bool
+    {
+        $demande = $transaction->request_id !== null ? $transaction->serviceRequest : null;
+
+        return $this->resourceBelongsToCurrentOrganization($transaction)
+            && $demande !== null
+            && $demande->status !== 'closed'
+            && $transaction->status === 'refused'
+            && $user->id === $transaction->buyer_id;
+    }
+
     public function adjust(User $user, Transaction $transaction): bool
     {
         return $this->resourceBelongsToCurrentOrganization($transaction)

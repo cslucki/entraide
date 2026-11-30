@@ -160,115 +160,135 @@ class TASK1693MultipleHelpOffersTest extends TestCase
         $this->assertSame('open', $demande->fresh()->status);
     }
 
-    /** L'ACCEPTATION pourvoit la demande, et elle quitte alors l'explorateur. */
-    public function test_accepting_is_what_takes_the_request_out_of_the_explorer(): void
+    /**
+     * TASK-1916 C2 — PLUSIEURS aidants (decision Cyril, 29/11) : accepter ne
+     * pourvoit plus la demande. Elle reste ouverte, dans l'explorateur, et peut
+     * recevoir d'autres propositions. Auparavant (T1693 bug W) l'acceptation la
+     * passait `in_progress` et la sortait de l'explorateur.
+     */
+    public function test_accepting_keeps_the_request_open_in_the_explorer(): void
     {
         $demande = $this->demande();
         $retenue = $this->proposer($demande, $this->membre());
-
-        $this->accepter($retenue)->assertRedirect();
-
-        $this->assertSame('in_progress', $demande->fresh()->status);
-        $this->assertFalse(ServiceRequest::open()->where('id', $demande->id)->exists());
-    }
-
-    /**
-     * Les propositions CONCURRENTES sont closes, et on le DIT a chacun.
-     *
-     * Les laisser vivre sur une demande deja pourvue recreerait le mensonge
-     * d'interface corrige au bug L : des boutons « Accepter / Refuser » sans
-     * objet, pour des gens a qui personne n'a rien dit.
-     */
-    public function test_competing_offers_are_closed_and_their_authors_told(): void
-    {
-        $demande = $this->demande();
-        $retenue = $this->proposer($demande, $this->membre(), 20);
-        $ecartee = $this->proposer($demande, $this->membre(), 30);
 
         $this->accepter($retenue)->assertRedirect();
 
         $this->assertSame('accepted', $retenue->fresh()->status);
-        $this->assertSame('refused', $ecartee->fresh()->status);
-
-        $this->assertDatabaseHas('messages', [
-            'transaction_id' => $ecartee->id,
-            'type' => 'system',
-            'body' => __('requests.lifecycle.another_offer_accepted'),
-        ]);
+        $this->assertSame('open', $demande->fresh()->status);
+        $this->assertTrue(ServiceRequest::open()->where('id', $demande->id)->exists());
     }
 
-    /** Le fil de la proposition RETENUE ne recoit pas ce message. */
-    public function test_the_accepted_thread_is_not_told_it_was_set_aside(): void
+    /**
+     * TASK-1916 C2 — les autres propositions ne sont plus declinees d'office :
+     * le demandeur peut accepter un deuxieme aidant.
+     */
+    public function test_competing_offers_stay_pending_and_can_be_accepted_too(): void
     {
         $demande = $this->demande();
-        $retenue = $this->proposer($demande, $this->membre());
-        $this->proposer($demande, $this->membre(), 30);
+        $premiere = $this->proposer($demande, $this->membre(), 20);
+        $seconde = $this->proposer($demande, $this->membre(), 30);
 
+        $this->accepter($premiere)->assertRedirect();
+        $this->assertSame('pending', $seconde->fresh()->status);
+
+        $this->accepter($seconde)->assertRedirect()->assertSessionMissing('error');
+
+        $this->assertSame('accepted', $premiere->fresh()->status);
+        $this->assertSame('accepted', $seconde->fresh()->status);
+        $this->assertSame('open', $demande->fresh()->status);
+    }
+
+    /**
+     * TASK-1916 C2 — « Ma demande est pourvue » ferme la demande et decline les
+     * propositions encore EN ATTENTE, en le DISANT dans chaque fil : leur
+     * laisser « Accepter / Decliner » sur une demande close serait le mensonge
+     * d'interface corrige au bug L. L'echange deja accepte continue, sans
+     * message.
+     */
+    public function test_marking_the_request_fulfilled_declines_pending_offers_and_tells_them(): void
+    {
+        $demande = $this->demande();
+        $retenue = $this->proposer($demande, $this->membre(), 20);
+        $enAttente = $this->proposer($demande, $this->membre(), 30);
         $this->accepter($retenue)->assertRedirect();
 
+        $this->actingAs($this->demandeur)
+            ->delete(route('organization.requests.destroy', [
+                'organization' => $this->organization->slug,
+                'request' => $demande,
+            ]))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('closed', $demande->fresh()->status);
+        $this->assertSame('accepted', $retenue->fresh()->status);
+        $this->assertSame('refused', $enAttente->fresh()->status);
+
+        $this->assertDatabaseHas('messages', [
+            'transaction_id' => $enAttente->id,
+            'type' => 'system',
+            'body' => __('messages.systeme.demande_pourvue'),
+        ]);
         $this->assertSame(
             0,
             Message::where('transaction_id', $retenue->id)
-                ->where('body', __('requests.lifecycle.another_offer_accepted'))
+                ->where('body', __('messages.systeme.demande_pourvue'))
                 ->count(),
         );
     }
 
-    /**
-     * Relacher une CONCURRENTE ne rouvre pas une demande deja pourvue.
-     *
-     * Sans cette condition, refuser l'une des offres ecartees ferait
-     * reapparaitre dans l'explorateur une demande dont quelqu'un s'occupe deja.
-     * C'etait sans danger tant qu'une seule proposition pouvait exister.
-     */
-    public function test_releasing_a_competing_offer_does_not_reopen_a_handled_request(): void
+    /** Seul l'AUTEUR de la demande peut la declarer pourvue. */
+    public function test_only_the_requester_can_mark_the_request_fulfilled(): void
     {
         $demande = $this->demande();
-        $retenue = $this->proposer($demande, $this->membre());
-        $ecartee = $this->proposer($demande, $this->membre(), 30);
+        $aidant = $this->membre();
+        $proposition = $this->proposer($demande, $aidant);
 
-        $this->accepter($retenue)->assertRedirect();
-
-        // On force l'ecartee a revenir en attente, puis on l'annule : le
-        // chemin « relacher » doit rester sans effet sur la demande.
-        //
-        // `refresh()` est INDISPENSABLE : `markHandled()` vient de passer cette
-        // ligne a `refused` en base, mais l'instance locale porte encore
-        // `pending`. Un `forceFill(['status' => 'pending'])` sur elle ne rend
-        // donc AUCUN attribut sale, et `save()` n'ecrit rien — le test
-        // mesurait un refus d'autorisation (403) au lieu du chemin visé.
-        $ecartee->refresh();
-        $ecartee->forceFill(['status' => 'pending'])->save();
-
-        $this->actingAs($this->demandeur)
-            ->patch(route('organization.transactions.cancel', [
+        $this->actingAs($aidant)
+            ->delete(route('organization.requests.destroy', [
                 'organization' => $this->organization->slug,
-                'transaction' => $ecartee,
+                'request' => $demande,
             ]))
-            ->assertRedirect();
+            ->assertForbidden();
 
-        $this->assertSame('in_progress', $demande->fresh()->status,
-            'quelqu\'un s\'occupe deja de cette demande');
+        $this->assertSame('open', $demande->fresh()->status);
+        $this->assertSame('pending', $proposition->fresh()->status);
     }
 
-    /** Mais relacher la SEULE proposition rouvre bien la demande. */
-    public function test_releasing_the_only_offer_reopens_the_request(): void
+    /** TASK-1916 C2 — terminer un echange ne ferme plus la demande. */
+    public function test_completing_an_exchange_does_not_close_the_request(): void
     {
         $demande = $this->demande();
-        $seule = $this->proposer($demande, $this->membre());
-
-        $this->accepter($seule)->assertRedirect();
-        $this->assertSame('in_progress', $demande->fresh()->status);
+        $retenue = $this->proposer($demande, $this->membre(), 20);
+        $this->accepter($retenue)->assertRedirect();
 
         $this->actingAs($this->demandeur)
-            ->patch(route('organization.transactions.cancel', [
+            ->patch(route('organization.transactions.complete', [
                 'organization' => $this->organization->slug,
-                'transaction' => $seule,
+                'transaction' => $retenue,
             ]))
             ->assertRedirect();
 
-        $this->assertSame('open', $demande->fresh()->status,
-            'plus rien ne la tient : elle repart a la recherche d\'aide');
+        $this->assertSame('completed', $retenue->fresh()->status);
+        $this->assertSame('open', $demande->fresh()->status);
+        $this->assertSame(480, $this->demandeur->fresh()->points_balance, 'chaque aidant debite le demandeur');
+    }
+
+    /** Une demande pourvue ne recoit plus de proposition. */
+    public function test_a_fulfilled_request_refuses_new_offers(): void
+    {
+        $demande = $this->demande();
+        $demande->forceFill(['status' => 'closed'])->save();
+
+        $this->actingAs($this->membre())
+            ->post(route('organization.transactions.store', ['organization' => $this->organization->slug]), [
+                'request_id' => $demande->id,
+                'points_proposed' => 20,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error', __('requests.lifecycle.request_fulfilled'));
+
+        $this->assertSame(0, Transaction::where('request_id', $demande->id)->count());
     }
 
     /**

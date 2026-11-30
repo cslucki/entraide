@@ -17,6 +17,7 @@ use App\Services\Ai\ClarifyUserHelpRequestService;
 use App\Services\Ai\Contracts\AiProvider;
 use App\Services\Ai\LoopKnowledgeAnswerService;
 use App\Services\ChatLoop\ChatLoopAiService;
+use App\Services\HelpRequestRelayService;
 use App\Services\LoopGovernanceService;
 use App\Services\LoopMessageService;
 use App\Services\Loops\LoopLifecycleService;
@@ -961,6 +962,14 @@ class LoopController extends Controller
 
         $loopInvitations = $canManageJoinRequests ? $this->loopInvitationsFor($loop) : collect();
 
+        // TASK-1916 C4 — le proprietaire (ou un administrateur) voit, dans sa
+        // Boucle, les demandes d'aide qui attendent sa validation pour y etre
+        // envoyees. Ceux qui envoient sans attendre sont ceux qui decident.
+        $relaisService = app(HelpRequestRelayService::class);
+        $relaisEnAttente = $relaisService->envoieDirectement($user, $loop)
+            ? $relaisService->enAttente((string) $loop->organization_id, $loop)
+            : collect();
+
         // Governance controls follow the resolved permissions, never a role
         // label read in Blade (TASK-1079 CP5ter).
         $resolver = app(LoopPermissionResolver::class);
@@ -972,7 +981,7 @@ class LoopController extends Controller
 
         return view('loops.show', compact(
             'loop', 'eligibleReferrals', 'isMember', 'clarificationEnabled',
-            'canManageJoinRequests', 'pendingJoinRequests', 'loopInvitations', 'governance',
+            'canManageJoinRequests', 'pendingJoinRequests', 'loopInvitations', 'governance', 'relaisEnAttente',
         ) + [
             'helpRequestAnalysis' => $helpRequest['analysis'] ?? null,
             'helpRequestIntention' => $helpRequest['intention'] ?? null,

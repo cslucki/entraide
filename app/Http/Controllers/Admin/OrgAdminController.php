@@ -55,6 +55,7 @@ use App\Services\GuestShell\GuestPageContextResolver;
 use App\Services\GuestShell\GuestShellDisplayModeResolver;
 use App\Services\GuestShell\GuestShellPolicyService;
 use App\Services\GuestShell\GuestShellUsageService;
+use App\Services\HelpRequestRelayService;
 use App\Services\LoopGovernanceService;
 use App\Services\Loops\AcceptationGroupeeDesDemandes;
 use App\Services\Loops\LoopCardCompositionService;
@@ -99,6 +100,9 @@ class OrgAdminController extends Controller
         // ne calcule rien. Les quatre compteurs d'origine y sont, inchanges.
         return view('admin.org.dashboard', [
             'organization' => $organization,
+            // TASK-1916 C4 — les envois de demandes d'aide en attente dans ses Boucles.
+            'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente((string) $organization->id, null, 5),
+            'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente((string) $organization->id),
             'metrics' => $metrics->for($organization),
         ]);
     }

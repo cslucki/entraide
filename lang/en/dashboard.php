@@ -95,6 +95,13 @@ return [
     'create_service' => 'Create a service',
     'my_requests' => 'My help requests',
     'close_request' => 'Close',
+    // TASK-1916 C2
+    'service_status' => [
+        'active' => 'Active',
+        'paused' => 'Paused',
+        'deleted' => 'Deleted',
+    ],
+    'mark_fulfilled' => 'My request is fulfilled',
     'no_open_request' => 'No open request.',
     // TASK-1693 bug U — a request's state, carried by the pill.
     'request_open' => 'Open',
@@ -183,11 +190,10 @@ return [
     'table_date' => 'Date',
     'table_title' => 'Title',
     'table_category' => 'Category',
-    'table_budget' => 'Budget',
+    // TASK-1916 C2 — TIME, not a points « budget ».
+    'table_time' => 'Time',
     'table_delivery_mode' => 'Mode',
     'table_attachments' => 'Attachments',
-    'table_respondents' => 'Respondents',
-    'table_points' => 'Points',
     'table_action' => 'Action',
     'no_requests' => 'No requests yet.',
     'no_services' => 'No services yet.',
@@ -196,8 +202,11 @@ return [
     'delivery_both' => 'Both',
     'has_attachments' => 'Yes',
     'no_attachments' => 'No',
-    'respondent_count' => ':count respondent|:count respondents',
-    'no_respondents' => 'No respondents',
+    // TASK-1916 C2 — helpers (request) / people helped (offer).
+    'helpers' => 'Helper|Helpers',
+    'helped' => 'Person helped|People helped',
+    'helpers_count' => '{0}—|{1}:count helper|[2,*]:count helpers',
+    'helped_count' => '{0}—|{1}:count person helped|[2,*]:count people helped',
     'create_request' => 'Create a request',
     'create_service_link' => 'Create a service',
     'back_to_dashboard' => 'Back to dashboard',
@@ -206,7 +215,6 @@ return [
     'back_to_services' => 'Back to my services',
     'edit_service' => 'Edit',
     'edit_request' => 'Edit',
-    'respondents' => 'Respondents',
     'messages_link' => 'View conversation',
 
     // TASK-1507 — SuperAdmin dashboard, across every organization.

@@ -105,7 +105,7 @@ class TASK1211CanonicalHelpRequestTest extends TestCase
         $this->assertStringContainsString('value="Relire mon dossier européen"', $html);
         $this->assertStringContainsString('Je cherche une relecture attentive avant le dépôt de mon dossier.', $html);
         $this->assertMatchesRegularExpression(
-            '/<option value="'.preg_quote($this->loop->id, '/').'"[^>]*selected/',
+            '/data-relay-loop="'.preg_quote($this->loop->id, '/').'"\s+checked/',
             $html,
         );
 
@@ -204,7 +204,7 @@ class TASK1211CanonicalHelpRequestTest extends TestCase
             $html,
         );
         $this->assertMatchesRegularExpression(
-            '/<option value="'.preg_quote($this->loop->id, '/').'"[^>]*selected/',
+            '/data-relay-loop="'.preg_quote($this->loop->id, '/').'"\s+checked/',
             $html,
         );
         $this->assertDatabaseCount('service_requests', 0);

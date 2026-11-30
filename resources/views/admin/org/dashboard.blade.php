@@ -57,6 +57,12 @@
     <p class="mb-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 px-4 py-3 text-sm text-gray-500 dark:text-gray-400" data-dashboard-attention-none>{{ __('dashboard.org_admin_attention_none') }}</p>
     @endif
 
+    {{-- TASK-1916 C4 — les envois de demandes d'aide a valider ; absente quand il n'y a rien. --}}
+    @if(($relaisEnAttenteTotal ?? 0) > 0)
+        <x-admin.relais-demandes-aide :relais="$relaisEnAttente" :total="$relaisEnAttenteTotal" :organisation="$organization"
+            :lien-page="route('organization.admin.requests-moderation', ['organization' => $organization->slug])" class="mb-6" />
+    @endif
+
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-8" data-dashboard-tiles>
         @foreach($tiles as $tile)
         <a href="{{ $tile['url'] }}" class="block bg-white dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:shadow-sm transition min-h-[92px]" data-dashboard-tile="{{ $tile['key'] }}">

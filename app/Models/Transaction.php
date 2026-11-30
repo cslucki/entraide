@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Transaction extends Model
 {
@@ -325,6 +326,33 @@ class Transaction extends Model
             )
             ->latest()
             ->first();
+    }
+
+    /**
+     * TASK-1916 C2 — les points deja ENGAGES par l'aide : ceux de ses echanges
+     * acceptes et pas encore termines, qui seront debites a leur fin.
+     *
+     * Une demande peut desormais avoir plusieurs aidants acceptes. Le solde
+     * n'etant debite qu'a la fin de chaque echange, l'acceptation doit compter
+     * ce qui est deja promis — sinon trois acceptations de 20 points sur un
+     * solde de 40 passeraient toutes, et la troisieme fin d'echange mettrait le
+     * compte a decouvert (decision Cyril : pas de decouvert).
+     */
+    public static function pointsEngagesPar(string $aideId, ?string $saufId = null): int
+    {
+        return (int) static::where('buyer_id', $aideId)
+            ->whereIn('status', ['accepted', 'buyer_done'])
+            ->when($saufId !== null, fn ($q) => $q->where('id', '!=', $saufId))
+            ->sum(DB::raw('COALESCE(points_agreed, points_proposed)'));
+    }
+
+    /** Le solde de l'aide couvre-t-il cet echange EN PLUS de ceux deja acceptes ? */
+    public function soldeCouvreLAcceptation(): bool
+    {
+        $aide = $this->buyer;
+
+        return $aide !== null
+            && $aide->points_balance >= (int) $this->points_proposed + static::pointsEngagesPar($aide->id, $this->id);
     }
 
     public function proposerId(): string

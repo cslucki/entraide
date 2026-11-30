@@ -99,6 +99,13 @@ return [
     'create_service' => 'Créer un service',
     'my_requests' => 'Mes demandes d\'aide',
     'close_request' => 'Fermer',
+    // TASK-1916 C2
+    'service_status' => [
+        'active' => 'Active',
+        'paused' => 'En pause',
+        'deleted' => 'Supprimée',
+    ],
+    'mark_fulfilled' => 'Ma demande est pourvue',
     'no_open_request' => 'Aucune demande ouverte.',
     // TASK-1693 bug U — l'etat d'une demande, porte par la pastille.
     'request_open' => 'Ouverte',
@@ -189,11 +196,10 @@ return [
     'table_date' => 'Date',
     'table_title' => 'Titre',
     'table_category' => 'Catégorie',
-    'table_budget' => 'Budget',
+    // TASK-1916 C2 — le TEMPS, et non un « budget » en points.
+    'table_time' => 'Temps',
     'table_delivery_mode' => 'Mode',
     'table_attachments' => 'Pièces jointes',
-    'table_respondents' => 'Répondants',
-    'table_points' => 'Points',
     'table_action' => 'Action',
     'no_requests' => 'Aucune demande pour le moment.',
     'no_services' => 'Aucune proposition pour le moment.',
@@ -202,8 +208,12 @@ return [
     'delivery_both' => 'Les deux',
     'has_attachments' => 'Oui',
     'no_attachments' => 'Non',
-    'respondent_count' => ':count répondant|:count répondants',
-    'no_respondents' => 'Aucun répondant',
+    // TASK-1916 C2 — « personnes aidantes » (demande) / « personnes aidées »
+    // (proposition), au singulier ou au pluriel ; rien quand il n'y en a pas.
+    'helpers' => 'Personne aidante|Personnes aidantes',
+    'helped' => 'Personne aidée|Personnes aidées',
+    'helpers_count' => '{0}—|{1}:count personne aidante|[2,*]:count personnes aidantes',
+    'helped_count' => '{0}—|{1}:count personne aidée|[2,*]:count personnes aidées',
     'create_request' => 'Créer une demande',
     'create_service_link' => 'Créer une proposition',
     'back_to_dashboard' => 'Retour au tableau de bord',
@@ -212,7 +222,6 @@ return [
     'back_to_services' => 'Retour à mes propositions',
     'edit_service' => 'Modifier',
     'edit_request' => 'Modifier',
-    'respondents' => 'Répondants',
     'messages_link' => 'Voir la conversation',
 
     // TASK-1507 — tableau de bord SuperAdmin, toutes organisations confondues.

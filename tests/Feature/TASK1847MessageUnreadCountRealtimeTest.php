@@ -148,7 +148,11 @@ class TASK1847MessageUnreadCountRealtimeTest extends TestCase
 
         Event::fake([MessageUnreadCountChanged::class]);
 
-        (new ServiceRequestLifecycle)->markHandled($accepted);
+        // TASK-1916 C2 — c'est desormais « Ma demande est pourvue » qui
+        // decline les propositions en attente (`markHandled()` supprime).
+        (new ServiceRequestLifecycle)->markFulfilled($request);
+
+        $this->assertSame('accepted', $accepted->fresh()->status);
 
         Event::assertDispatchedTimes(MessageUnreadCountChanged::class, 2);
         Event::assertDispatched(

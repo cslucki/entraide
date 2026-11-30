@@ -184,6 +184,10 @@ return [
     ],
 
     'keys' => [
+        // TASK-1916 C4 — help request sent to a Loop, pending approval.
+        'loop_help_request_relay_pending' => 'A help request is waiting for your approval for your Loop',
+        'loop_help_request_relay_approved' => 'Your help request was sent to the Loop',
+        'loop_help_request_relay_rejected' => 'Your help request was not sent to the Loop',
         'loop_poll_created' => 'A new poll was posted',
         'loop_article_published' => 'A new article was published',
         'loop_dossier_file_uploaded' => 'Files were uploaded',
@@ -242,6 +246,10 @@ return [
      * longer always `:loop`.
      */
     'keys_named' => [
+        // TASK-1916 C4 — named ONLY here (authenticated Centre).
+        'loop_help_request_relay_pending' => 'A help request is waiting for your approval for the Loop ":loop"',
+        'loop_help_request_relay_approved' => 'Your help request was sent to the Loop ":loop"',
+        'loop_help_request_relay_rejected' => 'Your help request was not accepted for the Loop ":loop"',
         'loop_poll_created' => 'A new poll was posted in the Loop “:loop”',
         'loop_article_published' => 'A new article was published in the Loop “:loop”',
         'loop_dossier_file_uploaded' => 'Files were uploaded in the Loop “:loop”',

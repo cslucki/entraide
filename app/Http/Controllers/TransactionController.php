@@ -11,7 +11,6 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Notifications\TransactionStatusChanged;
-use App\Services\ServiceRequestLifecycle;
 use App\Support\Entraide\Atelier;
 use App\Support\Entraide\EvaluationEntraide;
 use App\Support\Entraide\MessageSysteme;
@@ -81,6 +80,11 @@ class TransactionController extends Controller
 
             if ($serviceReq->organization_id === null || $serviceReq->organization_id !== $organization->id) {
                 abort(404);
+            }
+
+            // TASK-1916 C2 — une demande POURVUE ne recoit plus de proposition.
+            if ($serviceReq->status === 'closed') {
+                return back()->with('error', __('requests.lifecycle.request_fulfilled'));
             }
 
             $seller = $buyer;
@@ -253,7 +257,8 @@ class TransactionController extends Controller
         // Avec plusieurs, trois offres de 20 points a quelqu'un qui en a 25
         // passeraient toutes, et accepter la deuxieme mettrait son compte a
         // decouvert. L'acceptation est le moment ou l'engagement devient reel.
-        if ($transaction->buyer->points_balance < $transaction->points_proposed) {
+        // TASK-1916 C2 — et ce qu'il a deja engage ailleurs.
+        if (! $transaction->soldeCouvreLAcceptation()) {
             return back()->with('error', __('requests.lifecycle.insufficient_balance'));
         }
 
@@ -305,8 +310,8 @@ class TransactionController extends Controller
 
         MessageSysteme::ecrire($transaction, 'echange_accepte');
 
-        // La demande est pourvue, et les propositions concurrentes closes.
-        app(ServiceRequestLifecycle::class)->markHandled($transaction);
+        // TASK-1916 C2 — accepter ne pourvoit plus la demande (plusieurs
+        // aidants) : seul son auteur la declare pourvue.
 
         // TASK-1857 — deportee vers la Managed Queue `notifications`,
         // meme job que `complete()` (TASK-1855) : `Bus::dispatch()`, PAS
@@ -360,18 +365,39 @@ class TransactionController extends Controller
             false,
         );
 
-        // TASK-1693 bug W — ne rouvrir que si AUCUNE autre proposition ne
-        // tient la demande. Sans cette condition, relacher une concurrente
-        // rouvrirait une demande deja pourvue — sans danger tant qu'une seule
-        // proposition pouvait exister, plus du tout aujourd'hui.
-        app(ServiceRequestLifecycle::class)->releaseIfNothingHolds($transaction);
-
         return $this->redirectToMessage($transaction)->with('success', __('entraide.flash.echange_decline'));
     }
 
     public function orgRefuse(string $org, Transaction $transaction): RedirectResponse
     {
         return $this->refuse($transaction);
+    }
+
+    /**
+     * TASK-1916 C2 — « Continuer l'echange » : une proposition declinee sur une
+     * demande encore ouverte redevient EN ATTENTE. La messagerie se rouvre, et
+     * l'aide l'accepte ensuite par le geste habituel (controle de solde compris).
+     */
+    public function resume(Transaction $transaction): RedirectResponse
+    {
+        $this->authorize('resume', $transaction);
+
+        // Meme personne, meme demande, un echange deja vivant : en rouvrir un
+        // second ferait deux fils paralleles pour une seule aide.
+        if (Transaction::echangeActif($transaction->seller_id, null, $transaction->request_id) !== null) {
+            return $this->redirectToMessage($transaction)->with('error', __('requests.lifecycle.exchange_already_active'));
+        }
+
+        $transaction->update(['status' => 'pending']);
+
+        MessageSysteme::ecrire($transaction, 'echange_repris');
+
+        return $this->redirectToMessage($transaction)->with('success', __('entraide.flash.echange_repris'));
+    }
+
+    public function orgResume(string $org, Transaction $transaction): RedirectResponse
+    {
+        return $this->resume($transaction);
     }
 
     public function adjust(Request $request, Transaction $transaction): RedirectResponse
@@ -420,12 +446,6 @@ class TransactionController extends Controller
         $transaction->update(['status' => 'cancelled']);
 
         MessageSysteme::ecrire($transaction, 'echange_annule');
-
-        // TASK-1693 bug W — ne rouvrir que si AUCUNE autre proposition ne
-        // tient la demande. Sans cette condition, relacher une concurrente
-        // rouvrirait une demande deja pourvue — sans danger tant qu'une seule
-        // proposition pouvait exister, plus du tout aujourd'hui.
-        app(ServiceRequestLifecycle::class)->releaseIfNothingHolds($transaction);
 
         return $this->redirectToMessage($transaction)->with('success', __('entraide.flash.echange_annule'));
     }
@@ -533,8 +553,6 @@ class TransactionController extends Controller
                 'buyer_confirmed_at' => $tx->buyer_confirmed_at ?? now(),
                 'completed_at' => now(),
             ]);
-
-            app(ServiceRequestLifecycle::class)->close($tx);
 
             return true;
         });
@@ -744,8 +762,6 @@ class TransactionController extends Controller
                 'seller_confirmed_at' => now(),
                 'completed_at' => now(),
             ]);
-
-            app(ServiceRequestLifecycle::class)->close($tx);
         });
 
         $fresh = $transaction->fresh();

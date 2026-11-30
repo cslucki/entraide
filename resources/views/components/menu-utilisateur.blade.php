@@ -50,6 +50,10 @@
         // Icones du rail (cloche, Boucles) pour les deux entrees propres aux homepages.
         'notifications' => '<path d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>',
         'loops' => '<path d="'.config('navigation_icons.loops').'"/>',
+        // TASK-1916 C1 — Flux, Entraide et Blog des homepages : icones du rail.
+        'flux_rail' => '<path d="'.config('navigation_icons.feed').'"/>',
+        'exchanges' => '<path d="'.config('navigation_icons.exchanges').'"/>',
+        'blog' => '<path d="'.config('navigation_icons.blog').'"/>',
         'dashboard' => '<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/>',
         'feed' => '<path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h7l2 2h5a2 2 0 012 2v10a2 2 0 01-2 2z"/>',
         'profile' => '<path d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/><path d="M4.5 20.25a8.25 8.25 0 1116.5 0"/>',
@@ -79,13 +83,22 @@
             $variant === 'accueil'
                 ? ['url' => $_scope('organization.notifications.index', 'notifications.index'), 'label' => __('navigation.notifications'), 'icone' => 'notifications', 'marqueur' => 'data-user-menu-notifications']
                 : null,
+            // TASK-1916 C1 — homepages : Flux puis Entraide juste apres la cloche,
+            // avec les icones du rail ; Blog avant « Mon profil public ». Sur le
+            // rail, seul Flux s'affiche ici (meme place, meme icone qu'avant).
+            $_moi->can('create', \App\Models\FeedPost::class) && $_orgParam
+                ? ['url' => route('organization.flux', ['organization' => $_orgParam]), 'label' => __('navigation.feed'), 'icone' => $variant === 'accueil' ? 'flux_rail' : 'feed', 'ton' => 'emerald', 'marqueur' => 'data-user-menu-flux']
+                : null,
+            $variant === 'accueil'
+                ? ['url' => $_scope('organization.explorer', 'explorer'), 'label' => __('navigation.exchanges'), 'icone' => 'exchanges', 'marqueur' => 'data-user-menu-entraide']
+                : null,
             $variant === 'accueil' && ($_orgCourante?->loops_enabled ?? $_orgMenu?->loops_enabled ?? true)
                 ? ['url' => $_scope('organization.loops.index', 'loops.index'), 'label' => __('navigation.loops'), 'icone' => 'loops', 'marqueur' => 'data-user-menu-loops']
                 : null,
-            $_moi->can('create', \App\Models\FeedPost::class) && $_orgParam
-                ? ['url' => route('organization.flux', ['organization' => $_orgParam]), 'label' => __('navigation.feed'), 'icone' => 'feed', 'ton' => 'emerald']
-                : null,
             availabilityIsShown() ? ['type' => 'disponibilite'] : null,
+            $variant === 'accueil'
+                ? ['url' => $_scope('organization.blog.index', 'blog.index'), 'label' => __('navigation.blog'), 'icone' => 'blog', 'marqueur' => 'data-user-menu-blog']
+                : null,
             ['url' => $_orgParam ? route('organization.profile.show', ['organization' => $_orgParam, 'user' => $_moi->profileRouteKey()]) : route('profile.show', $_moi->profileRouteKey()), 'label' => __('navigation.profile'), 'icone' => 'profile'],
             $_aiGate->memberAgentAvailableFor(request()->route('organization') ? $_orgCourante : $_orgMenu)
                 ? ['url' => $_scope('organization.agent-ia.wizard', 'agent-ia.wizard'), 'label' => __('navigation.ai_profile'), 'icone' => 'ai_profile', 'marqueur' => 'data-side-nav-ai-wizard']

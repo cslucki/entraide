@@ -34,6 +34,7 @@ use App\Services\Admin\PlatformDashboardMetrics;
 use App\Services\Crm\CrmContactService;
 use App\Services\Crm\CrmTimelineService;
 use App\Services\EmailerService;
+use App\Services\HelpRequestRelayService;
 use App\Services\UserDataLifecycleRegistry;
 use App\Services\Users\Exceptions\UserDeletionBlockedException;
 use App\Services\Users\PasswordResetAccountResolver;
@@ -88,6 +89,11 @@ class AdminController extends Controller
             // DECISION : `LoopPolicy::manageJoinRequests()` autorise un
             // `is_admin` partout, et une liste qui montre ne decide de rien.
             'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister(),
+
+            // TASK-1916 C4 — les envois de demandes d'aide en attente, toutes
+            // Organizations : les 5 plus anciens, la page dit le reste.
+            'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente(null, null, 5),
+            'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente(null),
         ]);
     }
 

@@ -5,14 +5,37 @@ return [
         'created' => 'Request published successfully.',
         'created_and_relayed' => 'Request published and announced in the Loop.',
         'updated' => 'Request updated.',
-        'closed' => 'Request closed.',
+        'closed' => 'Your request is marked as fulfilled.',
     ],
 
-    'relay_loop_label' => 'Also share in a Loop',
+    'relay_loop_label' => 'Also send to Loops',
     'relay_loop_none' => 'Do not share in a Loop',
-    'relay_loop_help' => 'Your request will be shared in the selected Loop once it is published.',
+    'relay_loop_help' => 'Members of each checked Loop are notified, including by email. In a Loop you do not own, sending waits for the owner\'s approval.',
     'relay_loop_invalid' => 'This Loop is not an authorized relay destination.',
     'relay_failed' => 'The request was created, but its Loop announcement could not be published.',
+    // TASK-1916 C4 — sending to several Loops, approved by the owner.
+    'relay_needs_approval' => 'Sent after the owner approves',
+    'relay_loops_none_available' => 'You are not a member of any Loop yet.',
+    'relay_sent_to' => 'Sent to: :loops.',
+    'relay_pending_for' => 'Waiting for approval for: :loops.',
+    'relay_moderation' => [
+        'nav' => 'Sending approvals',
+        'title' => 'Help requests to approve',
+        'intro' => 'These help requests are waiting for your approval before being sent to the Loop and all its members (notification and email). The request is already published in the organization.',
+        'empty' => 'No help request is waiting for approval.',
+        'count' => '{1} 1 pending|[2,*] :count pending',
+        'see_all' => 'See all',
+        'loop' => 'Loop ":loop"',
+        'by' => 'Requested by :name',
+        'organization' => 'Organization: :name',
+        'read' => 'View the request',
+        'approve' => 'Approve sending',
+        'reject' => 'Decline',
+        'approved' => 'Request sent to the Loop ":loop".',
+        'rejected' => 'Sending declined: the request is not sent to the Loop ":loop".',
+        'failed' => 'This request can no longer be sent to the Loop (request closed, or person left the Loop). You can decline it.',
+        'already' => 'This sending has already been handled.',
+    ],
     'chat_projection_body' => 'New help request: :title',
     'view_request' => 'View request',
     'projection_unavailable' => 'This request is no longer accessible.',
@@ -68,7 +91,12 @@ return [
     // TASK-1693 bug W — several people may offer their help.
     'lifecycle' => [
         'another_offer_accepted' => 'The requester accepted another offer. This exchange is therefore closed — thank you for offering.',
-        'insufficient_balance' => 'The requester\u2019s balance no longer covers this amount. The exchange cannot be accepted.',
+        // TASK-1916 C2 — the balance must cover this exchange ON TOP of those
+        // already accepted (several helpers, no overdraft).
+        'insufficient_balance' => 'The helped member’s balance does not cover this exchange on top of those already accepted. The exchange cannot be accepted.',
+        // TASK-1916 C2
+        'request_fulfilled' => 'This request is fulfilled: it no longer accepts offers.',
+        'exchange_already_active' => 'Another exchange with this person is already active on this request.',
     ],
     // TASK-1749 — the relaunch form banner.
     'relaunch_notice' => 'You are posting a request similar to \":title\". The text and attachments are carried over; adjust anything before publishing. The deadline needs setting again.',

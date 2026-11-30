@@ -202,6 +202,10 @@ return [
     ],
 
     'keys' => [
+        // TASK-1916 C4 — envoi d'une demande d'aide dans une Boucle, soumis a validation.
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend votre validation pour votre Boucle',
+        'loop_help_request_relay_approved' => 'Votre demande d’aide a été envoyée dans la Boucle',
+        'loop_help_request_relay_rejected' => 'Votre demande d’aide n’a pas été envoyée dans la Boucle',
         'loop_poll_created' => 'Un nouveau sondage a été posé',
         'loop_article_published' => 'Un nouvel article a été publié',
         'loop_dossier_file_uploaded' => 'Des fichiers ont été déposés',
@@ -274,6 +278,10 @@ return [
      * controleur a pu resoudre, quelle qu'elle soit.
      */
     'keys_named' => [
+        // TASK-1916 C4 — nommees UNIQUEMENT ici (Centre authentifie).
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend votre validation pour la Boucle « :loop »',
+        'loop_help_request_relay_approved' => 'Votre demande d’aide a été envoyée dans la Boucle « :loop »',
+        'loop_help_request_relay_rejected' => 'Votre demande d’aide n’a pas été retenue pour la Boucle « :loop »',
         'loop_poll_created' => 'Un nouveau sondage a été posé dans la Boucle « :loop »',
         'loop_article_published' => 'Un nouvel article a été publié dans la Boucle « :loop »',
         'loop_dossier_file_uploaded' => 'Des fichiers ont été déposés dans la Boucle « :loop »',
