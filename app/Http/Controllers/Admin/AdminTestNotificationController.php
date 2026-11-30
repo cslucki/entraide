@@ -203,7 +203,11 @@ class AdminTestNotificationController extends Controller
             [
                 'title' => $valide['title'],
                 'body' => $valide['body'],
-                'url' => url($valide['path'] ?? '/notifications'),
+                // TASK-1921 — un CHEMIN, comme la charge des vraies
+                // notifications : le Service Worker le resout sur SON origine.
+                // Une adresse absolue (`https://test.laravel/...`) etait
+                // refusee par un telephone abonne via un tunnel Cloudflare.
+                'url' => $valide['path'] ?? '/notifications',
                 'tag' => 'bouclepro-test',
             ],
         );

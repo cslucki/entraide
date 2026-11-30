@@ -843,6 +843,7 @@ return [
     'system_notification_view_all_intro' => 'Each Global template rendered as on a phone, with sample values. Read only: nothing is sent.',
     'system_notification_view_all_count' => '{1}1 template|[2,*]:count templates',
     'system_notification_view_all_empty' => 'No Global template in this language.',
+    'system_notification_send_test' => 'Test on a device',
     'system_email_desc' => 'These templates are optional overrides of system emails (automatic notifications). A template missing from this list is not an anomaly: the email is then sent with the application default template. Leave a template disabled to fall back to the default.',
     'system_email_no_override' => 'No custom override for this template. The default email template is currently in use.',
     'system_email_default_badge' => 'Default system template',

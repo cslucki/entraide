@@ -75,7 +75,21 @@
     {{-- 1. Choisir le destinataire. --}}
     <h2 class="mb-2 text-base font-semibold text-gray-900 dark:text-gray-100">{{ __('admin.push_test_step_user') }}</h2>
 
+    {{-- TASK-1921 — un texte venu de « Template notification système »
+         (« Tester sur un appareil ») : il pre-remplit le formulaire et suit la
+         recherche du destinataire. Seulement des chaines, bornees aux limites
+         du formulaire. --}}
+    @php
+        $prerempli = array_filter([
+            'title' => is_string(request()->query('title')) ? mb_substr(request()->query('title'), 0, 80) : null,
+            'body' => is_string(request()->query('body')) ? mb_substr(request()->query('body'), 0, 160) : null,
+        ], fn ($valeur) => $valeur !== null && $valeur !== '');
+    @endphp
+
     <form method="GET" class="mb-3 flex flex-wrap gap-2">
+        @foreach($prerempli as $champ => $valeur)
+            <input type="hidden" name="{{ $champ }}" value="{{ $valeur }}">
+        @endforeach
         <input type="search" name="q" value="{{ $recherche }}"
                placeholder="{{ __('admin.push_test_search') }}"
                class="min-h-11 flex-1 rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
@@ -92,7 +106,7 @@
         <ul class="mb-6 flex flex-wrap gap-2">
             @foreach($destinataires as $candidat)
                 <li>
-                    <a href="{{ route('admin.outils.test-notification', ['user' => $candidat->id, 'q' => $recherche]) }}"
+                    <a href="{{ route('admin.outils.test-notification', ['user' => $candidat->id, 'q' => $recherche] + $prerempli) }}"
                        data-push-recipient="{{ $candidat->email }}"
                        class="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm transition
                               {{ $choisi?->id === $candidat->id
@@ -183,7 +197,7 @@
                     <label class="block">
                         <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('admin.push_test_field_title') }}</span>
                         <input type="text" name="title" maxlength="80" required
-                               value="{{ old('title', __('admin.push_test_title')) }}"
+                               value="{{ old('title', $prerempli['title'] ?? __('admin.push_test_title')) }}"
                                class="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                     </label>
                     <label class="block">
@@ -197,7 +211,7 @@
                 <label class="block">
                     <span class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('admin.push_test_field_body') }}</span>
                     <input type="text" name="body" maxlength="160" required
-                           value="{{ old('body', __('admin.push_test_body')) }}"
+                           value="{{ old('body', $prerempli['body'] ?? __('admin.push_test_body')) }}"
                            class="min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                 </label>
 

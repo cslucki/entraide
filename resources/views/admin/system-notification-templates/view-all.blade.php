@@ -78,6 +78,12 @@
 
                                 <div class="mt-auto flex flex-wrap items-center gap-2 px-1 pt-2 text-xs">
                                     <a href="{{ route('admin.system-notification-templates.edit', $modele) }}" class="font-mono text-indigo-600 hover:underline dark:text-indigo-400">{{ $modele->slug }}</a>
+                                    {{-- Envoyer CE texte sur un appareil, par l'outil de test
+                                         existant : memes gardes (comptes de recette, appareils
+                                         crees sur cet environnement, trace). --}}
+                                    <a href="{{ route('admin.outils.test-notification', ['title' => mb_substr($item['title'], 0, 80), 'body' => mb_substr($item['body'], 0, 160)]) }}"
+                                       data-system-notification-send-test
+                                       class="text-indigo-600 hover:underline dark:text-indigo-400">{{ __('admin.system_notification_send_test') }}</a>
                                     @unless($modele->enabled)
                                         <span class="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">{{ __('admin.inactive') }}</span>
                                     @endunless

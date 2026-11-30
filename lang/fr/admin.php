@@ -850,6 +850,7 @@ return [
     'system_notification_view_all_intro' => 'Chaque modèle Global rendu comme sur un téléphone, avec des valeurs d’exemple. Lecture seule : rien n’est envoyé.',
     'system_notification_view_all_count' => '{1}1 modèle|[2,*]:count modèles',
     'system_notification_view_all_empty' => 'Aucun modèle Global dans cette langue.',
+    'system_notification_send_test' => 'Tester sur un appareil',
     'system_email_desc' => 'Ces templates sont des surcharges facultatives des emails système (notifications automatiques). Un modèle absent de cette liste n\'est pas une anomalie : l\'email part alors avec le modèle par défaut de l\'application. Laissez un template désactivé pour revenir au modèle par défaut.',
     'system_email_no_override' => "Aucune surcharge personnalisée pour ce modèle. Le modèle d'email par défaut est actuellement utilisé.",
     'system_email_default_badge' => 'Modèle système par défaut',

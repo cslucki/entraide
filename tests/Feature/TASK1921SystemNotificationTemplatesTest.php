@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Loop;
 use App\Models\MemberNotification;
 use App\Models\Organization;
+use App\Models\PushSubscription;
 use App\Models\SystemNotificationTemplate;
 use App\Models\User;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationPushTemplates;
 use App\Support\Notifications\NotificationPushText;
+use App\Support\Notifications\NotificationWebPushDeliverer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -221,6 +223,61 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
             ->get(route('admin.system-notification-templates', ['locale' => 'en']))
             ->assertSee(e(route('admin.system-notification-templates.view-all', ['locale' => 'fr'])), false)
             ->assertDontSee(e(route('admin.system-notification-templates.view-all', ['locale' => 'en'])), false);
+    }
+
+    public function test_tout_voir_mene_a_l_outil_de_test_avec_le_texte_pre_rempli(): void
+    {
+        $lien = route('admin.outils.test-notification', ['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage']);
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates.view-all', ['locale' => 'fr']))
+            ->assertSee('data-system-notification-send-test', false)
+            ->assertSee(e($lien), false);
+
+        $recetteur = User::factory()->create(['organization_id' => $this->org->id, 'email' => 'main.member1@bouclepro.test']);
+
+        $page = $this->actingAs($this->superAdmin)->get($lien)->assertOk();
+
+        $page->assertSee('value="Patrick · Jardin partagé"', false)
+            ->assertSee('value="Lance un sondage"', false)
+            // Le texte suit le choix du destinataire.
+            ->assertSee(e(route('admin.outils.test-notification', ['user' => $recetteur->id, 'q' => '', 'title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'])), false);
+    }
+
+    public function test_l_envoi_de_test_transmet_un_chemin_que_le_telephone_resout_sur_son_origine(): void
+    {
+        config()->set('webpush.enabled', true);
+        $recetteur = User::factory()->create(['organization_id' => $this->org->id, 'email' => 'main.member1@bouclepro.test']);
+        $appareil = new PushSubscription;
+        $appareil->forceFill([
+            'user_id' => $recetteur->id,
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/recette-1921',
+            'p256dh' => 'p256dh',
+            'auth' => 'auth',
+            'created_env' => (string) config('app.env'),
+            'last_seen_at' => now(),
+        ])->save();
+
+        $charge = null;
+        $this->mock(NotificationWebPushDeliverer::class, function ($simulacre) use (&$charge): void {
+            $simulacre->shouldReceive('envoyerUnTest')->once()->andReturnUsing(function ($appareils, array $donnees) use (&$charge): array {
+                $charge = $donnees;
+
+                return ['ok' => 1, 'revoque' => 0, 'echec' => 0, 'motifs' => [], 'http' => []];
+            });
+        });
+
+        $this->actingAs($this->superAdmin)
+            ->post(route('admin.outils.test-notification.send'), [
+                'user' => $recetteur->id,
+                'subscription' => $appareil->id,
+                'title' => 'Patrick · Jardin partagé',
+                'body' => 'Lance un sondage',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('/notifications', $charge['url'] ?? null, 'Une adresse absolue serait refusee par un appareil abonne via un tunnel.');
+        $this->assertSame('Patrick · Jardin partagé', $charge['title']);
     }
 
     public function test_le_formulaire_affiche_les_variables_possibles_et_l_apercu(): void
