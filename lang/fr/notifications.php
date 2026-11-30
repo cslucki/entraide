@@ -615,5 +615,10 @@ return [
     'greeting_anonymous' => 'Bonjour,',
     // TASK-1922 — email de bienvenue : les points réellement crédités.
     'welcome_points_sentence' => '{0} Pour bien démarrer, découvrez les demandes et les propositions d’aide de votre communauté.|{1} Pour bien démarrer, :count point de bienvenue vous attend : il vous permet de demander un premier coup de main.|[2,*] Pour bien démarrer, :count points de bienvenue vous attendent : ils vous permettent de demander un premier coup de main.',
+    // TASK-1922 étape 3 — proposition d'entraide et merci à l'aidant.
+    'entraide_points_label' => '{1} :count point|[2,*] :count points',
+    'entraide_points_label_offert' => 'coup de main offert',
+    'entraide_points_received_sentence' => '{1} :count point vous a été transféré.|[2,*] :count points vous ont été transférés.',
+    'entraide_points_received_sentence_offert' => 'C’était un coup de main offert.',
     'loop_event_email_practical_in_person' => 'Sur place : :location',
 ];

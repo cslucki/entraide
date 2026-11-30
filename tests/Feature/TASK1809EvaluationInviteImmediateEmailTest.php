@@ -175,12 +175,12 @@ class TASK1809EvaluationInviteImmediateEmailTest extends TestCase
 
         $this->actingAs($this->aide)->patch(route('transactions.complete', $entraide));
 
-        // TASK-1809 §3 — la cloture envoie AUSSI, via `TransactionStatusChanged`
-        // (DISTINCTE, inchangee), la notification de fin a l'aide ET a
-        // l'aidant : le transport 'array' voit donc 3 messages. On isole
-        // celui de l'invitation par son sujet, seul a nommer l'aidant.
+        // TASK-1809 §3 — la cloture envoie AUSSI, via `TransactionStatusChanged`,
+        // le merci a l'aidant ; depuis TASK-1922 etape 3, plus d'email de
+        // statut a l'aide, qui vient de clore : le transport 'array' voit donc
+        // 2 messages. On isole celui de l'invitation par son sujet.
         $messages = array_values(Mail::mailer()->getSymfonyTransport()->messages()->all());
-        $this->assertCount(3, $messages);
+        $this->assertCount(2, $messages);
 
         $invitation = array_values(array_filter(
             $messages,

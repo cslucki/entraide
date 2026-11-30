@@ -83,6 +83,9 @@ class EmailerService
      */
     public const GABARITS_OU_FIRST_NAME_DESIGNE_L_AUTEUR = [
         'transaction_proposal_created',
+        // TASK-1922 étape 3 — même envoi (`GabaritEmail`, auteur en `sender`).
+        'transaction_help_offered',
+        'transaction_help_requested',
         'entraide_comment_created',
         'loop_help_request_created',
         'loop_join_request_created',

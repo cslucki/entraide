@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
+use App\Services\EmailerService;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\HelpDigestBlocks;
-use App\Services\EmailerService;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -385,6 +385,8 @@ class AdminSystemEmailTemplatesController extends Controller
             'request_title' => $fr ? 'Arroser les tomates pendant mes vacances' : 'Water the tomatoes while I’m away',
             'recipient_greeting' => $fr ? 'Bonjour Camille,' : 'Hello Jordan,',
             'welcome_points_sentence' => trans_choice('notifications.welcome_points_sentence', 100, [], $locale),
+            'points_label' => trans_choice('notifications.entraide_points_label', 20, [], $locale),
+            'points_received_sentence' => trans_choice('notifications.entraide_points_received_sentence', 20, [], $locale),
             'rating_stars' => '★★★★★',
             'rating_fraction' => '5/5',
             'message_preview' => $fr ? 'Bonjour, je suis disponible demain après-midi.' : 'Hello, I am free tomorrow afternoon.',

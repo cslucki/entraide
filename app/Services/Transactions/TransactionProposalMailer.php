@@ -2,8 +2,11 @@
 
 namespace App\Services\Transactions;
 
+use App\Models\Service;
+use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Email\SystemEmailTemplateResolver;
 use App\Support\Notifications\GabaritEmail;
 
 /**
@@ -34,6 +37,29 @@ final class TransactionProposalMailer
 {
     public const SLUG = 'transaction_proposal_created';
 
+    /** TASK-1922 étape 3 — sur une DEMANDE d'aide : quelqu'un propose d'aider. */
+    public const SLUG_AIDE_PROPOSEE = 'transaction_help_offered';
+
+    /** TASK-1922 étape 3 — sur une PROPOSITION d'aide : quelqu'un aimerait en profiter. */
+    public const SLUG_AIDE_DEMANDEE = 'transaction_help_requested';
+
+    /**
+     * TASK-1922 étape 3 — un texte par situation, au lieu d'une phrase qui
+     * couvrait deux cas opposés.
+     *
+     * Même règle que `Transaction::decisionMakerId()` : une réponse à une
+     * demande (`request_id`) vient de l'aidant ; une réponse à une
+     * proposition (`service_id`) vient de l'aidé. Sinon, le texte commun.
+     */
+    public static function slugPour(Transaction $transaction): string
+    {
+        return match (true) {
+            $transaction->request_id !== null => self::SLUG_AIDE_PROPOSEE,
+            $transaction->service_id !== null => self::SLUG_AIDE_DEMANDEE,
+            default => self::SLUG,
+        };
+    }
+
     /**
      * Le titre de l'annonce, lu SANS les scopes globaux.
      *
@@ -57,7 +83,7 @@ final class TransactionProposalMailer
     private function titreDeLAnnonce(Transaction $transaction): string
     {
         if ($transaction->service_id !== null) {
-            $service = \App\Models\Service::withoutGlobalScopes()
+            $service = Service::withoutGlobalScopes()
                 ->whereKey($transaction->service_id)
                 ->where('organization_id', $transaction->organization_id)
                 ->first();
@@ -68,7 +94,7 @@ final class TransactionProposalMailer
         }
 
         if ($transaction->request_id !== null) {
-            $demande = \App\Models\ServiceRequest::withoutGlobalScopes()
+            $demande = ServiceRequest::withoutGlobalScopes()
                 ->whereKey($transaction->request_id)
                 ->where('organization_id', $transaction->organization_id)
                 ->first();
@@ -100,8 +126,16 @@ final class TransactionProposalMailer
         try {
             $organization = $transaction->organization;
 
+            // TASK-1922 étape 3 — le gabarit de la situation ; s'il manque
+            // (organisation qui l'aurait supprimé), le texte commun d'avant.
+            $slug = self::slugPour($transaction);
+            $resolveur = app(SystemEmailTemplateResolver::class);
+            $gabarit = $resolveur->resolve($slug, (string) $transaction->organization_id, $langue)
+                ?? $resolveur->resolve(self::SLUG, (string) $transaction->organization_id, $langue);
+            $points = (int) $transaction->points_proposed;
+
             return app(GabaritEmail::class)->rendre(
-                slug: self::SLUG,
+                slug: $slug,
                 organizationId: (string) $transaction->organization_id,
                 langue: $langue,
                 sender: $acteur,
@@ -117,6 +151,10 @@ final class TransactionProposalMailer
                     // Le titre du service OU de la demande, indifferemment.
                     'subject_title' => $this->titreDeLAnnonce($transaction),
                     'points_proposed' => (string) $transaction->points_proposed,
+                    // TASK-1922 — « 20 points », ou « coup de main offert » à 0.
+                    'points_label' => $points > 0
+                        ? trans_choice('notifications.entraide_points_label', $points)
+                        : __('notifications.entraide_points_label_offert'),
                     'exchange_url' => $url,
                     'app_name' => config('app.name'),
                 ],
@@ -128,6 +166,7 @@ final class TransactionProposalMailer
                     'subject' => __('notifications.email.'.self::SLUG.'.subject'),
                     'html' => str_replace(':url', $url, __('notifications.email.'.self::SLUG.'.body')),
                 ],
+                templateResolu: $gabarit,
             );
         } finally {
             app()->setLocale($langueOrigine);
