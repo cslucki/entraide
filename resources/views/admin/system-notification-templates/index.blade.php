@@ -29,7 +29,10 @@
                             {{ __('admin.system_notification_desc') }}
                         </p>
 
-                        <a href="{{ route('admin.system-notification-templates.view-all', ['locale' => in_array($localeSelectionnee, ['fr', 'en'], true) ? $localeSelectionnee : 'fr']) }}"
+                        {{-- Toujours en FRANCAIS, quel que soit le filtre de la liste
+                             (demande de Cyril, 30/11) : la page porte son propre
+                             selecteur Français / English. --}}
+                        <a href="{{ route('admin.system-notification-templates.view-all', ['locale' => \App\Http\Controllers\Admin\AdminSystemNotificationTemplatesController::LOCALE_PAR_DEFAUT]) }}"
                            data-system-notification-view-all-link
                            class="shrink-0 inline-flex items-center rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
                             {{ __('admin.system_notification_view_all') }}

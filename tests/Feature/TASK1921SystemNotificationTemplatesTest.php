@@ -208,6 +208,21 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
             ->assertSee('Patrick · Shared garden');
     }
 
+    public function test_tout_voir_s_ouvre_en_francais_par_defaut(): void
+    {
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates.view-all'))
+            ->assertOk()
+            ->assertSee('data-locale="fr"', false)
+            ->assertSee('Lance un sondage');
+
+        // Meme depuis la liste filtree en anglais, le bouton ouvre le francais.
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.system-notification-templates', ['locale' => 'en']))
+            ->assertSee(e(route('admin.system-notification-templates.view-all', ['locale' => 'fr'])), false)
+            ->assertDontSee(e(route('admin.system-notification-templates.view-all', ['locale' => 'en'])), false);
+    }
+
     public function test_le_formulaire_affiche_les_variables_possibles_et_l_apercu(): void
     {
         $this->actingAs($this->superAdmin)
