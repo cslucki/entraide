@@ -266,6 +266,20 @@ final class NotificationCatalogue
     public const LOOP_HELP_REQUEST_CREATED = 'loop.help_request.created';
 
     /**
+     * TASK-1916 C4 — une demande d'aide envoyee dans une Boucle par quelqu'un
+     * qui n'en est pas proprietaire attend une validation. La premiere cle va
+     * aux PROPRIETAIRES (on attend leur decision) ; les deux suivantes portent
+     * la DECISION et vont au demandeur — deux faits distincts, comme pour les
+     * demandes d'adhesion (TASK-1381). In-app seulement (arbitrage Cyril du
+     * 29/11) : l'objet est la Boucle, que le Centre sait deja nommer.
+     */
+    public const LOOP_HELP_REQUEST_RELAY_PENDING = 'loop.help_request.relay_pending';
+
+    public const LOOP_HELP_REQUEST_RELAY_APPROVED = 'loop.help_request.relay_approved';
+
+    public const LOOP_HELP_REQUEST_RELAY_REJECTED = 'loop.help_request.relay_rejected';
+
+    /**
      * TASK-1802 (demande Cyril) — un Evenement vient d'etre propose dans une
      * Boucle.
      *
@@ -738,6 +752,36 @@ final class NotificationCatalogue
                 // canal touche DEUX enumerations plus les libelles de Push dans
                 // les deux langues. A ouvrir si MASTER le veut — une ligne ici,
                 // deux libelles, rien de plus.
+            ],
+        ],
+
+        // TASK-1916 C4 — on attend la decision du proprietaire : in-app
+        // obligatoire, comme une demande d'adhesion (se taire laisserait la
+        // demande d'aide a la porte de la Boucle).
+        self::LOOP_HELP_REQUEST_RELAY_PENDING => [
+            'category' => 'loop',
+            'intention' => self::INTENTION_SOLLICITATION_PERTINENTE,
+            'object_type' => self::OBJECT_LOOP,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+            ],
+        ],
+
+        self::LOOP_HELP_REQUEST_RELAY_APPROVED => [
+            'category' => 'loop',
+            'intention' => self::INTENTION_CHANGEMENTS,
+            'object_type' => self::OBJECT_LOOP,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+            ],
+        ],
+
+        self::LOOP_HELP_REQUEST_RELAY_REJECTED => [
+            'category' => 'loop',
+            'intention' => self::INTENTION_CHANGEMENTS,
+            'object_type' => self::OBJECT_LOOP,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
             ],
         ],
 

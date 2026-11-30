@@ -109,6 +109,7 @@ use App\Http\Controllers\DossierSeriesController;
 use App\Http\Controllers\ExplorerController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GuestShellController;
+use App\Http\Controllers\HelpRequestRelayController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationPasswordController;
@@ -497,6 +498,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/transactions', [TransactionController::class, 'store'])->middleware('throttle:10,1')->name('transactions.store');
     Route::patch('/transactions/{transaction}/approve', [TransactionController::class, 'approve'])->name('transactions.approve');
     Route::patch('/transactions/{transaction}/refuse', [TransactionController::class, 'refuse'])->name('transactions.refuse');
+    Route::patch('/transactions/{transaction}/resume', [TransactionController::class, 'resume'])->name('transactions.resume');
     Route::patch('/transactions/{transaction}/adjust', [TransactionController::class, 'adjust'])->name('transactions.adjust');
     Route::patch('/transactions/{transaction}/cancel', [TransactionController::class, 'cancel'])->name('transactions.cancel');
     Route::patch('/transactions/{transaction}/complete', [TransactionController::class, 'complete'])->name('transactions.complete');
@@ -960,6 +962,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/users/bulk-create/invitations/{invitation}', [AdminUserBulkCreationController::class, 'show'])->name('users.bulk-create.invitations.show');
     Route::post('/users/bulk-create/invitations/{invitation}/resend', [AdminUserBulkCreationController::class, 'resend'])->name('users.bulk-create.invitations.resend');
     Route::post('/users/bulk-create/invitations/{invitation}/revoke', [AdminUserBulkCreationController::class, 'revoke'])->name('users.bulk-create.invitations.revoke');
+    // TASK-1917 C1 — supprimer definitivement une invitation, quel que soit son etat.
+    Route::delete('/users/bulk-create/invitations/{invitation}', [AdminUserBulkCreationController::class, 'destroy'])->name('users.bulk-create.invitations.destroy');
 
     // Services
     Route::get('/services', [AdminController::class, 'services'])->name('services');
@@ -988,6 +992,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Requests
     Route::get('/requests', [AdminController::class, 'requests'])->name('requests');
+    // TASK-1916 C4 — envois de demandes d'aide dans les Boucles, en attente de validation.
+    Route::get('/requests-moderation', [HelpRequestRelayController::class, 'adminIndex'])->name('requests-moderation');
+    Route::post('/requests-moderation/{relay}/approve', [HelpRequestRelayController::class, 'adminApprove'])->name('requests-moderation.approve');
+    Route::post('/requests-moderation/{relay}/reject', [HelpRequestRelayController::class, 'adminReject'])->name('requests-moderation.reject');
     Route::get('/requests/{serviceRequest}/edit', [AdminController::class, 'editRequest'])->name('requests.edit');
     Route::put('/requests/{serviceRequest}', [AdminController::class, 'updateRequest'])->name('requests.update');
     Route::patch('/requests/{serviceRequest}/close', [AdminController::class, 'closeRequest'])->name('requests.close');
@@ -1938,6 +1946,7 @@ Route::prefix('/org/{organization}')
             Route::post('/transactions', [TransactionController::class, 'orgStore'])->middleware('throttle:10,1')->name('transactions.store');
             Route::patch('/transactions/{transaction}/approve', [TransactionController::class, 'orgApprove'])->name('transactions.approve');
             Route::patch('/transactions/{transaction}/refuse', [TransactionController::class, 'orgRefuse'])->name('transactions.refuse');
+            Route::patch('/transactions/{transaction}/resume', [TransactionController::class, 'orgResume'])->name('transactions.resume');
             Route::patch('/transactions/{transaction}/adjust', [TransactionController::class, 'orgAdjust'])->name('transactions.adjust');
             Route::patch('/transactions/{transaction}/cancel', [TransactionController::class, 'orgCancel'])->name('transactions.cancel');
             Route::patch('/transactions/{transaction}/complete', [TransactionController::class, 'orgComplete'])->name('transactions.complete');
@@ -2081,6 +2090,10 @@ Route::prefix('/org/{organization}')
                 // dans le cockpit admin, jamais sur une page dediee.
                 Route::post('/join-requests/{joinRequest}/accept', [LoopController::class, 'acceptJoinRequest'])->name('loop-join-requests.accept');
                 Route::post('/join-requests/{joinRequest}/reject', [LoopController::class, 'rejectJoinRequest'])->name('loop-join-requests.reject');
+                // TASK-1916 C4 — le proprietaire de la Boucle (ou l'admin d'Organization)
+                // valide ou refuse l'envoi d'une demande d'aide dans la Boucle.
+                Route::post('/help-relays/{relay}/approve', [HelpRequestRelayController::class, 'approve'])->name('help-relays.approve');
+                Route::post('/help-relays/{relay}/reject', [HelpRequestRelayController::class, 'reject'])->name('help-relays.reject');
                 Route::get('/loops/{loop}/invite', [LoopController::class, 'invite'])->name('loops.invite');
                 Route::post('/loops/{loop}/invite/members', [LoopController::class, 'storeMembers'])->middleware('throttle:10,1')->name('loops.invite.members');
                 Route::post('/loops/{loop}/invitations', [LoopInvitationController::class, 'store'])->middleware('throttle:10,1')->name('loops.invitations.store');
@@ -2393,6 +2406,8 @@ Route::prefix('/org/{organization}')
                 Route::get('/services', [OrgAdminController::class, 'services'])->name('services');
                 Route::get('/requests', [OrgAdminController::class, 'requests'])->name('requests');
                 Route::patch('/requests/{serviceRequest}/close', [OrgAdminController::class, 'closeRequest'])->name('requests.close');
+                // TASK-1916 C4 — envois de demandes d'aide dans les Boucles, a valider.
+                Route::get('/requests-moderation', [HelpRequestRelayController::class, 'orgIndex'])->name('requests-moderation');
                 Route::get('/transactions', [OrgAdminController::class, 'transactions'])->name('transactions');
 
                 // Content

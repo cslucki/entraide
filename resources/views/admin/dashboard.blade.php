@@ -66,6 +66,11 @@
          fait. Le composant est le MEME que celui de `/admin/loops`. --}}
     <x-admin.demandes-adhesion :demandes="$demandesDAdhesion" class="mb-6" />
 
+    {{-- TASK-1916 C4 — les envois de demandes d'aide a valider ; absente quand il n'y a rien. --}}
+    @if(($relaisEnAttenteTotal ?? 0) > 0)
+        <x-admin.relais-demandes-aide :relais="$relaisEnAttente" :total="$relaisEnAttenteTotal" :lien-page="route('admin.requests-moderation')" class="mb-6" />
+    @endif
+
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6" data-platform-tiles>
         @foreach($tiles as $tile)
             @php $inner = 'block rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 min-h-[92px]'; @endphp

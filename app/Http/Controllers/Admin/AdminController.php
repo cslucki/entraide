@@ -14,6 +14,7 @@ use App\Models\EntraideComment;
 use App\Models\LoginLog;
 use App\Models\LoopMember;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\PointLedger;
 use App\Models\Report;
 use App\Models\RequestAttachment;
@@ -34,6 +35,7 @@ use App\Services\Admin\PlatformDashboardMetrics;
 use App\Services\Crm\CrmContactService;
 use App\Services\Crm\CrmTimelineService;
 use App\Services\EmailerService;
+use App\Services\HelpRequestRelayService;
 use App\Services\UserDataLifecycleRegistry;
 use App\Services\Users\Exceptions\UserDeletionBlockedException;
 use App\Services\Users\PasswordResetAccountResolver;
@@ -88,6 +90,11 @@ class AdminController extends Controller
             // DECISION : `LoopPolicy::manageJoinRequests()` autorise un
             // `is_admin` partout, et une liste qui montre ne decide de rien.
             'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister(),
+
+            // TASK-1916 C4 — les envois de demandes d'aide en attente, toutes
+            // Organizations : les 5 plus anciens, la page dit le reste.
+            'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente(null, null, 5),
+            'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente(null),
         ]);
     }
 
@@ -939,14 +946,30 @@ class AdminController extends Controller
      * prenom, le nom, l'email et le mot de passe. Points de depart : 100, comme
      * a l'inscription.
      */
-    public function createUser(): View
+    public function createUser(Request $request): View
     {
         $colonne = app()->getLocale() === 'en' ? 'name_en' : 'name_fr';
+        $organizations = Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']);
+
+        // TASK-1918 C1 — « Creer un compte » depuis le suivi de la creation de
+        // comptes en masse : le formulaire se pre-remplit avec l'invitation.
+        // Seul son identifiant voyage dans l'URL, jamais l'email ni le nom.
+        $invitation = Str::isUuid((string) $request->query('invitation'))
+            ? OrganizationInvitation::query()->find($request->query('invitation'))
+            : null;
+        $organisationInvitation = $invitation && $organizations->contains('id', $invitation->organization_id)
+            ? $invitation->organization_id
+            : null;
 
         return view('admin.users.create', [
-            'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']),
-            'defaultOrganizationId' => DefaultOrganizationResolver::resolve()?->getKey(),
+            'organizations' => $organizations,
+            'defaultOrganizationId' => $organisationInvitation ?? DefaultOrganizationResolver::resolve()?->getKey(),
             'countries' => Country::query()->where('active', true)->orderBy($colonne)->get(),
+            'prefill' => $invitation ? [
+                'first_name' => $invitation->recipient_first_name,
+                'name' => $invitation->recipient_name,
+                'email' => $invitation->recipient_email,
+            ] : [],
         ]);
     }
 

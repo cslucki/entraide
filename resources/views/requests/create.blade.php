@@ -436,18 +436,40 @@
                     class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500">
             </div>
 
-            <div class="mb-8">
-                <label for="relay_loop_id" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('requests.relay_loop_label') }} <span class="font-normal text-gray-400">{{ __('marketplace.optional') }}</span></label>
-                <select id="relay_loop_id" name="relay_loop_id"
-                    class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                    <option value="">{{ __('requests.relay_loop_none') }}</option>
-                    @foreach($relayLoops as $relayLoop)
-                        <option value="{{ $relayLoop->id }}" @selected(old('relay_loop_id') === $relayLoop->id)>{{ $relayLoop->name }}</option>
-                    @endforeach
-                </select>
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('requests.relay_loop_help') }}</p>
+            {{-- TASK-1916 C4 — plusieurs Boucles, en cases a cocher. Le brouillon
+                 venu d'une Boucle pose encore `relay_loop_id` : il pre-coche cette
+                 Boucle. Hors des Boucles que la personne tient (ou administre),
+                 l'envoi attend la validation du proprietaire : on le dit ici. --}}
+            @php
+                $_relaisCoches = collect(old('relay_loop_ids', array_filter([old('relay_loop_id')])))->map(fn ($id) => (string) $id)->all();
+                $_relaisDirects = ($relayLoopsDirect ?? collect())->all();
+            @endphp
+            <fieldset class="mb-8" data-relay-loops>
+                <legend class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('requests.relay_loop_label') }} <span class="font-normal text-gray-400">{{ __('marketplace.optional') }}</span></legend>
+                @if($relayLoops->isEmpty())
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('requests.relay_loops_none_available') }}</p>
+                @else
+                    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('requests.relay_loop_help') }}</p>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        @foreach($relayLoops as $relayLoop)
+                            <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5 transition hover:border-indigo-300 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-500 dark:has-[:checked]:bg-indigo-900/30">
+                                <input type="checkbox" name="relay_loop_ids[]" value="{{ $relayLoop->id }}" data-relay-loop="{{ $relayLoop->id }}"
+                                       @checked(in_array((string) $relayLoop->id, $_relaisCoches, true))
+                                       class="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ $relayLoop->name }}</span>
+                                    @unless(in_array((string) $relayLoop->id, $_relaisDirects, true))
+                                        <span class="block text-xs text-amber-700 dark:text-amber-400" data-relay-loop-approval>{{ __('requests.relay_needs_approval') }}</span>
+                                    @endunless
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
                 @error('relay_loop_id')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-            </div>
+                @error('relay_loop_ids')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                @error('relay_loop_ids.*')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+            </fieldset>
 
             <div class="flex gap-3">
                 <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">{{ __('marketplace.publish_request', ['request' => $requestTerm]) }}</button>

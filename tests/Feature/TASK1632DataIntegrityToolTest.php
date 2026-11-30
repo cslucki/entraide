@@ -355,11 +355,16 @@ class TASK1632DataIntegrityToolTest extends TestCase
         // `cascadeOnDelete` — 28 -> 30. Une veille n'a pas de sens hors de sa
         // Boucle ; `unprotected` reste a 0.
         //
+        // TASK-1916 C4 ajoute `loop_help_request_relays.loop_id` (envoi d'une
+        // demande d'aide dans une Boucle, en attente de validation), FK
+        // `cascadeOnDelete` — 30 -> 31. Un envoi en attente n'a pas de sens
+        // hors de sa Boucle ; `unprotected` reste a 0.
+        //
         // `unprotected` reste a 0 : c'est la VRAIE assertion de ce test. Le
         // compte de tables n'est qu'un garde-fou contre une table ajoutee
         // sans contrainte, et il DOIT etre mis a jour sciemment — jamais pour
         // faire taire la CI.
-        $this->assertSame(30, $check->replacements['tables']);
+        $this->assertSame(31, $check->replacements['tables']);
         $this->assertSame(0, $check->replacements['unprotected']);
     }
 

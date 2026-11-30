@@ -67,5 +67,11 @@ return [
     'admin_resend_impossible' => 'This invitation can no longer be resent.',
     'admin_revoked' => 'Invitation revoked.',
     'admin_revoke_impossible' => 'Only a pending invitation can be revoked.',
+    // TASK-1917 C1
+    'admin_delete' => 'Delete',
+    'admin_delete_confirm' => 'Permanently delete this invitation? Its link will stop working. Any account already created with it is not deleted.',
+    'admin_deleted' => 'Invitation deleted.',
+    // TASK-1918 C1
+    'admin_create_account' => 'Create an account',
 
 ];

@@ -156,32 +156,24 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
     }
 
     /**
-     * « Fermer » n'est offert que sur une demande encore OUVERTE.
-     *
-     * Fermer une demande deja prise en charge laisserait une proposition en
-     * attente pointant sur une demande close, sans rien dire a la personne qui
-     * l'a faite — un geste dont la consequence n'est pas nommee. Le bouton
-     * n'existait pas sur ces lignes avant ce correctif, puisqu'elles n'etaient
-     * pas affichees : ne pas l'y creer est la continuite, pas un retrait.
+     * TASK-1916 C2 — « Ma demande est pourvue » (ex-« Fermer ») est offert sur
+     * toute demande qui n'est pas deja pourvue, aidant accepte ou non : les
+     * propositions encore en attente sont alors declinees AVEC un message dans
+     * leur fil, ce qui leve la reserve d'origine (une proposition orpheline,
+     * sans que personne le lui dise).
      */
-    public function test_the_close_button_is_offered_on_open_requests_only(): void
+    public function test_the_fulfilled_button_is_offered_until_the_request_is_fulfilled(): void
     {
         $ouverte = $this->demande('open', 'Ouverte');
-        $priseEnCharge = $this->demande('in_progress', 'Prise en charge');
+        $pourvue = $this->demande('closed', 'Pourvue');
 
         $html = $this->tableauDeBord();
 
         // Viser le MARQUEUR du formulaire, pas son URL : `requests.destroy` et
-        // `requests.show` partagent la meme adresse (DELETE contre GET), et le
-        // titre de la ligne porte deja ce lien. Une assertion sur l'URL ne
-        // pouvait donc pas distinguer les deux — premier jet, faux rouge.
+        // `requests.show` partagent la meme adresse (DELETE contre GET).
         $this->assertStringContainsString('data-dashboard-request-close="'.$ouverte->id.'"', $html);
-
-        $this->assertStringNotContainsString(
-            'data-dashboard-request-close="'.$priseEnCharge->id.'"',
-            $html,
-            'fermer une demande deja prise en charge laisserait une proposition orpheline',
-        );
+        $this->assertStringContainsString(e(__('dashboard.mark_fulfilled')), $html);
+        $this->assertStringNotContainsString('data-dashboard-request-close="'.$pourvue->id.'"', $html);
     }
 
     /** La demande de quelqu'un d'AUTRE n'est pas la mienne. */
@@ -204,14 +196,11 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
     }
 
     /**
-     * Le mecanisme amont n'est PAS en cause, et ce test le fixe.
-     *
-     * Accepter pourvoit la demande, relacher la rouvre. Si ce comportement
-     * disparaissait, une demande relachee resterait « prise en charge » a vie — et le present correctif la
-     * montrerait alors dans un etat faux au lieu de la cacher dans un etat
-     * faux. Le gain serait nul.
+     * TASK-1916 C2 — PLUSIEURS aidants : accepter puis relacher une proposition
+     * laisse la demande OUVERTE de bout en bout (elle ne passe plus
+     * « prise en charge »). Seul son auteur la declare pourvue.
      */
-    public function test_accepting_then_releasing_an_offer_reopens_the_request(): void
+    public function test_accepting_then_releasing_an_offer_keeps_the_request_open(): void
     {
         $aidant = User::factory()->complete()->create([
             'organization_id' => $this->organization->id,
@@ -219,7 +208,7 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
             'points_balance' => 500,
         ]);
 
-        $demande = $this->demande('open', 'Demande a rouvrir');
+        $demande = $this->demande('open', 'Demande qui reste ouverte');
 
         $this->actingAs($aidant)
             ->post(route('organization.transactions.store', ['organization' => $this->organization->slug]), [
@@ -227,12 +216,6 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
                 'points_proposed' => 20,
             ])
             ->assertRedirect();
-
-        // TASK-1693 bug W — la demande reste OUVERTE pendant la phase de
-        // proposition : elle ne quitte l'explorateur qu'a l'ACCEPTATION. Ce
-        // test, ecrit au bug U, mesurait le comportement d'alors ; il vise
-        // desormais la vraie transition.
-        $this->assertSame('open', $demande->fresh()->status);
 
         $transaction = \App\Models\Transaction::where('request_id', $demande->id)->sole();
 
@@ -244,8 +227,7 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
             ]))
             ->assertRedirect();
 
-        $this->assertSame('in_progress', $demande->fresh()->status,
-            'accepter pourvoit la demande');
+        $this->assertSame('open', $demande->fresh()->status, 'accepter ne pourvoit plus la demande');
 
         $this->actingAs($this->demandeur)
             ->patch(route('organization.transactions.cancel', [
@@ -254,7 +236,6 @@ class TASK1693DashboardHandledRequestsTest extends TestCase
             ]))
             ->assertRedirect();
 
-        $this->assertSame('open', $demande->fresh()->status,
-            'relacher la rouvre : le mecanisme amont reste coherent');
+        $this->assertSame('open', $demande->fresh()->status);
     }
 }

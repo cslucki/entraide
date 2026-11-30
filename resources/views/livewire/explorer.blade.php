@@ -4,14 +4,19 @@
     </style>
     <!-- Tabs + bouton publier -->
     <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 mb-6">
-        <div class="flex">
+        <div class="flex min-w-0 overflow-x-auto no-scrollbar" style="scrollbar-width: none;">
             <button wire:click="switchTab('requests')"
-                class="px-6 py-3 text-sm font-medium transition {{ $tab === 'requests' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
+                class="shrink-0 whitespace-nowrap px-4 sm:px-6 py-3 text-sm font-medium transition {{ $tab === 'requests' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
                 {{ __('explorer.requests') }}
             </button>
             <button wire:click="switchTab('services')"
-                class="px-6 py-3 text-sm font-medium transition {{ $tab === 'services' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
+                class="shrink-0 whitespace-nowrap px-4 sm:px-6 py-3 text-sm font-medium transition {{ $tab === 'services' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
                 {{ __('explorer.services') }}
+            </button>
+            {{-- TASK-1916 C3 — les archives des entraides, un onglet comme les deux autres. --}}
+            <button wire:click="switchTab('completed')" data-explorer-tab="completed"
+                class="shrink-0 whitespace-nowrap px-4 sm:px-6 py-3 text-sm font-medium transition {{ $tab === 'completed' ? 'border-b-2 border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-300' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400' }}">
+                {{ __('explorer.completed') }}
             </button>
         </div>
         @php
@@ -80,6 +85,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
             </div>
+            @if($tab !== 'completed')
             <select wire:model.live="sortBy"
                 class="shrink-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm">
                 <option value="latest">{{ __('explorer.sort_latest') }}</option>
@@ -87,6 +93,7 @@
                 <option value="points_desc">{{ __('explorer.sort_points_desc') }}</option>
                 <option value="rating">{{ __('explorer.sort_rating') }}</option>
             </select>
+            @endif
             <select wire:model.live="deliveryMode"
                 class="shrink-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm">
                 <option value="">{{ __('explorer.delivery_all') }}</option>
@@ -331,6 +338,27 @@
                 <div class="mt-6 sm:mt-8 text-center">
                     <button wire:click="loadMore" class="w-full sm:w-auto px-6 py-3 sm:py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition active:scale-[0.98]">
                         <span wire:loading.remove wire:target="loadMore">{{ __('explorer.load_more') }}</span>
+                        <span wire:loading wire:target="loadMore">{{ __('ui.loading') }}</span>
+                    </button>
+                </div>
+                @endif
+            @endif
+        @elseif($tab === 'completed')
+            {{-- TASK-1916 C3 — Entraides realisees, fiches bento. --}}
+            @if($items->isEmpty())
+                <p class="mx-auto max-w-md py-16 text-center text-gray-500 dark:text-gray-400" data-entraides-vide>{{ __('explorer.completed_empty') }}</p>
+            @else
+                <p class="mb-5 max-w-prose text-[15px] leading-relaxed text-gray-600 dark:text-gray-300">{{ __('explorer.completed_intro') }}</p>
+                <div class="flex flex-col gap-4 sm:gap-5" data-entraides-realisees>
+                    @foreach($items as $fiche)
+                        <x-explorer.entraide-realisee :fiche="$fiche" wire:key="entraide-{{ $fiche->cle }}" />
+                    @endforeach
+                </div>
+
+                @if($hasMore)
+                <div class="mt-6 sm:mt-8 text-center">
+                    <button wire:click="loadMore" class="w-full sm:w-auto px-6 py-3 sm:py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition active:scale-[0.98]" data-entraides-plus>
+                        <span wire:loading.remove wire:target="loadMore">{{ __('explorer.completed_load_more') }}</span>
                         <span wire:loading wire:target="loadMore">{{ __('ui.loading') }}</span>
                     </button>
                 </div>

@@ -313,6 +313,10 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
             NotificationCatalogue::BLOG_COMMENT_CREATED,
             NotificationCatalogue::BLOG_CO_AUTHOR_ADDED,
             NotificationCatalogue::LOOP_HELP_REQUEST_CREATED,
+            // TASK-1916 C4 — envoi dans une Boucle soumis a validation (in-app seulement).
+            NotificationCatalogue::LOOP_HELP_REQUEST_RELAY_PENDING,
+            NotificationCatalogue::LOOP_HELP_REQUEST_RELAY_APPROVED,
+            NotificationCatalogue::LOOP_HELP_REQUEST_RELAY_REJECTED,
             NotificationCatalogue::TRANSACTION_PROPOSAL_CREATED,
             NotificationCatalogue::ENTRAIDE_COMMENT_CREATED,
             // TASK-1802 (demande Cyril) — un nouvel Evenement propose dans une

@@ -144,9 +144,12 @@ class TASK1749DashboardFulfilledRequestsTest extends TestCase
         $this->assertStringContainsString(__('dashboard.request_open'), $ligneOuverte);
         $this->assertStringContainsString('data-dashboard-request-close="'.$ouverte->id.'"', $ligneOuverte);
 
+        // TASK-1916 C2 — plus aucun code ne pose `in_progress` (migration de
+        // reprise), mais une ligne heritee garde sa pastille, et « Ma demande
+        // est pourvue » y est offert comme sur toute demande non pourvue.
         $ligneEnCours = $this->ligne($html, $enCours);
         $this->assertStringContainsString(__('dashboard.request_in_progress'), $ligneEnCours);
-        $this->assertStringNotContainsString('data-dashboard-request-close="'.$enCours->id.'"', $ligneEnCours);
+        $this->assertStringContainsString('data-dashboard-request-close="'.$enCours->id.'"', $ligneEnCours);
     }
 
     /**

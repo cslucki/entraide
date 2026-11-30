@@ -66,6 +66,8 @@ return [
         'adjust' => 'Proposer un autre temps',
         'cancel' => 'Annuler',
         'cancel_withdraw' => 'Retirer ma proposition',
+        // TASK-1916 C2
+        'resume' => 'Continuer l’échange',
         'cancel_exchange' => 'Annuler l\'entraide',
         // TASK-1806 — `mark_done` est desormais le libelle du BOUTON DE
         // CLOTURE, dans la carte de bas de fil qui porte aussi l'evaluation.
@@ -100,6 +102,9 @@ return [
         'aide_recue' => ':prenom a confirmé avoir reçu l’aide.',
         'echange_termine' => '🎉 Entraide terminée — :temps partagées.',
         'pas_encore_termine' => 'L’aide n’est pas encore terminée : l’entraide est remise en cours.',
+        // TASK-1916 C2 — plusieurs aidants par demande.
+        'echange_repris' => '🔄 L’échange reprend : la proposition est de nouveau en attente.',
+        'demande_pourvue' => 'La demande a été pourvue. Cet échange est donc clos — merci de votre proposition.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     // C'est ce qui manquait le plus : la meme personne apparaissait N fois et

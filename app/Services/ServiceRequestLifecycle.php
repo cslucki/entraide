@@ -2,11 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\Message;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
-use App\Support\Messaging\ConversationBroadcaster;
-use App\Support\Messaging\UnreadCountBroadcaster;
+use App\Support\Entraide\MessageSysteme;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,90 +33,53 @@ use Illuminate\Support\Facades\DB;
  * la main. Le bug S vient de montrer ce que coute cette duplication : la copie
  * de la regle dans l'API avait survecu a la correction de la policy. La regle
  * vit ici, les controleurs l'appellent.
+ *
+ * TASK-1916 C2 — la regle a de nouveau change : une demande reste ouverte
+ * apres une acceptation (plusieurs aidants), voir `markFulfilled()`.
  */
 class ServiceRequestLifecycle
 {
     /**
-     * Une proposition vient d'etre ACCEPTEE : la demande est pourvue.
+     * TASK-1916 C2 — PLUSIEURS aidants pour une meme demande (decision Cyril).
      *
-     * Les propositions CONCURRENTES encore en attente sont refusees, chacune
-     * avec un message systeme dans son fil. Les laisser vivre sur une demande
-     * deja pourvue recreerait exactement le mensonge d'interface corrige au
-     * bug L — des boutons « Accepter / Refuser » sans objet, pour des gens a
-     * qui personne n'a rien dit.
+     * ## La regle changee
+     *
+     * Accepter une proposition ne pourvoit plus la demande : elle ne quitte plus
+     * l'explorateur, les autres propositions ne sont plus declinees d'office, et
+     * terminer un echange ne la ferme plus. Seul le DEMANDEUR la declare
+     * pourvue (« Ma demande est pourvue », `RequestController::destroy()`).
+     *
+     * Les trois anciens gestes automatiques — `markHandled()` a l'acceptation,
+     * `releaseIfNothingHolds()` au refus/annulation, `close()` a la fin — ont
+     * donc disparu, avec le statut `in_progress` qu'ils posaient : une demande
+     * est ouverte ou pourvue. Chaque echange accepte debite ses points a sa
+     * fin, comme avant.
+     *
+     * Les propositions encore EN ATTENTE au moment ou la demande est pourvue
+     * sont declinees, chacune avec un message systeme dans son fil : leur
+     * laisser des boutons « Accepter / Decliner » sur une demande close serait
+     * le mensonge d'interface corrige par T1693 (bug L). Les echanges deja
+     * acceptes, eux, continuent jusqu'a leur confirmation.
      */
-    public function markHandled(Transaction $accepted): void
+    public function markFulfilled(ServiceRequest $demande): void
     {
-        if ($accepted->request_id === null) {
-            return;
-        }
+        DB::transaction(function () use ($demande) {
+            ServiceRequest::where('id', $demande->id)->update(['status' => 'closed']);
 
-        DB::transaction(function () use ($accepted) {
-            ServiceRequest::where('id', $accepted->request_id)->update(['status' => 'in_progress']);
-
-            $concurrentes = Transaction::where('request_id', $accepted->request_id)
-                ->where('id', '!=', $accepted->id)
+            $enAttente = Transaction::where('request_id', $demande->id)
                 ->where('status', 'pending')
+                ->lockForUpdate()
                 ->get();
 
-            foreach ($concurrentes as $concurrente) {
-                $concurrente->update(['status' => 'refused']);
+            foreach ($enAttente as $proposition) {
+                $proposition->update(['status' => 'refused']);
 
-                $message = Message::create([
-                    'transaction_id' => $concurrente->id,
-                    'sender_id' => null,
-                    'body' => __('requests.lifecycle.another_offer_accepted'),
-                    'type' => 'system',
-                    'organization_id' => $concurrente->organization_id,
-                ]);
-
-                // TASK-1845 — UNE conversation concurrente par tour de
-                // boucle : le signal part UNE fois par message cree, jamais
-                // une fois pour tout le lot (chaque `$concurrente` est une
-                // Transaction, donc un canal `conversation.{id}`, distincte).
-                ConversationBroadcaster::diffuserApresCommit($message);
-
-                // TASK-1847 — message systeme : les DEUX participants de
-                // CETTE transaction concurrente voient leur compteur
-                // global augmenter.
-                UnreadCountBroadcaster::diffuserApresCreationMessage($message, $concurrente);
+                // `MessageSysteme` diffuse lui-meme les signaux Reverb (T1845,
+                // T1847) apres le commit, une fois par fil.
+                MessageSysteme::ecrire($proposition, 'demande_pourvue');
             }
         });
-    }
 
-    /**
-     * Une proposition est relachee (refusee, annulee) : la demande redevient
-     * ouverte — SAUF si une autre la tient.
-     *
-     * Sans cette condition, refuser une proposition concurrente rouvrirait une
-     * demande deja pourvue. C'etait sans danger tant qu'une seule proposition
-     * pouvait exister ; ca ne l'est plus.
-     */
-    public function releaseIfNothingHolds(Transaction $released): void
-    {
-        if ($released->request_id === null) {
-            return;
-        }
-
-        $tenue = Transaction::where('request_id', $released->request_id)
-            ->where('id', '!=', $released->id)
-            ->whereIn('status', ['accepted', 'buyer_done'])
-            ->exists();
-
-        if ($tenue) {
-            return;
-        }
-
-        ServiceRequest::where('id', $released->request_id)->update(['status' => 'open']);
-    }
-
-    /** La prestation est terminee : la demande est close. */
-    public function close(Transaction $completed): void
-    {
-        if ($completed->request_id === null) {
-            return;
-        }
-
-        ServiceRequest::where('id', $completed->request_id)->update(['status' => 'closed']);
+        $demande->status = 'closed';
     }
 }

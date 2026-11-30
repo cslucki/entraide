@@ -2181,6 +2181,7 @@ return [
     'roadmap_nav' => 'Roadmap',
     // TASK-1913 C11 — /admin/users/create.
     'users_create_optional' => 'optional',
+    'users_create_prefilled_from_invitation' => 'Prefilled from the invitation sent to :email. Check and complete the account.', // TASK-1918 C1
     'users_create_section_organization' => 'Target organization',
     'users_create_organization' => 'Account organization',
     'users_create_section_profile' => 'Profile',

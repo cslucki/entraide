@@ -79,8 +79,8 @@
                     </div>
                 </dl>
 
-                @if ($invitation->isPending())
-                    <div class="flex gap-3 pt-2 border-t border-gray-100 dark:border-gray-700">
+                <div class="flex flex-wrap gap-3 pt-2 border-t border-gray-100 dark:border-gray-700">
+                    @if ($invitation->isPending())
                         <form method="POST" action="{{ route('admin.users.bulk-create.invitations.resend', $invitation) }}">
                             @csrf
                             <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 text-sm font-medium">Relancer</button>
@@ -89,8 +89,16 @@
                             @csrf
                             <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm font-medium">Révoquer</button>
                         </form>
-                    </div>
-                @endif
+                    @endif
+                    {{-- TASK-1917 C1 — suppression definitive, quel que soit l'etat. --}}
+                    <form method="POST" action="{{ route('admin.users.bulk-create.invitations.destroy', $invitation) }}"
+                          onsubmit="return confirm(@js(__('organization_invitations.admin_delete_confirm')))">
+                        @csrf
+                        @method('DELETE')
+                        <input type="hidden" name="depuis" value="fiche">
+                        <button type="submit" data-invitation-supprimer class="px-4 py-2 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20 text-sm font-medium">{{ __('organization_invitations.admin_delete') }}</button>
+                    </form>
+                </div>
             </div>
 
             <a href="{{ route('admin.users.bulk-create') }}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200">

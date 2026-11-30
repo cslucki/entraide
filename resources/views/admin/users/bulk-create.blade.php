@@ -258,23 +258,23 @@
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                         <thead class="bg-gray-50 dark:bg-gray-900/50">
                             <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Personne</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Organisation</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Statut</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Envoyée</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Expiration</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Activée</th>
-                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Personne</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Organisation</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Statut</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Envoyée</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Expiration</th>
+                                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Activée</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                             @forelse ($invitations as $invitation)
                                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+                                    <td class="px-3 py-3 text-sm text-gray-700 dark:text-gray-300">
                                         {{ $invitation->recipientFullName() }}
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
+                                    <td class="min-w-[10rem] px-3 py-3 text-sm text-gray-700 dark:text-gray-300 [overflow-wrap:anywhere]">
                                         {{ $invitation->recipient_email }}
                                         <span class="ml-1 text-xs uppercase text-gray-400 dark:text-gray-500">{{ $invitation->locale }}</span>
                                         @if ($invitation->host_override)
@@ -282,13 +282,13 @@
                                                   title="{{ $invitation->host_override }}">{{ __('organization_invitations.host_badge') }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                    <td class="px-3 py-3 text-sm text-gray-500 dark:text-gray-400">
                                         {{ $invitation->organization?->name }}
                                         @if ($invitation->loop)
                                             <span class="block text-xs text-gray-400 dark:text-gray-500">↳ {{ $invitation->loop->name }}</span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
+                                    <td class="px-3 py-3 whitespace-nowrap">
                                         @if ($invitation->isAccepted())
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">Activée</span>
                                         @elseif ($invitation->isRevoked())
@@ -299,16 +299,10 @@
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">En attente</span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                        {{ $invitation->created_at->format('d/m/Y H:i') }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                        {{ $invitation->expires_at?->format('d/m/Y H:i') ?? '—' }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                        {{ $invitation->accepted_at?->format('d/m/Y H:i') ?? '—' }}
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
+                                    {{-- TASK-1918 C1 (recette Cyril) — Actions juste apres Statut, et liens qui
+                                         passent a la ligne entre eux : le tableau tient sans defilement. --}}
+                                    <td class="min-w-[11rem] px-3 py-3 text-sm font-medium">
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap">
                                         <a href="{{ route('admin.users.bulk-create.invitations.show', $invitation) }}"
                                            class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">Voir</a>
                                         {{-- Reutilise la route d'emprunt d'identite existante
@@ -330,11 +324,35 @@
                                                 <button type="submit" class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300">Révoquer</button>
                                             </form>
                                         @endif
+                                        {{-- TASK-1918 C1 — creer le compte a la main, formulaire pre-rempli
+                                             par l'invitation (prenom, nom, email, organisation). Pas pour
+                                             une invitation activee : son compte existe deja. --}}
+                                        @unless ($invitation->isAccepted())
+                                            <a href="{{ route('admin.users.create', ['invitation' => $invitation->id]) }}" data-invitation-creer-compte
+                                               class="text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300">{{ __('organization_invitations.admin_create_account') }}</a>
+                                        @endunless
+                                        {{-- TASK-1917 C1 — suppression definitive, quel que soit l'etat. --}}
+                                        <form method="POST" action="{{ route('admin.users.bulk-create.invitations.destroy', $invitation) }}" class="inline"
+                                              onsubmit="return confirm(@js(__('organization_invitations.admin_delete_confirm')))">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" data-invitation-supprimer class="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300">{{ __('organization_invitations.admin_delete') }}</button>
+                                        </form>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                        {{ $invitation->created_at->format('d/m/Y') }}<span class="block text-xs text-gray-400 dark:text-gray-500">{{ $invitation->created_at->format('H:i') }}</span>
+                                    </td>
+                                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                        @if ($invitation->expires_at){{ $invitation->expires_at->format('d/m/Y') }}<span class="block text-xs text-gray-400 dark:text-gray-500">{{ $invitation->expires_at->format('H:i') }}</span>@else — @endif
+                                    </td>
+                                    <td class="px-3 py-3 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                        @if ($invitation->accepted_at){{ $invitation->accepted_at->format('d/m/Y') }}<span class="block text-xs text-gray-400 dark:text-gray-500">{{ $invitation->accepted_at->format('H:i') }}</span>@else — @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                                    <td colspan="8" class="px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
                                         Aucune invitation pour le moment.
                                     </td>
                                 </tr>
