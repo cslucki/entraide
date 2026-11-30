@@ -1616,7 +1616,9 @@ class AdminController extends Controller
             'budget_min' => 'required|integer|min:1',
             'budget_max' => 'nullable|integer|gte:budget_min',
             'deadline' => 'nullable|date',
-            'status' => 'required|in:open,in_progress,closed',
+            // TASK-1919 : `in_progress` n'est plus un statut de demande depuis
+            // T1916 (plusieurs aidants, demande ouverte jusqu'a « pourvue »).
+            'status' => 'required|in:open,closed',
             'attachments' => 'nullable|array|max:5',
             'attachments.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx|max:10240',
             'delete_attachments' => 'nullable|array',
