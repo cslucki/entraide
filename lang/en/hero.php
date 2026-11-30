@@ -18,6 +18,7 @@ return [
     'tript_3' => 'Grow.',
 
     'cta_primary' => 'Join the circle',
+    'local_login' => 'Log in (local)',
     'cta_secondary' => 'Start a circle',
     'cta_demo' => 'See a demo',
 
