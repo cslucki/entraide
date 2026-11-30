@@ -12,6 +12,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationPushTemplates;
 use App\Support\Notifications\NotificationPushText;
 use App\Support\Notifications\NotificationWebPushDeliverer;
+use App\Support\Push\PushTestPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -278,6 +279,34 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
 
         $this->assertSame('/notifications', $charge['url'] ?? null, 'Une adresse absolue serait refusee par un appareil abonne via un tunnel.');
         $this->assertSame('Patrick · Jardin partagé', $charge['title']);
+    }
+
+    public function test_la_liste_des_comptes_reels_admis_au_test_se_regle_par_variable_d_environnement(): void
+    {
+        // La cle doit etre DECLAREE et lire la variable : sans elle, la liste
+        // restait vide quoi qu'on pose sur Laravel Cloud.
+        $this->assertSame('', (require config_path('webpush.php'))['test_recipients']);
+
+        putenv('WEB_PUSH_TEST_RECIPIENTS=Cyril.Reel@Exemple.com, autre@exemple.org');
+
+        try {
+            $lu = (require config_path('webpush.php'))['test_recipients'];
+        } finally {
+            putenv('WEB_PUSH_TEST_RECIPIENTS');
+        }
+
+        $this->assertSame('Cyril.Reel@Exemple.com, autre@exemple.org', $lu);
+
+        // Lue par la politique : l'adresse listee est admise, casse ignoree ;
+        // un autre compte reel reste refuse.
+        config()->set('webpush.test_recipients', $lu);
+        $liste = User::factory()->create(['organization_id' => $this->org->id, 'email' => 'cyril.reel@exemple.com']);
+        $autre = User::factory()->create(['organization_id' => $this->org->id, 'email' => 'quelqu.un@exemple.com']);
+        $politique = app(PushTestPolicy::class);
+
+        $this->assertTrue($politique->destinataireEstAdmis($liste));
+        $this->assertFalse($politique->destinataireEstAdmis($autre));
+        $this->assertTrue($politique->destinatairesAdmis()->whereKey($liste->id)->exists());
     }
 
     public function test_le_formulaire_affiche_les_variables_possibles_et_l_apercu(): void
