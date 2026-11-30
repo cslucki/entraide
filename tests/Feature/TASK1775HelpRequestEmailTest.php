@@ -262,7 +262,8 @@ class TASK1775HelpRequestEmailTest extends TestCase
         // du temps — O'Connell, O'Hara...), que le rendu echappe en HTML.
         // Comparer la forme BRUTE romprait ce test au hasard (TASK-1147).
         $this->assertStringContainsString($this->boucle->name, $journal->subject.$journal->body_html);
-        $this->assertStringContainsString(e($this->auteur->publicDisplayName()), $journal->body_html);
+        // TASK-1922 — l'auteur est nommé « Prénom I. » (`publicShortName()`).
+        $this->assertStringContainsString(e($this->auteur->publicShortName()), $journal->body_html);
     }
 
     /** L'interrupteur general du membre coupe tout, EMAIL compris — rien n'est meme emis POUR CE MEMBRE (jamais pour les autres). */

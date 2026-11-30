@@ -106,7 +106,9 @@ class TASK1884TodoAssignedEmailTest extends TestCase
         $rendu = fn (string $langue) => $methode->invoke(app(NotificationEmailDeliverer::class), $notification, 'https://exemple.test/modifier', $langue, $this->coAuteur->fresh());
 
         $fr = $rendu('fr');
-        $this->assertSame('Relire l’intro sur « Bien accueillir… »', $fr['subject']);
+        // TASK-1922 — l'objet dit qui confie la tâche (audit validé par Cyril) ;
+        // le titre de l'article n'y figure plus, il reste dans le corps.
+        $this->assertSame('Paul D. vous confie une tâche : Relire l’intro', $fr['subject']);
         $this->assertStringContainsString('Bonjour Lina', $fr['body']);
         $this->assertStringContainsString('Paul', $fr['body']);
         $this->assertStringContainsString('Bien accueillir les nouveaux membres', $fr['body']);
@@ -115,7 +117,7 @@ class TASK1884TodoAssignedEmailTest extends TestCase
         $this->assertStringNotContainsString('Relire', $fr['subject_for_log']);
         $this->assertStringContainsString(BlogTodoAssignedMailer::TACHE_EXPURGEE, $fr['subject_for_log']);
 
-        $this->assertSame('Relire l’intro on “Bien accueillir…”', $rendu('en')['subject']);
+        $this->assertSame('Paul D. has a task for you: Relire l’intro', $rendu('en')['subject']);
 
         // Titre court : pas de points de suspension quand rien n'est coupe.
         $this->assertSame('Court', BlogTodoAssignedMailer::titreCourt('Court'));
@@ -145,10 +147,18 @@ class TASK1884TodoAssignedEmailTest extends TestCase
         $migration = require database_path('migrations/2026_11_23_120000_add_blog_todo_assigned_email_template.php');
         $gabarits = (fn () => $this->gabarits())->call($migration);
 
+        // TASK-1922 — puis la reprise humanisée : son texte « avant » est celui
+        // que T1894 a laissé, son texte « après » est le catalogue.
+        $humanisation = require database_path('migrations/2026_11_30_230000_humaniser_gabarits_famille_flux_articles.php');
+        $etapes = collect($humanisation::reprises())->where('slug', 'blog_todo_assigned')->keyBy('locale');
+
         foreach (['fr', 'en'] as $langue) {
+            $this->assertSame($gabarits[$langue]['subject'], $etapes[$langue]['avant_subject']);
+            $this->assertSame($reprise::transformer($gabarits[$langue]['html']), $etapes[$langue]['avant_content']);
+
             $ligne = SystemEmailTemplateSeeder::rowFor('blog_todo_assigned', $langue);
-            $this->assertSame($gabarits[$langue]['subject'], $ligne['subject']);
-            $this->assertSame($reprise::transformer($gabarits[$langue]['html']), $ligne['content_html']);
+            $this->assertSame($etapes[$langue]['apres_subject'], $ligne['subject']);
+            $this->assertSame($etapes[$langue]['apres_content'], $ligne['content_html']);
         }
     }
 }

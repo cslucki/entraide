@@ -312,8 +312,9 @@ class TASK1659OrganizationInvitationTest extends TestCase
         ]);
 
         $html = $this->sentHtml();
-        $this->assertStringContainsString('You are invited to join', $html);
-        $this->assertStringNotContainsString('Vous êtes invité', $html);
+        // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
+        $this->assertStringContainsString('invites you to join <strong>LaunchPals</strong>', $html);
+        $this->assertStringNotContainsString('vous invite', $html);
         // Same fix covers the date: isoFormat() alone follows Carbon's
         // global locale, not the Organization's.
         $this->assertMatchesRegularExpression('/\b(January|February|March|April|May|June|July|August|September|October|November|December)\b/', $html);
@@ -337,7 +338,7 @@ class TASK1659OrganizationInvitationTest extends TestCase
 
         $invitation = OrganizationInvitation::where('recipient_email', 'defaut@example.test')->firstOrFail();
         $this->assertSame('fr', $invitation->locale);
-        $this->assertStringContainsString('Vous êtes invité', $this->sentHtml());
+        $this->assertStringContainsString('vous invite à rejoindre', $this->sentHtml());
     }
 
     public function test_invitation_email_prefers_an_enabled_system_template_in_the_chosen_locale(): void

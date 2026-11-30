@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Models\BlogPostInvitation;
 use App\Models\EmailLog;
-use App\Support\Email\SystemEmailTemplateResolver;
 use App\Models\User;
 use App\Services\BlogInvitationService;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
+use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -86,12 +88,17 @@ class BlogInvitationController extends Controller
         $vars = [
             'sender_name' => $sender->fullName,
             'recipient_name' => $data['recipient_name'] ?? $data['recipient_email'],
+            // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+            // « Bonjour, » : jamais l'adresse email dans le salut.
+            'recipient_greeting' => filled(trim((string) ($data['recipient_name'] ?? '')))
+                ? __('notifications.greeting_named', ['name' => trim((string) $data['recipient_name'])])
+                : __('notifications.greeting_anonymous'),
             'sender_message' => $senderMessage,
             'invitation_url' => $invitationUrl,
             'article_title' => $post->title,
         ];
 
-        $extraKeys = ['sender_name', 'recipient_name', 'sender_message', 'invitation_url', 'article_title'];
+        $extraKeys = ['sender_name', 'recipient_name', 'recipient_greeting', 'sender_message', 'invitation_url', 'article_title'];
 
         if (! $isExistingMember && $sender->organization?->slug && $sender->referral_code) {
             $vars['register_url'] = route('organization.register', [
@@ -104,8 +111,11 @@ class BlogInvitationController extends Controller
         // TASK-1694 bug M — la resolution passe par l'autorite unique. Elle ne
         // regardait que les lignes du tenant : une ligne « Global » lui etait
         // invisible.
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant la vue Blade.
         $template = app(SystemEmailTemplateResolver::class)
-            ->resolve('blog_contribution_invitation', $organization->id);
+            ->resolve('blog_contribution_invitation', $organization->id)
+            ?? TexteParDefaut::gabarit('blog_contribution_invitation', $organization->id);
 
         if ($template) {
             $emailer = app(EmailerService::class);
@@ -129,7 +139,7 @@ class BlogInvitationController extends Controller
         }
 
         // TASK-1894 — habille au nom de l'organisation de l'article.
-        $html = \App\Support\Email\HabillageOrganisation::envelopper($html, $organization, 'blog_contribution_invitation');
+        $html = HabillageOrganisation::envelopper($html, $organization, 'blog_contribution_invitation');
 
         try {
             Mail::html($html, function ($message) use ($data, $subject) {

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\EmailLog;
 use App\Models\Message;
+use App\Models\SystemEmailTemplate;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\AiBudgetExceeded;
@@ -41,15 +42,15 @@ class EmailNotificationLoggingTest extends TestCase
         // plus vide au depart d'un test. Ce test mesure la JOURNALISATION, et
         // son sujet attendu est celui du repli Blade — il doit donc creer
         // l'absence qu'il suppose, au lieu d'en heriter.
-        \App\Models\SystemEmailTemplate::query()->delete();
+        SystemEmailTemplate::query()->delete();
 
         $this->user->notify(new WelcomeNotification);
 
         $this->assertDatabaseHas('email_logs', [
             'user_id' => $this->user->id,
             'to_email' => $this->user->email,
-            // TASK-1694 bug G — le repli nomme l'ORGANIZATION, plus la marque.
-            'subject' => 'Bienvenue sur '.($this->user->organization?->name ?: config('app.name')).' !',
+            // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+            'subject' => 'Bienvenue, '.$this->user->publicFirstName().' !',
             'status' => 'sent',
         ]);
 

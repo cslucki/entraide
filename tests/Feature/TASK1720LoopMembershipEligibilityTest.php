@@ -226,7 +226,9 @@ class TASK1720LoopMembershipEligibilityTest extends TestCase
         $compose = app(\App\Services\Loops\LoopInvitationMailer::class)
             ->composeForMember($this->loop, $this->membre(), $this->hote, null, 'fr');
 
-        $this->assertStringContainsString('ajouté', $compose['subject']);
+        // TASK-1922 — « vous accueille » a remplacé « Vous avez été ajouté » :
+        // l'ajout reste distinct de l'invitation.
+        $this->assertStringContainsString('vous accueille', $compose['subject']);
         $this->assertStringNotContainsString('invite', $compose['subject']);
         // `fallback_reason` nul prouve que c'est le GABARIT `loop_member_added`
         // qui a servi, et non le repli Blade.

@@ -40,7 +40,7 @@ class ReferralEmailInvitationTest extends TestCase
         // monde ou aucun gabarit n'existait, et chacun cree celui dont il a
         // besoin — plusieurs mesurent justement le REPLI Blade. Ils doivent
         // donc creer l'absence qu'ils supposent, au lieu d'en heriter.
-        \App\Models\SystemEmailTemplate::query()->delete();
+        SystemEmailTemplate::query()->delete();
     }
 
     public function test_invitation_page_shows_invitation_tools(): void
@@ -125,7 +125,8 @@ class ReferralEmailInvitationTest extends TestCase
         $this->assertDatabaseHas('email_logs', [
             'to_email' => 'friend@example.com',
             'status' => 'sent',
-            'subject' => __('points.email_default_subject'),
+            // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+            'subject' => 'Alice Martin vous invite à rejoindre '.$this->org->name,
         ]);
     }
 
@@ -182,7 +183,8 @@ class ReferralEmailInvitationTest extends TestCase
         $this->assertDatabaseHas('email_logs', [
             'to_email' => 'friend@example.com',
             'status' => 'sent',
-            'subject' => __('points.email_default_subject'),
+            // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+            'subject' => 'Alice Martin vous invite à rejoindre '.$this->org->name,
         ]);
     }
 

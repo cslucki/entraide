@@ -2,9 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Models\PointLedger;
 use App\Models\SystemEmailTemplate;
-use App\Support\Email\SystemEmailTemplateResolver;
+use App\Models\User;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
+use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -35,7 +39,23 @@ class WelcomeNotification extends Notification
 
         if ($template) {
             $emailer = app(EmailerService::class);
-            $extraVars = ['url' => route('explorer')];
+            $extraVars = [
+                'url' => route('explorer'),
+                // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+                'recipient_first_name' => $notifiable->publicFirstName(),
+                // TASK-1922 (constat E) — les points REELLEMENT credites a
+                // l'inscription, lus dans le journal des points. Le reglage
+                // `organizations.welcome_points` n'est lu par aucun chemin
+                // d'inscription (web, API, invitation : 100 codes en dur) :
+                // l'afficher ferait mentir l'email des qu'il change.
+                'welcome_points' => (string) ($points = (int) PointLedger::query()
+                    ->where('user_id', $notifiable->getKey())
+                    ->where('reason', 'welcome_bonus')
+                    ->sum('delta')),
+                // TASK-1922 — jamais « 0 point de bienvenue » : un compte peut
+                // n'en avoir reçu aucun (8 sur 116 dans le jumeau du 30/11).
+                'welcome_points_sentence' => trans_choice('notifications.welcome_points_sentence', max(0, $points), [], $template->locale),
+            ];
             $vars = array_merge($emailer->availableVariables($notifiable), $extraVars);
 
             return (new MailMessage)
@@ -44,7 +64,7 @@ class WelcomeNotification extends Notification
                 // qui declenche l'habillage et l'incorporation des styles.
                 ->markdown('emails.system-email', [
                     'html' => $emailer->interpolate($template->content_html, $vars, array_keys($extraVars)),
-                ] + \App\Support\Email\HabillageOrganisation::pour($notifiable->organization ?? null, self::SLUG, $template->locale));
+                ] + HabillageOrganisation::pour($notifiable->organization ?? null, self::SLUG, $template->locale));
         }
 
         // TASK-1694 bug G — le repli nomme l'ORGANIZATION, plus la marque.
@@ -55,7 +75,7 @@ class WelcomeNotification extends Notification
                 // `$notifiable->organization` dessus leverait. Le nom de
                 // l'application est le repli — un email sans nom du tout serait
                 // pire qu'un nom approximatif.
-                'organisation' => ($notifiable instanceof \App\Models\User
+                'organisation' => ($notifiable instanceof User
                     ? $notifiable->organization?->name
                     : null) ?: config('app.name'),
             ]))
@@ -75,6 +95,9 @@ class WelcomeNotification extends Notification
      */
     private function resolveTemplate(string $slug, object $notifiable): ?SystemEmailTemplate
     {
-        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable);
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant la vue Blade.
+        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable)
+            ?? TexteParDefaut::pourNotifiable($slug, $notifiable);
     }
 }

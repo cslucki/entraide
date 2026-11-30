@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\EmailLog;
-use App\Support\Email\SystemEmailTemplateResolver;
 use App\Models\Transaction;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
+use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -94,8 +96,11 @@ class PointController extends Controller
         // TASK-1694 bug M — la resolution passe par l'autorite unique. Elle ne
         // regardait que les lignes du tenant : une ligne « Global » lui etait
         // invisible.
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant la vue Blade.
         $template = app(SystemEmailTemplateResolver::class)
-            ->resolve('referral_invitation', $user->organization_id);
+            ->resolve('referral_invitation', $user->organization_id)
+            ?? TexteParDefaut::gabarit('referral_invitation', $user->organization_id);
 
         $emailer = app(EmailerService::class);
         $senderMessage = filled($data['message'] ?? null)
@@ -105,10 +110,15 @@ class PointController extends Controller
         $vars = array_merge($emailer->availableVariables($user), [
             'sender_name' => $user->fullName,
             'recipient_name' => $data['recipient_name'] ?? '',
+            // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+            // « Bonjour, ».
+            'recipient_greeting' => filled(trim((string) ($data['recipient_name'] ?? '')))
+                ? __('notifications.greeting_named', ['name' => trim((string) $data['recipient_name'])])
+                : __('notifications.greeting_anonymous'),
             'sender_message' => $senderMessage,
             'referral_link' => $referralLink,
         ]);
-        $extraKeys = ['sender_name', 'recipient_name', 'sender_message', 'referral_link'];
+        $extraKeys = ['sender_name', 'recipient_name', 'recipient_greeting', 'sender_message', 'referral_link'];
 
         if ($template) {
             $subject = $emailer->interpolateSubject($template->subject, $vars, $extraKeys);
@@ -124,7 +134,7 @@ class PointController extends Controller
         }
 
         // TASK-1894 — habille au nom de l'organisation du parrain.
-        $html = \App\Support\Email\HabillageOrganisation::envelopper($html, $user->organization, 'referral_invitation');
+        $html = HabillageOrganisation::envelopper($html, $user->organization, 'referral_invitation');
 
         try {
             Mail::html($html, function ($message) use ($data, $subject) {

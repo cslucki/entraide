@@ -535,5 +535,19 @@ return [
     'loop_event_email_description_empty' => '(no description)',
     'loop_event_email_practical_online' => 'Online — meeting link: :url',
     'loop_event_email_practical_hybrid' => 'Hybrid — in person: :location, or online: :url',
+    // TASK-1922 — `points_sentence` de `entraide_evaluation_invite` : les
+    // points transférés, ou « coup de main offert » à 0 point (décision Q7).
+    'entraide_points_sentence' => '{1} :count point has been sent to them.|[2,*] :count points have been sent to them.',
+    'entraide_points_sentence_offert' => 'It was a helping hand, freely given.',
+    // TASK-1922 — salut des invitations extérieures (calculé par le code).
+    'greeting_named' => 'Hello :name,',
+    'greeting_anonymous' => 'Hello,',
+    // TASK-1922 — email de bienvenue : les points réellement crédités.
+    'welcome_points_sentence' => '{0} To get started, discover the help requests and offers of your community.|{1} To get started, :count welcome point is waiting for you: it lets you ask for a first helping hand.|[2,*] To get started, :count welcome points are waiting for you: they let you ask for a first helping hand.',
+    // TASK-1922 étape 3 — proposition d'entraide et merci à l'aidant.
+    'entraide_points_label' => '{1} :count point|[2,*] :count points',
+    'entraide_points_label_offert' => 'a helping hand, freely given',
+    'entraide_points_received_sentence' => '{1} :count point has been sent to you.|[2,*] :count points have been sent to you.',
+    'entraide_points_received_sentence_offert' => 'It was a helping hand, freely given.',
     'loop_event_email_practical_in_person' => 'In person: :location',
 ];

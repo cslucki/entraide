@@ -7,11 +7,14 @@ use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\SystemEmailTemplate;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Transactions\TransactionProposalMailer;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTargetResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
 
 /**
@@ -306,7 +309,7 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
         // passe au vert pendant que la production envoie un titre generique.
         app()->forgetInstance('current_organization');
 
-        $rendu = app(\App\Services\Transactions\TransactionProposalMailer::class)->compose(
+        $rendu = app(TransactionProposalMailer::class)->compose(
             $transaction,
             $this->auteurDeLAnnonce,
             $this->repondant,
@@ -318,7 +321,9 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
             'Le courriel est tombe sur le repli : le gabarit administrable est introuvable ou desactive.');
 
         // Le gabarit est bien INTERPOLE, et pas rendu avec ses accolades.
-        $this->assertStringContainsString('Relire un dossier 1751', $rendu['subject']);
+        // TASK-1922 étape 3 — l'objet nomme la personne ; le titre de
+        // l'annonce est dans le corps.
+        $this->assertStringContainsString('Relire un dossier 1751', $rendu['body']);
         $this->assertStringNotContainsString('{{', $rendu['subject']);
         $this->assertStringNotContainsString('{{', $rendu['body']);
         $this->assertStringContainsString('https://exemple.test/echange', $rendu['body']);
@@ -329,7 +334,7 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
     {
         foreach (['fr', 'en'] as $locale) {
             $this->assertDatabaseHas('system_email_templates', [
-                'slug' => \App\Services\Transactions\TransactionProposalMailer::SLUG,
+                'slug' => TransactionProposalMailer::SLUG,
                 'locale' => $locale,
                 'organization_id' => null,
                 'enabled' => true,
@@ -347,11 +352,16 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
         $service = $this->service();
         $this->repondreAuService($service);
 
-        \App\Models\SystemEmailTemplate::query()
-            ->where('slug', \App\Services\Transactions\TransactionProposalMailer::SLUG)
+        // TASK-1922 étape 3 — le texte de la situation ET le texte commun.
+        SystemEmailTemplate::query()
+            ->whereIn('slug', [
+                TransactionProposalMailer::SLUG,
+                TransactionProposalMailer::SLUG_AIDE_PROPOSEE,
+                TransactionProposalMailer::SLUG_AIDE_DEMANDEE,
+            ])
             ->delete();
 
-        $rendu = app(\App\Services\Transactions\TransactionProposalMailer::class)->compose(
+        $rendu = app(TransactionProposalMailer::class)->compose(
             Transaction::withoutGlobalScopes()->firstOrFail(),
             $this->auteurDeLAnnonce,
             $this->repondant,
@@ -388,7 +398,7 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
 
             foreach (['transaction_proposal_created', 'transaction_proposal_created_service'] as $variante) {
                 foreach (['title', 'body'] as $partie) {
-                    $texte = (string) \Illuminate\Support\Facades\Lang::get('notifications.push_named.'.$variante.'.'.$partie);
+                    $texte = (string) Lang::get('notifications.push_named.'.$variante.'.'.$partie);
 
                     $this->assertStringNotContainsString(':titre', $texte, "{$variante}.{$partie} ({$locale}) nomme l'annonce.");
                     $this->assertStringNotContainsString(':temps', $texte, "{$variante}.{$partie} ({$locale}) dit le temps.");

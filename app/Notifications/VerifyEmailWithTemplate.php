@@ -2,10 +2,11 @@
 
 namespace App\Notifications;
 
-use App\Support\Email\HabillageOrganisation;
 use App\Models\SystemEmailTemplate;
-use App\Support\Email\SystemEmailTemplateResolver;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
+use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Auth\Notifications\VerifyEmail as FrameworkVerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -60,7 +61,11 @@ class VerifyEmailWithTemplate extends FrameworkVerifyEmail
         }
 
         $emailer = app(EmailerService::class);
-        $extra = ['url' => $this->verificationUrl($notifiable)];
+        $extra = [
+            'url' => $this->verificationUrl($notifiable),
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
+        ];
         $vars = array_merge($emailer->availableVariables($notifiable), $extra);
 
         return (new MailMessage)
@@ -69,7 +74,7 @@ class VerifyEmailWithTemplate extends FrameworkVerifyEmail
                 // qui declenche l'habillage et l'incorporation des styles.
                 // TASK-1894 — habille au nom de l'organisation du compte (jamais
                 // de lien de reglages : cet email ne se coupe pas).
-                ->markdown('emails.system-email', [
+            ->markdown('emails.system-email', [
                 'html' => $emailer->interpolate($template->content_html, $vars, array_keys($extra)),
             ] + HabillageOrganisation::pour($notifiable->organization ?? null, self::SLUG, $template->locale));
     }
@@ -88,10 +93,12 @@ class VerifyEmailWithTemplate extends FrameworkVerifyEmail
      */
     private function resolveTemplate(object $notifiable): ?SystemEmailTemplate
     {
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant l'ancien repli.
         return app(SystemEmailTemplateResolver::class)->resolve(
             self::SLUG,
             null,
             $notifiable->preferred_locale ?? null,
-        );
+        ) ?? TexteParDefaut::gabarit(self::SLUG, null, $notifiable->preferred_locale ?? null);
     }
 }

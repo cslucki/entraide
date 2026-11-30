@@ -32,6 +32,8 @@ class AiBudgetExceeded extends Notification
                 'current_cost' => (string) $this->currentCost,
                 'budget_limit' => (string) $this->budgetLimit,
                 'url' => route('explorer'),
+                // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+                'recipient_first_name' => $notifiable->publicFirstName(),
             ];
             $vars = array_merge($emailer->availableVariables($notifiable), $extraVars);
 

@@ -43,6 +43,11 @@ final class HabillageOrganisation
         // deux suivants partent en `Mail::html()` direct, hors notifications).
         'new_message',
         'transaction_status_changed',
+        // TASK-1922 étape 3 — les quatre textes qui le remplacent, même envoi.
+        'entraide_accepted_helper',
+        'entraide_accepted_helped',
+        'entraide_declined',
+        'entraide_completed_thanks',
         'entraide_evaluation_invite',
         'entraide_review_received',
         // TASK-1913 C2 — envoye quelle que soit la preference (arbitrage Cyril).

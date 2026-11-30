@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Support\ScopedReadCache;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * TASK-1694 bug M — l'autorité UNIQUE qui choisit un gabarit d'email système.
@@ -134,7 +135,7 @@ class SystemEmailTemplateResolver
     /**
      * Les crans, dans l'ordre. Une seule liste, deux lecteurs.
      *
-     * @return array<int, \Illuminate\Database\Eloquent\Builder>
+     * @return array<int, Builder>
      */
     private function candidats(
         string $slug,
@@ -143,17 +144,7 @@ class SystemEmailTemplateResolver
         ?string $defaultLocale,
         bool $enabledOnly,
     ): array {
-        $locale ??= app()->getLocale();
-
-        // TASK-1778 — la langue de l'Organization est une donnee de reference :
-        // identique pour les 100 destinataires d'un meme evenement, et relue
-        // pour chacun avant cette TASK.
-        $defaultLocale ??= $organizationId
-            ? (app(ScopedReadCache::class)->souviens(
-                'organization-locale:'.$organizationId,
-                fn () => Organization::query()->whereKey($organizationId)->value('locale'),
-            ) ?: self::FALLBACK_LOCALE)
-            : self::FALLBACK_LOCALE;
+        [$locale, $defaultLocale] = $this->langues($organizationId, $locale, $defaultLocale);
 
         $base = SystemEmailTemplate::query()->where('slug', $slug);
 
@@ -212,6 +203,32 @@ class SystemEmailTemplateResolver
      * notifications. Le `null` renvoyé fait retomber chacune sur son repli
      * Blade, qui sait déjà se passer d'un `User` (bug G).
      */
+    /**
+     * La langue demandée, puis la langue par défaut (celle de l'organisation,
+     * sinon `fr`) : l'ordre dans lequel un gabarit est cherché.
+     *
+     * TASK-1922 étape 4 — exposé pour que le texte par défaut d'un gabarit
+     * (`TexteParDefaut`) suive exactement le même ordre.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function langues(?string $organizationId = null, ?string $locale = null, ?string $defaultLocale = null): array
+    {
+        $locale ??= app()->getLocale();
+
+        // TASK-1778 — la langue de l'Organization est une donnee de reference :
+        // identique pour les 100 destinataires d'un meme evenement, et relue
+        // pour chacun avant cette TASK.
+        $defaultLocale ??= $organizationId
+            ? (app(ScopedReadCache::class)->souviens(
+                'organization-locale:'.$organizationId,
+                fn () => Organization::query()->whereKey($organizationId)->value('locale'),
+            ) ?: self::FALLBACK_LOCALE)
+            : self::FALLBACK_LOCALE;
+
+        return [$locale, $defaultLocale];
+    }
+
     public function resolveForNotifiable(string $slug, object $notifiable): ?SystemEmailTemplate
     {
         if (! $notifiable instanceof User) {
