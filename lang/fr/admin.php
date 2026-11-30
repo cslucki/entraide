@@ -1634,6 +1634,8 @@ return [
         'dataset_image_optimization_batch_items_desc' => 'NULL = avatar d\'un compte sans Organization. Suit son lot, ne pas rattacher à la main.',
         'dataset_system_email_templates' => 'Gabarits d\'e-mail système',
         'dataset_system_email_templates_desc' => 'Unique sur organisation + langue + slug. NULL = gabarit système.',
+        'dataset_system_notification_templates' => 'Modèles de notification système (Push)',
+        'dataset_system_notification_templates_desc' => 'Unique sur organisation + langue + slug. NULL = modèle Global, valable pour toutes les organisations (TASK-1921).',
         // TASK-1694 bug U — l'archive, declaree en HistoryNullValid.
         'dataset_system_email_templates_archive' => 'Archive des gabarits d\'e-mail système',
         'dataset_system_email_templates_archive_desc' => 'Trace des gabarits retires par la normalisation (TASK-1694). Lecture seule : rattacher une ligne reecrirait la preuve.',

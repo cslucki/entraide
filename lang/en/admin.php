@@ -1619,6 +1619,8 @@ return [
         'dataset_image_optimization_batch_items_desc' => 'NULL = avatar of an account without Organization. Follows its batch, do not assign by hand.',
         'dataset_system_email_templates' => 'System email templates',
         'dataset_system_email_templates_desc' => 'Unique on organization + locale + slug. NULL = system template.',
+        'dataset_system_notification_templates' => 'System notification templates (Push)',
+        'dataset_system_notification_templates_desc' => 'Unique on organization + locale + slug. NULL = Global template, used by every organization (TASK-1921).',
         // TASK-1694 bug U — l'archive, declaree en HistoryNullValid.
         'dataset_system_email_templates_archive' => 'System e-mail template archive',
         'dataset_system_email_templates_archive_desc' => 'Trace of the templates removed by the normalization (TASK-1694). Read-only: reassigning a row would rewrite the evidence.',
