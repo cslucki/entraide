@@ -888,6 +888,8 @@ return [
     'html_content' => 'Contenu HTML',
     'html_content_required' => 'Contenu HTML *',
     'variable_hint' => 'Utilisez @{{ variable_name }} pour les variables. Le HTML brut est injecté dans le layout email.',
+    // TASK-1922 — mise en garde de l'éditeur et de « Tout voir ».
+    'system_email_base_vars_author' => 'Dans ce gabarit, {{ first_name }}, {{ name }} et {{ full_name }} désignent l’auteur, pas la personne qui reçoit l’email. Pour la saluer : {{ recipient_first_name }}.',
     'variables_available' => 'Variables disponibles :',
     'no_system_templates' => 'Aucun template système trouvé.',
     'edit_title' => 'Modifier : :name',

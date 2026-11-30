@@ -62,6 +62,10 @@
                                 @php $varDisplay = collect($systemEmailTemplate->variables ?? [])->map(fn($v) => '{{ '.$v.' }}')->implode(' '); @endphp
                                 {{ __('admin.variables_available') }} <code class="text-indigo-600 dark:text-indigo-400">{{ $varDisplay }}</code>
                             </p>
+                            {{-- TASK-1922 — dans ces gabarits, les variables de base sont celles de l'auteur. --}}
+                            @if(in_array($systemEmailTemplate->slug, \App\Services\EmailerService::GABARITS_OU_FIRST_NAME_DESIGNE_L_AUTEUR, true))
+                                <p class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" data-system-email-base-vars-author>{{ __('admin.system_email_base_vars_author') }}</p>
+                            @endif
                         </div>
 
                         <div>

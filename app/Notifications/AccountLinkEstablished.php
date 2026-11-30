@@ -35,6 +35,8 @@ class AccountLinkEstablished extends Notification
         $extra = [
             'url' => route('account.links'),
             'other_organization' => $this->autreCompte->organization?->name ?? '',
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
         ];
 
         $template = $this->resolveTemplate($notifiable);

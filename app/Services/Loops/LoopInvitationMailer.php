@@ -187,6 +187,10 @@ class LoopInvitationMailer
                     'recipient_name' => $membre->publicDisplayName(),
                     'recipient_email' => $membre->email,
                     'sender_name' => $acteur?->fullName ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $membre->publicFirstName(),
+                    'sender_first_name' => $acteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $acteur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     'loop_name' => $loop->name ?? '',
                     'loop_tagline' => $loop->tagline ?? '',
@@ -266,6 +270,10 @@ class LoopInvitationMailer
                     'recipient_name' => $demandeur->publicDisplayName(),
                     'recipient_email' => $demandeur->email,
                     'sender_name' => $decideur?->fullName ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $demandeur->publicFirstName(),
+                    'sender_first_name' => $decideur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $decideur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     'loop_name' => $loop->name ?? '',
                     'loop_tagline' => $loop->tagline ?? '',
@@ -337,6 +345,10 @@ class LoopInvitationMailer
                     // peut etre desactive entre la demande et l'envoi, et cette
                     // methode sait le dire.
                     'requester_name' => $demandeur?->publicDisplayName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $proprietaire->publicFirstName(),
+                    'requester_first_name' => $demandeur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'requester_short_name' => $demandeur?->publicShortName() ?? __('profile.deactivated_user'),
                     'request_url' => $url,
                     'app_name' => config('app.name'),
                 ],
@@ -396,6 +408,10 @@ class LoopInvitationMailer
                     // L'auteur peut avoir ete desactive entre la publication
                     // et l'envoi — meme garde que `composeForJoinRequestCreated()`.
                     'requester_name' => $auteur?->publicDisplayName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $destinataire->publicFirstName(),
+                    'requester_first_name' => $auteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'requester_short_name' => $auteur?->publicShortName() ?? __('profile.deactivated_user'),
                     'request_url' => $url,
                     'app_name' => config('app.name'),
                 ],

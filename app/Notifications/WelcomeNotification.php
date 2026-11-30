@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\PointLedger;
 use App\Models\SystemEmailTemplate;
 use App\Support\Email\SystemEmailTemplateResolver;
 use App\Services\EmailerService;
@@ -35,7 +36,20 @@ class WelcomeNotification extends Notification
 
         if ($template) {
             $emailer = app(EmailerService::class);
-            $extraVars = ['url' => route('explorer')];
+            $extraVars = [
+                'url' => route('explorer'),
+                // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+                'recipient_first_name' => $notifiable->publicFirstName(),
+                // TASK-1922 (constat E) — les points REELLEMENT credites a
+                // l'inscription, lus dans le journal des points. Le reglage
+                // `organizations.welcome_points` n'est lu par aucun chemin
+                // d'inscription (web, API, invitation : 100 codes en dur) :
+                // l'afficher ferait mentir l'email des qu'il change.
+                'welcome_points' => (string) PointLedger::query()
+                    ->where('user_id', $notifiable->getKey())
+                    ->where('reason', 'welcome_bonus')
+                    ->sum('delta'),
+            ];
             $vars = array_merge($emailer->availableVariables($notifiable), $extraVars);
 
             return (new MailMessage)

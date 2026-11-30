@@ -634,6 +634,8 @@ class BulkEmailSendService
         $desinscription = NewsletterSubscriptionController::urlDesinscription($user);
         $vars = $this->emailer->availableVariables($user) + [
             'recipient_name' => $user->publicDisplayName(),
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $user->publicFirstName(),
             'organization_name' => (string) $org->name,
             'explorer_url' => $org->is_default ? route('explorer') : route('organization.explorer', ['organization' => $org->slug]),
             'unsubscribe_url' => $desinscription,
@@ -641,7 +643,7 @@ class BulkEmailSendService
             // TASK-1891 (Cyril, 23/11) — « [OFSH] - newsletter du 21/11/26 ».
             'newsletter_date' => now('Europe/Paris')->format($langue === 'en' ? 'm/d/y' : 'd/m/y'),
         ];
-        $cles = ['recipient_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
+        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
 
         $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements);
         $html = $this->emailer->interpolate($html, $vars, $cles);

@@ -132,6 +132,9 @@ final class EvaluationInviteMailer
                     'recipient_email' => $aide->email,
                     'aidant_name' => $aidantNom,
                     'aidant_first_name' => $aidantPrenom,
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $aide->publicFirstName(),
+                    'aidant_short_name' => $aidant->publicShortName(),
                     'organization_name' => $organization?->name ?? '',
                     'evaluation_url' => $url,
                     'app_name' => config('app.name'),

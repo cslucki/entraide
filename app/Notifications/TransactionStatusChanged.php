@@ -32,6 +32,8 @@ class TransactionStatusChanged extends Notification
                 'status_label' => $this->transaction->status_label,
                 'points' => (string) ($this->transaction->points_agreed ?? $this->transaction->points_proposed),
                 'url' => route('messages.show', $this->transaction),
+                // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+                'recipient_first_name' => $notifiable->publicFirstName(),
             ];
             $vars = array_merge($emailer->availableVariables($notifiable), $extraVars);
 

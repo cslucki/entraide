@@ -64,6 +64,10 @@ class NewMessageReceived extends Notification
             $extraVars = [
                 'sender_first_name' => $prenom,
                 'sender_name' => $nom,
+                // TASK-1922 — prénom du destinataire et « Prénom I. » de
+                // l'expéditeur, avec repli sur le nom tel que saisi.
+                'sender_short_name' => $this->nomCourtDeLExpediteur(),
+                'recipient_first_name' => $notifiable->publicFirstName(),
                 'recipient_name' => $notifiable->fullName,
                 'organization_name' => $this->transaction->organization?->name ?? '',
                 'message_preview' => $this->apercu(),
@@ -121,6 +125,9 @@ class NewMessageReceived extends Notification
                 // (`firstOrCreate`).
                 'sender_first_name' => $prenom,
                 'sender_name' => $nom,
+                // TASK-1922 — voir `messagePrive()`.
+                'sender_short_name' => $this->nomCourtDeLExpediteur(),
+                'recipient_first_name' => $notifiable->publicFirstName(),
                 'transaction_title' => $transactionTitle,
                 'message_preview' => $this->apercu(),
                 'url' => $this->urlDeLaConversation(),
@@ -223,6 +230,15 @@ class NewMessageReceived extends Notification
         }
 
         return [$prenom, $nom];
+    }
+
+    /**
+     * TASK-1922 — « Prénom I. » de l'expéditeur (`User::publicShortName()`).
+     * Sans expéditeur, le même nom que `nomDeLExpediteur()`.
+     */
+    private function nomCourtDeLExpediteur(): string
+    {
+        return $this->message->sender?->publicShortName() ?? $this->nomDeLExpediteur()[1];
     }
 
     /**

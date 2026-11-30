@@ -60,7 +60,11 @@ class VerifyEmailWithTemplate extends FrameworkVerifyEmail
         }
 
         $emailer = app(EmailerService::class);
-        $extra = ['url' => $this->verificationUrl($notifiable)];
+        $extra = [
+            'url' => $this->verificationUrl($notifiable),
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
+        ];
         $vars = array_merge($emailer->availableVariables($notifiable), $extra);
 
         return (new MailMessage)

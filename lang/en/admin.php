@@ -881,6 +881,8 @@ return [
     'html_content' => 'HTML Content',
     'html_content_required' => 'HTML content *',
     'variable_hint' => 'Use @{{ variable_name }} for variables. Raw HTML is injected into the email layout.',
+    // TASK-1922 — mise en garde de l'éditeur et de « Tout voir ».
+    'system_email_base_vars_author' => 'In this template, {{ first_name }}, {{ name }} and {{ full_name }} refer to the author, not to the person receiving the email. To greet them: {{ recipient_first_name }}.',
     'variables_available' => 'Available variables:',
     'no_system_templates' => 'No system templates found.',
     'edit_title' => 'Edit: :name',

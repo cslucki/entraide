@@ -55,6 +55,8 @@ class AccountLinkConfirmationRequested extends Notification
             'url' => $url,
             'source_organization' => $notifiable->organization?->name ?? '',
             'target_organization' => $this->cible->organization?->name ?? '',
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
         ];
 
         $template = $this->resolveTemplate($notifiable);

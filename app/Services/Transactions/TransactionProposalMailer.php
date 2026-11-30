@@ -109,6 +109,10 @@ final class TransactionProposalMailer
                     'recipient_name' => $destinataire->publicDisplayName(),
                     'recipient_email' => $destinataire->email,
                     'sender_name' => $acteur?->publicDisplayName() ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $destinataire->publicFirstName(),
+                    'sender_first_name' => $acteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $acteur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     // Le titre du service OU de la demande, indifferemment.
                     'subject_title' => $this->titreDeLAnnonce($transaction),

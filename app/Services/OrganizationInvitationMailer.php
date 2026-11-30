@@ -85,12 +85,15 @@ class OrganizationInvitationMailer
         $emailer = app(EmailerService::class);
         $extraKeys = [
             'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
-            'invitation_url', 'expires_at', 'app_name',
+            'invitation_url', 'expires_at', 'app_name', 'recipient_first_name',
         ];
         $vars = array_merge(
             $sender ? $emailer->availableVariables($sender) : [],
             [
                 'recipient_name' => $invitation->recipientFullName(),
+                // TASK-1922 — le prénom saisi par l'invitant, vide s'il n'en a
+                // pas saisi (une invitation extérieure n'a pas de compte).
+                'recipient_first_name' => trim((string) $invitation->recipient_first_name),
                 'recipient_email' => $invitation->recipient_email,
                 'sender_name' => $sender?->fullName ?? '',
                 'organization_name' => $organization?->name ?? '',
