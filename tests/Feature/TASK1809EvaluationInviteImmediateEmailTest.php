@@ -184,7 +184,8 @@ class TASK1809EvaluationInviteImmediateEmailTest extends TestCase
 
         $invitation = array_values(array_filter(
             $messages,
-            fn ($m) => str_contains((string) $m->getOriginalMessage()->getSubject(), 'évaluer'),
+            // TASK-1922 — sujet humanise : « Un mot pour remercier … ? ».
+            fn ($m) => str_contains((string) $m->getOriginalMessage()->getSubject(), 'remercier'),
         ));
         $this->assertCount(1, $invitation);
 
@@ -216,7 +217,8 @@ class TASK1809EvaluationInviteImmediateEmailTest extends TestCase
         $messages = array_values(Mail::mailer()->getSymfonyTransport()->messages()->all());
         $invitation = array_values(array_filter(
             $messages,
-            fn ($m) => str_contains((string) $m->getOriginalMessage()->getSubject(), 'évaluer'),
+            // TASK-1922 — sujet humanise : « Un mot pour remercier … ? ».
+            fn ($m) => str_contains((string) $m->getOriginalMessage()->getSubject(), 'remercier'),
         ));
         $this->assertCount(1, $invitation);
 

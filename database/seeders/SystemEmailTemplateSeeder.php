@@ -59,21 +59,13 @@ class SystemEmailTemplateSeeder extends Seeder
         'new_message' => [
             'name_fr' => 'Nouveau message reçu',
             'name_en' => 'New message received',
-            'subject_fr' => 'Nouveau message de {{ sender_name }}',
-            'subject_en' => 'New message from {{ sender_name }}',
-            'content_html_fr' => '<h1>Nouveau message de {{ sender_name }}</h1>
-<p>Bonjour {{ name }},</p>
-<p><strong>{{ sender_name }}</strong> vous a envoyé un message à propos de l\'entraide <strong>{{ transaction_title }}</strong>.</p>
-<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote>
-<p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
-            'content_html_en' => '<h1>New message from {{ sender_name }}</h1>
-<p>Hello {{ name }},</p>
-<p><strong>{{ sender_name }}</strong> sent you a message about <strong>{{ transaction_title }}</strong>.</p>
-<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote>
-<p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View conversation</a></p>',
+            'subject_fr' => '{{ sender_short_name }} vous a écrit au sujet de « {{ transaction_title }} »',
+            'subject_en' => '{{ sender_short_name }} wrote to you about “{{ transaction_title }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a écrit concernant l’entraide sur « {{ transaction_title }} » :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} wrote to you about the help exchange “{{ transaction_title }}”:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ sender_first_name }}</a></p>',
             // `sender_first_name` est fourni par `NewMessageReceived` et donc
             // utilisable dans le gabarit ; l'ecran d'administration doit le dire.
-            'variables' => ['name', 'sender_first_name', 'sender_name', 'transaction_title', 'message_preview', 'url'],
+            'variables' => ['name', 'sender_first_name', 'sender_name', 'transaction_title', 'message_preview', 'url', 'recipient_first_name', 'sender_short_name'],
         ],
 
         // TASK-1795 correctif 2 — la DISCUSSION PRIVEE, distincte de l'entraide.
@@ -95,16 +87,13 @@ class SystemEmailTemplateSeeder extends Seeder
         'private_message_received' => [
             'name_fr' => 'Message privé reçu',
             'name_en' => 'Private message received',
-            'subject_fr' => 'Message privé de {{ sender_first_name }} {{ sender_name }}',
-            'subject_en' => 'Private message from {{ sender_first_name }} {{ sender_name }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>Vous avez reçu un message privé de <strong>{{ sender_first_name }} {{ sender_name }}</strong> sur {{ organization_name }}.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le message et répondre</a></p><p style="font-size:12px;color:#777">Lien : {{ message_url }}</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>You received a private message from <strong>{{ sender_first_name }} {{ sender_name }}</strong> on {{ organization_name }}.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p style="font-size:12px;color:#777">Link: {{ message_url }}</p>',
+            'subject_fr' => '{{ sender_short_name }} vous a envoyé un message',
+            'subject_en' => '{{ sender_short_name }} sent you a message',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a envoyé un message sur {{ organization_name }} :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} sent you a message on {{ organization_name }}:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ sender_first_name }}</a></p>',
             // Obligatoire : `ligne()` lit `$def['variables']` SANS repli.
             // Meme liste que la migration jumelle.
-            'variables' => [
-                'sender_first_name', 'sender_name', 'recipient_name',
-                'organization_name', 'message_preview', 'message_url', 'app_name',
-            ],
+            'variables' => ['sender_first_name', 'sender_name', 'recipient_name', 'organization_name', 'message_preview', 'message_url', 'app_name', 'recipient_first_name', 'sender_short_name'],
         ],
 
         'transaction_status_changed' => [
@@ -339,14 +328,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'entraide_evaluation_invite' => [
             'name_fr' => 'Invitation à évaluer l’aidant',
             'name_en' => 'Invitation to rate the helper',
-            'subject_fr' => 'Terminer et évaluer l’entraide de {{ aidant_first_name }}',
-            'subject_en' => 'Finish and rate your exchange with {{ aidant_first_name }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>Vous avez indiqué que votre échange avec {{ aidant_first_name }} est terminé et {{ points }} points lui ont été transférés depuis votre compte.</p><p>Merci d’avance de lui laisser une évaluation pour reconnaître sa contribution. Ce sera sûrement apprécié !</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Évaluer l’entraide avec {{ aidant_first_name }}</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ evaluation_url }}</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>You’ve marked your exchange with {{ aidant_first_name }} as complete, and {{ points }} points have been transferred from your account.</p><p>We’d really appreciate it if you could leave them a review to recognize their contribution!</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Rate your exchange with {{ aidant_first_name }}</a></p><p>If the link does not work, copy this address into your browser:<br>{{ evaluation_url }}</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'aidant_name', 'aidant_first_name',
-                'organization_name', 'evaluation_url', 'app_name', 'points',
-            ],
+            'subject_fr' => 'Un mot pour remercier {{ aidant_short_name }} ?',
+            'subject_en' => 'A word of thanks for {{ aidant_short_name }}?',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Votre entraide avec {{ aidant_short_name }} est terminée. {{ points_sentence }}</p><p>Si vous le souhaitez, laissez-lui quelques mots : c’est une belle façon de reconnaître son aide, et cela lui fera plaisir.</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Remercier {{ aidant_first_name }}</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>Your help exchange with {{ aidant_short_name }} is complete. {{ points_sentence }}</p><p>If you like, leave them a few words: it’s a lovely way to recognise their help, and it will make their day.</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Thank {{ aidant_first_name }}</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'aidant_name', 'aidant_first_name', 'organization_name', 'evaluation_url', 'app_name', 'points', 'recipient_first_name', 'aidant_short_name', 'points_sentence'],
         ],
 
         // TASK-1809 §4 — l'email a l'aidant QUAND son evaluation arrive.
@@ -365,15 +351,11 @@ class SystemEmailTemplateSeeder extends Seeder
         'entraide_review_received' => [
             'name_fr' => 'Vous avez reçu une évaluation',
             'name_en' => 'You received a review',
-            'subject_fr' => '{{ aide_first_name }} vous a laissé une évaluation !',
-            'subject_en' => '{{ aide_first_name }} left you a review!',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>{{ aide_first_name }} vous a laissé une évaluation pour votre entraide.</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p><p>Merci de faire vivre l’entraide.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>{{ aide_first_name }} left you a review for your mutual aid.</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the conversation</a></p><p>Thank you for keeping mutual aid alive.</p>',
-            'variables' => [
-                'recipient_name', 'recipient_email', 'aide_name', 'aide_first_name',
-                'rating_stars', 'rating_fraction', 'comment_text', 'conversation_url',
-                'organization_name', 'app_name',
-            ],
+            'subject_fr' => '{{ aide_short_name }} a partagé son ressenti sur votre aide',
+            'subject_en' => '{{ aide_short_name }} shared feedback on your help',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur votre entraide « {{ transaction_title }} » :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour votre aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ aide_short_name }} took the time to share feedback on your help with “{{ transaction_title }}”:</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Thank you for your help: it keeps {{ organization_name }} alive.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the conversation</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'aide_name', 'aide_first_name', 'rating_stars', 'rating_fraction', 'comment_text', 'conversation_url', 'organization_name', 'app_name', 'recipient_first_name', 'aide_short_name', 'transaction_title'],
         ],
 
         // TASK-1905 (MASTER D2/D6) — alerte au contact designe a chaque
@@ -406,20 +388,16 @@ class SystemEmailTemplateSeeder extends Seeder
         'entraide_comment_created' => [
             'name_fr' => 'Commentaire sur votre entraide',
             'name_en' => 'Comment on your mutual aid',
-            'subject_fr' => 'Un membre a commenté votre {{ listing_type }}',
-            'subject_en' => 'A member commented on your {{ listing_type }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> a laissé un commentaire sur votre {{ listing_type }} <strong>{{ listing_title }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir le commentaire</a></p><p>Un commentaire n’engage rien : ni entraide engagée, ni acceptation d’aide, ni temps promis. Vous répondrez si vous le souhaitez.</p>',
-            'content_html_en' => '<p>Hello {{ recipient_name }},</p><p><strong>{{ author_name }}</strong> left a comment on your {{ listing_type }} <strong>{{ listing_title }}</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the comment</a></p><p>A comment commits to nothing: no mutual aid started, no accepted help, no promised time. You may reply if you wish.</p>',
+            'subject_fr' => '{{ author_short_name }} a commenté votre {{ listing_type }} « {{ listing_title }} »',
+            'subject_en' => '{{ author_short_name }} commented on your {{ listing_type }} “{{ listing_title }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à votre {{ listing_type }} « {{ listing_title }} » :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : vous répondez si vous le souhaitez.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} responded to your {{ listing_type }} “{{ listing_title }}”:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>A comment commits no one: reply only if you wish.</p>',
             // Obligatoire : `ligne()` lit `$def['variables']` SANS repli
             // (`SystemEmailTemplateSeeder:450`). L'omettre ne casse pas le
             // seeder tout seul — il casse TOUT ce qui l'invoque, soit 209 tests
             // en `ErrorException` et zero assertion (mesure en T1784). Meme
             // liste que la migration jumelle.
-            'variables' => [
-                'recipient_name', 'recipient_email', 'author_name',
-                'organization_name', 'listing_type', 'listing_title',
-                'comment_url', 'comment_excerpt', 'preferences_url', 'app_name',
-            ],
+            'variables' => ['recipient_name', 'recipient_email', 'author_name', 'organization_name', 'listing_type', 'listing_title', 'comment_url', 'comment_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
         'blog_comment_created' => [

@@ -62,7 +62,9 @@ class NewMessageReceived extends Notification
             $emailer = app(EmailerService::class);
 
             $extraVars = [
-                'sender_first_name' => $prenom,
+                // TASK-1922 — le prenom avec repli « nom tel que saisi » : les
+                // nouveaux textes l'emploient SEUL (« Repondre a Cyril »).
+                'sender_first_name' => $this->prenomDeLExpediteur(),
                 'sender_name' => $nom,
                 // TASK-1922 — prénom du destinataire et « Prénom I. » de
                 // l'expéditeur, avec repli sur le nom tel que saisi.
@@ -100,7 +102,7 @@ class NewMessageReceived extends Notification
         $template = $this->resolveTemplate('new_message', $notifiable);
 
         if ($template) {
-            [$prenom, $nom] = $this->nomDeLExpediteur();
+            [, $nom] = $this->nomDeLExpediteur();
             $service = $this->transaction->service;
             $transactionTitle = $service ? $service->title : ($this->transaction->serviceRequest?->title ?? 'Échange');
 
@@ -123,7 +125,7 @@ class NewMessageReceived extends Notification
                 // prenom. C'est la variable qui manquait. On l'ajoute sans
                 // toucher au texte du gabarit, que le seeder respecte deja
                 // (`firstOrCreate`).
-                'sender_first_name' => $prenom,
+                'sender_first_name' => $this->prenomDeLExpediteur(),
                 'sender_name' => $nom,
                 // TASK-1922 — voir `messagePrive()`.
                 'sender_short_name' => $this->nomCourtDeLExpediteur(),
@@ -230,6 +232,16 @@ class NewMessageReceived extends Notification
         }
 
         return [$prenom, $nom];
+    }
+
+    /**
+     * TASK-1922 — le prénom de l'expéditeur pour un gabarit
+     * (`User::publicFirstName()` : sans prénom, le nom tel que saisi). Le
+     * repli Blade garde `nomDeLExpediteur()`, inchangé.
+     */
+    private function prenomDeLExpediteur(): string
+    {
+        return $this->message->sender?->publicFirstName() ?? $this->nomDeLExpediteur()[1];
     }
 
     /**

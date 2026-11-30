@@ -682,7 +682,8 @@ class TASK1786EntraideCommentsTest extends TestCase
         //
         // Les valeurs restent ALEATOIRES : les figer masquerait la classe de
         // defaut au lieu de la corriger.
-        $this->assertStringContainsString(e($this->commentateur->publicDisplayName()), $compose['body']);
+        // TASK-1922 — le gabarit humanise nomme l'auteur « Prenom I. ».
+        $this->assertStringContainsString(e($this->commentateur->publicShortName()), $compose['body']);
         $this->assertStringContainsString(e($this->proposition->title), $compose['body']);
 
         // Et le type d'annonce est resolu, ce qui est ce qui permet a UN gabarit

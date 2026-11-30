@@ -535,5 +535,9 @@ return [
     'loop_event_email_description_empty' => '(no description)',
     'loop_event_email_practical_online' => 'Online — meeting link: :url',
     'loop_event_email_practical_hybrid' => 'Hybrid — in person: :location, or online: :url',
+    // TASK-1922 — `points_sentence` de `entraide_evaluation_invite` : les
+    // points transférés, ou « coup de main offert » à 0 point (décision Q7).
+    'entraide_points_sentence' => '{1} :count point has been sent to them.|[2,*] :count points have been sent to them.',
+    'entraide_points_sentence_offert' => 'It was a helping hand, freely given.',
     'loop_event_email_practical_in_person' => 'In person: :location',
 ];

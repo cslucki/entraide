@@ -160,8 +160,9 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
 
         // Le sujet du gabarit `private_message_received` est la SEULE preuve
         // qui distingue les deux chemins sans re-deriver leur condition.
+        // TASK-1922 — texte humanise : l'expediteur au prenom et a l'initiale.
         $this->assertSame(
-            'Message privé de Cyril SLUCKI',
+            'Cyril S. vous a envoyé un message',
             $this->sujetRendu($transaction, $this->message($transaction)),
         );
     }
@@ -173,8 +174,9 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
         $transaction = $this->echangeDEntraide();
         $this->assertFalse($transaction->isDirectConversation(), 'precondition : la conversation est un echange');
 
+        // TASK-1922 — texte humanise : plus de nom de famille seul.
         $this->assertSame(
-            'Nouveau message de SLUCKI',
+            'Cyril S. vous a écrit au sujet de « Coup de main sur un devis »',
             $this->sujetRendu($transaction, $this->message($transaction)),
         );
     }
@@ -183,15 +185,20 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
     // 3 — prenom et nom reels, et un sujet lisible quand le prenom manque
     // ---------------------------------------------------------------------
 
-    public function test_le_sujet_porte_le_prenom_et_le_nom_reels_de_l_expediteur(): void
+    /**
+     * TASK-1922 (decision Cyril, 30/11) — l'expediteur est nomme par son
+     * prenom et l'initiale de son nom (« Cyril S. »), plus par son nom de
+     * famille : c'etait « Message prive de Cyril SLUCKI ».
+     */
+    public function test_le_sujet_nomme_l_expediteur_par_son_prenom_et_son_initiale(): void
     {
         $this->seed(SystemEmailTemplateSeeder::class);
 
         $transaction = $this->conversationPrivee();
         $sujet = $this->sujetRendu($transaction, $this->message($transaction));
 
-        $this->assertStringContainsString('Cyril', $sujet);
-        $this->assertStringContainsString('SLUCKI', $sujet);
+        $this->assertStringContainsString('Cyril S.', $sujet);
+        $this->assertStringNotContainsString('SLUCKI', $sujet);
         $this->assertStringNotContainsString('{{', $sujet, 'aucune variable brute dans un sujet d\'email');
     }
 
@@ -204,7 +211,8 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
         $transaction = $this->conversationPrivee();
         $sujet = $this->sujetRendu($transaction, $this->message($transaction)->fresh());
 
-        $this->assertSame('Message privé de SLUCKI', $sujet);
+        // TASK-1922 — sans prenom, le nom tel que saisi.
+        $this->assertSame('SLUCKI vous a envoyé un message', $sujet);
         $this->assertStringNotContainsString('  ', $sujet, 'pas d\'espace disgracieux');
         $this->assertStringNotContainsString('{{', $sujet);
     }
@@ -295,17 +303,26 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
         $reprise = require database_path('migrations/2026_11_24_100100_habillage_organisation_tous_les_gabarits.php');
         $migration = $reprise::transformer($migration);
 
-        foreach ([
-            $definition['subject_fr'],
-            $definition['subject_en'],
-            $definition['content_html_fr'],
-            $definition['content_html_en'],
-        ] as $texte) {
-            $this->assertStringContainsString(
-                str_replace("'", "\\'", $texte),
-                $migration,
-                'la migration doit porter exactement le texte du catalogue',
-            );
+        // TASK-1922 — puis la reprise humanisee : son texte « avant » est
+        // celui que T1894 a laisse, son texte « apres » est le catalogue.
+        $humanisation = require database_path('migrations/2026_11_30_210000_humaniser_gabarits_famille_entraide.php');
+        foreach ($humanisation::reprises() as $etape) {
+            if ($etape['slug'] !== 'private_message_received') {
+                continue;
+            }
+
+            foreach (['avant_subject', 'avant_content'] as $cle) {
+                $this->assertStringContainsString(
+                    str_replace("'", "\\'", $etape[$cle]),
+                    $migration,
+                    'la reprise T1922 doit partir exactement du texte que T1894 a laisse',
+                );
+            }
+
+            $this->assertSame($definition['subject_'.$etape['locale']], $etape['apres_subject'],
+                'le catalogue doit porter exactement le texte pose par la reprise T1922');
+            $this->assertSame($definition['content_html_'.$etape['locale']], $etape['apres_content'],
+                'le catalogue doit porter exactement le texte pose par la reprise T1922');
         }
     }
 

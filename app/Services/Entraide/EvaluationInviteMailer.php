@@ -145,6 +145,12 @@ final class EvaluationInviteMailer
                     // ("0 points ont ete transferes"), cas limite connu, non
                     // reformule ici faute de demande explicite sur ce point.
                     'points' => (int) $transaction->points_agreed,
+                    // TASK-1922 (decision Q7) — la phrase des points, calculee
+                    // ici : « 20 points lui ont ete transferes. », ou « C'etait
+                    // un coup de main offert. » a 0 point, au lieu de « 0 points ».
+                    'points_sentence' => (int) $transaction->points_agreed > 0
+                        ? trans_choice('notifications.entraide_points_sentence', (int) $transaction->points_agreed)
+                        : __('notifications.entraide_points_sentence_offert'),
                 ],
                 // Repli minimal : ce gabarit n'a pas de version Blade
                 // dediee, a la difference des chemins plus anciens — le CDC
