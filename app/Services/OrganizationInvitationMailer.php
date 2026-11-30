@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\EmailLog;
 use App\Models\OrganizationInvitation;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -131,7 +133,23 @@ class OrganizationInvitationMailer
             );
         }
 
-        if ($fallbackReason !== null) {
+        // TASK-1922 étape 4 — d'abord le texte par défaut du gabarit (copie du
+        // catalogue), rendu avec les mêmes variables ; la vue Blade ensuite.
+        $parDefaut = $fallbackReason !== null
+            ? TexteParDefaut::rendre('organization_invitation', $invitation->organization_id, $locale, $vars, $extraKeys, OrganizationInvitation::DEFAULT_LOCALE)
+            : null;
+
+        if ($parDefaut !== null) {
+            Log::warning('organization_invitation e-mail fell back to its default text', [
+                'reason' => $fallbackReason,
+                'invitation_id' => $invitation->id,
+                'organization_id' => $invitation->organization_id,
+                'locale' => $locale,
+            ]);
+
+            $subject = $parDefaut['subject'];
+            $html = $parDefaut['html'];
+        } elseif ($fallbackReason !== null) {
             Log::warning('organization_invitation e-mail fell back to the Blade template', [
                 'reason' => $fallbackReason,
                 'invitation_id' => $invitation->id,
@@ -163,12 +181,14 @@ class OrganizationInvitationMailer
             'invitation_id' => $invitation->id,
             'organization_id' => $invitation->organization_id,
             'recipient_email' => $invitation->recipient_email,
+            // Valeurs historiques : `blade_fallback` = le gabarit en base n'a
+            // pas servi (TASK-1922 étape 4 : le texte par défaut, puis la vue).
             'template_used' => $fallbackReason === null ? 'system_email_template' : 'blade_fallback',
             'fallback_reason' => $fallbackReason,
         ];
 
         // TASK-1894 — habille au nom de l'organisation qui invite.
-        $html = \App\Support\Email\HabillageOrganisation::envelopper($html, $organization, 'organization_invitation', $locale);
+        $html = HabillageOrganisation::envelopper($html, $organization, 'organization_invitation', $locale);
 
         try {
             Mail::html($html, function ($message) use ($invitation, $subject) {

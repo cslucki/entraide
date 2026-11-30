@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Services\EmailerService;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -58,8 +59,11 @@ class TransactionStatusChanged extends Notification
         // TASK-1922 étape 3 — le gabarit de la situation ; s'il manque
         // (organisation qui l'aurait supprimé), le texte commun d'avant.
         $slug = self::slugPour($this->transaction, $notifiable);
+        // Étape 4 — en dernier, le texte par défaut du texte dédié
+        // (`lang/*/gabarits_email.php`), avant la vue Blade.
         $template = $this->resolveTemplate($slug, $notifiable)
-            ?? ($slug !== self::SLUG ? $this->resolveTemplate(self::SLUG, $notifiable) : null);
+            ?? ($slug !== self::SLUG ? $this->resolveTemplate(self::SLUG, $notifiable) : null)
+            ?? TexteParDefaut::pourNotifiable($slug, $notifiable);
 
         if ($template) {
             $service = $this->transaction->service;

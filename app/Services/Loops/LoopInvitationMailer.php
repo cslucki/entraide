@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\EmailerService;
 use App\Services\LoopInvitationService;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -536,7 +537,23 @@ class LoopInvitationMailer
             $fallbackReason = $resolver->diagnoseAbsence('loop_invitation', $invitation->organization_id);
         }
 
-        if ($fallbackReason !== null) {
+        // TASK-1922 étape 4 — d'abord le texte par défaut du gabarit (copie du
+        // catalogue), rendu avec les mêmes variables ; la vue Blade ensuite.
+        $parDefaut = $fallbackReason !== null
+            ? TexteParDefaut::rendre('loop_invitation', $invitation->organization_id, $langue, $vars, $extraKeys)
+            : null;
+
+        if ($parDefaut !== null) {
+            Log::warning('loop_invitation e-mail fell back to its default text', [
+                'reason' => $fallbackReason,
+                'invitation_id' => $invitation->id,
+                'organization_id' => $invitation->organization_id,
+                'locale' => $langue,
+            ]);
+
+            $subject = $parDefaut['subject'];
+            $html = $parDefaut['html'];
+        } elseif ($fallbackReason !== null) {
             Log::warning('loop_invitation e-mail fell back to the Blade template', [
                 'reason' => $fallbackReason,
                 'invitation_id' => $invitation->id,

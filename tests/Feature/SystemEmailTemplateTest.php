@@ -342,8 +342,8 @@ class SystemEmailTemplateTest extends TestCase
         ]);
 
         $log = EmailLog::where('user_id', $this->user->id)->first();
-        // TASK-1694 bug G — le repli nomme l'ORGANIZATION, plus la marque.
-        $this->assertStringContainsString('Bienvenue sur '.$this->user->organization->name, $log->subject);
+        // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+        $this->assertSame('Bienvenue, '.$this->user->publicFirstName().' !', $log->subject);
     }
 
     // ── Welcome ────────────────────────────────────────
@@ -382,8 +382,8 @@ class SystemEmailTemplateTest extends TestCase
 
         $this->assertDatabaseHas('email_logs', [
             'user_id' => $this->user->id,
-            // TASK-1694 bug G — le repli nomme l'ORGANIZATION, plus la marque.
-            'subject' => 'Bienvenue sur '.($this->user->organization?->name ?: config('app.name')).' !',
+            // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+            'subject' => 'Bienvenue, '.$this->user->publicFirstName().' !',
         ]);
     }
 
@@ -411,8 +411,8 @@ class SystemEmailTemplateTest extends TestCase
 
         $this->assertDatabaseHas('email_logs', [
             'user_id' => $this->user->id,
-            // TASK-1694 bug G — le repli nomme l'ORGANIZATION, plus la marque.
-            'subject' => 'Bienvenue sur '.($this->user->organization?->name ?: config('app.name')).' !',
+            // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
+            'subject' => 'Bienvenue, '.$this->user->publicFirstName().' !',
         ]);
     }
 

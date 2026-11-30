@@ -66,7 +66,10 @@ class TASK1694WelcomeEmailNamesOrganizationTest extends TestCase
 
         $message = (new WelcomeNotification)->toMail($this->membre);
 
-        $this->assertStringContainsString($this->organization->name, $message->subject);
+        // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit :
+        // l'objet salue la personne, le corps nomme l'organisation.
+        $this->assertSame('Bienvenue, '.$this->membre->publicFirstName().' !', $message->subject);
+        $this->assertStringContainsString($this->organization->name, (string) $message->render());
         $this->assertStringNotContainsString('Entraide', $message->subject);
     }
 

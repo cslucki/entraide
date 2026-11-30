@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Livewire\LoopChat;
 use App\Models\Loop;
+use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
+use App\Services\Loops\LoopMentionMailer;
 use App\Services\LoopService;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmailDeliverer;
 use App\Support\Notifications\NotificationTargetResolver;
@@ -146,8 +149,13 @@ class TASK1772MentionEmailEtCibleTest extends TestCase
         $this->assertStringNotContainsString('secret-de-cible', $contenu['body_for_log']);
     }
 
-    /** Gabarit désactivé : le repli de langue prend le relais, sans casser. */
-    public function test_un_gabarit_desactive_retombe_sur_le_repli_de_langue(): void
+    /**
+     * Gabarit désactivé : le repli prend le relais, sans casser.
+     *
+     * TASK-1922 étape 4 — le repli est le texte par défaut du gabarit : il
+     * nomme la Boucle, comme le gabarit, au lieu d'une phrase générique.
+     */
+    public function test_un_gabarit_desactive_retombe_sur_le_texte_par_defaut(): void
     {
         SystemEmailTemplate::query()
             ->where('slug', 'loop_mention_created')
@@ -156,8 +164,7 @@ class TASK1772MentionEmailEtCibleTest extends TestCase
         $contenu = $this->rendre();
 
         $this->assertNotNull($contenu);
-        $this->assertStringNotContainsString($this->loop->name, $contenu['subject'],
-            'Le repli est generique : s\'il nommait la Boucle, c\'est que le gabarit a repondu.');
+        $this->assertStringContainsString($this->loop->name, $contenu['subject']);
     }
 
     /** PREUVE ANTI-P6 : le clic mène au MESSAGE, pas seulement à la Boucle. */
@@ -188,7 +195,7 @@ class TASK1772MentionEmailEtCibleTest extends TestCase
 
         // 2. Le message revient, mais la personne n'est plus membre.
         $message->forceFill(['deleted_at' => null])->save();
-        \App\Models\LoopMember::where('loop_id', $this->loop->id)
+        LoopMember::where('loop_id', $this->loop->id)
             ->where('user_id', $this->cible->id)
             ->update(['status' => 'removed']);
 
@@ -225,7 +232,7 @@ class TASK1772MentionEmailEtCibleTest extends TestCase
         // `NotificationEmailDeliverer::habiller()`) qui le porte. La garantie
         // se mesure donc sur le corps HABILLE, celui qui part.
         $habille = view('emails.notification-shell', ['html' => $contenu['body'], 'themeCss' => '']
-            + \App\Support\Email\HabillageOrganisation::pour($this->org, 'notification', 'fr'))->render();
+            + HabillageOrganisation::pour($this->org, 'notification', 'fr'))->render();
 
         $this->assertStringContainsString(
             route('organization.notifications.preferences.edit', ['organization' => $this->org]),
@@ -282,7 +289,7 @@ class TASK1772MentionEmailEtCibleTest extends TestCase
         $this->assertStringNotContainsString('4821B', $contenu['body_for_log'],
             'La conversation est archivee dans `email_logs`.');
         $this->assertStringContainsString(
-            \App\Services\Loops\LoopMentionMailer::EXTRAIT_EXPURGE,
+            LoopMentionMailer::EXTRAIT_EXPURGE,
             $contenu['body_for_log'],
             'Le journal doit DIRE qu\'un extrait a ete expurge, pas laisser un trou.');
         $this->assertStringNotContainsString(

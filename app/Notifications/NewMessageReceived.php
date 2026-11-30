@@ -2,12 +2,13 @@
 
 namespace App\Notifications;
 
-use App\Support\Email\HabillageOrganisation;
 use App\Models\Message;
 use App\Models\SystemEmailTemplate;
 use App\Models\Transaction;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -292,6 +293,9 @@ class NewMessageReceived extends Notification
      */
     private function resolveTemplate(string $slug, object $notifiable): ?SystemEmailTemplate
     {
-        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable);
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant la vue Blade.
+        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable)
+            ?? TexteParDefaut::pourNotifiable($slug, $notifiable);
     }
 }
