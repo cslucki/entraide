@@ -2213,6 +2213,7 @@ return [
     'roadmap_nav' => 'Roadmap',
     // TASK-1913 C11 — /admin/users/create.
     'users_create_optional' => 'facultatif',
+    'users_create_prefilled_from_invitation' => 'Pré-rempli depuis l’invitation envoyée à :email. Vérifiez puis complétez le compte.', // TASK-1918 C1
     'users_create_section_organization' => 'Organisation cible',
     'users_create_organization' => 'Organisation du compte',
     'users_create_section_profile' => 'Profil',
