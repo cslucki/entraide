@@ -254,13 +254,14 @@ class SystemEmailTemplateTest extends TestCase
             ->first();
 
         $this->assertNotNull($template);
-        $this->assertStringContainsString('{{ organization }}', $template->subject);
+        // TASK-1922 — l'objet salue au prénom (famille Compte).
+        $this->assertStringContainsString('{{ recipient_first_name }}', $template->subject);
 
         $this->user->notify(new WelcomeNotification);
 
         $this->assertDatabaseHas('email_logs', [
             'user_id' => $this->user->id,
-            'subject' => 'Bienvenue sur '.$this->org->name.', Alice Martin !',
+            'subject' => 'Bienvenue, Alice !',
         ]);
     }
 
@@ -277,7 +278,7 @@ class SystemEmailTemplateTest extends TestCase
         ]);
 
         $log = EmailLog::where('user_id', $this->user->id)->first();
-        $this->assertStringContainsString('Welcome to', $log->subject);
+        $this->assertSame('Welcome, Alice!', $log->subject);
     }
 
     public function test_falls_back_to_org_default_locale_when_preferred_not_available(): void
@@ -290,7 +291,7 @@ class SystemEmailTemplateTest extends TestCase
 
         $this->assertDatabaseHas('email_logs', [
             'user_id' => $this->user->id,
-            'subject' => 'Bienvenue sur '.$this->org->name.', Alice Martin !',
+            'subject' => 'Bienvenue, Alice !',
         ]);
     }
 
@@ -328,9 +329,10 @@ class SystemEmailTemplateTest extends TestCase
     {
         $this->seed(SystemEmailTemplateSeeder::class);
 
+        // TASK-1922 — TOUTES les lignes du gabarit : la ligne globale prenait
+        // le relais d'une ligne d'organisation désactivée, et l'ancien objet
+        // (« Bienvenue sur … ») faisait passer ce test sans atteindre Blade.
         SystemEmailTemplate::where('slug', WelcomeNotification::SLUG)
-            ->where('locale', 'fr')
-            ->where('organization_id', $this->org->id)
             ->update(['enabled' => false]);
 
         $this->user->notify(new WelcomeNotification);
