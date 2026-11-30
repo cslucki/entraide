@@ -71,5 +71,7 @@ return [
     'admin_delete' => 'Delete',
     'admin_delete_confirm' => 'Permanently delete this invitation? Its link will stop working. Any account already created with it is not deleted.',
     'admin_deleted' => 'Invitation deleted.',
+    // TASK-1918 C1
+    'admin_create_account' => 'Create an account',
 
 ];

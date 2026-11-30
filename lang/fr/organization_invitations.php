@@ -74,5 +74,7 @@ return [
     'admin_delete' => 'Supprimer',
     'admin_delete_confirm' => 'Supprimer définitivement cette invitation ? Son lien ne fonctionnera plus. Le compte éventuellement créé avec elle n’est pas supprimé.',
     'admin_deleted' => 'Invitation supprimée.',
+    // TASK-1918 C1
+    'admin_create_account' => 'Créer un compte',
 
 ];

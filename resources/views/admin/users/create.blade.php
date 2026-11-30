@@ -14,6 +14,13 @@
         <form method="POST" action="{{ route('admin.users.store') }}" enctype="multipart/form-data" class="space-y-6" data-marqueur="creer-utilisateur">
             @csrf
 
+            {{-- TASK-1918 C1 — formulaire ouvert depuis une invitation (creation de comptes en masse). --}}
+            @if(! empty($prefill))
+                <p class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800 dark:border-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-200" data-marqueur="prerempli-invitation">
+                    {{ __('admin.users_create_prefilled_from_invitation', ['email' => $prefill['email']]) }}
+                </p>
+            @endif
+
             <div class="{{ $_bloc }}">
                 <h2 class="{{ $_titre }}">{{ __('admin.users_create_section_organization') }}</h2>
                 <div>
@@ -33,19 +40,19 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="first_name" class="{{ $_label }}">{{ __('profile.first_name') }}</label>
-                        <input type="text" id="first_name" name="first_name" value="{{ old('first_name') }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
+                        <input type="text" id="first_name" name="first_name" value="{{ old('first_name', $prefill['first_name'] ?? null) }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
                         @error('first_name')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                     </div>
                     <div>
                         <label for="name" class="{{ $_label }}">{{ __('profile.name') }}</label>
-                        <input type="text" id="name" name="name" value="{{ old('name') }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
+                        <input type="text" id="name" name="name" value="{{ old('name', $prefill['name'] ?? null) }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
                         @error('name')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
                 <div>
                     <label for="email" class="{{ $_label }}">{{ __('profile.email') }}</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
+                    <input type="email" id="email" name="email" value="{{ old('email', $prefill['email'] ?? null) }}" class="{{ $_champ }}" required maxlength="255" autocomplete="off">
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('admin.users_create_email_verified_hint') }}</p>
                     @error('email')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
                 </div>
