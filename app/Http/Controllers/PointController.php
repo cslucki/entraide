@@ -105,10 +105,15 @@ class PointController extends Controller
         $vars = array_merge($emailer->availableVariables($user), [
             'sender_name' => $user->fullName,
             'recipient_name' => $data['recipient_name'] ?? '',
+            // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+            // « Bonjour, ».
+            'recipient_greeting' => filled(trim((string) ($data['recipient_name'] ?? '')))
+                ? __('notifications.greeting_named', ['name' => trim((string) $data['recipient_name'])])
+                : __('notifications.greeting_anonymous'),
             'sender_message' => $senderMessage,
             'referral_link' => $referralLink,
         ]);
-        $extraKeys = ['sender_name', 'recipient_name', 'sender_message', 'referral_link'];
+        $extraKeys = ['sender_name', 'recipient_name', 'recipient_greeting', 'sender_message', 'referral_link'];
 
         if ($template) {
             $subject = $emailer->interpolateSubject($template->subject, $vars, $extraKeys);

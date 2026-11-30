@@ -45,10 +45,13 @@ class WelcomeNotification extends Notification
                 // `organizations.welcome_points` n'est lu par aucun chemin
                 // d'inscription (web, API, invitation : 100 codes en dur) :
                 // l'afficher ferait mentir l'email des qu'il change.
-                'welcome_points' => (string) PointLedger::query()
+                'welcome_points' => (string) ($points = (int) PointLedger::query()
                     ->where('user_id', $notifiable->getKey())
                     ->where('reason', 'welcome_bonus')
-                    ->sum('delta'),
+                    ->sum('delta')),
+                // TASK-1922 — jamais « 0 point de bienvenue » : un compte peut
+                // n'en avoir reçu aucun (8 sur 116 dans le jumeau du 30/11).
+                'welcome_points_sentence' => trans_choice('notifications.welcome_points_sentence', max(0, $points), [], $template->locale),
             ];
             $vars = array_merge($emailer->availableVariables($notifiable), $extraVars);
 

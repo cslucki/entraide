@@ -86,6 +86,7 @@ class OrganizationInvitationMailer
         $extraKeys = [
             'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
             'invitation_url', 'expires_at', 'app_name', 'recipient_first_name',
+            'recipient_greeting',
         ];
         $vars = array_merge(
             $sender ? $emailer->availableVariables($sender) : [],
@@ -94,6 +95,11 @@ class OrganizationInvitationMailer
                 // TASK-1922 — le prénom saisi par l'invitant, vide s'il n'en a
                 // pas saisi (une invitation extérieure n'a pas de compte).
                 'recipient_first_name' => trim((string) $invitation->recipient_first_name),
+                // TASK-1922 — le prénom saisi, sinon le nom saisi (tel quel),
+                // sinon « Bonjour, » : jamais « Bonjour , » ni l'adresse.
+                'recipient_greeting' => ($nomSaisi = trim((string) $invitation->recipient_first_name) ?: trim((string) $invitation->recipient_name)) !== ''
+                    ? __('notifications.greeting_named', ['name' => $nomSaisi], $locale)
+                    : __('notifications.greeting_anonymous', [], $locale),
                 'recipient_email' => $invitation->recipient_email,
                 'sender_name' => $sender?->fullName ?? '',
                 'organization_name' => $organization?->name ?? '',

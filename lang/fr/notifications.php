@@ -613,5 +613,7 @@ return [
     // TASK-1922 — salut des invitations extérieures (calculé par le code).
     'greeting_named' => 'Bonjour :name,',
     'greeting_anonymous' => 'Bonjour,',
+    // TASK-1922 — email de bienvenue : les points réellement crédités.
+    'welcome_points_sentence' => '{0} Pour bien démarrer, découvrez les demandes et les propositions d’aide de votre communauté.|{1} Pour bien démarrer, :count point de bienvenue vous attend : il vous permet de demander un premier coup de main.|[2,*] Pour bien démarrer, :count points de bienvenue vous attendent : ils vous permettent de demander un premier coup de main.',
     'loop_event_email_practical_in_person' => 'Sur place : :location',
 ];

@@ -384,6 +384,7 @@ class AdminSystemEmailTemplatesController extends Controller
             'points_sentence' => $fr ? '20 points lui ont été transférés.' : '20 points have been sent to them.',
             'request_title' => $fr ? 'Arroser les tomates pendant mes vacances' : 'Water the tomatoes while I’m away',
             'recipient_greeting' => $fr ? 'Bonjour Camille,' : 'Hello Jordan,',
+            'welcome_points_sentence' => trans_choice('notifications.welcome_points_sentence', 100, [], $locale),
             'rating_stars' => '★★★★★',
             'rating_fraction' => '5/5',
             'message_preview' => $fr ? 'Bonjour, je suis disponible demain après-midi.' : 'Hello, I am free tomorrow afternoon.',
