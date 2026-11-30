@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class TASK1922FamilleEntraideTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_11_30_210000_humaniser_gabarits_famille_entraide.php';
@@ -60,8 +62,8 @@ class TASK1922FamilleEntraideTest extends TestCase
 
         foreach ($this->migration()::reprises() as $reprise) {
             $definition = $catalogue[$reprise['slug']];
-            $this->assertSame($reprise['apres_subject'], $definition['subject_'.$reprise['locale']], $reprise['slug']);
-            $this->assertSame($reprise['apres_content'], $definition['content_html_'.$reprise['locale']], $reprise['slug']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $definition['subject_'.$reprise['locale']], $reprise['slug']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $definition['content_html_'.$reprise['locale']], $reprise['slug']);
             foreach ($reprise['variables'] as $variable) {
                 $this->assertContains($variable, $definition['variables'], $reprise['slug']);
             }
@@ -80,8 +82,8 @@ class TASK1922FamilleEntraideTest extends TestCase
                 ->where('slug', $reprise['slug'])->where('locale', $reprise['locale'])->first();
 
             $this->assertNotNull($ligne, $reprise['slug'].' '.$reprise['locale']);
-            $this->assertSame($reprise['apres_subject'], $ligne->subject, $reprise['slug'].' '.$reprise['locale']);
-            $this->assertSame($reprise['apres_content'], $ligne->content_html, $reprise['slug'].' '.$reprise['locale']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $ligne->subject, $reprise['slug'].' '.$reprise['locale']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $ligne->content_html, $reprise['slug'].' '.$reprise['locale']);
         }
     }
 

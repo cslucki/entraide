@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  */
 class TASK1922FamilleFluxArticlesTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_11_30_230000_humaniser_gabarits_famille_flux_articles.php';
@@ -78,8 +80,8 @@ class TASK1922FamilleFluxArticlesTest extends TestCase
 
         foreach ($reprises as $reprise) {
             $definition = $catalogue[$reprise['slug']];
-            $this->assertSame($reprise['apres_subject'], $definition['subject_'.$reprise['locale']], $reprise['slug']);
-            $this->assertSame($reprise['apres_content'], $definition['content_html_'.$reprise['locale']], $reprise['slug']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $definition['subject_'.$reprise['locale']], $reprise['slug']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $definition['content_html_'.$reprise['locale']], $reprise['slug']);
             foreach ($reprise['variables'] as $variable) {
                 $this->assertContains($variable, $definition['variables'], $reprise['slug']);
             }
@@ -93,8 +95,8 @@ class TASK1922FamilleFluxArticlesTest extends TestCase
                 ->where('slug', $reprise['slug'])->where('locale', $reprise['locale'])->first();
 
             $this->assertNotNull($ligne, $reprise['slug'].' '.$reprise['locale']);
-            $this->assertSame($reprise['apres_subject'], $ligne->subject, $reprise['slug'].' '.$reprise['locale']);
-            $this->assertSame($reprise['apres_content'], $ligne->content_html, $reprise['slug'].' '.$reprise['locale']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $ligne->subject, $reprise['slug'].' '.$reprise['locale']);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $ligne->content_html, $reprise['slug'].' '.$reprise['locale']);
         }
     }
 
@@ -156,7 +158,7 @@ class TASK1922FamilleFluxArticlesTest extends TestCase
             $corps = html_entity_decode((string) $envoi->getHtmlBody(), ENT_QUOTES);
 
             // L'invité ne connaît pas forcément l'invitant : son nom complet reste.
-            $this->assertSame('Cyril SLUCKI vous invite à lire « Nos semis d’hiver »', $envoi->getSubject());
+            $this->assertSame("Cyril SLUCKI vous invite à lire «\u{00A0}Nos semis d’hiver\u{00A0}»", $envoi->getSubject());
             $this->assertSame($envoi->getSubject(), EmailLog::query()->where('to_email', $email)->value('subject'));
             $this->assertStringContainsString($nom ? 'Bonjour Camille Durand,' : '<p>Bonjour,</p>', $corps);
             $this->assertStringNotContainsString('Bonjour '.$email, $corps, 'jamais l’adresse dans le salut');

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class TASK1922FamilleCompteTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_11_30_240000_humaniser_gabarits_famille_compte.php';
@@ -48,13 +50,13 @@ class TASK1922FamilleCompteTest extends TestCase
 
         foreach ($reprises as $reprise) {
             $cle = $reprise['slug'].' '.$reprise['locale'];
-            $this->assertSame($reprise['apres_subject'], $catalogue[$reprise['slug']]['subject_'.$reprise['locale']], $cle);
-            $this->assertSame($reprise['apres_content'], $catalogue[$reprise['slug']]['content_html_'.$reprise['locale']], $cle);
+            $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $catalogue[$reprise['slug']]['subject_'.$reprise['locale']], $cle);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $catalogue[$reprise['slug']]['content_html_'.$reprise['locale']], $cle);
 
             $ligne = DB::table('system_email_templates')->whereNull('organization_id')
                 ->where('slug', $reprise['slug'])->where('locale', $reprise['locale'])->first();
             $this->assertNotNull($ligne, $cle);
-            $this->assertSame($reprise['apres_content'], $ligne->content_html, $cle);
+            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $ligne->content_html, $cle);
         }
     }
 

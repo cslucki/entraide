@@ -32,7 +32,7 @@ class SystemEmailTemplateSeeder extends Seeder
 <p>Si le lien ci-dessus ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ url }}</p>
 <p>Ce lien est valable <strong>24 heures</strong>. Passé ce délai, vous pourrez en demander un nouveau depuis la page d\'attente.</p>
 <p>Si vous n\'êtes pas à l\'origine de cette inscription, vous pouvez ignorer ce message.</p>
-<p>Pour recevoir nos prochains messages, vérifiez que les emails envoyés par « relai-smtp.net » n\'arrivent pas dans vos indésirables (spam).</p>',
+<p>Pour recevoir nos prochains messages, vérifiez que les emails envoyés par «&nbsp;relai-smtp.net&nbsp;» n\'arrivent pas dans vos indésirables (spam).</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
 <p>One last step: confirm your email address.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirm my address</a></p>
@@ -59,9 +59,9 @@ class SystemEmailTemplateSeeder extends Seeder
         'new_message' => [
             'name_fr' => 'Nouveau message reçu',
             'name_en' => 'New message received',
-            'subject_fr' => '{{ sender_short_name }} vous a écrit au sujet de « {{ transaction_title }} »',
+            'subject_fr' => "{{ sender_short_name }} vous a écrit au sujet de «\u{00A0}{{ transaction_title }}\u{00A0}»",
             'subject_en' => '{{ sender_short_name }} wrote to you about “{{ transaction_title }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a écrit concernant l’entraide sur « {{ transaction_title }} » :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a écrit concernant l’entraide sur «&nbsp;{{ transaction_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} wrote to you about the help exchange “{{ transaction_title }}”:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ sender_first_name }}</a></p>',
             // `sender_first_name` est fourni par `NewMessageReceived` et donc
             // utilisable dans le gabarit ; l'ecran d'administration doit le dire.
@@ -120,7 +120,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Offer of help on your request',
             'subject_fr' => '{{ sender_short_name }} propose de vous aider',
             'subject_en' => '{{ sender_short_name }} offers to help you',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} a vu votre demande « {{ subject_title }} » et propose de vous aider ({{ points_label }}).</p><p>Prenez le temps d’en parler ensemble avant de donner votre réponse.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} a vu votre demande «&nbsp;{{ subject_title }}&nbsp;» et propose de vous aider ({{ points_label }}).</p><p>Prenez le temps d’en parler ensemble avant de donner votre réponse.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>Good news: {{ sender_short_name }} saw your request “{{ subject_title }}” and offers to help ({{ points_label }}).</p><p>Take the time to talk it over before you answer.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ sender_first_name }}</a></p>',
             'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'organization_name', 'subject_title', 'points_proposed', 'points_label', 'exchange_url', 'app_name'],
         ],
@@ -129,7 +129,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Request for the help you offer',
             'subject_fr' => '{{ sender_short_name }} aimerait profiter de votre aide',
             'subject_en' => '{{ sender_short_name }} would like your help',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} aimerait profiter de votre proposition « {{ subject_title }} » ({{ points_label }}).</p><p>Vous restez libre de votre réponse : un message suffit pour en parler.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} aimerait profiter de votre proposition «&nbsp;{{ subject_title }}&nbsp;» ({{ points_label }}).</p><p>Vous restez libre de votre réponse : un message suffit pour en parler.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} would like to take you up on your offer “{{ subject_title }}” ({{ points_label }}).</p><p>You are free to say yes or no: a quick message is enough to talk it over.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ sender_first_name }}</a></p>',
             'variables' => ['recipient_name', 'recipient_email', 'sender_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'organization_name', 'subject_title', 'points_proposed', 'points_label', 'exchange_url', 'app_name'],
         ],
@@ -138,7 +138,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Your help was accepted',
             'subject_fr' => '{{ sender_short_name }} accepte votre aide',
             'subject_en' => '{{ sender_short_name }} accepted your help',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté votre aide pour « {{ title }} ». Merci pour votre générosité !</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté votre aide pour «&nbsp;{{ title }}&nbsp;». Merci pour votre générosité !</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} accepted your help with “{{ title }}”. Thank you for your generosity!</p><p>All that’s left is to arrange things together.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Write to {{ sender_first_name }}</a></p>',
             'variables' => ['name', 'title', 'status_label', 'points', 'url', 'explorer_url', 'organization_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'points_received_sentence'],
         ],
@@ -147,16 +147,16 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Your helper agreed to help',
             'subject_fr' => '{{ sender_short_name }} accepte de vous aider',
             'subject_en' => '{{ sender_short_name }} agreed to help you',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} accepte de vous aider pour « {{ title }} ».</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} accepte de vous aider pour «&nbsp;{{ title }}&nbsp;».</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>Good news: {{ sender_short_name }} agreed to help you with “{{ title }}”.</p><p>All that’s left is to arrange things together.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Write to {{ sender_first_name }}</a></p>',
             'variables' => ['name', 'title', 'status_label', 'points', 'url', 'explorer_url', 'organization_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'points_received_sentence'],
         ],
         'entraide_declined' => [
             'name_fr' => 'Entraide déclinée',
             'name_en' => 'Help exchange declined',
-            'subject_fr' => '{{ sender_short_name }} vous a répondu pour « {{ title }} »',
+            'subject_fr' => "{{ sender_short_name }} vous a répondu pour «\u{00A0}{{ title }}\u{00A0}»",
             'subject_en' => '{{ sender_short_name }} replied about “{{ title }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} ne peut pas donner suite cette fois-ci pour « {{ title }} ».</p><p>Merci d’avoir fait le premier pas : c’est comme ça que l’entraide commence.</p><p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir les autres entraides</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} ne peut pas donner suite cette fois-ci pour «&nbsp;{{ title }}&nbsp;».</p><p>Merci d’avoir fait le premier pas : c’est comme ça que l’entraide commence.</p><p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir les autres entraides</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} can’t take “{{ title }}” further this time.</p><p>Thank you for reaching out: that’s how mutual aid begins.</p><p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See other requests and offers</a></p>',
             'variables' => ['name', 'title', 'status_label', 'points', 'url', 'explorer_url', 'organization_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'points_received_sentence'],
         ],
@@ -165,7 +165,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Thank-you to the helper (exchange completed)',
             'subject_fr' => 'Merci pour votre aide à {{ sender_short_name }}',
             'subject_en' => 'Thank you for helping {{ sender_short_name }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a indiqué que votre entraide « {{ title }} » est terminée. {{ points_received_sentence }}</p><p>Merci pour votre aide : c’est ce qui fait vivre {{ organization_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a indiqué que votre entraide «&nbsp;{{ title }}&nbsp;» est terminée. {{ points_received_sentence }}</p><p>Merci pour votre aide : c’est ce qui fait vivre {{ organization_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} marked your help with “{{ title }}” as complete. {{ points_received_sentence }}</p><p>Thank you for your help: this is what keeps {{ organization_name }} alive.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the conversation</a></p>',
             'variables' => ['name', 'title', 'status_label', 'points', 'url', 'explorer_url', 'organization_name', 'recipient_first_name', 'sender_first_name', 'sender_short_name', 'points_received_sentence'],
         ],
@@ -212,7 +212,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'blog_contribution_invitation' => [
             'name_fr' => 'Invitation contribuer article',
             'name_en' => 'Blog contribution invitation',
-            'subject_fr' => '{{ sender_name }} vous invite à lire « {{ article_title }} »',
+            'subject_fr' => "{{ sender_name }} vous invite à lire «\u{00A0}{{ article_title }}\u{00A0}»",
             'subject_en' => '{{ sender_name }} invites you to read “{{ article_title }}”',
             'content_html_fr' => '<p>{{ recipient_greeting }}</p>
 <p><strong>{{ sender_name }}</strong> vous invite à lire l’article <strong>{{ article_title }}</strong> et à y contribuer.</p>
@@ -249,7 +249,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_member_added' => [
             'name_fr' => 'Ajout a une Boucle',
             'name_en' => 'Added to a Loop',
-            'subject_fr' => '{{ sender_short_name }} vous accueille dans la Boucle « {{ loop_name }} »',
+            'subject_fr' => "{{ sender_short_name }} vous accueille dans la Boucle «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ sender_short_name }} welcomes you to the “{{ loop_name }}” Loop',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous accueille dans la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}. Vous en faites maintenant partie : venez dire bonjour !</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} has welcomed you into the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}. You’re now part of it: come and say hello!</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p>',
@@ -280,7 +280,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_join_request_accepted' => [
             'name_fr' => 'Demande d\'adhésion acceptée',
             'name_en' => 'Join request accepted',
-            'subject_fr' => 'Bienvenue dans la Boucle « {{ loop_name }} » !',
+            'subject_fr' => "Bienvenue dans la Boucle «\u{00A0}{{ loop_name }}\u{00A0}» !",
             'subject_en' => 'Welcome to the “{{ loop_name }}” Loop!',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté votre demande : vous faites maintenant partie de la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Ouvrir la Boucle</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ sender_short_name }} accepted your request: you’re now part of the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}.</p><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Open the Loop</a></p>',
@@ -302,7 +302,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'transaction_proposal_created' => [
             'name_fr' => 'Réponse à votre demande ou proposition d’aide',
             'name_en' => 'Reply to your help request or offer',
-            'subject_fr' => 'Quelqu’un répond à « {{ subject_title }} »',
+            'subject_fr' => "Quelqu’un répond à «\u{00A0}{{ subject_title }}\u{00A0}»",
             'subject_en' => 'Someone replied to “{{ subject_title }}”',
             'content_html_fr' => '<p>Bonjour {{ recipient_name }},</p><p>{{ sender_name }} vient de répondre à <strong>{{ subject_title }}</strong> au sein de {{ organization_name }}, pour {{ points_proposed }} points.</p><p>Vous pouvez accepter ou refuser cette proposition depuis la conversation.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la proposition</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ exchange_url }}</p>',
             'content_html_en' => '<p>Hello {{ recipient_name }},</p><p>{{ sender_name }} has just replied to <strong>{{ subject_title }}</strong> in {{ organization_name }}, for {{ points_proposed }} points.</p><p>You can accept or decline this proposal from the conversation.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the proposal</a></p><p>If the link does not work, copy this address into your browser:<br>{{ exchange_url }}</p>',
@@ -406,7 +406,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'You received a review',
             'subject_fr' => '{{ aide_short_name }} a partagé son ressenti sur votre aide',
             'subject_en' => '{{ aide_short_name }} shared feedback on your help',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur votre entraide « {{ transaction_title }} » :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour votre aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur votre entraide «&nbsp;{{ transaction_title }}&nbsp;» :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour votre aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ aide_short_name }} took the time to share feedback on your help with “{{ transaction_title }}”:</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Thank you for your help: it keeps {{ organization_name }} alive.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the conversation</a></p>',
             'variables' => ['recipient_name', 'recipient_email', 'aide_name', 'aide_first_name', 'rating_stars', 'rating_fraction', 'comment_text', 'conversation_url', 'organization_name', 'app_name', 'recipient_first_name', 'aide_short_name', 'transaction_title'],
         ],
@@ -420,7 +420,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Alert: "Child safety" report',
             'subject_fr' => '[{{ app_name }}] Signalement prioritaire à examiner',
             'subject_en' => '[{{ app_name }}] Priority report to review',
-            'content_html_fr' => '<p>Bonjour,</p><p>Un nouveau signalement de catégorie « Sécurité des enfants » a été enregistré le {{ report_date }} dans l’organisation <strong>{{ organization_name }}</strong>.</p><p>Il doit être examiné en priorité dans le back-office. Pour des raisons de confidentialité, ce message ne contient ni le contenu du signalement, ni l’identité de son auteur.</p><p><a href="{{ admin_url }}">Ouvrir les signalements en attente</a></p><p>La décision de modération reste humaine.</p>',
+            'content_html_fr' => '<p>Bonjour,</p><p>Un nouveau signalement de catégorie «&nbsp;Sécurité des enfants&nbsp;» a été enregistré le {{ report_date }} dans l’organisation <strong>{{ organization_name }}</strong>.</p><p>Il doit être examiné en priorité dans le back-office. Pour des raisons de confidentialité, ce message ne contient ni le contenu du signalement, ni l’identité de son auteur.</p><p><a href="{{ admin_url }}">Ouvrir les signalements en attente</a></p><p>La décision de modération reste humaine.</p>',
             'content_html_en' => '<p>Hello,</p><p>A new "Child safety" report was recorded on {{ report_date }} in the organization <strong>{{ organization_name }}</strong>.</p><p>It must be reviewed first in the back-office. For confidentiality reasons, this message contains neither the content of the report nor the identity of its author.</p><p><a href="{{ admin_url }}">Open pending reports</a></p><p>The moderation decision remains human.</p>',
             'variables' => ['organization_name', 'report_date', 'admin_url', 'app_name'],
         ],
@@ -441,9 +441,9 @@ class SystemEmailTemplateSeeder extends Seeder
         'entraide_comment_created' => [
             'name_fr' => 'Commentaire sur votre entraide',
             'name_en' => 'Comment on your mutual aid',
-            'subject_fr' => '{{ author_short_name }} a commenté votre {{ listing_type }} « {{ listing_title }} »',
+            'subject_fr' => "{{ author_short_name }} a commenté votre {{ listing_type }} «\u{00A0}{{ listing_title }}\u{00A0}»",
             'subject_en' => '{{ author_short_name }} commented on your {{ listing_type }} “{{ listing_title }}”',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à votre {{ listing_type }} « {{ listing_title }} » :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : vous répondez si vous le souhaitez.</p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à votre {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : vous répondez si vous le souhaitez.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} responded to your {{ listing_type }} “{{ listing_title }}”:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>A comment commits no one: reply only if you wish.</p>',
             // Obligatoire : `ligne()` lit `$def['variables']` SANS repli
             // (`SystemEmailTemplateSeeder:450`). L'omettre ne casse pas le
@@ -456,7 +456,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'blog_comment_created' => [
             'name_fr' => 'Commentaire sur votre article',
             'name_en' => 'Comment on your article',
-            'subject_fr' => '{{ author_short_name }} a commenté votre article « {{ post_title }} »',
+            'subject_fr' => "{{ author_short_name }} a commenté votre article «\u{00A0}{{ post_title }}\u{00A0}»",
             'subject_en' => '{{ author_short_name }} commented on your article “{{ post_title }}”',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a commenté votre article <strong>{{ post_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire le commentaire</a></p><p>Rien ne presse : le commentaire vous attend, vous y répondrez quand vous voudrez.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} commented on your article <strong>{{ post_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the comment</a></p><p>No rush: the comment will wait for you.</p>',
@@ -543,7 +543,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_mention_created' => [
             'name_fr' => 'Mention dans une Boucle',
             'name_en' => 'Mention in a Loop',
-            'subject_fr' => '{{ author_short_name }} s’adresse à vous dans « {{ loop_name }} »',
+            'subject_fr' => "{{ author_short_name }} s’adresse à vous dans «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ author_short_name }} mentioned you in “{{ loop_name }}”',
             // Le contenu suit la migration
             // `2026_11_06_150000_add_message_and_preferences_to_mention_email` :
@@ -565,7 +565,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_mention_all_created' => [
             'name_fr' => 'Mention collective dans une Boucle',
             'name_en' => 'Collective mention in a Loop',
-            'subject_fr' => '{{ author_short_name }} s’adresse à toute la Boucle « {{ loop_name }} »',
+            'subject_fr' => "{{ author_short_name }} s’adresse à toute la Boucle «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ author_short_name }} is talking to the whole “{{ loop_name }}” Loop',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} s’adresse à tous les membres de la Boucle <strong>{{ loop_name }}</strong>, dont vous :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Rien ne presse : le message vous attend.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} is talking to every member of the <strong>{{ loop_name }}</strong> Loop, including you:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_excerpt }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>No rush: the message will wait for you.</p>',
@@ -575,7 +575,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_join_request_created' => [
             'name_fr' => 'Demande pour rejoindre une Boucle',
             'name_en' => 'Request to join a Loop',
-            'subject_fr' => '{{ requester_short_name }} aimerait rejoindre « {{ loop_name }} »',
+            'subject_fr' => "{{ requester_short_name }} aimerait rejoindre «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ requester_short_name }} would like to join “{{ loop_name }}”',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ requester_short_name }} aimerait rejoindre la Boucle <strong>{{ loop_name }}</strong>, que vous animez.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ requester_first_name }}</a></p><p>{{ requester_first_name }} attend votre réponse : un oui comme un non est une marque d’attention.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ requester_short_name }} would like to join the <strong>{{ loop_name }}</strong> Loop, which you look after.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Reply to {{ requester_first_name }}</a></p><p>{{ requester_first_name }} is waiting for your answer: a yes or a no is a sign of care.</p>',
@@ -588,7 +588,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_help_request_created' => [
             'name_fr' => 'Demande d’aide publiée dans une Boucle',
             'name_en' => 'Help request published in a Loop',
-            'subject_fr' => '{{ requester_short_name }} a besoin d’un coup de main dans « {{ loop_name }} »',
+            'subject_fr' => "{{ requester_short_name }} a besoin d’un coup de main dans «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ requester_short_name }} could use a hand in “{{ loop_name }}”',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ requester_short_name }} a besoin d’un coup de main dans la Boucle <strong>{{ loop_name }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ request_title }}</blockquote><p>Si vous pouvez aider, même un peu, votre réponse comptera. Et si ce n’est pas possible, aucun souci.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la demande</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ requester_short_name }} could use a hand in the <strong>{{ loop_name }}</strong> Loop:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ request_title }}</blockquote><p>If you can help, even a little, your reply will count. And if you can’t, no worries.</p><p><a href="{{ request_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See the request</a></p>',
@@ -616,7 +616,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'loop_invitation' => [
             'name_fr' => 'Invitation à rejoindre une Boucle',
             'name_en' => 'Invitation to join a Loop',
-            'subject_fr' => '{{ sender_name }} vous invite dans la Boucle « {{ loop_name }} »',
+            'subject_fr' => "{{ sender_name }} vous invite dans la Boucle «\u{00A0}{{ loop_name }}\u{00A0}»",
             'subject_en' => '{{ sender_name }} invites you to the “{{ loop_name }}” Loop',
             'content_html_fr' => '<p>{{ recipient_greeting }}</p><p><strong>{{ sender_name }}</strong> vous invite à rejoindre la Boucle <strong>{{ loop_name }}</strong>, sur {{ organization_name }}.</p><p><em>{{ loop_tagline }}</em></p><blockquote>{{ personal_message }}</blockquote><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir l’invitation et rejoindre la Boucle</a></p><p>Cette invitation expire le {{ expires_at }}.</p>',
             'content_html_en' => '<p>{{ recipient_greeting }}</p><p><strong>{{ sender_name }}</strong> invites you to join the <strong>{{ loop_name }}</strong> Loop on {{ organization_name }}.</p><p><em>{{ loop_tagline }}</em></p><blockquote>{{ personal_message }}</blockquote><p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the invitation and join the Loop</a></p><p>This invitation expires on {{ expires_at }}.</p>',

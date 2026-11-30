@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  */
 class TASK1922Etape3GabaritsParSituationTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_11_30_250000_creer_gabarits_entraide_par_situation.php';
@@ -93,9 +95,9 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
 
         foreach ($gabarits as $slug => $g) {
             foreach (['fr', 'en'] as $locale) {
-                $this->assertSame($g['subject_'.$locale], $catalogue[$slug]['subject_'.$locale], $slug);
-                $this->assertSame($g['content_html_'.$locale], $catalogue[$slug]['content_html_'.$locale], $slug);
-                $this->assertSame($g['content_html_'.$locale], DB::table('system_email_templates')->whereNull('organization_id')
+                $this->assertSame($this->apresGuillemets($g['subject_'.$locale], $locale, true), $catalogue[$slug]['subject_'.$locale], $slug);
+                $this->assertSame($this->apresGuillemets($g['content_html_'.$locale], $locale), $catalogue[$slug]['content_html_'.$locale], $slug);
+                $this->assertSame($this->apresGuillemets($g['content_html_'.$locale], $locale), DB::table('system_email_templates')->whereNull('organization_id')
                     ->where('slug', $slug)->where('locale', $locale)->value('content_html'), $slug.' '.$locale);
             }
         }
@@ -108,12 +110,12 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
         $offre = $mailer->compose($this->surUneDemande(), $this->aide, $this->aidant, 'https://exemple.test/x', 'fr');
         $this->assertNull($offre['fallback_reason']);
         $this->assertSame('Cyril S. propose de vous aider', $offre['subject']);
-        $this->assertStringContainsString('a vu votre demande « Réparer un vélo » et propose de vous aider (20 points)', html_entity_decode($offre['body'], ENT_QUOTES));
+        $this->assertStringContainsString("a vu votre demande «\u{00A0}Réparer un vélo\u{00A0}» et propose de vous aider (20 points)", html_entity_decode($offre['body'], ENT_QUOTES | ENT_HTML5));
         $this->assertStringContainsString('Répondre à Cyril</a>', $offre['body']);
 
         $demande = $mailer->compose($this->surUneProposition(['points_proposed' => 0]), $this->aidant, $this->aide, 'https://exemple.test/x', 'fr');
         $this->assertSame('Camille D. aimerait profiter de votre aide', $demande['subject']);
-        $this->assertStringContainsString('« Cours de guitare » (coup de main offert)', html_entity_decode($demande['body'], ENT_QUOTES));
+        $this->assertStringContainsString("«\u{00A0}Cours de guitare\u{00A0}» (coup de main offert)", html_entity_decode($demande['body'], ENT_QUOTES | ENT_HTML5));
     }
 
     public function test_les_suites_ont_un_texte_par_situation_et_un_lien_dans_l_organisation(): void
@@ -133,7 +135,7 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
         $this->assertSame('Cyril S. accepte de vous aider', $accordee->subject);
 
         $declinee = $rendu($this->surUneDemande(['status' => 'refused']), $this->aidant);
-        $this->assertSame('Camille D. vous a répondu pour « Réparer un vélo »', $declinee->subject);
+        $this->assertSame("Camille D. vous a répondu pour «\u{00A0}Réparer un vélo\u{00A0}»", $declinee->subject);
         $this->assertStringContainsString('/org/org-1922s/explorer', $html($declinee));
 
         $merci = $rendu($this->surUneDemande(['status' => 'completed', 'points_agreed' => 20]), $this->aidant);
@@ -150,7 +152,7 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
         $fr = collect($migration::reprises())->firstWhere('locale', 'fr');
         $ligne = fn () => DB::table('system_email_templates')->whereNull('organization_id')
             ->where('slug', 'entraide_completed_thanks')->where('locale', 'fr');
-        $this->assertSame($fr['apres_content'], $ligne()->value('content_html'), 'une base neuve porte déjà la nouvelle phrase');
+        $this->assertSame($this->apresGuillemets($fr['apres_content'], 'fr'), $ligne()->value('content_html'), 'une base neuve porte déjà la nouvelle phrase');
 
         $ligne()->update(['content_html' => $fr['avant_content']]);
         $migration->up();
