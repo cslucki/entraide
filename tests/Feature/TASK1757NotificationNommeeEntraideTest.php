@@ -24,8 +24,13 @@ use Tests\TestCase;
  *
  * Les deux CDC ne se contredisent qu'en apparence — les SURFACES sont
  * differentes. Ce fichier mesure donc les DEUX sens :
- * - la liste en-appli (derriere l'authentification) **nomme** ;
- * - `push_title` et `push_body` **ne nomment pas**.
+ * - la liste en-appli (derriere l'authentification) **nomme** la personne,
+ *   l'annonce et le temps ;
+ * - le Push et le sujet d'email **ne nomment jamais l'annonce ni le temps**.
+ *
+ * TASK-1920 — l'arbitrage de Cyril du 28/11 autorise le PRENOM dans le Push
+ * (`push_named`), jamais un contenu : la garde porte desormais sur le titre de
+ * l'annonce et le temps ; le sujet d'email, lui, reste sans prenom.
  *
  * Sans la seconde moitie, un correctif trop zele pourrait nommer partout et la
  * suite resterait verte.
@@ -155,24 +160,32 @@ class TASK1757NotificationNommeeEntraideTest extends TestCase
     }
 
     /**
-     * 🔴 LA MOITIE QUI PROTEGE — le Push ne nomme toujours personne.
+     * 🔴 LA MOITIE QUI PROTEGE — le Push ne nomme jamais l'annonce.
      *
-     * Un Push s'affiche sur un ecran VERROUILLE. Si ce test disparait, plus
-     * rien n'empeche une relecture zelee de propager le prenom et le titre de
-     * l'annonce jusque-la.
+     * Un Push s'affiche sur un ecran VERROUILLE. Depuis TASK-1920, il peut dire
+     * QUI (le prenom), jamais QUOI : si ce test disparait, plus rien n'empeche
+     * une relecture zelee de propager le titre de l'annonce et le temps
+     * jusque-la. Le sujet d'email reste generique, prenom compris.
      */
-    public function test_le_push_et_le_sujet_d_email_ne_nomment_toujours_personne(): void
+    public function test_le_push_et_le_sujet_d_email_ne_nomment_jamais_l_annonce(): void
     {
         foreach (['fr', 'en'] as $locale) {
-            $titre = __('notifications.push_title.transaction_proposal_created', [], $locale);
-            $corps = __('notifications.push_body.transaction_proposal_created', [], $locale);
+            $textes = [
+                __('notifications.push_title.transaction_proposal_created', [], $locale),
+                __('notifications.push_body.transaction_proposal_created', [], $locale),
+                __('notifications.push_named.transaction_proposal_created.title', [], $locale),
+                __('notifications.push_named.transaction_proposal_created.body', [], $locale),
+                __('notifications.push_named.transaction_proposal_created_service.title', [], $locale),
+                __('notifications.push_named.transaction_proposal_created_service.body', [], $locale),
+            ];
             $sujet = __('notifications.email.transaction_proposal_created.subject', [], $locale);
 
-            foreach ([$titre, $corps, $sujet] as $texte) {
-                $this->assertStringNotContainsString(':prenom', $texte);
+            foreach ([...$textes, $sujet] as $texte) {
                 $this->assertStringNotContainsString(':titre', $texte);
                 $this->assertStringNotContainsString(':temps', $texte);
             }
+
+            $this->assertStringNotContainsString(':prenom', $sujet, 'Le sujet d email reste generique (hors T1920).');
         }
     }
 

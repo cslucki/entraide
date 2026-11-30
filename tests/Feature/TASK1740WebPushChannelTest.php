@@ -130,9 +130,11 @@ class TASK1740WebPushChannelTest extends TestCase
 
     public function test_la_charge_utile_ne_dit_rien_de_prive(): void
     {
-        // CDC 6.4 : un Push s'affiche devant n'importe qui. Le nom de la
-        // Boucle, celui de la personne et tout extrait doivent rester
-        // DEHORS — le detail se lit apres le clic, sur une page re-autorisee.
+        // La charge voyage CHIFFREE jusqu'au navigateur : le fournisseur de
+        // Push (Google, Apple) ne lit rien. TASK-1920 — ce que le TEXTE a le
+        // droit de dire (prenom et Boucle, jamais un contenu) est garde par
+        // `TASK1920PushFaconWhatsAppTest` ; ce test-ci garde le TRANSPORT :
+        // aucune chaine lisible ne doit apparaitre dans la requete.
         Http::fake(['*' => Http::response('', 201)]);
 
         $boucleSecrete = 'Boucle Tres Confidentielle';

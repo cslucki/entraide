@@ -365,13 +365,15 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
     }
 
     /**
-     * Le texte du Push ne nomme NI la personne NI l'annonce.
+     * Le texte du Push nomme la PERSONNE, jamais l'annonce.
      *
-     * Il s'affiche sur un ecran VERROUILLE (CDC §6.4/6.5). La garde porte sur
-     * l'absence de variable d'interpolation : un texte qui en porterait une
-     * pourrait, demain, rendre un nom.
+     * TASK-1920 — la regle du CDC §6.4/6.5 (« ne nomme personne ») est
+     * remplacee par l'arbitrage de Cyril du 28/11 : le prenom apparait, AUCUN
+     * contenu. Le titre de l'annonce et le temps restent hors du Push, dans
+     * le texte nomme comme dans le repli generique ; le repli, lui, ne porte
+     * aucune variable (il sert quand l'acteur manque).
      */
-    public function test_le_texte_du_push_ne_nomme_personne(): void
+    public function test_le_texte_du_push_nomme_la_personne_jamais_l_annonce(): void
     {
         foreach (['fr', 'en'] as $locale) {
             app()->setLocale($locale);
@@ -380,8 +382,17 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
                 $texte = __('notifications.'.$partie.'.transaction_proposal_created');
 
                 $this->assertStringNotContainsString(':', $texte,
-                    "Le {$partie} ({$locale}) porte une variable : il pourrait nommer quelqu'un sur un ecran verrouille.");
+                    "Le repli {$partie} ({$locale}) porte une variable : il servirait sans acteur.");
                 $this->assertStringNotContainsString('{{', $texte);
+            }
+
+            foreach (['transaction_proposal_created', 'transaction_proposal_created_service'] as $variante) {
+                foreach (['title', 'body'] as $partie) {
+                    $texte = (string) \Illuminate\Support\Facades\Lang::get('notifications.push_named.'.$variante.'.'.$partie);
+
+                    $this->assertStringNotContainsString(':titre', $texte, "{$variante}.{$partie} ({$locale}) nomme l'annonce.");
+                    $this->assertStringNotContainsString(':temps', $texte, "{$variante}.{$partie} ({$locale}) dit le temps.");
+                }
             }
         }
     }
