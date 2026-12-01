@@ -7,7 +7,10 @@ use App\Models\LoopEvent;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * TASK-1883 (demande Cyril, 22/11) — les blocs `{demande_aide;N}` et
@@ -23,7 +26,9 @@ use Illuminate\Support\Collection;
  * jamais une demande d'une autre organisation.
  *
  * Les blocs sont memorises par (organisation, langue, type, N) le temps d'UNE
- * instance : une instance par job, rien n'est garde d'un job a l'autre.
+ * instance : une instance par job, rien n'est garde d'un job a l'autre. Les
+ * nouveaux arrivants le sont AUSSI par date de debut : deux periodes, deux
+ * listes.
  */
 final class HelpDigestBlocks
 {
@@ -43,12 +48,28 @@ final class HelpDigestBlocks
      */
     public const EVENEMENTS = 'evenements';
 
+    /**
+     * TASK-1923 (cahier Newsletter-relances, §3) — les membres arrives dans
+     * l'organisation du destinataire depuis une date que l'envoi fixe. Le
+     * destinataire ne s'y voit jamais (arbitrage Cyril, 01/12).
+     */
+    public const ARRIVANTS = 'nouveaux_arrivants';
+
+    /** Sans date donnee par l'envoi : les 7 derniers jours (arbitrage Cyril, 01/12). */
+    public const ARRIVANTS_JOURS_PAR_DEFAUT = 7;
+
     public const MAX = 10;
 
-    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements);(\d{1,2})\}/';
+    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements|nouveaux_arrivants);(\d{1,2})\}/';
 
     /** @var array<string, Collection> */
     private array $elements = [];
+
+    /** @var array<string, array{ids: Collection<int, string>, profils: Collection<int, User>}> */
+    private array $arrivants = [];
+
+    /** Fixee une fois par instance : la meme periode pour tout le lot. */
+    private ?CarbonInterface $depuisParDefaut = null;
 
     public static function contient(string $html): bool
     {
@@ -59,20 +80,25 @@ final class HelpDigestBlocks
      * Remplace chaque bloc. `$nDemandes` / `$nPropositions`, quand ils sont
      * donnes (ecran d'envoi), remplacent le N ecrit dans le gabarit. Un N hors
      * de 1..MAX laisse le bloc tel quel.
+     *
+     * TASK-1923 — `$arrivesDepuis` : debut de la periode des nouveaux
+     * arrivants (null : les 7 derniers jours) ; `$destinataire` : le membre
+     * qui recoit l'email, retire de sa propre liste.
      */
-    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null): string
+    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null, ?int $nArrivants = null, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null): string
     {
-        return preg_replace_callback(self::MOTIF, function (array $m) use ($organization, $langue, $nDemandes, $nPropositions, $nBillets, $nEvenements) {
+        return preg_replace_callback(self::MOTIF, function (array $m) use ($organization, $langue, $nDemandes, $nPropositions, $nBillets, $nEvenements, $nArrivants, $arrivesDepuis, $destinataire) {
             $type = $m[1];
             $n = match ($type) {
                 self::DEMANDES => $nDemandes,
                 self::PROPOSITIONS => $nPropositions,
                 self::EVENEMENTS => $nEvenements,
+                self::ARRIVANTS => $nArrivants,
                 default => $nBillets,
             } ?? (int) $m[2];
 
-            // Billets, evenements : 0 demande « rien », titre de section compris.
-            if (in_array($type, [self::BILLETS, self::EVENEMENTS], true) && $n === 0) {
+            // Billets, evenements, arrivants : 0 demande « rien », titre de section compris.
+            if (in_array($type, [self::BILLETS, self::EVENEMENTS, self::ARRIVANTS], true) && $n === 0) {
                 return '';
             }
 
@@ -80,17 +106,28 @@ final class HelpDigestBlocks
                 return $m[0];
             }
 
+            if ($type === self::ARRIVANTS) {
+                return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en');
+            }
+
             return $this->bloc($organization, $langue, $type, $n);
         }, $html);
     }
 
-    /** Vrai si l'organisation a au moins une demande ouverte ou une proposition active a montrer. */
-    public function aDuContenu(Organization $organization, int $nDemandes, int $nPropositions, int $nBillets = 0, int $nEvenements = 0): bool
+    /**
+     * Vrai si l'organisation a au moins une demande ouverte ou une proposition active a montrer.
+     *
+     * TASK-1923 — des nouveaux arrivants suffisent (arbitrage Cyril, 01/12),
+     * mais pas le destinataire lui-meme : seul arrivant d'une organisation
+     * sans autre nouvelle, il n'a rien a lire.
+     */
+    public function aDuContenu(Organization $organization, int $nDemandes, int $nPropositions, int $nBillets = 0, int $nEvenements = 0, int $nArrivants = 0, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null): bool
     {
         return ($nDemandes > 0 && $this->elements($organization, self::DEMANDES, $nDemandes)->isNotEmpty())
             || ($nPropositions > 0 && $this->elements($organization, self::PROPOSITIONS, $nPropositions)->isNotEmpty())
             || ($nBillets > 0 && $this->elements($organization, self::BILLETS, $nBillets)->isNotEmpty())
-            || ($nEvenements > 0 && $this->elements($organization, self::EVENEMENTS, $nEvenements)->isNotEmpty());
+            || ($nEvenements > 0 && $this->elements($organization, self::EVENEMENTS, $nEvenements)->isNotEmpty())
+            || ($nArrivants > 0 && $nArrivants <= self::MAX && $this->arrivantsPour($organization, $nArrivants, $arrivesDepuis, $destinataire)['montres']->isNotEmpty());
     }
 
     private function bloc(Organization $organization, string $langue, string $type, int $n): string
@@ -119,8 +156,8 @@ final class HelpDigestBlocks
             $auteur = trim((string) ($element->user?->first_name ?: $element->user?->name));
             // Les descriptions sont saisies en Markdown : rendu puis texte brut,
             // sinon `**gras**` et `\*` arrivent tels quels dans le courriel.
-            $texte = html_entity_decode(strip_tags(\Illuminate\Support\Str::markdown((string) $element->description, ['html_input' => 'strip'])), ENT_QUOTES | ENT_HTML5);
-            $resume = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $texte)), 140);
+            $texte = html_entity_decode(strip_tags(Str::markdown((string) $element->description, ['html_input' => 'strip'])), ENT_QUOTES | ENT_HTML5);
+            $resume = Str::limit(trim(preg_replace('/\s+/u', ' ', $texte)), 140);
 
             return '<li style="margin:0 0 12px">'
                 .'<a href="'.e($url).'" style="font-weight:600">'.e((string) $element->title).'</a>'
@@ -165,6 +202,101 @@ final class HelpDigestBlocks
         });
     }
 
+    /**
+     * TASK-1923 — les arrivants de la periode, du plus recent au plus ancien :
+     * comptes qui peuvent entrer dans une Boucle (`eligibleForLoop()` : ni
+     * bannis, ni email non verifie, ni approbation en attente) et non bloques
+     * a la connexion. Les memes que ceux qu'un membre trouve dans l'annuaire,
+     * moins ceux qui ne pourraient encore rien y faire.
+     *
+     * Une requete d'identifiants par (organisation, periode), puis les N+1
+     * premiers profils : de quoi en montrer N meme quand le destinataire est
+     * parmi eux. Le destinataire est retire ENSUITE, en memoire : une seule
+     * liste par organisation pour tout un lot de destinataires.
+     *
+     * @return array{montres: Collection<int, User>, autres: int}
+     */
+    private function arrivantsPour(Organization $organization, int $n, ?CarbonInterface $depuis, ?User $destinataire): array
+    {
+        $depuis ??= $this->depuisParDefaut ??= now()->subDays(self::ARRIVANTS_JOURS_PAR_DEFAUT);
+        $cle = $organization->id.'|'.$n.'|'.$depuis->getTimestamp();
+
+        $liste = $this->arrivants[$cle] ??= $this->dans($organization, function () use ($organization, $n, $depuis) {
+            $ids = User::query()
+                ->eligibleForLoop()
+                ->whereNull('login_blocked_at')
+                ->where('organization_id', $organization->id)
+                ->where('created_at', '>=', $depuis)
+                // L'identifiant departage deux comptes crees dans la meme seconde.
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->pluck('id');
+            $premiers = $ids->take($n + 1)->values();
+
+            return [
+                'ids' => $ids,
+                'profils' => $premiers->isEmpty() ? collect() : User::query()->whereIn('id', $premiers)->get()
+                    ->sortBy(fn (User $user) => $premiers->search($user->id))
+                    ->values(),
+            ];
+        });
+
+        $estLui = fn (string $id) => $destinataire !== null && $id === (string) $destinataire->getKey();
+        $montres = $liste['profils']->reject(fn (User $user) => $estLui((string) $user->id))->take($n)->values();
+
+        return [
+            'montres' => $montres,
+            'autres' => max(0, $liste['ids']->reject($estLui)->count() - $montres->count()),
+        ];
+    }
+
+    /**
+     * TASK-1923 — « Ils viennent de nous rejoindre » : « Prenom I. » (lien vers
+     * le profil), ville, slogan ; au-dela de N, « … et N autres » vers la vue
+     * « Nouveaux arrives » de l'annuaire. Titre de section COMPRIS : personne
+     * a montrer, rien du tout.
+     *
+     * @param  array{montres: Collection<int, User>, autres: int}  $arrivants
+     */
+    private function blocArrivants(Organization $organization, array $arrivants, bool $fr): string
+    {
+        if ($arrivants['montres']->isEmpty()) {
+            return '';
+        }
+
+        $lignes = $arrivants['montres']->map(function (User $membre) use ($organization) {
+            $url = $organization->is_default
+                ? route('profile.show', ['user' => $membre->profileRouteKey()])
+                : route('organization.profile.show', ['organization' => $organization->slug, 'user' => $membre->profileRouteKey()]);
+            $ville = trim((string) $membre->city);
+            $slogan = Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $membre->slogan))), 140);
+
+            return '<li style="margin:0 0 12px">'
+                .'<a href="'.e($url).'" style="font-weight:600">'.e($membre->publicShortName()).'</a>'
+                .($ville !== '' ? ' <span style="color:#6b7280">— '.e($ville).'</span>' : '')
+                .($slogan !== '' ? '<br><span style="color:#374151">'.e($slogan).'</span>' : '')
+                .'</li>';
+        })->implode('');
+
+        $suite = '';
+        $autres = $arrivants['autres'];
+        if ($autres > 0) {
+            $annuaire = $organization->is_default
+                ? route('members.index', ['view' => 'latest'])
+                : route('organization.members.index', ['organization' => $organization->slug, 'view' => 'latest']);
+            $combien = $fr
+                ? '… et '.$autres.($autres > 1 ? ' autres.' : ' autre.')
+                : '… and '.$autres.' more.';
+            $suite = '<p style="margin:0 0 16px;color:#374151">'.e($combien)
+                .' <a href="'.e($annuaire).'" style="font-weight:600">'.e($fr ? 'Les découvrir dans l’annuaire' : 'Meet them in the directory').'</a></p>';
+        }
+
+        return '<h2 style="font-size:18px;margin:24px 0 8px">'.e($fr ? 'Ils viennent de nous rejoindre' : 'They just joined us').'</h2>'
+            .'<p style="margin:0 0 8px;color:#374151">'.e($fr ? 'Un petit mot de bienvenue, et ils se sentiront attendus.' : 'A quick hello will make them feel welcome.').'</p>'
+            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
+            .$suite;
+    }
+
     /** Titre de section COMPRIS : sans billet, rien du tout. */
     private function blocBillets(Organization $organization, Collection $billets, bool $fr): string
     {
@@ -177,7 +309,7 @@ final class HelpDigestBlocks
                 ? route('blog.show', ['post' => $billet->slug])
                 : route('organization.blog.show', ['organization' => $organization->slug, 'post' => $billet->slug]);
             $auteur = trim((string) ($billet->user?->first_name ?: $billet->user?->name));
-            $resume = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $billet->summary))), 140);
+            $resume = Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $billet->summary))), 140);
 
             return '<li style="margin:0 0 12px">'
                 .'<a href="'.e($url).'" style="font-weight:600">'.e((string) $billet->title).'</a>'
@@ -216,8 +348,8 @@ final class HelpDigestBlocks
             $quand = $evenement->startsAtLocal()->locale($langue)->isoFormat($fr ? 'dddd D MMMM, HH:mm' : 'dddd, MMMM D, h:mm A');
 
             // Demande Cyril (23/11) : titre, description, lien de connexion ou lieu.
-            $texte = html_entity_decode(strip_tags(\Illuminate\Support\Str::markdown((string) $evenement->description, ['html_input' => 'strip'])), ENT_QUOTES | ENT_HTML5);
-            $description = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $texte)), 220);
+            $texte = html_entity_decode(strip_tags(Str::markdown((string) $evenement->description, ['html_input' => 'strip'])), ENT_QUOTES | ENT_HTML5);
+            $description = Str::limit(trim(preg_replace('/\s+/u', ' ', $texte)), 220);
 
             $distance = in_array($evenement->format, [LoopEvent::FORMAT_ONLINE, LoopEvent::FORMAT_HYBRID], true);
             $presence = in_array($evenement->format, [LoopEvent::FORMAT_IN_PERSON, LoopEvent::FORMAT_HYBRID], true);
@@ -240,7 +372,7 @@ final class HelpDigestBlocks
             return '<li style="margin:0 0 14px">'
                 .'<a href="'.e($lien).'" style="font-weight:600">'.e((string) $evenement->title).'</a>'
                 .($boucle?->name ? ' <span style="color:#6b7280">— '.e((string) $boucle->name).'</span>' : '')
-                .'<br><span style="color:#374151">'.e(\Illuminate\Support\Str::ucfirst($quand)).'</span>'
+                .'<br><span style="color:#374151">'.e(Str::ucfirst($quand)).'</span>'
                 .($description !== '' ? '<br><span style="color:#374151">'.e($description).'</span>' : '')
                 .$acces
                 .'</li>';
