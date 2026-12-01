@@ -72,6 +72,8 @@ class TASK1924EnvoiEmailsOrgTest extends TestCase
             ->assertOk()
             ->assertSee(__('admin.bulk_email_recipient_count', ['count' => 2]))
             ->assertSee('Org Alpha')
+            // Recette du 01/12 : le texte brut a sa couleur, lisible en mode sombre.
+            ->assertSee('text-gray-800 dark:text-gray-200" data-bulk-email-plain-preview', false)
             ->assertSee('action="'.$this->url('organization.admin.email-bulksending.store').'"', false);
 
         $this->actingAs($this->adminA)->post($this->url('organization.admin.email-bulksending.store'), $this->libre(['organization_id' => 'all']))

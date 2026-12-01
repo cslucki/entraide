@@ -66,7 +66,7 @@
                         <x-admin.email-code-tabs :simple="$htmlEnvoye" :full="$htmlEnvoye" :identiques="true" height="480px" data-admin-bulk-email-preview />
                     @else
                         <div class="bg-gray-50 dark:bg-gray-900 rounded-md p-4 max-h-96 overflow-auto border border-gray-200 dark:border-gray-700 text-sm">
-                            <pre class="whitespace-pre-wrap font-sans">{{ $preview ? $preview['body'] : $validated['content_raw'] }}</pre>
+                            <pre class="whitespace-pre-wrap font-sans text-gray-800 dark:text-gray-200" data-bulk-email-plain-preview>{{ $preview ? $preview['body'] : $validated['content_raw'] }}</pre>
                         </div>
                     @endif
                 </div>
