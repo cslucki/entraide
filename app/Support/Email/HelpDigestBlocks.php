@@ -82,6 +82,25 @@ final class HelpDigestBlocks
     }
 
     /**
+     * TASK-1923 C9 (demande Cyril, 01/12) — la clé de chaque section telle
+     * qu'elle est écrite dans le modèle (la première de chaque type), pour
+     * l'écran /admin/newsletter : `['evenements' => '{evenements;3;Agenda}', …]`.
+     *
+     * @return array<string, string>
+     */
+    public static function cles(string $html): array
+    {
+        preg_match_all(self::MOTIF, $html, $blocs, PREG_SET_ORDER);
+
+        $cles = [];
+        foreach ($blocs as $bloc) {
+            $cles[$bloc[1]] ??= $bloc[0];
+        }
+
+        return $cles;
+    }
+
+    /**
      * Remplace chaque bloc. `$nDemandes` / `$nPropositions`, quand ils sont
      * donnes (ecran d'envoi), remplacent le N ecrit dans le gabarit. Un N hors
      * de 1..MAX laisse le bloc tel quel.

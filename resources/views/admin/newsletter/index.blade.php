@@ -7,6 +7,11 @@
         $champ = 'w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
         $carte = 'rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800';
         $ancienneSelection = old('organization_ids', []);
+        // TASK-1923 C9 (demande Cyril, 01/12) — une ligne sous chaque nombre :
+        // la clé de la section, lue dans le modèle (titre modifié compris).
+        $cle = fn (string $type) => new \Illuminate\Support\HtmlString(isset($cles[$type])
+            ? '<span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="'.e($type).'">Clé : <code>'.e($cles[$type]).'</code></span>'
+            : '<span class="mt-1 block text-xs text-amber-700" data-admin-newsletter-key="'.e($type).'">Clé absente du modèle : la section n’apparaît pas.</span>');
     @endphp
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" data-admin-newsletter
@@ -44,20 +49,10 @@
             @csrf
 
             <div class="{{ $carte }} space-y-4">
-                <p class="text-sm text-gray-600 dark:text-gray-300">
-                    Les dernières demandes et propositions d'aide, envoyées à chaque membre avec celles de
-                    <strong>son</strong> organisation. Le texte se modifie dans
-                    @if($gabarit)
-                        <a href="{{ route('admin.system-email-templates.edit', $gabarit) }}" class="text-indigo-600 hover:underline dark:text-indigo-400">le modèle système</a>.
-                    @else
-                        les templates système (modèle <code>weekly_help_digest</code> introuvable).
-                    @endif
-                </p>
-
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
-                    <span class="mt-1 block text-xs text-gray-500">Laissé tel quel, chaque membre reçoit l'objet du modèle dans sa langue ; modifié, votre titre est envoyé à tous. <code>@{{ organization_name }}</code> est remplacé par le nom de l'organisation du membre, <code>@{{ newsletter_date }}</code> par la date du jour de l'envoi.</span>
+                    <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
                 </label>
 
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de
@@ -65,7 +60,7 @@
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Événements de l'agenda</span>
                     <input type="number" name="event_count" x-model.number="evenements" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-event-count>
-                    <span class="mt-1 block text-xs text-gray-500">Les prochains des Boucles publiques et ceux ouverts à toute l'organisation du membre (jamais ceux d'une Boucle privée) ; 0 : aucun événement, ni titre de section. Code du modèle : <code>{evenements;3;Agenda}</code>.</span>
+                    {{ $cle('evenements') }}
                 </label>
 
                 {{-- TASK-1923 (cahier Newsletter-relances, §3) : la section de
@@ -74,7 +69,7 @@
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Nouveaux arrivants</span>
                         <input type="number" name="newcomer_count" x-model.number="arrivants" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-newcomer-count>
-                        <span class="mt-1 block text-xs text-gray-500">Les membres arrivés dans l'organisation du membre, juste après l'agenda : chacun y voit les autres, jamais lui-même. 0 : ni la section ni son titre ; au-delà du nombre, « … et N autres ». Code du modèle : <code>{nouveaux_arrivants;6;Ils viennent de nous rejoindre}</code>.</span>
+                        {{ $cle('nouveaux_arrivants') }}
                     </label>
                     <fieldset class="text-sm" :disabled="arrivants === 0" :class="arrivants === 0 && 'opacity-50'">
                         <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Arrivés</legend>
@@ -93,20 +88,20 @@
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Demandes d'aide</span>
                         <input type="number" name="demand_count" x-model.number="demandes" min="0" max="10" class="{{ $champ }}">
+                        {{ $cle('demande_aide') }}
                     </label>
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Propositions d'aide</span>
                         <input type="number" name="offer_count" x-model.number="propositions" min="0" max="10" class="{{ $champ }}">
+                        {{ $cle('proposition_aide') }}
                     </label>
                 </div>
-                {{-- TASK-1923 C8 (demande Cyril, 01/12) : les cinq sections se comportent de meme. --}}
-                <p class="text-xs text-gray-500" data-admin-newsletter-sections-hint>Chaque section a son titre et finit par son lien « Voir … ». À 0, ou sans rien à montrer, elle disparaît avec son titre. Le titre se modifie dans le modèle : <code>{demande_aide;3;Ils ont besoin d’aide}</code>.</p>
 
                 {{-- Demande Cyril (22/11) : les derniers billets de blog, en option. --}}
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Billets de blog</span>
                     <input type="number" name="blog_count" x-model.number="billets" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-blog-count>
-                    <span class="mt-1 block text-xs text-gray-500">Les plus récents de l'organisation du membre ; 0 : aucun billet, ni titre de section.</span>
+                    {{ $cle('billets_blog') }}
                 </label>
             </div>
 

@@ -36,6 +36,9 @@ class AdminNewsletterController extends Controller
         return view('admin.newsletter.index', [
             'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
             'gabarit' => $gabarit,
+            // TASK-1923 C9 (demande Cyril, 01/12) — sous chaque nombre, la clé
+            // de la section telle qu'elle est écrite dans le modèle.
+            'cles' => HelpDigestBlocks::cles((string) $gabarit?->content_html),
             // TASK-1923 (demande Cyril, 01/12) — le bouton « Modifier le texte »
             // mene au modele de la langue de l'apercu.
             'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'en'),
