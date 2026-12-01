@@ -107,7 +107,8 @@ class TASK1883NewsletterSendTest extends TestCase
         $this->assertSame('Titre de la semaine', $pourAlice->subject);
         $this->assertStringContainsString('Demande de A', $pourAlice->body_html);
         $this->assertStringNotContainsString('Proposition de B', $pourAlice->body_html);
-        $this->assertStringContainsString('Aucune proposition d’aide en cours.', $pourAlice->body_html);
+        // TASK-1923 C8 — sans proposition, la section disparait avec son titre.
+        $this->assertStringNotContainsString('Ils proposent leur aide', $pourAlice->body_html);
         $this->assertStringContainsString('/newsletter/desinscription/'.$alice->id, html_entity_decode($pourAlice->body_html));
         $this->assertStringContainsString('<style', $pourAlice->body_html, 'Habillage emails.system-email.');
         $this->assertStringNotContainsString('{demande_aide', $pourAlice->body_html);
@@ -117,7 +118,8 @@ class TASK1883NewsletterSendTest extends TestCase
         $pourBob = EmailLog::where('user_id', $bob->id)->firstOrFail();
         $this->assertStringContainsString('Proposition de B', $pourBob->body_html);
         $this->assertStringNotContainsString('Demande de A', $pourBob->body_html);
-        $this->assertStringContainsString('They need help', $pourBob->body_html);
+        $this->assertStringContainsString('They offer their help', $pourBob->body_html);
+        $this->assertStringNotContainsString('They need help', $pourBob->body_html, 'TASK-1923 C8 : sans demande, ni section ni titre.');
     }
 
     public function test_sans_titre_le_sujet_du_gabarit_est_utilise(): void

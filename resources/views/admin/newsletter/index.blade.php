@@ -7,6 +7,11 @@
         $champ = 'w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
         $carte = 'rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800';
         $ancienneSelection = old('organization_ids', []);
+        // TASK-1923 C9 (demande Cyril, 01/12) — une ligne sous chaque nombre :
+        // la clé de la section, lue dans le modèle (titre modifié compris).
+        $cle = fn (string $type) => new \Illuminate\Support\HtmlString(isset($cles[$type])
+            ? '<span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="'.e($type).'">Clé : <code>'.e($cles[$type]).'</code></span>'
+            : '<span class="mt-1 block text-xs text-amber-700" data-admin-newsletter-key="'.e($type).'">Clé absente du modèle : la section n’apparaît pas.</span>');
     @endphp
 
     <div class="grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" data-admin-newsletter
@@ -18,6 +23,8 @@
             propositions: @js((int) old('offer_count', 3)),
             billets: @js((int) old('blog_count', 3)),
             evenements: @js((int) old('event_count', 3)),
+            arrivants: @js((int) old('newcomer_count', 6)),
+            periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -29,33 +36,23 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
 
             <div class="{{ $carte }} space-y-4">
-                <p class="text-sm text-gray-600 dark:text-gray-300">
-                    Les dernières demandes et propositions d'aide, envoyées à chaque membre avec celles de
-                    <strong>son</strong> organisation. Le texte se modifie dans
-                    @if($gabarit)
-                        <a href="{{ route('admin.system-email-templates.edit', $gabarit) }}" class="text-indigo-600 hover:underline dark:text-indigo-400">le modèle système</a>.
-                    @else
-                        les templates système (modèle <code>weekly_help_digest</code> introuvable).
-                    @endif
-                </p>
-
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
-                    <span class="mt-1 block text-xs text-gray-500">Laissé tel quel, chaque membre reçoit l'objet du modèle dans sa langue ; modifié, votre titre est envoyé à tous. <code>@{{ organization_name }}</code> est remplacé par le nom de l'organisation du membre, <code>@{{ newsletter_date }}</code> par la date du jour de l'envoi.</span>
+                    <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
                 </label>
 
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de
@@ -63,17 +60,40 @@
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Événements de l'agenda</span>
                     <input type="number" name="event_count" x-model.number="evenements" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-event-count>
-                    <span class="mt-1 block text-xs text-gray-500">Les prochains des Boucles publiques et ceux ouverts à toute l'organisation du membre (jamais ceux d'une Boucle privée) ; 0 : aucun événement, ni titre de section. Code du modèle : <code>{evenements;3}</code>.</span>
+                    {{ $cle('evenements') }}
                 </label>
+
+                {{-- TASK-1923 (cahier Newsletter-relances, §3) : la section de
+                     bienvenue, juste apres l'agenda. --}}
+                <div class="space-y-3" data-admin-newsletter-newcomers>
+                    <label class="block text-sm">
+                        <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Nouveaux arrivants</span>
+                        <input type="number" name="newcomer_count" x-model.number="arrivants" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-newcomer-count>
+                        {{ $cle('nouveaux_arrivants') }}
+                    </label>
+                    <fieldset class="text-sm" :disabled="arrivants === 0" :class="arrivants === 0 && 'opacity-50'">
+                        <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Arrivés</legend>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach([\App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER => 'Depuis la dernière newsletter', '7' => '7 derniers jours', '14' => '14 derniers jours', '30' => '30 derniers jours'] as $valeur => $libelle)
+                                <label class="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                                    <input type="radio" name="newcomer_since" value="{{ $valeur }}" x-model="periode" class="text-indigo-600" data-admin-newsletter-newcomer-since="{{ $valeur }}"> {{ $libelle }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <span class="mt-1 block text-xs text-gray-500">« Depuis la dernière newsletter » : celle que chaque organisation a reçue en dernier ; si elle n'en a encore reçu aucune, les 7 derniers jours.</span>
+                    </fieldset>
+                </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Demandes d'aide</span>
                         <input type="number" name="demand_count" x-model.number="demandes" min="0" max="10" class="{{ $champ }}">
+                        {{ $cle('demande_aide') }}
                     </label>
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Propositions d'aide</span>
                         <input type="number" name="offer_count" x-model.number="propositions" min="0" max="10" class="{{ $champ }}">
+                        {{ $cle('proposition_aide') }}
                     </label>
                 </div>
 
@@ -81,7 +101,7 @@
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Billets de blog</span>
                     <input type="number" name="blog_count" x-model.number="billets" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-blog-count>
-                    <span class="mt-1 block text-xs text-gray-500">Les plus récents de l'organisation du membre ; 0 : aucun billet, ni titre de section.</span>
+                    {{ $cle('billets_blog') }}
                 </label>
             </div>
 
@@ -106,7 +126,7 @@
                 <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-newsletter-recipients>
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
-                <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, et ceux d'une organisation sans rien à montrer (ni événement, ni demande, ni proposition, ni billet demandé) ne reçoivent rien.</p>
+                <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
             </fieldset>
 
             @if($dernier)
@@ -116,7 +136,7 @@
                         Une newsletter est déjà partie le {{ $dernier->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }}
                         vers {{ $dernier->organizations->isEmpty() ? 'toutes les organisations' : $dernier->organizations->pluck('name')->join(', ') }}
                         @if($dernier->subject) — « {{ $dernier->objetLisible() }} » @endif
-                        — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
+                        — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->arrivantsLisibles() }}, {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
                         {{ $dernier->sent_count }} envoyé(s) sur {{ $dernier->total_recipients }}@if($dernier->failed_count), {{ $dernier->failed_count }} échec(s)@endif.
                         <a href="{{ route('admin.newsletter.show', $dernier) }}" class="font-semibold underline" data-admin-newsletter-repeat-link>Voir cet envoi</a>
                         <span class="mt-1 block">Je confirme vouloir en envoyer une autre.</span>
@@ -135,12 +155,22 @@
         <section class="{{ $carte }} min-w-0" data-admin-newsletter-preview>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm dark:border-gray-700" role="tablist">
-                    <button type="button" role="tab" x-on:click="onglet = 'apercu'" :aria-selected="onglet === 'apercu'"
-                            :class="onglet === 'apercu' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1">Aperçu</button>
-                    <button type="button" role="tab" x-on:click="onglet = 'code'" :aria-selected="onglet === 'code'"
-                            :class="onglet === 'code' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-admin-newsletter-tab-code>Code</button>
+                    {{-- TASK-1923 C10 (demande Cyril, 01/12) : Aperçu / Code simple / HTML complet,
+                         comme sur toutes les pages d'email (composant `admin.email-code-tabs`). --}}
+                    @foreach(['apercu' => __('admin.html_preview_tab_render'), 'simple' => __('admin.html_preview_tab_simple'), 'full' => __('admin.html_preview_tab_full')] as $cleOnglet => $libelleOnglet)
+                        <button type="button" role="tab" x-on:click="onglet = '{{ $cleOnglet }}'" :aria-selected="onglet === '{{ $cleOnglet }}'"
+                                :class="onglet === '{{ $cleOnglet }}' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-email-tab="{{ $cleOnglet }}">{{ $libelleOnglet }}</button>
+                    @endforeach
                 </div>
                 <div class="flex items-center gap-3 text-sm">
+                    {{-- TASK-1923 (demande Cyril, 01/12) : modifier les textes du modèle
+                         depuis la newsletter, dans la langue de l'aperçu. --}}
+                    @if($gabarit)
+                        <a href="{{ route('admin.system-email-templates.edit', $gabarit) }}"
+                           @if($gabaritEn) :href="locale === 'en' ? @js(route('admin.system-email-templates.edit', $gabaritEn)) : @js(route('admin.system-email-templates.edit', $gabarit))" @endif
+                           class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1 font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                           data-admin-newsletter-edit-template>Modifier le texte</a>
+                    @endif
                     <select x-model="locale" class="rounded-lg border-gray-300 py-1 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" aria-label="Langue de l'aperçu">
                         <option value="fr">Français</option>
                         <option value="en">English</option>
@@ -156,11 +186,18 @@
                     <p class="mb-2 text-sm text-gray-700 dark:text-gray-200">
                         <span class="text-gray-500">Objet :</span> <strong x-text="rendu.subject"></strong>
                         <span class="text-xs text-gray-500" x-text="'— exemple pour ' + rendu.organization"></span>
+                        <span x-show="rendu.newcomers_since" class="text-xs text-gray-500" data-admin-newsletter-newcomers-since x-text="'— arrivants depuis le ' + rendu.newcomers_since"></span>
                     </p>
+                    {{-- TASK-1923 (demande Cyril, 01/12) : l'aperçu descend jusqu'au bas du
+                         formulaire (1 219 px mesurés) au lieu de 70 % de la fenêtre. Style en
+                         ligne : aucune classe à recompiler. --}}
                     <iframe x-show="onglet === 'apercu'" :srcdoc="rendu.html" title="Aperçu de la newsletter" sandbox=""
-                            class="h-[70vh] w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
-                    <pre x-show="onglet === 'code'" x-text="rendu.html"
-                         class="h-[70vh] overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                            style="height: max(70vh, 1100px)" data-admin-newsletter-preview-frame
+                            class="w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
+                    <pre x-show="onglet === 'simple'" x-text="rendu.simple" style="height: max(70vh, 1100px)" data-email-code-simple
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                    <pre x-show="onglet === 'full'" x-text="rendu.html" style="height: max(70vh, 1100px)" data-email-code-full
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
                 </div>
             </template>
         </section>
@@ -176,7 +213,7 @@
                             {{ $envoi->created_at->timezone('Europe/Paris')->format('d/m/Y H:i') }}
                             — {{ $envoi->organizations->isEmpty() ? 'Toutes les organisations' : $envoi->organizations->pluck('name')->join(', ') }}
                         </a>
-                        <span class="text-gray-500">{{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        <span class="text-gray-500">{{ ucfirst($envoi->arrivantsLisibles()) }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
                     </li>
                 @endforeach
             </ul>

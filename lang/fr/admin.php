@@ -873,6 +873,12 @@ return [
     'html_preview_hint' => 'Aperçu réel (variables de démonstration interpolées, même habillage que l\'envoi) — aucun email n\'est envoyé.',
     'html_preview_desktop' => 'Bureau',
     'html_preview_mobile' => 'Mobile',
+    // TASK-1923 (demande Cyril, 01/12) — les memes onglets que la newsletter.
+    'html_preview_tab_render' => 'Aperçu',
+    // TASK-1923 C10 (demande Cyril, 01/12) — trois onglets sur toutes les pages d'email.
+    'html_preview_tab_simple' => 'Code simple',
+    'html_preview_tab_full' => 'HTML complet',
+    'html_preview_same_code' => 'Cet email part tel quel, sans habillage : son HTML complet est le code simple.',
     'locale' => 'Locale',
     'slug' => 'Slug',
     'status' => 'Statut',

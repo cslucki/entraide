@@ -80,6 +80,19 @@
                 </div>
             </div>
 
+            {{-- TASK-1923 C10 (demande Cyril, 01/12) — l'email tel qu'il est parti :
+                 Aperçu / Code simple (sans l'habillage) / HTML complet. --}}
+            @if(filled($emailLog->body_html))
+                <div class="bg-white dark:bg-gray-800 shadow sm:rounded-lg" data-admin-email-log-body>
+                    <div class="p-6">
+                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+                            {{ __('admin.common_content') }}
+                        </h3>
+                        <x-admin.email-code-tabs :simple="\App\Support\Email\CodeDeLEmail::simple((string) $emailLog->body_html)" :full="(string) $emailLog->body_html" height="640px" />
+                    </div>
+                </div>
+            @endif
+
             <!-- Email data -->
             @if($emailLog->data)
                 <div class="bg-white dark:bg-gray-800 shadow sm:rounded-lg">

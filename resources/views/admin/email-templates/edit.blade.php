@@ -96,6 +96,8 @@
                             @enderror
                         </div>
 
+                        @include('admin.email-templates._apercu')
+
                         <div>
                             <label for="variables" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
                                 Variables (une par ligne)

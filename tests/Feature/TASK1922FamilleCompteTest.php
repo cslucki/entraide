@@ -30,6 +30,12 @@ class TASK1922FamilleCompteTest extends TestCase
 
     private const MIGRATION = 'migrations/2026_11_30_240000_humaniser_gabarits_famille_compte.php';
 
+    /** TASK-1923 — la reprise suivante de la newsletter (`{nouveaux_arrivants;6}`). */
+    private const MIGRATION_1923 = 'migrations/2026_12_01_090100_ajouter_nouveaux_arrivants_au_gabarit_newsletter.php';
+
+    /** TASK-1923 C8 — puis les titres dans les blocs et les liens « Voir … ». */
+    private const MIGRATION_1923_SECTIONS = 'migrations/2026_12_01_090200_sections_de_la_newsletter_titres_et_liens.php';
+
     private Organization $org;
 
     protected function setUp(): void
@@ -47,16 +53,30 @@ class TASK1922FamilleCompteTest extends TestCase
         $catalogue = SystemEmailTemplateSeeder::definitions();
         $reprises = (require database_path(self::MIGRATION))::reprises();
         $this->assertCount(14, $reprises, '7 gabarits × FR/EN');
+        $newsletter1923 = (require database_path(self::MIGRATION_1923))::reprises();
+        $sections1923 = (require database_path(self::MIGRATION_1923_SECTIONS))::reprises();
 
         foreach ($reprises as $reprise) {
             $cle = $reprise['slug'].' '.$reprise['locale'];
+            $contenu = $reprise['apres_content'];
+
+            // TASK-1923 — la newsletter a reçu ensuite le bloc des nouveaux
+            // arrivants. Sa reprise part EXACTEMENT du texte posé ici ; le
+            // catalogue et une base neuve portent le sien.
+            if ($reprise['slug'] === 'weekly_help_digest') {
+                $this->assertSame($contenu, $newsletter1923[$reprise['locale']]['avant'], $cle.' : T1923 part du texte T1922');
+                $contenu = $newsletter1923[$reprise['locale']]['apres'];
+                $this->assertSame($contenu, $sections1923[$reprise['locale']]['avant'], $cle.' : T1923 C8 part du texte C3');
+                $contenu = $sections1923[$reprise['locale']]['apres'];
+            }
+
             $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $catalogue[$reprise['slug']]['subject_'.$reprise['locale']], $cle);
-            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $catalogue[$reprise['slug']]['content_html_'.$reprise['locale']], $cle);
+            $this->assertSame($this->apresGuillemets($contenu, $reprise['locale']), $catalogue[$reprise['slug']]['content_html_'.$reprise['locale']], $cle);
 
             $ligne = DB::table('system_email_templates')->whereNull('organization_id')
                 ->where('slug', $reprise['slug'])->where('locale', $reprise['locale'])->first();
             $this->assertNotNull($ligne, $cle);
-            $this->assertSame($this->apresGuillemets($reprise['apres_content'], $reprise['locale']), $ligne->content_html, $cle);
+            $this->assertSame($this->apresGuillemets($contenu, $reprise['locale']), $ligne->content_html, $cle);
         }
     }
 
