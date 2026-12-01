@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Email\RelancesCiblees;
 use Database\Factories\BulkEmailSendFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,7 +40,13 @@ class BulkEmailSend extends Model
     /** TASK-1883 — newsletter : gabarit systeme rendu par destinataire, jamais via le formulaire generique. */
     public const CONTENT_SOURCE_NEWSLETTER = 'newsletter';
 
-    public const CONTENT_SOURCES = [self::CONTENT_SOURCE_CUSTOM, self::CONTENT_SOURCE_TEMPLATE, self::CONTENT_SOURCE_NEWSLETTER];
+    /**
+     * TASK-1925 R2 — relance ciblee (page « Relances ») : `member_filter` porte
+     * son public (`RelancesCiblees::MODELES`), `reminder_options` ses options.
+     */
+    public const CONTENT_SOURCE_RELANCE = 'reminder';
+
+    public const CONTENT_SOURCES = [self::CONTENT_SOURCE_CUSTOM, self::CONTENT_SOURCE_TEMPLATE, self::CONTENT_SOURCE_NEWSLETTER, self::CONTENT_SOURCE_RELANCE];
 
     public const CONTENT_FORMAT_PLAIN = 'plain';
 
@@ -75,8 +82,14 @@ class BulkEmailSend extends Model
     protected static function booted(): void
     {
         $verifier = function (self $envoi): void {
-            if (! in_array($envoi->member_filter, self::MEMBER_FILTERS, true)) {
-                throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', self::MEMBER_FILTERS).'.');
+            // TASK-1925 R2 — une relance a SON public, jamais « tous » ; un envoi
+            // ordinaire garde les siens (`MEMBER_FILTERS`, ce que valide « Envoi
+            // emails ») : un public de relance n'y passe pas.
+            $publics = $envoi->content_source === self::CONTENT_SOURCE_RELANCE
+                ? array_keys(RelancesCiblees::MODELES)
+                : self::MEMBER_FILTERS;
+            if (! in_array($envoi->member_filter, $publics, true)) {
+                throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', $publics).'.');
             }
             if (! in_array($envoi->content_source, self::CONTENT_SOURCES, true)) {
                 throw new InvalidArgumentException("Unknown content_source [{$envoi->content_source}]. Allowed: ".implode(', ', self::CONTENT_SOURCES).'.');
@@ -118,6 +131,8 @@ class BulkEmailSend extends Model
         'newcomer_since',
         // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
         'organization_template',
+        // TASK-1925 R2 — options d'une relance ciblee.
+        'reminder_options',
     ];
 
     // TASK-1803 — sans ce cast, le pilote de base de donnees peut rendre ces
@@ -133,6 +148,7 @@ class BulkEmailSend extends Model
         'event_count' => 'integer',
         'newcomer_count' => 'integer',
         'organization_template' => 'boolean',
+        'reminder_options' => 'array',
     ];
 
     public function recipients(): HasMany
@@ -154,6 +170,21 @@ class BulkEmailSend extends Model
     public function estNewsletter(): bool
     {
         return $this->content_source === self::CONTENT_SOURCE_NEWSLETTER;
+    }
+
+    /** TASK-1925 R2 — relance ciblee. */
+    public function estRelance(): bool
+    {
+        return $this->content_source === self::CONTENT_SOURCE_RELANCE;
+    }
+
+    /**
+     * TASK-1925 R2 — une option de la relance (`show_requests`, `show_offers`,
+     * `excluded_loop_ids`), avec sa valeur par defaut.
+     */
+    public function optionRelance(string $cle, mixed $defaut = null): mixed
+    {
+        return ($this->reminder_options ?? [])[$cle] ?? $defaut;
     }
 
     /**

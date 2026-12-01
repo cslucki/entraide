@@ -37,7 +37,9 @@ class AdminEmailBulkSendingController extends Controller
         return view('admin.email-bulksending.create', [
             'organizations' => Organization::where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug']),
             'templates' => EmailTemplate::orderBy('name')->get(['id', 'name', 'slug', 'subject', 'content_html']),
+            // TASK-1925 R2 — une relance se suit sur sa page (« Relances »), pas ici.
             'inProgress' => BulkEmailSend::whereIn('status', [BulkEmailSend::STATUS_DRAFT, BulkEmailSend::STATUS_SENDING])
+                ->where('content_source', '!=', BulkEmailSend::CONTENT_SOURCE_RELANCE)
                 ->latest()
                 ->limit(10)
                 ->get(),

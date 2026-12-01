@@ -418,6 +418,11 @@ class TASK1692StrictHttpIsolationTest extends TestCase
             'GET org/{organization}/newsletter/desinscription/{compte}',
             'GET org/{organization}/open-source',
             'GET org/{organization}/register',
+            // TASK-1925 R3 (decision Cyril, 01/12 : « deux desinscriptions ») —
+            // desinscription des relances ciblees, meme frontiere que la
+            // newsletter : lien SIGNE, compte de cette Organization (404 sinon),
+            // le GET n'ecrit rien.
+            'GET org/{organization}/relances/desinscription/{compte}',
             'GET org/{organization}/reset-password/{token}',
             // TASK-1903 — normes Securite des enfants, montage des mentions legales.
             'GET org/{organization}/securite-enfants',
@@ -427,6 +432,8 @@ class TASK1692StrictHttpIsolationTest extends TestCase
             'POST org/{organization}/newsletter/desinscription/{compte}',
             'POST org/{organization}/newsletter/desinscription/{compte}/annuler',
             'POST org/{organization}/register',
+            'POST org/{organization}/relances/desinscription/{compte}',
+            'POST org/{organization}/relances/desinscription/{compte}/annuler',
             'POST org/{organization}/reset-password',
         ], $public);
     }

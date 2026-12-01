@@ -52,6 +52,13 @@ final class HabillageOrganisation
         'entraide_review_received',
         // TASK-1913 C2 — envoye quelle que soit la preference (arbitrage Cyril).
         'loop_join_requests_accepted_grouped',
+        // TASK-1925 — comme la newsletter : chaque relance porte SON lien de
+        // desinscription, aucune preference de notification ne la coupe.
+        'relance_demande_aide',
+        'relance_proposition_aide',
+        'relance_premiere_entraide',
+        'relance_rejoindre_boucle',
+        'relance_se_presenter',
     ];
 
     /**

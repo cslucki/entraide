@@ -5,6 +5,8 @@ namespace App\Support\Onboarding;
 use App\Models\MemberAiProfile;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use InvalidArgumentException;
 
 /**
  * TASK-1361 — les etapes d'installation d'un membre, en UN SEUL endroit.
@@ -72,6 +74,37 @@ final class MemberOnboardingSteps
             self::STEP_SERVICE => $user->services()->where('organization_id', $organization->id)->exists(),
             self::STEP_AI_PROFILE => $aiProfile?->status === MemberAiProfile::STATUS_PUBLISHED,
         ];
+    }
+
+    /**
+     * TASK-1925 (relances ciblees) — la MEME regle que `doneFor()`, en SQL :
+     * les membres a qui l'etape MANQUE, chacun dans SA propre Organization.
+     *
+     * Pas un `whereDoesntHave('serviceRequests')` : demandes et propositions
+     * portent `BelongsToOrganizationScope`, qui ne laisse voir que
+     * l'Organization COURANTE. Depuis le superadmin, un membre d'une autre
+     * Organization paraitrait alors « sans demande » meme avec dix demandes.
+     * On lit donc les tables, organisation du membre comparee colonne a
+     * colonne, propositions supprimees exclues comme le fait la relation.
+     *
+     * Presentation : `filled()` ignore une bio faite d'espaces, `trim()` aussi.
+     *
+     * @param  Builder<User>  $membres
+     * @return Builder<User>
+     */
+    public function sansEtape(Builder $membres, string $etape): Builder
+    {
+        return match ($etape) {
+            self::STEP_PRESENTATION => $membres->whereRaw("trim(coalesce(users.bio, '')) = ''"),
+            self::STEP_REQUEST => $membres->whereNotExists(fn ($q) => $q->selectRaw('1')->from('service_requests')
+                ->whereColumn('service_requests.user_id', 'users.id')
+                ->whereColumn('service_requests.organization_id', 'users.organization_id')),
+            self::STEP_SERVICE => $membres->whereNotExists(fn ($q) => $q->selectRaw('1')->from('services')
+                ->whereColumn('services.user_id', 'users.id')
+                ->whereColumn('services.organization_id', 'users.organization_id')
+                ->whereNull('services.deleted_at')),
+            default => throw new InvalidArgumentException("Etape sans equivalent SQL : [{$etape}]."),
+        };
     }
 
     /**

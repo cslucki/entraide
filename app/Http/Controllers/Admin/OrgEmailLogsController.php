@@ -27,7 +27,9 @@ use Illuminate\View\View;
  */
 class OrgEmailLogsController extends Controller
 {
-    public const SOURCES_LISIBLES = ['newsletter', 'bulk-email', 'emailer', 'crm'];
+    // TASK-1925 R4 — `relance` : comme la newsletter, aucun lien personnel
+    // hors celui, signe, de desinscription des relances.
+    public const SOURCES_LISIBLES = ['newsletter', 'bulk-email', 'emailer', 'crm', 'relance'];
 
     public function index(Request $request, Organization $organization): View
     {

@@ -110,6 +110,8 @@ final class EmailLogContextResolver
         'bulk-email' => 'Envoi en masse (admin)',
         // TASK-1883 — newsletter des demandes et propositions d'aide.
         'newsletter' => 'Newsletter hebdomadaire',
+        // TASK-1925 R2 — relance ciblee (page « Relances »).
+        'relance' => 'Relance ciblée',
         'crm' => 'CRM',
     ];
 

@@ -228,6 +228,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'banned_at' => 'datetime',
             'login_blocked_at' => 'datetime',
             'newsletter_unsubscribed_at' => 'datetime',
+            // TASK-1925 R3 — desinscription des relances ciblees.
+            'reminders_unsubscribed_at' => 'datetime',
             // TASK-1716 — deliberement HORS `$fillable`, comme `approved_at`
             // (T1714) et `must_set_password` (T1659). Ce sont des drapeaux de
             // cycle de vie : seul `ProfileController::close()` les pose, et

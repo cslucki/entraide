@@ -49,6 +49,7 @@ use App\Http\Controllers\Admin\AdminOrganizationController;
 use App\Http\Controllers\Admin\AdminOrganizationRequestController;
 use App\Http\Controllers\Admin\AdminOutilsController;
 use App\Http\Controllers\Admin\AdminReferralController;
+use App\Http\Controllers\Admin\AdminRelancesController;
 use App\Http\Controllers\Admin\AdminRoadmapController;
 use App\Http\Controllers\Admin\AdminRootDestinationController;
 use App\Http\Controllers\Admin\AdminRssImportController;
@@ -73,6 +74,7 @@ use App\Http\Controllers\Admin\OrgCrmTemplateController;
 use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
 use App\Http\Controllers\Admin\OrgEmailLogsController;
 use App\Http\Controllers\Admin\OrgNewsletterController;
+use App\Http\Controllers\Admin\OrgRelancesController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -148,6 +150,7 @@ use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
+use App\Http\Controllers\RelanceSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\ReviewController;
@@ -177,6 +180,7 @@ use App\Livewire\MyFeedPosts;
 use App\Livewire\OrganizationFeed;
 use App\Livewire\ViewFeedPost;
 use App\Models\MemberAiProfile;
+use App\Support\Email\RelancesCiblees;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
 
@@ -214,6 +218,10 @@ Route::post('/locale/{locale}', [LocaleController::class, 'switch'])->name('loca
 Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
 Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
 Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+// TASK-1925 R3 — desinscription des relances ciblees, meme circuit (lien SIGNE, sans connexion).
+Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
 Route::get('/explorer', [ExplorerController::class, 'index'])->middleware(['auth', 'organization.member'])->name('explorer');
 Route::view('/about', 'about')->name('about');
 
@@ -554,6 +562,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
     // TASK-1883 — case « Newsletter hebdomadaire » des preferences.
     Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+    // TASK-1925 R3 — case « Relances » des preferences.
+    Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
     Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
     // TASK-1877 — « Notifications sur cet appareil », sur sa PROPRE page.
     // Declarees AVANT les routes `{notification}` par precaution d'ordre.
@@ -1169,6 +1179,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
     Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
     Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+    // TASK-1925 (demande Cyril, 01/12) — relances ciblees, page soeur de la newsletter.
+    Route::get('/relances', [AdminRelancesController::class, 'index'])->name('relances');
+    Route::post('/relances/apercu', [AdminRelancesController::class, 'preview'])->name('relances.preview');
+    // TASK-1925 R2 — envoi et suivi, sur le circuit de la newsletter.
+    Route::post('/relances', [AdminRelancesController::class, 'store'])->name('relances.store');
+    Route::get('/relances/{send}', [AdminRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+    Route::post('/relances/{send}/lot', [AdminRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+    Route::get('/relances/{send}/progression', [AdminRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
 
     // Email logs
     // TASK-1380 — supervision des notifications. Il COMPTE, il ne lit pas :
@@ -1719,6 +1737,10 @@ Route::prefix('/org/{organization}')
         Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
         Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
         Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+        // TASK-1925 R3 — desinscription des relances, scopee a l'organisation du membre.
+        Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+        Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+        Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
         // TASK-1442 — SW-8a : la surface publique du Shell Welcome (lecture pure + premier geste). Distincte du Shell membre.
         Route::get('/shell', [GuestShellController::class, 'show'])->middleware('throttle:60,1')->name('shell.show');
         Route::post('/shell/message', [GuestShellController::class, 'message'])->middleware('throttle:30,1')->name('shell.message');
@@ -1997,6 +2019,8 @@ Route::prefix('/org/{organization}')
             Route::get('/notifications/preferences', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
             Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
             Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+            // TASK-1925 R3 — case « Relances » des preferences.
+            Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
             Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
             // TASK-1877 — meme page « cet appareil », forme Organization.
             Route::get('/notifications/appareil', [NotificationDeviceController::class, 'edit'])->name('notifications.device.edit');
@@ -2482,6 +2506,17 @@ Route::prefix('/org/{organization}')
                 Route::get('/newsletter/{send}', [OrgNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
                 Route::post('/newsletter/{send}/lot', [OrgNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
                 Route::get('/newsletter/{send}/progression', [OrgNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+                // TASK-1925 R4 — les relances de l'Organization, avec SES textes.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/relances', [OrgRelancesController::class, 'index'])->name('relances');
+                Route::post('/relances/apercu', [OrgRelancesController::class, 'preview'])->name('relances.preview');
+                Route::post('/relances', [OrgRelancesController::class, 'store'])->name('relances.store');
+                Route::post('/relances/modele/{public}', [OrgRelancesController::class, 'createTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->name('relances.template.create');
+                Route::get('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'editTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.edit');
+                Route::put('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'updateTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.update');
+                Route::get('/relances/{send}', [OrgRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+                Route::post('/relances/{send}/lot', [OrgRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+                Route::get('/relances/{send}/progression', [OrgRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
                 // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
                 // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
                 Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');
