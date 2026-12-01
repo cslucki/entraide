@@ -542,6 +542,8 @@ class BulkEmailSendService
                 'event_count' => (int) ($data['event_count'] ?? 0),
                 'newcomer_count' => (int) ($data['newcomer_count'] ?? 0),
                 'newcomer_since' => $data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER,
+                // TASK-1924 L5 — envoyee depuis l'admin d'une organisation : son modele.
+                'organization_template' => (bool) ($data['organization_template'] ?? false),
                 'status' => BulkEmailSend::STATUS_DRAFT,
                 'total_recipients' => 0,
                 'sent_count' => 0,
@@ -612,6 +614,32 @@ class BulkEmailSendService
     }
 
     /**
+     * TASK-1883 — l'etat d'une newsletter pour son ecran de progression.
+     * TASK-1924 L5 : deplace ici depuis `AdminNewsletterController`, partage
+     * avec l'admin d'organisation.
+     *
+     * @return array<string, int|bool>
+     */
+    public function progressionNewsletter(BulkEmailSend $send): array
+    {
+        $parStatut = $send->recipients()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $n = fn (string $statut) => (int) ($parStatut[$statut] ?? 0);
+
+        $etat = [
+            'total' => (int) $send->total_recipients,
+            'pending' => $n(BulkEmailSendRecipient::STATUS_PENDING),
+            'queued' => $n(BulkEmailSendRecipient::STATUS_QUEUED) + $n(BulkEmailSendRecipient::STATUS_PROCESSING),
+            'sent' => $n(BulkEmailSendRecipient::STATUS_SENT),
+            'failed' => $n(BulkEmailSendRecipient::STATUS_FAILED),
+            'ambiguous' => $n(BulkEmailSendRecipient::STATUS_AMBIGUOUS),
+            'skipped' => $n(BulkEmailSendRecipient::STATUS_SKIPPED),
+        ];
+        $etat['done'] = $etat['pending'] === 0 && $etat['queued'] === 0;
+
+        return $etat;
+    }
+
+    /**
      * TASK-1923 — debut de la periode des nouveaux arrivants, pour CET envoi
      * et CETTE organisation (arbitrage Cyril, 01/12).
      *
@@ -656,8 +684,10 @@ class BulkEmailSendService
      * envoyer (desabonne, organisation sans contenu, gabarit absent).
      * `$apercu` : rendu meme sans contenu, lien de desinscription inerte.
      *
-     * Gabarit GLOBAL seulement : une organisation ne surcharge pas le texte
-     * envoye a toutes. Langue du membre ; blocs developpes AVANT
+     * Gabarit GLOBAL pour une newsletter du SuperAdmin : une organisation ne
+     * surcharge pas le texte envoye a toutes. TASK-1924 L5 — une newsletter
+     * envoyee depuis l'admin d'une organisation (`organization_template`)
+     * prend le modele de CETTE organisation s'il est actif, le global sinon. Langue du membre ; blocs developpes AVANT
      * l'interpolation ; habillage `emails.system-email`, comme l'apercu.
      *
      * @return array{subject: string, body: string, unsubscribe_url: string}|null
@@ -685,7 +715,11 @@ class BulkEmailSendService
         }
 
         $langue = in_array($user->preferred_locale, ['fr', 'en'], true) ? $user->preferred_locale : 'fr';
-        $gabarit = app(SystemEmailTemplateResolver::class)->resolve($send->system_template_slug ?: self::NEWSLETTER_SLUG, null, $langue);
+        $gabarit = app(SystemEmailTemplateResolver::class)->resolve(
+            $send->system_template_slug ?: self::NEWSLETTER_SLUG,
+            $send->organization_template ? $send->organization_id : null,
+            $langue,
+        );
 
         if ($gabarit === null) {
             Log::warning('[TASK-1883] gabarit global de newsletter introuvable : rien envoye.', ['locale' => $langue]);

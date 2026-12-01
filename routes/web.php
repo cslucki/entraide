@@ -72,6 +72,7 @@ use App\Http\Controllers\Admin\OrgCrmController;
 use App\Http\Controllers\Admin\OrgCrmTemplateController;
 use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
 use App\Http\Controllers\Admin\OrgEmailLogsController;
+use App\Http\Controllers\Admin\OrgNewsletterController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -2470,6 +2471,17 @@ Route::prefix('/org/{organization}')
                 // est resolu DANS l'Organization par le controller (404 ailleurs).
                 Route::get('/email-logs', [OrgEmailLogsController::class, 'index'])->name('email-logs');
                 Route::get('/email-logs/{emailLog}', [OrgEmailLogsController::class, 'show'])->name('email-logs.show');
+                // TASK-1924 L5 — la newsletter de l'Organization, avec SON modele.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/newsletter', [OrgNewsletterController::class, 'index'])->name('newsletter');
+                Route::post('/newsletter/apercu', [OrgNewsletterController::class, 'preview'])->name('newsletter.preview');
+                Route::post('/newsletter', [OrgNewsletterController::class, 'store'])->name('newsletter.store');
+                Route::post('/newsletter/modele', [OrgNewsletterController::class, 'createTemplate'])->name('newsletter.template.create');
+                Route::get('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'editTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.edit');
+                Route::put('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'updateTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.update');
+                Route::get('/newsletter/{send}', [OrgNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
+                Route::post('/newsletter/{send}/lot', [OrgNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
+                Route::get('/newsletter/{send}/progression', [OrgNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
                 // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
                 // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
                 Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');
