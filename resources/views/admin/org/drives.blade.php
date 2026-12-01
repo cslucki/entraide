@@ -120,7 +120,7 @@
                                          jamais un lien. --}}
                                     <form method="POST" action="{{ route('organization.admin.drives.reindex', ['organization' => $organization->slug, 'file' => $file['id']]) }}" class="inline">
                                         @csrf
-                                        <button type="submit" class="text-indigo-600 dark:text-indigo-400 hover:underline text-sm" data-drives-reindex>{{ __('drives.action_reindex') }}</button>
+                                        <x-admin.bouton-action icone="reactiver" data-drives-reindex>{{ __('drives.action_reindex') }}</x-admin.bouton-action>
                                     </form>
                                 @else
                                     <span class="text-xs text-gray-400">—</span>

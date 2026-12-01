@@ -34,22 +34,22 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($requests as $req)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td data-label="{{ __('navigation.org_admin_table_request') }}" data-title class="px-4 py-3">
-                        <a href="{{ route('requests.show', $req) }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600">{{ $req->title }}</a>
+                        <a href="{{ route('requests.show', $req) }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400">{{ $req->title }}</a>
                         @if($req->deadline)
                         <p class="text-xs text-gray-400">{{ __('navigation.org_admin_before') }} {{ $req->deadline->format('d/m/Y') }}</p>
                         @endif
                     </td>
                     <td data-label="{{ __('navigation.org_admin_table_author') }}" class="px-4 py-3">
                         @if($req->user)
-                        <a href="{{ route('profile.show', $req->user->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $req->user->fullName }}</a>
+                        <a href="{{ route('profile.show', $req->user->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $req->user->fullName }}</a>
                         @else <span class="text-xs text-gray-400">—</span>
                         @endif
                     </td>
                     <td data-label="{{ __('navigation.org_admin_table_category') }}" class="px-4 py-3">
                         @if($req->category)
-                        <span class="px-2 py-0.5 rounded-full text-xs text-white" style="background-color:{{ $req->category->color }}">
+                        <span class="px-2 py-0.5 rounded-full text-xs" style="background-color:{{ $req->category->color }}; color:{{ $req->category->couleurDuTexte() }}">
                             {{ $req->category->displayName('transactions') }}
                         </span>
                         @endif
@@ -71,7 +71,7 @@
                             <form method="POST" action="{{ route('organization.admin.requests.close', ['organization' => $organization, 'serviceRequest' => $req]) }}"
                                   onsubmit="return confirm('{{ __('navigation.org_admin_confirm_close') }}')">
                                 @csrf @method('PATCH')
-                                <button class="text-xs text-orange-500 hover:underline">{{ __('navigation.org_admin_close') }}</button>
+                                <x-admin.bouton-action variante="alerte" icone="fermer">{{ __('navigation.org_admin_close') }}</x-admin.bouton-action>
                             </form>
                             @endif
                         </div>

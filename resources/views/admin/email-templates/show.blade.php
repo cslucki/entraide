@@ -53,12 +53,13 @@
                                 </dd>
                             </div>
                         @endif
-                        <div class="sm:col-span-2">
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Contenu HTML</dt>
+                        {{-- TASK-1926 (Cyril, 01/12) — l'email en WYSIWYG, avec les
+                             onglets de l'editeur : Aperçu / Code simple / HTML complet. --}}
+                        <div class="sm:col-span-2" data-admin-email-template-show-preview>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('admin.html_preview_title') }}</dt>
                             <dd class="mt-1">
-                                <div class="bg-gray-50 dark:bg-gray-900 rounded-md p-4 max-h-96 overflow-auto">
-                                    <pre class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{ $emailTemplate->content_html }}</pre>
-                                </div>
+                                <p class="text-sm text-gray-700 dark:text-gray-300" data-email-template-preview-subject>{{ $apercuSujet }}</p>
+                                <x-admin.email-code-tabs :simple="$apercuHtml" :full="$apercuHtml" :identiques="true" height="600px" class="mt-2" />
                             </dd>
                         </div>
                     </dl>

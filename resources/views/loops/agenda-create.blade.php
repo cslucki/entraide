@@ -19,6 +19,13 @@
             <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">{{ __('events.agenda_create_title') }}</h1>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ __('events.agenda_create_intro') }}</p>
 
+            {{-- TASK-1926 C2 — une copie : tout est repris, sauf la date. --}}
+            @if($original ?? null)
+                <div data-agenda-duplicate-notice class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900/50 dark:bg-sky-900/20 dark:text-sky-200">
+                    {{ __('events.duplicate_notice', ['title' => $original->title]) }}
+                </div>
+            @endif
+
             @if(session('error'))
                 <div data-agenda-create-error class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300">
                     {{ session('error') }}
@@ -27,13 +34,13 @@
 
             <form method="POST"
                   action="{{ route('organization.events.agenda.store', ['organization' => $organization->slug]) }}"
-                  x-data="{ format: '{{ old('format', 'in_person') }}' }"
+                  x-data="{ format: @js(old('format', $brouillon['format'] ?? 'in_person')) }"
                   class="mt-6 space-y-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 @csrf
 
                 {{-- Le fuseau du navigateur, pose a l'ouverture. Sans lui, le
                      service refuse : une chaine vide n'est pas un lieu. --}}
-                <input type="hidden" name="timezone" value="{{ old('timezone') }}" data-agenda-timezone
+                <input type="hidden" name="timezone" value="{{ old('timezone', $brouillon['timezone'] ?? '') }}" data-agenda-timezone
                        x-init="if (! $el.value) { $el.value = Intl.DateTimeFormat().resolvedOptions().timeZone }">
 
                 <div>
@@ -47,7 +54,7 @@
                              `$loop->id` leverait « Undefined property:
                              stdClass::$id ». C'est ce qui est arrive. --}}
                         @foreach($loops as $boucle)
-                            <option value="{{ $boucle->id }}" @selected(old('loop_id') === $boucle->id)>{{ $boucle->name }}</option>
+                            <option value="{{ $boucle->id }}" @selected(old('loop_id', $brouillon['loop_id'] ?? null) === $boucle->id)>{{ $boucle->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -55,27 +62,48 @@
                 <div>
                     <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.event_title') }}</label>
                     <input id="title" name="title" type="text" required maxlength="255"
-                           value="{{ old('title') }}" placeholder="{{ __('events.event_title_placeholder') }}"
+                           value="{{ old('title', $brouillon['title'] ?? '') }}" placeholder="{{ __('events.event_title_placeholder') }}"
                            class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                 </div>
 
                 <div>
                     <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.description') }}</label>
                     <textarea id="description" name="description" rows="3" placeholder="{{ __('events.description_placeholder') }}"
-                              class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">{{ old('description') }}</textarea>
+                              class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">{{ old('description', $brouillon['description'] ?? '') }}</textarea>
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="starts_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.starts_at') }}</label>
-                        <input id="starts_at" name="starts_at" type="datetime-local" required value="{{ old('starts_at') }}"
+                        <input id="starts_at" name="starts_at" type="datetime-local" required value="{{ old('starts_at', $brouillon['starts_at'] ?? '') }}"
                                class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                     </div>
                     <div>
                         <label for="ends_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.ends_at') }}</label>
-                        <input id="ends_at" name="ends_at" type="datetime-local" value="{{ old('ends_at') }}"
+                        <input id="ends_at" name="ends_at" type="datetime-local" value="{{ old('ends_at', $brouillon['ends_at'] ?? '') }}"
                                class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                     </div>
+                </div>
+
+                {{-- TASK-1926 C2 (demande Cyril, 01/12) — « definir une
+                     recurrence, exemple : chaque semaine, mois ». --}}
+                <div x-data="{ repete: @js(old('recurrence', '')) }" class="grid gap-4 sm:grid-cols-2" data-agenda-recurrence>
+                    <div>
+                        <label for="recurrence" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.recurrence') }}</label>
+                        <select id="recurrence" name="recurrence" x-model="repete"
+                                class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                            <option value="">{{ __('events.recurrence_none') }}</option>
+                            @foreach(\App\Models\LoopEvent::RECURRENCES as $rythme)
+                                <option value="{{ $rythme }}">{{ __('events.recurrence_'.$rythme) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div x-show="repete !== ''" x-cloak>
+                        <label for="recurrence_until" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.recurrence_until') }}</label>
+                        <input id="recurrence_until" name="recurrence_until" type="date" value="{{ old('recurrence_until') }}"
+                               class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                    </div>
+                    <p x-show="repete !== ''" x-cloak class="text-xs text-gray-500 sm:col-span-2 dark:text-gray-400">{{ __('events.recurrence_hint') }}</p>
                 </div>
 
                 <div>
@@ -94,14 +122,14 @@
                 <div x-show="format === 'in_person' || format === 'hybrid'" x-cloak>
                     <label for="location" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.location') }}</label>
                     <input id="location" name="location" type="text" maxlength="255"
-                           value="{{ old('location') }}" placeholder="{{ __('events.location_placeholder') }}"
+                           value="{{ old('location', $brouillon['location'] ?? '') }}" placeholder="{{ __('events.location_placeholder') }}"
                            class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                 </div>
 
                 <div x-show="format === 'online' || format === 'hybrid'" x-cloak>
                     <label for="meeting_url" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.meeting_url') }}</label>
                     <input id="meeting_url" name="meeting_url" type="url"
-                           value="{{ old('meeting_url') }}" placeholder="{{ __('events.meeting_url_placeholder') }}"
+                           value="{{ old('meeting_url', $brouillon['meeting_url'] ?? '') }}" placeholder="{{ __('events.meeting_url_placeholder') }}"
                            class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                 </div>
 
@@ -119,8 +147,8 @@
                         <label for="visibility" class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('events.agenda_create_visibility') }}</label>
                         <select id="visibility" name="visibility"
                                 class="mt-1 w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
-                            <option value="loop" @selected(old('visibility') !== 'organization')>{{ __('events.agenda_create_visibility_loop') }}</option>
-                            <option value="organization" @selected(old('visibility') === 'organization')>{{ __('events.agenda_create_visibility_organization') }}</option>
+                            <option value="loop" @selected(old('visibility', $brouillon['visibility'] ?? null) !== 'organization')>{{ __('events.agenda_create_visibility_loop') }}</option>
+                            <option value="organization" @selected(old('visibility', $brouillon['visibility'] ?? null) === 'organization')>{{ __('events.agenda_create_visibility_organization') }}</option>
                         </select>
                     </div>
                 @endif

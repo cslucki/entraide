@@ -39,6 +39,21 @@ class LoopEvent extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
+     * TASK-1926 C2 (demande Cyril, 01/12) — « chaque semaine, mois ». Chaque
+     * date d'une serie est un vrai evenement ; `series_id` les relie.
+     */
+    public const RECURRENCE_WEEKLY = 'weekly';
+
+    public const RECURRENCE_BIWEEKLY = 'biweekly';
+
+    public const RECURRENCE_MONTHLY = 'monthly';
+
+    public const RECURRENCES = [self::RECURRENCE_WEEKLY, self::RECURRENCE_BIWEEKLY, self::RECURRENCE_MONTHLY];
+
+    /** Une serie ne s'etend pas au-dela d'un an apres sa premiere date. */
+    public const RECURRENCE_MAX_MONTHS = 12;
+
+    /**
      * Les fuseaux offerts d'emblee dans le menu.
      *
      * Une liste courte et non les ~400 identifiants IANA : un menu de quatre
@@ -87,6 +102,7 @@ class LoopEvent extends Model
         'starts_at', 'ends_at', 'timezone',
         'location', 'meeting_url',
         'visibility', 'status', 'cancelled_at', 'cancelled_by',
+        'series_id', 'recurrence',
     ];
 
     protected function casts(): array

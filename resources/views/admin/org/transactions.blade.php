@@ -36,20 +36,20 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($transactions as $tx)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td class="px-4 py-3">
                         <p class="font-medium text-gray-900 dark:text-gray-100 max-w-xs truncate">{{ $tx->subject }}</p>
                         <p class="text-xs text-gray-500 font-mono">{{ substr($tx->id, 0, 8) }}…</p>
                     </td>
                     <td class="px-4 py-3">
                         @if($tx->buyer)
-                        <a href="{{ route('profile.show', $tx->buyer->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $tx->buyer->full_name }}</a>
+                        <a href="{{ route('profile.show', $tx->buyer->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $tx->buyer->full_name }}</a>
                         @else <span class="text-xs text-gray-400">—</span>
                         @endif
                     </td>
                     <td class="px-4 py-3">
                         @if($tx->seller)
-                        <a href="{{ route('profile.show', $tx->seller->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $tx->seller->full_name }}</a>
+                        <a href="{{ route('profile.show', $tx->seller->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $tx->seller->full_name }}</a>
                         @else <span class="text-xs text-gray-400">—</span>
                         @endif
                     </td>

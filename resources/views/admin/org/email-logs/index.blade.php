@@ -53,7 +53,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($logs as $log)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750" data-org-email-log-row>
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" data-org-email-log-row>
                     <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{{ $log->created_at->format('d/m/Y H:i') }}</td>
                     <td class="px-4 py-3 text-xs text-gray-700 dark:text-gray-300">
                         {{ $log->to_email }}

@@ -229,6 +229,7 @@ return [
     'org_admin_loop_archived' => 'Loop archived successfully.',
     'org_admin_loop_reactivated' => 'Loop reactivated successfully.',
     'org_admin_confirm_publish' => 'Publish this post?',
+    'org_admin_edit_post' => 'Edit', // TASK-1926 C5
     'org_admin_publish_post' => 'Publish',
     'org_admin_post_published' => 'Post published successfully.',
     'org_admin_search_loop' => 'Search loops...',

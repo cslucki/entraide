@@ -135,6 +135,18 @@ class LoopEventsCard extends Component
 
     public string $visibility = LoopEvent::VISIBILITY_LOOP;
 
+    /**
+     * TASK-1926 C2 (demande Cyril, 01/12) — repeter la rencontre : vide (une
+     * seule fois), ou un rythme de `LoopEvent::RECURRENCES`, jusqu'a une date
+     * (Y-m-d). A la creation seulement : une date deja creee se modifie seule.
+     */
+    public string $recurrence = '';
+
+    public string $recurrenceUntil = '';
+
+    /** Le titre de l'original quand le formulaire est une copie. */
+    public ?string $duplicatingTitle = null;
+
     /** Vrai quand on modifie un Evenement auquel des gens ont deja repondu. */
     public bool $editingHasResponses = false;
 
@@ -395,7 +407,70 @@ class LoopEventsCard extends Component
         $this->location = '';
         $this->meetingUrl = '';
         $this->visibility = LoopEvent::VISIBILITY_LOOP;
+        $this->recurrence = '';
+        $this->recurrenceUntil = '';
+        $this->duplicatingTitle = null;
         $this->showForm = true;
+    }
+
+    /**
+     * TASK-1926 C2 (demande Cyril, 01/12) — dupliquer une rencontre.
+     *
+     * Le formulaire de CREATION, rempli avec l'original : il ne reste qu'a
+     * choisir la date (proposee : le meme jour de la semaine, a venir). Rien
+     * n'est enregistre avant « Publier », et l'enregistrement passe par
+     * `create()`, avec tous ses controles.
+     */
+    public function openDuplicateForm(string $eventId): void
+    {
+        $this->resetMessages();
+
+        $event = $this->resolveEvent($eventId);
+
+        if (! $event || ! $this->service()->canDuplicate($this->user(), $event, $this->loop)) {
+            $this->errorMessage = __('events.error_not_allowed');
+
+            return;
+        }
+
+        $brouillon = $this->service()->duplicationDraft($event);
+
+        $this->editingId = null;
+        $this->editingHasResponses = false;
+        $this->title = $brouillon['title'];
+        $this->description = $brouillon['description'];
+        $this->format = $brouillon['format'];
+        $this->timezone = $brouillon['timezone'];
+        $this->startsAt = $brouillon['starts_at'];
+        $this->endsAt = $brouillon['ends_at'];
+        $this->duration = $this->durationFor($event);
+        $this->applyDuration();
+        $this->location = $brouillon['location'];
+        $this->meetingUrl = $brouillon['meeting_url'];
+        // La portee de l'original, sauf si cette personne ne peut pas publier
+        // a l'Organization : le serveur la refuserait.
+        $this->visibility = $this->service()->canPublishToOrganization($this->user(), $this->loop)
+            ? $brouillon['visibility']
+            : LoopEvent::VISIBILITY_LOOP;
+        $this->recurrence = '';
+        $this->recurrenceUntil = '';
+        $this->duplicatingTitle = $event->title;
+        $this->showForm = true;
+    }
+
+    /** Un rythme choisi sans date de fin : trois mois, modifiables. */
+    public function updatedRecurrence(): void
+    {
+        if ($this->recurrence === '' || $this->recurrenceUntil !== '') {
+            return;
+        }
+
+        try {
+            $this->recurrenceUntil = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $this->startsAt)
+                ->addMonthsNoOverflow(3)->format('Y-m-d');
+        } catch (\Throwable) {
+            // Pas de debut lisible : la personne choisira la date elle-meme.
+        }
     }
 
     public function openEditForm(string $eventId): void
@@ -428,6 +503,9 @@ class LoopEventsCard extends Component
         $this->location = (string) $event->location;
         $this->meetingUrl = (string) $event->meeting_url;
         $this->visibility = $event->visibility;
+        $this->recurrence = '';
+        $this->recurrenceUntil = '';
+        $this->duplicatingTitle = null;
         $this->showForm = true;
     }
 
@@ -436,6 +514,7 @@ class LoopEventsCard extends Component
         $this->showForm = false;
         $this->editingId = null;
         $this->editingHasResponses = false;
+        $this->duplicatingTitle = null;
         $this->resetMessages();
     }
 
@@ -473,7 +552,12 @@ class LoopEventsCard extends Component
                     $this->announce($result['event'], 'updated', ! $result['event']->starts_at?->equalTo($event->starts_at));
                 }
             } else {
-                $event = $this->service()->create($this->user(), $this->loop, $payload);
+                // TASK-1926 C2 — la recurrence n'existe qu'a la creation.
+                $event = $this->service()->create($this->user(), $this->loop, $payload + [
+                    'recurrence' => $this->recurrence,
+                    'recurrence_until' => $this->recurrenceUntil,
+                ]);
+                // Une serie s'annonce une fois, par sa premiere date.
                 $this->announce($event, 'created');
             }
         } catch (EventException $e) {
@@ -485,6 +569,7 @@ class LoopEventsCard extends Component
         $this->showForm = false;
         $this->editingId = null;
         $this->editingHasResponses = false;
+        $this->duplicatingTitle = null;
     }
 
     // ── Reponses ────────────────────────────────────────────────────────────

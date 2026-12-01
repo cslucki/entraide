@@ -17,17 +17,17 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($referrals as $ref)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td class="px-4 py-3">
                         @if($ref->referrer)
-                        <a href="{{ route('profile.show', $ref->referrer->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs font-medium">{{ $ref->referrer->name }}</a>
+                        <a href="{{ route('profile.show', $ref->referrer->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-medium">{{ $ref->referrer->name }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
                     </td>
                     <td class="px-4 py-3">
-                        @if($ref->referredUser)
-                        <a href="{{ route('profile.show', $ref->referredUser->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs font-medium">{{ $ref->referredUser->name }}</a>
+                        @if($ref->referred)
+                        <a href="{{ route('profile.show', $ref->referred->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs font-medium">{{ $ref->referred->name }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif

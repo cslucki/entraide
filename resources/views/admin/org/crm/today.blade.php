@@ -46,7 +46,7 @@
                         </div>
                     </div>
                     {{-- Lecture seule (MASTER Q36) : on marque « faite » depuis la fiche, avec tout le contexte. --}}
-                    <a href="{{ $fiche($contact) }}" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">{{ __('crm.today.open_contact') }}</a>
+                    <x-admin.bouton-action :href="$fiche($contact)">{{ __('crm.today.open_contact') }}</x-admin.bouton-action>
                 </li>
                 @endforeach
             </ul>

@@ -144,7 +144,7 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                             @forelse($entries as $entry)
                             <tr x-data="{ showModal: false }"
-                                class="hover:bg-gray-50 dark:hover:bg-gray-750 {{ $entry['status'] !== 'OK' ? 'bg-amber-50/50 dark:bg-amber-900/10' : '' }}">
+                                class="hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $entry['status'] !== 'OK' ? 'bg-amber-50/50 dark:bg-amber-900/10' : '' }}">
                                 <td class="px-4 py-2 font-mono text-xs text-gray-600 dark:text-gray-400">{{ $entry['group'] }}</td>
                                 <td class="px-4 py-2 font-mono text-xs text-gray-900 dark:text-gray-100">{{ $entry['key'] }}</td>
                                 <td class="px-4 py-2 text-sm max-w-xs truncate

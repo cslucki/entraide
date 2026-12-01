@@ -12,6 +12,7 @@ use App\Support\Loops\LoopEventPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -179,8 +180,38 @@ class LoopEventAgendaController extends Controller
                 ->with('error', __('events.'.($contexte['refus'] ?? 'role').'_refus'));
         }
 
+        // TASK-1926 C2 (demande Cyril, 01/12) — dupliquer depuis l'agenda :
+        // le formulaire arrive rempli avec l'original, sauf la date. L'original
+        // est relu avec sa frontiere de tenant, et la copie exige le droit de
+        // creer dans SA Boucle (`canDuplicate`) : un identifiant d'une autre
+        // Organization, ou d'une Boucle ou l'on ne cree pas, rend 404.
+        $brouillon = null;
+        $original = null;
+
+        if ($request->filled('dupliquer')) {
+            $id = (string) $request->query('dupliquer');
+            $original = Str::isUuid($id)
+                ? LoopEvent::query()->whereKey($id)->where('organization_id', $organization->id)->with('loop')->first()
+                : null;
+
+            abort_unless(
+                $original !== null
+                    && $original->loop !== null
+                    && app(LoopEventService::class)->canDuplicate($user, $original, $original->loop),
+                404,
+            );
+
+            $brouillon = app(LoopEventService::class)->duplicationDraft($original) + ['loop_id' => $original->loop_id];
+
+            if (! app(LoopEventService::class)->canPublishToOrganization($user, $original->loop)) {
+                $brouillon['visibility'] = LoopEvent::VISIBILITY_LOOP;
+            }
+        }
+
         return view('loops.agenda-create', [
             'organization' => $organization,
+            'brouillon' => $brouillon,
+            'original' => $original,
             'loops' => $contexte['loops'],
             'canPublishToOrganization' => $contexte['loops']
                 ->contains(fn ($loop) => app(LoopEventService::class)->canPublishToOrganization($user, $loop)),
@@ -215,12 +246,19 @@ class LoopEventAgendaController extends Controller
         abort_if($loop === null, 404);
 
         try {
-            app(LoopEventService::class)->create($user, $loop, $request->all());
+            $evenement = app(LoopEventService::class)->create($user, $loop, $request->all());
         } catch (EventException $e) {
             return back()->withInput()->with('error', __($e->getMessage()));
         }
 
-        return $this->versAgenda($organization)->with('status', __('events.created'));
+        // TASK-1926 C2 — une serie dit combien de dates elle a creees.
+        $nombre = $evenement->series_id !== null
+            ? LoopEvent::where('series_id', $evenement->series_id)->count()
+            : 1;
+
+        return $this->versAgenda($organization)->with('status', $nombre > 1
+            ? __('events.series_created', ['count' => $nombre])
+            : __('events.created'));
     }
 
     /** L'agenda, sur la surface ou l'on se trouve. */

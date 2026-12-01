@@ -40,7 +40,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($bugReports as $report)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750 {{ $report->status === 'resolved' ? 'opacity-50' : '' }}">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $report->status === 'resolved' ? 'opacity-50' : '' }}">
                     <td class="px-4 py-3">
                         <p class="font-medium text-gray-900 dark:text-gray-100" data-report-category="{{ $report->category }}">{{ __('bugs.categories.'.$report->category) }}</p>
                         @if($report->reason !== $report->category)
@@ -52,7 +52,7 @@
                     </td>
                     <td class="px-4 py-3">
                         @if($report->reporter)
-                        <a href="{{ route('profile.show', $report->reporter->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $report->reporter->full_name }}</a>
+                        <a href="{{ route('profile.show', $report->reporter->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $report->reporter->full_name }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
