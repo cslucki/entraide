@@ -11,7 +11,9 @@ use RuntimeException;
  *
  *   CODE_USER_CREDIT_EXHAUSTED        -> le credit IA du mois de l'utilisateur
  *   CODE_ORGANIZATION_BUDGET_REACHED  -> le budget IA de l'Organization
- *   CODE_NOT_CONFIGURED               -> aucun credential pour l'Organization
+ *   CODE_NOT_CONFIGURED               -> aucun credential pour l'Organization, ou
+ *                                        (TASK-1929) son socle IA est coupe : meme
+ *                                        code, texte propre (`socleOff()`)
  *   CODE_UNAVAILABLE                  -> autre indisponibilite (quota d'inconnus…)
  *   CODE_AUTHENTICATION_REQUIRED      -> TASK-1252 : aucune identite pour porter le
  *                                        credit (visiteur anonyme du chat de profil) —
@@ -133,6 +135,17 @@ class AiRefusedException extends RuntimeException
     public static function notConfigured(?\Throwable $previous = null): self
     {
         return new self(self::CODE_NOT_CONFIGURED, __('loops.ai_not_configured_for_organization'), $previous);
+    }
+
+    /**
+     * TASK-1929 correctif 3 bis — socle coupe. Le code reste
+     * `CODE_NOT_CONFIGURED` (les appelants le connaissent) ; le texte ne
+     * renvoie pas vers la cle, faux pour une Organization geree par la
+     * plateforme.
+     */
+    public static function socleOff(?\Throwable $previous = null): self
+    {
+        return new self(self::CODE_NOT_CONFIGURED, __('ai.refusal_socle_off'), $previous);
     }
 
     public static function featureDisabled(?\Throwable $previous = null): self

@@ -19,6 +19,13 @@
             ['key' => 'shell_visitors', 'value' => $m['shell']['visitors'], 'label' => __('dashboard.org_admin_stat_shell_visitors'), 'sub' => __('dashboard.org_admin_stat_shell_sub', ['conversations' => $m['shell']['conversations'], 'accounts' => $m['shell']['accounts_claimed']]), 'url' => $r('ai-cockpit'), 'tone' => 'text-teal-600 dark:text-teal-400'],
             ['key' => 'logins',       'value' => $m['logins']['today'], 'label' => __('dashboard.org_admin_stat_logins'), 'sub' => __('dashboard.org_admin_stat_logins_sub', ['week' => $m['logins']['week'], 'month' => $m['logins']['month']]), 'url' => $r('stats.login-history'), 'tone' => 'text-sky-600 dark:text-sky-400'],
         ];
+        // TASK-1929 correctif 3 bis — socle IA coupe : les pages IA rendent 404 a
+        // l'admin d'Organization (EnsureOrganizationAiSocle), comme la section IA
+        // du rail. Le bouton « Cockpit IA » et les tuiles qui y menent s'effacent.
+        $socleIa = \App\Support\Ai\OrganizationAiSocle::isOn($organization);
+        if (! $socleIa) {
+            $tiles = array_values(array_filter($tiles, fn (array $tile) => ! in_array($tile['key'], ['ai_spend', 'ai_interactions', 'shell_visitors'], true)));
+        }
         $attention = [
             'open_requests'       => ['label' => __('dashboard.org_admin_attention_open_requests'),       'url' => $r('requests', ['status' => 'open'])],
             'pending_invitations' => ['label' => __('dashboard.org_admin_attention_pending_invitations'), 'url' => $r('invitations')],
@@ -34,7 +41,9 @@
         </div>
         <div class="flex flex-wrap gap-2" data-dashboard-actions>
             <a href="{{ $r('invitations') }}" class="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm">{{ __('dashboard.org_admin_action_invite') }}</a>
+            @if($socleIa)
             <a href="{{ $r('ai-cockpit') }}" class="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800">{{ __('dashboard.org_admin_action_ai_cockpit') }}</a>
+            @endif
         </div>
     </div>
 

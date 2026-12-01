@@ -680,6 +680,7 @@ return [
     'refusal_temporarily_unavailable' => 'AI is temporarily unavailable for this Organization.',
     // TASK-1929 correctif 3 — feature turned off for the Organization, read again at call time.
     'refusal_feature_disabled' => 'This AI feature is turned off for this organization.',
+    'refusal_socle_off' => 'AI is not turned on for this organization.',
 
     // TASK-1819 — rate-limit refusal, the only temporary one of the set (:seconds).
     'refusal_rate_limited' => '{0} Too many AI requests in a row: please try again in a moment.|{1} Too many AI requests in a row: please try again in :seconds second.|[2,*] Too many AI requests in a row: please try again in :seconds seconds.',

@@ -46,7 +46,7 @@ final class OrganizationAiSocle
     public static function assertOn(Organization|string|null $organization): void
     {
         if (! self::isOn($organization)) {
-            throw AiRefusedException::notConfigured(
+            throw AiRefusedException::socleOff(
                 new DomainException('AI socle is switched off for Organization ['.self::idOf($organization).'].')
             );
         }

@@ -199,9 +199,10 @@ class TASK1929VerrousServeurSocleTest extends TestCase
         ]);
     }
 
+    /** Correctif 3 bis : un texte propre au socle coupe, qui ne renvoie pas vers la cle. */
     private function refusSocleCoupe(): string
     {
-        return __('loops.ai_not_configured_for_organization');
+        return __('ai.refusal_socle_off');
     }
 
     // ------------------------------------------------------------------
@@ -366,6 +367,7 @@ class TASK1929VerrousServeurSocleTest extends TestCase
                 $this->fail("Le Blog ({$geste}) doit refuser quand le socle est coupe.");
             } catch (AiRefusedException $refus) {
                 $this->assertSame(AiRefusedException::CODE_NOT_CONFIGURED, $refus->refusalCode, $geste);
+                $this->assertSame($this->refusSocleCoupe(), $refus->getMessage(), $geste);
             }
         }
 
@@ -501,5 +503,58 @@ class TASK1929VerrousServeurSocleTest extends TestCase
         // Socle coupe : la section disparait.
         $this->socle(false);
         $this->assertStringNotContainsString('data-org-admin-ia-section', $rail());
+    }
+
+    // ------------------------------------------------------------------
+    // Correctif 3 bis — tableau de bord OrgAdmin et textes (decisions du 01/12)
+    // ------------------------------------------------------------------
+
+    /**
+     * Socle coupe, les pages IA rendent 404 a l'admin d'Organization : son
+     * tableau de bord n'y mene plus (bouton « Cockpit IA », trois tuiles IA).
+     */
+    public function test_le_tableau_de_bord_ne_mene_pas_aux_pages_ia_quand_le_socle_est_coupe(): void
+    {
+        $tableau = fn (): string => $this->actingAs($this->orgAdmin)
+            ->get(route('organization.admin.dashboard', ['organization' => $this->organization->slug]))
+            ->assertOk()->getContent();
+        $lien = fn (string $page): string => 'href="'.route('organization.admin.'.$page, ['organization' => $this->organization->slug]).'"';
+        $actions = function (string $html): string {
+            $this->assertSame(1, preg_match('#data-dashboard-actions>(.*?)</div>#s', $html, $bloc));
+
+            return $bloc[1];
+        };
+
+        $this->socle(false);
+        $html = $tableau();
+        foreach (['ai-cockpit', 'ai-consumption', 'ai-quality'] as $page) {
+            $this->assertStringNotContainsString($lien($page), $html, "socle coupe : aucun lien vers « {$page} », qui rendrait 404");
+        }
+        foreach (['ai_spend', 'ai_interactions', 'shell_visitors'] as $tuile) {
+            $this->assertStringNotContainsString('data-dashboard-tile="'.$tuile.'"', $html);
+        }
+        foreach (['users', 'loops', 'services', 'requests', 'logins'] as $tuile) {
+            $this->assertStringContainsString('data-dashboard-tile="'.$tuile.'"', $html, 'les autres tuiles restent');
+        }
+        $this->assertStringContainsString($lien('invitations'), $actions($html), 'le bouton « Inviter » reste');
+
+        $this->socle(true);
+        $html = $tableau();
+        $this->assertStringContainsString($lien('ai-cockpit'), $actions($html));
+        foreach (['ai_spend', 'ai_interactions', 'shell_visitors'] as $tuile) {
+            $this->assertStringContainsString('data-dashboard-tile="'.$tuile.'"', $html);
+        }
+    }
+
+    public function test_les_textes_du_socle_coupe_et_de_l_assistant_indisponible(): void
+    {
+        foreach (['fr', 'en'] as $langue) {
+            $refus = trans('ai.refusal_socle_off', [], $langue);
+            $this->assertNotSame('ai.refusal_socle_off', $refus, "refus traduit ({$langue})");
+            $this->assertStringNotContainsString('API', $refus, "le refus ne renvoie pas vers la cle ({$langue})");
+        }
+
+        // BouclePro tutoie ses membres.
+        $this->assertDoesNotMatchRegularExpression('/\b(vous|votre|vos|prévenez)\b/iu', trans('ai.shell_unavailable_notice', [], 'fr'));
     }
 }
