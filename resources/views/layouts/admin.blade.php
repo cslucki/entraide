@@ -74,6 +74,8 @@
                             // ou modele existant.
                             // TASK-1883 — newsletter des demandes et propositions d'aide.
                             ['route' => 'admin.newsletter', 'label' => 'Newsletter', 'icon' => 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z'],
+                            // TASK-1925 (demande Cyril, 01/12) — relances ciblees, sous la newsletter.
+                            ['route' => 'admin.relances', 'label' => __('relances.nav'), 'icon' => 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99'],
                             ['route' => 'admin.email-bulksending', 'label' => __('admin.emailer_bulksending'), 'icon' => 'M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5'],
                             // TASK-1788 correctif 11 (demande Cyril) — le cockpit a
                             // quitte l'Emailer pour la section « Notifications »,

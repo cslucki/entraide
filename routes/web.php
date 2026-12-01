@@ -42,6 +42,7 @@ use App\Http\Controllers\Admin\AdminMemberAiProfileController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\AdminMyPushDevicesController;
 use App\Http\Controllers\Admin\AdminNewsletterController;
+use App\Http\Controllers\Admin\AdminRelancesController;
 use App\Http\Controllers\Admin\AdminNotificationCockpitController;
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\AdminNotificationInspectorController;
@@ -1169,6 +1170,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
     Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
     Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+    // TASK-1925 (demande Cyril, 01/12) — relances ciblees, page soeur de la newsletter.
+    Route::get('/relances', [AdminRelancesController::class, 'index'])->name('relances');
+    Route::post('/relances/apercu', [AdminRelancesController::class, 'preview'])->name('relances.preview');
 
     // Email logs
     // TASK-1380 — supervision des notifications. Il COMPTE, il ne lit pas :

@@ -1,0 +1,53 @@
+<?php
+
+// TASK-1925 — page « Relances » (rail Email&Messages), relances ciblées envoyées à la main.
+return [
+    'nav' => 'Relances',
+    'title' => 'Relances',
+    'intro' => 'Un email envoyé à la main aux membres à qui il manque une étape. Chaque relance a son modèle, en français et en anglais : chaque membre la reçoit dans sa langue.',
+
+    'public_legend' => 'Relance',
+    'groups' => [
+        'entraide' => 'Entraide',
+        'boucles' => 'Boucles',
+        'presentation' => 'Présentation',
+    ],
+    'publics' => [
+        'no_request' => 'Sans demande d’aide',
+        'no_offer' => 'Sans proposition d’aide',
+        'no_help_activity' => 'Ni demande ni proposition',
+        'no_loop' => 'Dans aucune Boucle',
+        'no_presentation' => 'Sans présentation',
+    ],
+    'publics_help' => [
+        'no_request' => 'N’ont jamais fait de demande d’aide.',
+        'no_offer' => 'N’ont jamais proposé leur aide.',
+        'no_help_activity' => 'N’ont fait ni l’un ni l’autre.',
+        'no_loop' => 'Hors Boucle principale, où chaque membre est déjà.',
+        'no_presentation' => 'Leur profil n’a pas de présentation.',
+    ],
+
+    'recipients_legend' => 'Destinataires',
+    'scope_all' => 'Toutes les organisations',
+    'scope_selection' => 'Les organisations cochées',
+    'select_at_least_one' => 'Cochez au moins une organisation.',
+    'recipients_count' => 'membre(s) recevront cette relance.',
+    'excluded_intro' => 'Écartés :',
+    'excluded_none' => 'Personne n’est écarté.',
+    'excluded' => [
+        'bloques' => 'bloqué(s)',
+        'non_verifies' => 'email non vérifié',
+        'en_attente' => 'compte(s) en attente de validation',
+        'sans_boucle_ouverte' => 'dans une organisation sans Boucle à rejoindre',
+    ],
+
+    'edit_template' => 'Modifier le texte',
+    'language_label' => 'Langue de l’aperçu',
+    'language_fr' => 'Français',
+    'language_en' => 'English',
+    'updating' => 'Mise à jour…',
+    'preview_error' => 'Aperçu impossible.',
+    'preview_subject' => 'Objet :',
+    'preview_example_for' => 'exemple pour',
+    'preview_frame_title' => 'Aperçu de la relance',
+];

@@ -3,12 +3,14 @@
 namespace App\Support\Email;
 
 use App\Models\BlogPost;
+use App\Models\Loop;
 use App\Models\LoopEvent;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -55,6 +57,14 @@ final class HelpDigestBlocks
      */
     public const ARRIVANTS = 'nouveaux_arrivants';
 
+    /**
+     * TASK-1925 (relances ciblees, cahier §4.2) — les Boucles qu'un membre peut
+     * rejoindre : publiques, actives, a entree libre ou sur demande, de SON
+     * organisation, hors Boucle principale (Cyril y ajoute lui-meme chacun).
+     * Jamais une Boucle privee ni sur invitation.
+     */
+    public const BOUCLES = 'boucles_ouvertes';
+
     /** Sans date donnee par l'envoi : les 7 derniers jours (arbitrage Cyril, 01/12). */
     public const ARRIVANTS_JOURS_PAR_DEFAUT = 7;
 
@@ -65,7 +75,7 @@ final class HelpDigestBlocks
      * Cyril, 01/12) : le titre s'ecrit dans le modele, ou se modifie depuis
      * « Templates systeme » ; absent, le titre par defaut de la langue.
      */
-    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements|nouveaux_arrivants);(\d{1,2})(?:;([^{}]*))?\}/';
+    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements|nouveaux_arrivants|boucles_ouvertes);(\d{1,2})(?:;([^{}]*))?\}/';
 
     /** @var array<string, Collection> */
     private array $elements = [];
@@ -122,7 +132,9 @@ final class HelpDigestBlocks
                 self::PROPOSITIONS => $nPropositions,
                 self::EVENEMENTS => $nEvenements,
                 self::ARRIVANTS => $nArrivants,
-                default => $nBillets,
+                self::BILLETS => $nBillets,
+                // TASK-1925 — toujours le N ecrit dans le modele.
+                default => null,
             } ?? (int) $m[2];
             $titre = $this->titre($m[3] ?? null, $type, $langue !== 'en');
 
@@ -170,6 +182,10 @@ final class HelpDigestBlocks
 
         if ($type === self::EVENEMENTS) {
             return $this->blocEvenements($organization, $elements, $langue, $titre);
+        }
+
+        if ($type === self::BOUCLES) {
+            return $this->blocBoucles($organization, $elements, $fr, $titre);
         }
 
         // TASK-1923 (arbitrage Cyril, 01/12) — rien a montrer : la section
@@ -222,6 +238,7 @@ final class HelpDigestBlocks
             self::PROPOSITIONS => $fr ? 'Ils proposent leur aide' : 'They offer their help',
             self::BILLETS => $fr ? 'À lire sur le blog' : 'On the blog',
             self::EVENEMENTS => 'Agenda',
+            self::BOUCLES => $fr ? 'Des Boucles à rejoindre' : 'Loops you can join',
             default => $fr ? 'Ils viennent de nous rejoindre' : 'They just joined us',
         };
     }
@@ -255,6 +272,13 @@ final class HelpDigestBlocks
                 ->orderBy('starts_at')
                 ->limit($n)
                 ->get(['id', 'title', 'description', 'starts_at', 'ends_at', 'timezone', 'format', 'location', 'meeting_url', 'organization_id', 'loop_id', 'status', 'visibility']),
+            // TASK-1925 — les plus vivantes d'abord, puis par nom.
+            self::BOUCLES => self::bouclesARejoindre($organization)
+                ->withCount('activeMembers')
+                ->orderByDesc('active_members_count')
+                ->orderBy('name')
+                ->limit($n)
+                ->get(['id', 'name', 'slug', 'tagline', 'access_mode', 'organization_id']),
             // Billets publies et listes dans le blog, les plus recents d'abord.
             self::BILLETS => BlogPost::query()->published()
                 ->where('organization_id', $organization->id)
@@ -359,6 +383,63 @@ final class HelpDigestBlocks
             .'<p style="margin:0 0 8px;color:#374151">'.e($fr ? 'Un petit mot de bienvenue, et ils se sentiront attendus.' : 'A quick hello will make them feel welcome.').'</p>'
             .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
             .$this->voirTout($annuaire, $fr ? 'Voir l’annuaire' : 'See the directory', $combien);
+    }
+
+    /**
+     * TASK-1925 — les Boucles qu'un membre peut rejoindre (voir `BOUCLES`). La
+     * MEME requete sert le bloc et le choix des destinataires de la relance
+     * « Boucles » : une organisation sans Boucle a proposer n'est pas relancee.
+     *
+     * @return Builder<Loop>
+     */
+    public static function bouclesARejoindre(Organization $organization): Builder
+    {
+        return Loop::query()
+            ->where('organization_id', $organization->id)
+            ->where('visibility', 'public')
+            ->where('status', 'active')
+            ->whereNull('archived_at')
+            ->whereIn('access_mode', [Loop::ACCESS_OPEN, Loop::ACCESS_REQUEST])
+            ->when($organization->primary_loop_id, fn ($q, $principale) => $q->whereKeyNot($principale));
+    }
+
+    /**
+     * TASK-1925 — « Des Boucles à rejoindre » : nom (lien vers la Boucle),
+     * accroche, membres, entree libre ou sur demande. Le bouton ouvre la
+     * Boucle : pas d'adhesion par un lien d'email (cahier §4.2). Titre de
+     * section COMPRIS : sans Boucle, rien du tout.
+     */
+    private function blocBoucles(Organization $organization, Collection $boucles, bool $fr, string $titre): string
+    {
+        if ($boucles->isEmpty()) {
+            return '';
+        }
+
+        $lignes = $boucles->map(function (Loop $boucle) use ($organization, $fr) {
+            $url = $organization->is_default
+                ? route('loops.show', ['loop' => $boucle->getKey()])
+                : route('organization.loops.show', ['organization' => $organization->slug, 'loop' => $boucle->getKey()]);
+            $n = (int) $boucle->active_members_count;
+            $acces = $boucle->access_mode === Loop::ACCESS_OPEN
+                ? ($fr ? 'Entrée libre' : 'Open to all')
+                : ($fr ? 'Sur demande' : 'On request');
+            $membres = $fr ? $n.' membre'.($n > 1 ? 's' : '') : $n.' member'.($n > 1 ? 's' : '');
+            $accroche = Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $boucle->tagline))), 140);
+
+            return '<li style="margin:0 0 12px">'
+                .'<a href="'.e($url).'" style="font-weight:600">'.e((string) $boucle->name).'</a>'
+                .' <span style="color:#6b7280">— '.e($membres.' · '.$acces).'</span>'
+                .($accroche !== '' ? '<br><span style="color:#374151">'.e($accroche).'</span>' : '')
+                .'</li>';
+        })->implode('');
+
+        $toutes = $organization->is_default
+            ? route('loops.index')
+            : route('organization.loops.index', ['organization' => $organization->slug]);
+
+        return $this->entete($titre)
+            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
+            .$this->voirTout($toutes, $fr ? 'Voir toutes les Boucles' : 'See all Loops');
     }
 
     /** Titre de section COMPRIS : sans billet, rien du tout. */

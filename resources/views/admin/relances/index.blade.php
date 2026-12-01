@@ -1,0 +1,127 @@
+<x-admin-layout :title="__('relances.title')">
+    {{-- TASK-1925 (demande Cyril, 01/12) — « Relances », sur le modele de la page
+         Newsletter : la relance (l'etape qui manque), les organisations, les
+         destinataires et les ecartes, puis l'email reel en apercu. Le texte se
+         modifie dans « Templates systeme ». --}}
+    @php
+        $carte = 'rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800';
+    @endphp
+
+    <p class="mb-5 max-w-3xl text-sm text-gray-600 dark:text-gray-300">{{ __('relances.intro') }}</p>
+
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]" data-admin-relances
+         x-data="{
+            relance: @js(\App\Support\Email\RelancesCiblees::SANS_ENTRAIDE),
+            scope: 'all',
+            ids: [],
+            locale: 'fr',
+            onglet: 'apercu',
+            liens: @js($liensModeles),
+            rendu: null, chargement: false, erreur: null, minuteur: null,
+            planifier() { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.apercu(), 350); },
+            async apercu() {
+                if (this.scope === 'selection' && this.ids.length === 0) { this.rendu = null; this.erreur = @js(__('relances.select_at_least_one')); return; }
+                this.chargement = true; this.erreur = null;
+                try {
+                    const r = await fetch(@js(route('admin.relances.preview')), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                        body: JSON.stringify({ public: this.relance, scope: this.scope, organization_ids: this.ids, locale: this.locale }),
+                    });
+                    if (!r.ok) { this.erreur = @js(__('relances.preview_error')) + ' (' + r.status + ')'; return; }
+                    this.rendu = await r.json();
+                } catch (e) { this.erreur = @js(__('relances.preview_error')); } finally { this.chargement = false; }
+            },
+            ecartes() {
+                if (!this.rendu) { return ''; }
+                const libelles = @js(__('relances.excluded'));
+                const parts = Object.entries(this.rendu.excluded).filter(([, n]) => n > 0).map(([cle, n]) => n + ' ' + libelles[cle]);
+                return parts.length ? @js(__('relances.excluded_intro')) + ' ' + parts.join(', ') + '.' : @js(__('relances.excluded_none'));
+            },
+         }"
+         x-init="apercu(); $watch('relance', () => apercu()); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('locale', () => apercu())">
+
+        <div class="space-y-5" data-admin-relances-form>
+            <fieldset class="{{ $carte }} space-y-4">
+                <legend class="sr-only">{{ __('relances.public_legend') }}</legend>
+                <span class="block text-sm font-medium text-gray-700 dark:text-gray-200">{{ __('relances.public_legend') }}</span>
+                @foreach($groupes as $groupe => $publics)
+                    <div class="space-y-2" data-admin-relances-group="{{ $groupe }}">
+                        <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ __('relances.groups.'.$groupe) }}</p>
+                        @foreach($publics as $public)
+                            <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                <input type="radio" name="public" value="{{ $public }}" x-model="relance" class="mt-0.5 text-indigo-600" data-admin-relances-public="{{ $public }}">
+                                <span>
+                                    <span class="font-medium">{{ __('relances.publics.'.$public) }}</span>
+                                    <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('relances.publics_help.'.$public) }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endforeach
+            </fieldset>
+
+            <fieldset class="{{ $carte }} space-y-3">
+                <legend class="sr-only">{{ __('relances.recipients_legend') }}</legend>
+                <span class="block text-sm font-medium text-gray-700 dark:text-gray-200">{{ __('relances.recipients_legend') }}</span>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                    <input type="radio" name="scope" value="all" x-model="scope" class="text-indigo-600"> {{ __('relances.scope_all') }}
+                </label>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                    <input type="radio" name="scope" value="selection" x-model="scope" class="text-indigo-600"> {{ __('relances.scope_selection') }}
+                </label>
+                <div x-show="scope === 'selection'" x-cloak class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-gray-100 p-3 dark:border-gray-700">
+                    @foreach($organizations as $org)
+                        <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                            <input type="checkbox" value="{{ $org->id }}" x-model="ids" class="rounded text-indigo-600" :disabled="scope !== 'selection'">
+                            {{ $org->name }}
+                        </label>
+                    @endforeach
+                </div>
+                <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-relances-recipients>
+                    <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> {{ __('relances.recipients_count') }}</span></template>
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400" x-text="ecartes()" data-admin-relances-excluded></p>
+            </fieldset>
+        </div>
+
+        <section class="{{ $carte }} min-w-0" data-admin-relances-preview>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm dark:border-gray-700" role="tablist">
+                    @foreach(['apercu' => __('admin.html_preview_tab_render'), 'simple' => __('admin.html_preview_tab_simple'), 'full' => __('admin.html_preview_tab_full')] as $cleOnglet => $libelleOnglet)
+                        <button type="button" role="tab" x-on:click="onglet = '{{ $cleOnglet }}'" :aria-selected="onglet === '{{ $cleOnglet }}'"
+                                :class="onglet === '{{ $cleOnglet }}' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-email-tab="{{ $cleOnglet }}">{{ $libelleOnglet }}</button>
+                    @endforeach
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <a x-show="liens[relance] && liens[relance][locale]" :href="liens[relance] ? liens[relance][locale] : '#'"
+                       class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1 font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                       data-admin-relances-edit-template>{{ __('relances.edit_template') }}</a>
+                    <select x-model="locale" class="rounded-lg border-gray-300 py-1 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" aria-label="{{ __('relances.language_label') }}">
+                        <option value="fr">{{ __('relances.language_fr') }}</option>
+                        <option value="en">{{ __('relances.language_en') }}</option>
+                    </select>
+                    <span x-show="chargement" class="text-xs text-gray-500">{{ __('relances.updating') }}</span>
+                </div>
+            </div>
+
+            <p x-show="erreur" x-text="erreur" class="text-sm text-red-600"></p>
+
+            <template x-if="rendu && rendu.html">
+                <div>
+                    <p class="mb-2 text-sm text-gray-700 dark:text-gray-200">
+                        <span class="text-gray-500">{{ __('relances.preview_subject') }}</span> <strong x-text="rendu.subject" data-admin-relances-subject></strong>
+                        <span class="text-xs text-gray-500" x-text="'— ' + @js(__('relances.preview_example_for')) + ' ' + rendu.organization"></span>
+                    </p>
+                    <iframe x-show="onglet === 'apercu'" :srcdoc="rendu.html" title="{{ __('relances.preview_frame_title') }}" sandbox=""
+                            style="height: max(70vh, 900px)" data-admin-relances-preview-frame
+                            class="w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
+                    <pre x-show="onglet === 'simple'" x-text="rendu.simple" style="height: max(70vh, 900px)" data-email-code-simple
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                    <pre x-show="onglet === 'full'" x-text="rendu.html" style="height: max(70vh, 900px)" data-email-code-full
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                </div>
+            </template>
+        </section>
+    </div>
+</x-admin-layout>
