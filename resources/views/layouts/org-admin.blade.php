@@ -526,8 +526,13 @@
                     </div>
 
                     <!-- IA -->
+                    {{-- TASK-1926 C7 (demande Cyril, 01/12) — quand le SuperAdmin a coupe
+                         l'IA de cette Organization (`ai_shell_enabled`, case « Activé »
+                         de « Assistant BouclePro IA » sur /admin/ai-config, « la
+                         premiere case coupe tout »), la section IA du rail disparait. --}}
+                    @if($organization->ai_shell_enabled ?? true)
                     @php $iaGroupActive = $isGroupActive($orgIaItems); @endphp
-                    <div x-data="{ open: {{ $iaGroupActive ? 'true' : "localStorage.getItem('org_admin_sidebar_ia_open') !== 'false'" }} }">
+                    <div x-data="{ open: {{ $iaGroupActive ? 'true' : "localStorage.getItem('org_admin_sidebar_ia_open') !== 'false'" }} }" data-org-admin-ia-section>
                         <button @click.stop="open = !open; localStorage.setItem('org_admin_sidebar_ia_open', open)"
                                 class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm transition text-left
                                        {{ $iaGroupActive ? 'bp-sb-group-active' : 'bp-sb-group' }}">
@@ -559,6 +564,7 @@
                             @endforeach
                         </div>
                     </div>
+                    @endif
                 </nav>
 
                 <!-- Retour à l'organisation -->
