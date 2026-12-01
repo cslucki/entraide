@@ -373,6 +373,8 @@
                         :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
                             :image-paths="$message->imageUrls()"
+                            :image-original-path="$message->originalImageUrl()"
+                            :image-original-paths="$message->originalImageUrls()"
                         :attachment="$_threadAttachment($message)"
                         :url-preview="$meta['url_preview'] ?? null"
                     >
@@ -401,6 +403,8 @@
                         :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
                             :image-paths="$message->imageUrls()"
+                            :image-original-path="$message->originalImageUrl()"
+                            :image-original-paths="$message->originalImageUrls()"
                         :attachment="$_threadAttachment($message)"
                         :url-preview="$meta['url_preview'] ?? null"
                     >

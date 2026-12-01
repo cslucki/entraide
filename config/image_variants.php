@@ -90,6 +90,14 @@ return [
         'blog_cover' => ['presets' => ['cover_sm', 'cover_md', 'cover_lg'], 'backfill' => true],
         'service_image' => ['presets' => ['service_thumb', 'service_full'], 'backfill' => true],
         'blog_content' => ['presets' => ['content'], 'backfill' => false],
+        // TASK-1927 — images des echanges, deja reduites a l'envoi (WebP,
+        // 1200 ou 1400 px) mais servies telles quelles. Aucun nouveau format :
+        // la carte du Flux (pleine colonne, 224-288 px de haut) se contente de
+        // 960 px ; une bulle (200 px, 130 px en grille) de 480 px.
+        // L'agrandissement d'une bulle garde l'ORIGINAL.
+        'feed_image' => ['presets' => ['cover_md'], 'backfill' => true],
+        'loop_message_image' => ['presets' => ['cover_sm'], 'backfill' => true],
+        'message_image' => ['presets' => ['cover_sm'], 'backfill' => true],
     ],
 
     // Plafond d'un lot lance depuis la console : jamais de traitement massif

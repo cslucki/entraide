@@ -22,7 +22,13 @@ use InvalidArgumentException;
  *
  * Ecartes d'office : chemins vides, URL externes, assets PARTAGES de la
  * banque d'avatars Scenario, lignes supprimees logiquement (Organization,
- * article, service) — on n'optimise pas ce qui n'est plus affiche.
+ * article, service, publication du Flux, message de Boucle) — on n'optimise
+ * pas ce qui n'est plus affiche.
+ *
+ * TASK-1927 — un message a plusieurs images (TASK-1910) garde la 1re dans
+ * `image_path` ET la liste complete, 1re comprise, dans `metadata.images`.
+ * Les deux sont reunies par un UNION, qui dedoublonne : sans lui, `summary()`
+ * compterait la 1re image deux fois.
  */
 final class ImageOptimizationInventory
 {
@@ -178,6 +184,11 @@ final class ImageOptimizationInventory
                 ->join('services', 'services.id', '=', 'service_images.service_id')
                 ->select(['service_images.path as src_path', 'service_images.organization_id as src_org'])
                 ->whereNull('services.deleted_at'),
+            'feed_image' => DB::table('feed_posts')->select(['image_path as src_path', 'organization_id as src_org'])
+                ->whereNotNull('image_path')->whereNull('deleted_at'),
+            'loop_message_image' => $this->messageImages('loop_messages', withDeletion: true),
+            // Une conversation privee n'a aucune suppression de message.
+            'message_image' => $this->messageImages('messages', withDeletion: false),
             default => throw new InvalidArgumentException("Surface sans rattrapage : {$surface}"),
         };
 
@@ -187,11 +198,54 @@ final class ImageOptimizationInventory
             'loop_cover' => 'cover_image_path',
             'blog_cover' => 'image',
             'service_image' => 'service_images.path',
+            'feed_image' => 'image_path',
+            'loop_message_image', 'message_image' => 'src_path',
         };
 
         return $query->where($column, '<>', '')
             ->where($column, 'not like', 'http://%')
             ->where($column, 'not like', 'https://%');
+    }
+
+    /**
+     * TASK-1927 — toutes les images d'une table de messages : `image_path`,
+     * plus chaque element texte de `metadata.images`, sans doublon.
+     */
+    private function messageImages(string $table, bool $withDeletion): Builder
+    {
+        $principale = DB::table($table)
+            ->select(["{$table}.image_path as src_path", "{$table}.organization_id as src_org"])
+            ->whereNotNull("{$table}.image_path")
+            ->when($withDeletion, fn (Builder $q) => $q->whereNull("{$table}.deleted_at"));
+
+        $listees = $this->listedImages($table)
+            ->when($withDeletion, fn (Builder $q) => $q->whereNull("{$table}.deleted_at"));
+
+        return DB::query()->fromSub($principale->union($listees), "{$table}_images");
+    }
+
+    /**
+     * Les elements de `metadata.images`, une ligne par image. La colonne est
+     * en `json` (pas `jsonb`) sous PostgreSQL. Le CASE n'ouvre la liste que
+     * si c'est bien un tableau : une valeur scalaire ou un objet ne doit ni
+     * faire echouer la requete, ni passer pour un chemin. Seuls les elements
+     * texte sont gardes.
+     */
+    private function listedImages(string $table): Builder
+    {
+        return match (DB::connection()->getDriverName()) {
+            'pgsql' => DB::query()
+                ->fromRaw("{$table} cross join lateral json_array_elements(case when json_typeof({$table}.metadata -> 'images') = 'array' then {$table}.metadata -> 'images' end) as liste(valeur)")
+                ->selectRaw("liste.valeur #>> '{}' as src_path, {$table}.organization_id as src_org")
+                ->whereRaw("json_typeof(liste.valeur) = 'string'"),
+            // SQLite (tests) : CASE imbrique, car seul CASE garantit que
+            // `json_type` n'est pas evalue sur un JSON invalide.
+            'sqlite' => DB::query()
+                ->fromRaw("{$table}, json_each(case when json_valid({$table}.metadata) then case when json_type({$table}.metadata, '$.images') = 'array' then json_extract({$table}.metadata, '$.images') end end) as liste")
+                ->selectRaw("liste.value as src_path, {$table}.organization_id as src_org")
+                ->where('liste.type', 'text'),
+            default => throw new InvalidArgumentException('Liste metadata.images : moteur non pris en charge ('.DB::connection()->getDriverName().').'),
+        };
     }
 
     /** @return list<string> */

@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
 class ImagesOptimizeCommand extends Command
 {
     protected $signature = 'images:optimize
-        {--surface= : user_avatar | organization_logo | loop_cover | blog_cover | service_image}
+        {--surface= : user_avatar | organization_logo | loop_cover | blog_cover | service_image | feed_image | loop_message_image | message_image}
         {--organization= : id ou slug de l\'Organization}
         {--limit=20 : nombre maximum d\'images du lot (1 a 500)}
         {--max-time=300 : duree maximum du lot, en secondes (traitement sur place)}

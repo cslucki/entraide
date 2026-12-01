@@ -8,6 +8,7 @@ use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\LoopJoinRequest;
 use App\Models\LoopMember;
+use App\Models\LoopMessage;
 use App\Models\LoopRoadmapItem;
 use App\Models\Organization;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Services\Loops\LoopPluginActivation;
 use App\Services\Loops\LoopPresetConfigurator;
 use App\Services\Loops\PresetException;
 use App\Services\LoopService;
+use App\Support\Images\ImageVariantService;
 use App\Support\Loops\CouvertureDeBoucle;
 use App\Support\Loops\DemandesDAdhesionEnAttente;
 use App\Support\Loops\LoopCardRegistry;
@@ -964,6 +966,14 @@ class AdminLoopController extends Controller
     {
         $this->assertOrgAccess($loop);
 
+        // TASK-1927 — la suppression en requete ne declenche aucun evenement :
+        // les images sont relevees AVANT, leurs versions reduites retirees
+        // une fois la Boucle partie.
+        $images = $loop->messages()->whereNotNull('image_path')
+            ->get(['id', 'image_path', 'metadata', 'deleted_at'])
+            ->flatMap(fn (LoopMessage $message) => $message->imagePaths())
+            ->unique()->values();
+
         $loop->messages()->delete();
 
         // `withTrashed()` : une racine deja soft-deletee garde sa ligne, donc
@@ -975,6 +985,8 @@ class AdminLoopController extends Controller
         }
 
         $loop->delete();
+
+        $images->each(fn (string $chemin) => app(ImageVariantService::class)->forget($chemin));
 
         return redirect()->route('admin.loops')
             ->with('success', 'Boucle supprimée.');

@@ -952,6 +952,8 @@
                             :reply-to="$msg->replyTo ? ['body' => $replyBody, 'sender_name' => $replySenderName] : null"
                             :image-path="$msg->imageUrl()"
                             :image-paths="$msg->imageUrls()"
+                            :image-original-path="$msg->originalImageUrl()"
+                            :image-original-paths="$msg->originalImageUrls()"
                             :url-preview="$msg->metadata['url_preview'] ?? null"
                         >
                             {!! $msg->body !!}
