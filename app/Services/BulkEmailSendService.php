@@ -12,6 +12,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Support\Email\HelpDigestBlocks;
 use App\Support\Email\SystemEmailTemplateResolver;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Bus;
@@ -49,6 +50,9 @@ class BulkEmailSendService
 
     /** Blocs memorises le temps d'une instance (un job). */
     private ?HelpDigestBlocks $blocs = null;
+
+    /** @var array<string, CarbonInterface> TASK-1923 — par (envoi, organisation). */
+    private array $debutsArrivants = [];
 
     public function __construct(private readonly EmailerService $emailer) {}
 
@@ -516,7 +520,10 @@ class BulkEmailSendService
      * (`$organizationIds` vide = toutes), comptes actifs abonnes, et seulement
      * dans les organisations qui ont quelque chose a montrer.
      *
-     * @param  array{organization_ids: list<string>, subject: ?string, demand_count: int, offer_count: int, blog_count?: int, event_count?: int}  $data
+     * TASK-1923 — `newcomer_count` / `newcomer_since` : les nouveaux arrivants
+     * (0 par defaut : aucun ; depuis la derniere newsletter par defaut).
+     *
+     * @param  array{organization_ids: list<string>, subject: ?string, demand_count: int, offer_count: int, blog_count?: int, event_count?: int, newcomer_count?: int, newcomer_since?: string}  $data
      */
     public function createNewsletterSend(array $data, User $admin): BulkEmailSend
     {
@@ -533,6 +540,8 @@ class BulkEmailSendService
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
                 'event_count' => (int) ($data['event_count'] ?? 0),
+                'newcomer_count' => (int) ($data['newcomer_count'] ?? 0),
+                'newcomer_since' => $data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER,
                 'status' => BulkEmailSend::STATUS_DRAFT,
                 'total_recipients' => 0,
                 'sent_count' => 0,
@@ -542,7 +551,7 @@ class BulkEmailSendService
 
             $send->organizations()->sync($ids);
 
-            $userIds = $this->newsletterRecipients($ids, (int) $data['demand_count'], (int) $data['offer_count'], (int) ($data['blog_count'] ?? 0), (int) ($data['event_count'] ?? 0))->pluck('id');
+            $userIds = $this->newsletterRecipients($ids, (int) $data['demand_count'], (int) $data['offer_count'], (int) ($data['blog_count'] ?? 0), (int) ($data['event_count'] ?? 0), (int) $send->newcomer_count, $send)->pluck('id');
 
             $now = now();
             foreach ($userIds->chunk(500) as $lot) {
@@ -569,15 +578,21 @@ class BulkEmailSendService
      * Destinataires d'une newsletter : comptes actifs, abonnes, des
      * organisations visees qui ont au moins une demande ou proposition.
      *
+     * TASK-1923 — des nouveaux arrivants suffisent. `$send` porte la periode
+     * (null : depuis la derniere newsletter). Le seul arrivant d'une
+     * organisation sans autre nouvelle reste dans la liste : son email est
+     * ecarte au traitement (`newsletterPour()` rend null, ligne `skipped`).
+     *
      * @param  list<string>  $organizationIds  vide = toutes
      */
-    public function newsletterRecipients(array $organizationIds, int $demandCount, int $offerCount, int $blogCount = 0, int $eventCount = 0): Builder
+    public function newsletterRecipients(array $organizationIds, int $demandCount, int $offerCount, int $blogCount = 0, int $eventCount = 0, int $newcomerCount = 0, ?BulkEmailSend $send = null): Builder
     {
         $blocs = new HelpDigestBlocks;
+        $send ??= new BulkEmailSend;
         $avecContenu = Organization::query()
             ->when($organizationIds !== [], fn ($q) => $q->whereIn('id', $organizationIds))
             ->get()
-            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount))
+            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
             ->pluck('id')
             ->all();
 
@@ -588,6 +603,46 @@ class BulkEmailSendService
             ->whereNull('login_blocked_at')
             ->whereIn('organization_id', $avecContenu)
             ->orderBy('id');
+    }
+
+    /**
+     * TASK-1923 — debut de la periode des nouveaux arrivants, pour CET envoi
+     * et CETTE organisation (arbitrage Cyril, 01/12).
+     *
+     * Tout est compte depuis la creation de l'envoi, jamais depuis l'instant
+     * du traitement : le premier et le dernier lot d'un meme envoi montrent la
+     * meme periode. Un apercu (envoi pas encore cree) compte depuis
+     * maintenant.
+     *
+     *  - `7` / `14` / `30` : autant de jours avant l'envoi ;
+     *  - `last_newsletter` : la creation de la derniere newsletter ANTERIEURE
+     *    qui a ete envoyee a au moins un membre de l'organisation (une ligne
+     *    `sent`). Une newsletter qui visait d'autres organisations, ou que
+     *    personne de celle-ci n'a recue, ne compte pas. Aucune : 7 jours.
+     */
+    public function arrivesDepuis(BulkEmailSend $send, Organization $org): CarbonInterface
+    {
+        $reference = $send->created_at ?? now();
+        $reglage = (string) ($send->newcomer_since ?: BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
+
+        if ($reglage !== BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER) {
+            return $reference->copy()->subDays((int) $reglage);
+        }
+
+        $cle = ($send->exists ? $send->getKey() : 'apercu').'|'.$org->getKey().'|'.$reference->getTimestamp();
+
+        return $this->debutsArrivants[$cle] ??= BulkEmailSend::query()
+            ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            ->when($send->exists, fn ($q) => $q->whereKeyNot($send->getKey()))
+            ->where('created_at', '<', $reference)
+            ->whereIn('id', BulkEmailSendRecipient::query()
+                ->select('bulk_email_send_id')
+                ->where('status', BulkEmailSendRecipient::STATUS_SENT)
+                ->whereIn('user_id', User::query()->select('id')->where('organization_id', $org->getKey())))
+            ->latest('created_at')
+            ->first(['id', 'created_at'])
+            ?->created_at
+            ?? $reference->copy()->subDays(HelpDigestBlocks::ARRIVANTS_JOURS_PAR_DEFAUT);
     }
 
     /**
@@ -613,9 +668,13 @@ class BulkEmailSendService
         $propositions = (int) ($send->offer_count ?? 3);
         $billets = (int) ($send->blog_count ?? 0);
         $evenements = (int) ($send->event_count ?? 0);
+        // TASK-1923 — le destinataire ne se voit pas parmi les arrivants ; s'il
+        // en est le seul et qu'il n'y a rien d'autre, il n'a rien a lire.
+        $arrivants = (int) ($send->newcomer_count ?? 0);
+        $depuis = $arrivants > 0 ? $this->arrivesDepuis($send, $org) : null;
         $this->blocs ??= new HelpDigestBlocks;
 
-        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements)) {
+        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
             return null;
         }
 
@@ -645,7 +704,7 @@ class BulkEmailSendService
         ];
         $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
 
-        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements);
+        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user);
         $html = $this->emailer->interpolate($html, $vars, $cles);
 
         return [

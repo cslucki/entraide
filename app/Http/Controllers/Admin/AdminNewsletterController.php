@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -72,6 +73,8 @@ class AdminNewsletterController extends Controller
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
             'event_count' => $data['event_count'],
+            'newcomer_count' => $data['newcomer_count'],
+            'newcomer_since' => $data['newcomer_since'],
         ]);
 
         $rendu = $this->envois->newsletterPour($exemple, $envoi, apercu: true);
@@ -80,7 +83,7 @@ class AdminNewsletterController extends Controller
             'organization' => $org->name,
             'subject' => $rendu['subject'] ?? null,
             'html' => $rendu['body'] ?? null,
-            'recipients' => $this->envois->newsletterRecipients($ids, $data['demand_count'], $data['offer_count'], $data['blog_count'], $data['event_count'])->count(),
+            'recipients' => $this->envois->newsletterRecipients($ids, $data['demand_count'], $data['offer_count'], $data['blog_count'], $data['event_count'], $data['newcomer_count'], $envoi)->count(),
         ]);
     }
 
@@ -99,6 +102,8 @@ class AdminNewsletterController extends Controller
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
             'event_count' => $data['event_count'],
+            'newcomer_count' => $data['newcomer_count'],
+            'newcomer_since' => $data['newcomer_since'],
         ], $request->user());
 
         return redirect()->route('admin.newsletter.show', $send);
@@ -158,7 +163,7 @@ class AdminNewsletterController extends Controller
             ->first();
     }
 
-    /** @return array{organization_ids?: list<string>, subject?: ?string, demand_count: int, offer_count: int, blog_count: int, event_count: int, locale?: string} */
+    /** @return array{organization_ids?: list<string>, subject?: ?string, demand_count: int, offer_count: int, blog_count: int, event_count: int, newcomer_count: int, newcomer_since: string, locale?: string} */
     private function valider(Request $request, bool $apercu = false): array
     {
         $data = $request->validate([
@@ -172,6 +177,9 @@ class AdminNewsletterController extends Controller
             'blog_count' => ['nullable', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             // TASK-1891 (demande Cyril, 23/11) : prochains evenements de l'agenda, 0 = aucun.
             'event_count' => ['nullable', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
+            // TASK-1923 (cahier Newsletter-relances, §3) : nouveaux arrivants, 0 = aucun.
+            'newcomer_count' => ['nullable', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
+            'newcomer_since' => ['nullable', Rule::in(BulkEmailSend::NEWCOMER_SINCES)],
             'locale' => [$apercu ? 'required' : 'nullable', 'in:fr,en'],
             'preview_organization_id' => ['nullable', 'uuid'],
         ]);
@@ -191,6 +199,8 @@ class AdminNewsletterController extends Controller
         $data['offer_count'] = (int) $data['offer_count'];
         $data['blog_count'] = (int) ($data['blog_count'] ?? 0);
         $data['event_count'] = (int) ($data['event_count'] ?? 0);
+        $data['newcomer_count'] = (int) ($data['newcomer_count'] ?? 0);
+        $data['newcomer_since'] = (string) ($data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
 
         return $data;
     }
