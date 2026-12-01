@@ -140,6 +140,9 @@ return [
     'org_admin_acquisition' => 'Acquisition journeys',
     'org_admin_workshops' => 'Workshops',
     'org_admin_crm_templates' => 'Email templates',
+    // TASK-1924 — section « Email » de l'admin d'organisation.
+    'org_admin_section_email' => 'Email',
+    'org_admin_messages_history' => 'All messages history',
     'org_admin_section_administration' => 'Administration',
 
     // LOT B — Services, Requests, Transactions
