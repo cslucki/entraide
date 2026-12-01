@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Loop;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Email\RelancesCiblees;
@@ -40,9 +41,26 @@ class AdminRelancesController extends Controller
                 ? route('admin.system-email-templates.edit', $modele)
                 : null]));
 
+        $organisations = Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default', 'primary_loop_id']);
+
+        // TASK-1925 C2 (demande Cyril, 01/12) — les Boucles que la relance
+        // « Boucles » peut proposer, par organisation, pour en exclure : la
+        // regle de `HelpDigestBlocks::bouclesARejoindre()`, sans la principale.
+        $boucles = Loop::query()
+            ->whereIn('organization_id', $organisations->pluck('id'))
+            ->where('status', 'active')
+            ->whereNull('archived_at')
+            ->whereNotIn('id', $organisations->pluck('primary_loop_id')->filter()->values())
+            ->orderBy('name')
+            ->get(['id', 'name', 'access_mode', 'organization_id'])
+            ->groupBy('organization_id');
+
         return view('admin.relances.index', [
             'groupes' => self::GROUPES,
-            'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
+            'organizations' => $organisations,
+            'bouclesParOrganisation' => $organisations->filter(fn (Organization $org) => $boucles->has($org->id))
+                ->map(fn (Organization $org) => ['organisation' => $org, 'boucles' => $boucles->get($org->id)])
+                ->values(),
             'liensModeles' => $liens,
             // TASK-1925 C1 — les listes « en cours » que chaque modele contient.
             'listes' => collect(RelancesCiblees::MODELES)->keys()->mapWithKeys(fn (string $public) => [$public => RelancesCiblees::listesEnCours($public)]),
@@ -61,8 +79,12 @@ class AdminRelancesController extends Controller
             // TASK-1925 C1 (demande Cyril, 01/12) — montrer les demandes / propositions en cours, ou non.
             'show_requests' => ['sometimes', 'boolean'],
             'show_offers' => ['sometimes', 'boolean'],
+            // TASK-1925 C2 (demande Cyril, 01/12) — les Boucles a ne pas proposer.
+            'excluded_loop_ids' => ['sometimes', 'array', 'max:1000'],
+            'excluded_loop_ids.*' => ['uuid'],
         ]);
         $ids = $data['scope'] === 'all' ? [] : array_values(array_unique($data['organization_ids'] ?? []));
+        $exclues = array_values(array_unique($data['excluded_loop_ids'] ?? []));
 
         $org = Organization::query()->whereKey($ids[0] ?? null)->first()
             ?? Organization::query()->where('is_default', true)->first()
@@ -78,15 +100,15 @@ class AdminRelancesController extends Controller
             'preferred_locale' => $data['locale'],
         ])->setRelation('organization', $org);
 
-        $rendu = $this->relances->pour($exemple, $data['public'], null, $request->boolean('show_requests'), $request->boolean('show_offers'));
+        $rendu = $this->relances->pour($exemple, $data['public'], null, $request->boolean('show_requests'), $request->boolean('show_offers'), $exclues);
 
         return response()->json([
             'organization' => $org->name,
             'subject' => $rendu['subject'] ?? null,
             'html' => $rendu['body'] ?? null,
             'simple' => $rendu['simple'] ?? null,
-            'recipients' => $this->relances->destinataires($ids, $data['public'])->count(),
-            'excluded' => $this->relances->exclusions($ids, $data['public']),
+            'recipients' => $this->relances->destinataires($ids, $data['public'], $exclues)->count(),
+            'excluded' => $this->relances->exclusions($ids, $data['public'], $exclues),
         ]);
     }
 }

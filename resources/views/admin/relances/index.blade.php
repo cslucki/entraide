@@ -20,6 +20,7 @@
             listes: @js($listes),
             demandes: false,
             propositions: false,
+            exclues: [],
             rendu: null, chargement: false, erreur: null, minuteur: null,
             planifier() { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.apercu(), 350); },
             async apercu() {
@@ -29,7 +30,7 @@
                     const r = await fetch(@js(route('admin.relances.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ public: this.relance, scope: this.scope, organization_ids: this.ids, locale: this.locale, show_requests: this.demandes, show_offers: this.propositions }),
+                        body: JSON.stringify({ public: this.relance, scope: this.scope, organization_ids: this.ids, locale: this.locale, show_requests: this.demandes, show_offers: this.propositions, excluded_loop_ids: this.exclues }),
                     });
                     if (!r.ok) { this.erreur = @js(__('relances.preview_error')) + ' (' + r.status + ')'; return; }
                     this.rendu = await r.json();
@@ -42,7 +43,7 @@
                 return parts.length ? @js(__('relances.excluded_intro')) + ' ' + parts.join(', ') + '.' : @js(__('relances.excluded_none'));
             },
          }"
-         x-init="apercu(); $watch('relance', () => apercu()); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('locale', () => apercu()); $watch('demandes', () => apercu()); $watch('propositions', () => apercu())">
+         x-init="apercu(); $watch('relance', () => apercu()); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('locale', () => apercu()); $watch('demandes', () => apercu()); $watch('propositions', () => apercu()); $watch('exclues', () => planifier())">
 
         <div class="space-y-5" data-admin-relances-form>
             <fieldset class="{{ $carte }} space-y-4">
@@ -59,6 +60,45 @@
                                     <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('relances.publics_help.'.$public) }}</span>
                                 </span>
                             </label>
+
+                            @if($public === \App\Support\Email\RelancesCiblees::SANS_BOUCLE)
+                                {{-- TASK-1925 C2 (demande Cyril, 01/12) — exclure des Boucles de l'email.
+                                     Replie par defaut ; les Boucles des organisations visees seulement. --}}
+                                <div x-show="relance === @js($public)" x-cloak x-data="{ ouvert: false }"
+                                     class="ml-6 rounded-lg border border-gray-200 dark:border-gray-700" data-admin-relances-loop-exclusions>
+                                    <button type="button" x-on:click="ouvert = ! ouvert" :aria-expanded="ouvert.toString()"
+                                            class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm text-gray-700 dark:text-gray-200"
+                                            data-admin-relances-loop-exclusions-toggle>
+                                        <span>
+                                            {{ __('relances.exclude_loops') }}
+                                            <span x-show="exclues.length > 0" x-text="'(' + exclues.length + ')'" class="font-semibold text-indigo-600 dark:text-indigo-300"></span>
+                                        </span>
+                                        <svg class="h-4 w-4 shrink-0 text-gray-400 transition-transform" :class="ouvert && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </button>
+                                    <div x-show="ouvert" x-cloak class="max-h-64 space-y-3 overflow-y-auto border-t border-gray-100 px-3 py-2 dark:border-gray-700">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('relances.exclude_loops_help') }}</p>
+                                        @foreach($bouclesParOrganisation as $groupeBoucles)
+                                            <div x-show="scope === 'all' || ids.includes(@js($groupeBoucles['organisation']->id))" class="space-y-1"
+                                                 data-admin-relances-loop-group="{{ $groupeBoucles['organisation']->id }}">
+                                                <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ $groupeBoucles['organisation']->name }}</p>
+                                                @foreach($groupeBoucles['boucles'] as $boucle)
+                                                    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                                                        <input type="checkbox" value="{{ $boucle->id }}" x-model="exclues" class="rounded text-indigo-600" data-admin-relances-exclude-loop="{{ $boucle->id }}">
+                                                        <span class="min-w-0 truncate">{{ $boucle->name }}</span>
+                                                        @if($boucle->access_mode === \App\Models\Loop::ACCESS_INVITATION)
+                                                            <span class="shrink-0 text-xs text-gray-400">{{ __('relances.loop_by_invitation') }}</span>
+                                                        @endif
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        @endforeach
+                                        <p x-show="scope === 'selection' && ! @js($bouclesParOrganisation->map(fn ($g) => $g['organisation']->id)->all()).some(id => ids.includes(id))"
+                                           class="text-xs text-gray-500 dark:text-gray-400">{{ __('relances.exclude_loops_none') }}</p>
+                                    </div>
+                                </div>
+                            @endif
                         @endforeach
                     </div>
                 @endforeach

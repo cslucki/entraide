@@ -46,7 +46,7 @@ final class RelancesCiblees
         self::SANS_PRESENTATION => 'relance_se_presenter',
     ];
 
-    /** @var array<string, bool> organisation => a au moins une Boucle a proposer */
+    /** @var array<string, bool> organisation|exclues => a au moins une Boucle a proposer */
     private array $bouclesProposables = [];
 
     private ?HelpDigestBlocks $blocs = null;
@@ -104,17 +104,18 @@ final class RelancesCiblees
      * `eligibleForLoop()` (ni banni, ni email non verifie, ni compte en
      * attente de validation) et non bloques a la connexion — la regle de la
      * newsletter (TASK-1923 C5). Relance « Boucles » : seulement dans une
-     * organisation qui a une Boucle a proposer.
+     * organisation qui a une Boucle a proposer, hors Boucles exclues (C2).
      *
      * @param  list<string>  $organisations
+     * @param  list<string>  $bouclesExclues
      * @return Builder<User>
      */
-    public function destinataires(array $organisations, string $public): Builder
+    public function destinataires(array $organisations, string $public, array $bouclesExclues = []): Builder
     {
         return $this->concernes($organisations, $public)
             ->eligibleForLoop()
             ->whereNull('users.login_blocked_at')
-            ->when($public === self::SANS_BOUCLE, fn (Builder $q) => $q->whereIn('users.organization_id', $this->organisationsAvecBoucle($organisations)))
+            ->when($public === self::SANS_BOUCLE, fn (Builder $q) => $q->whereIn('users.organization_id', $this->organisationsAvecBoucle($organisations, $bouclesExclues)))
             ->orderBy('users.id');
     }
 
@@ -124,9 +125,10 @@ final class RelancesCiblees
      * compte en attente, puis organisation sans Boucle a proposer.
      *
      * @param  list<string>  $organisations
+     * @param  list<string>  $bouclesExclues
      * @return array{bloques: int, non_verifies: int, en_attente: int, sans_boucle_ouverte: int}
      */
-    public function exclusions(array $organisations, string $public): array
+    public function exclusions(array $organisations, string $public, array $bouclesExclues = []): array
     {
         $bloque = fn (Builder $q) => $q->where(fn ($b) => $b->whereNotNull('users.banned_at')->orWhereNotNull('users.login_blocked_at'));
         $libre = fn (Builder $q) => $q->whereNull('users.banned_at')->whereNull('users.login_blocked_at');
@@ -144,7 +146,7 @@ final class RelancesCiblees
             'en_attente' => $enAttente,
             'sans_boucle_ouverte' => $public === self::SANS_BOUCLE
                 ? $this->concernes($organisations, $public)->eligibleForLoop()->whereNull('users.login_blocked_at')
-                    ->whereNotIn('users.organization_id', $this->organisationsAvecBoucle($organisations))->count()
+                    ->whereNotIn('users.organization_id', $this->organisationsAvecBoucle($organisations, $bouclesExclues))->count()
                 : 0,
         ];
     }
@@ -179,9 +181,12 @@ final class RelancesCiblees
      * propositions en cours que le modele contient. Faux par defaut : « il
      * faut qu'on puisse envoyer un email simple ».
      *
+     * TASK-1925 C2 — `$bouclesExclues` : les Boucles a ne pas proposer.
+     *
+     * @param  list<string>  $bouclesExclues
      * @return array{subject: string, body: string, simple: string, unsubscribe_url: string}|null
      */
-    public function pour(User $user, string $public, ?string $organisationModele = null, bool $demandesEnCours = false, bool $propositionsEnCours = false): ?array
+    public function pour(User $user, string $public, ?string $organisationModele = null, bool $demandesEnCours = false, bool $propositionsEnCours = false, array $bouclesExclues = []): ?array
     {
         $org = $user->organization;
         if ($org === null) {
@@ -222,6 +227,7 @@ final class RelancesCiblees
             nDemandes: $demandesEnCours ? null : 0,
             nPropositions: $propositionsEnCours ? null : 0,
             destinataire: $user,
+            bouclesExclues: $bouclesExclues,
         );
         $html = $this->emailer->interpolate($html, $vars, $cles);
 
@@ -242,14 +248,18 @@ final class RelancesCiblees
      * que la principale : `HelpDigestBlocks::bouclesARejoindre()`).
      *
      * @param  list<string>  $organisations
+     * @param  list<string>  $bouclesExclues
      * @return list<string>
      */
-    private function organisationsAvecBoucle(array $organisations): array
+    private function organisationsAvecBoucle(array $organisations, array $bouclesExclues = []): array
     {
+        sort($bouclesExclues);
+        $cle = implode(',', $bouclesExclues);
+
         return Organization::query()
             ->when($organisations !== [], fn ($q) => $q->whereIn('id', $organisations))
             ->get(['id', 'primary_loop_id'])
-            ->filter(fn (Organization $org) => $this->bouclesProposables[$org->id] ??= HelpDigestBlocks::bouclesARejoindre($org)->exists())
+            ->filter(fn (Organization $org) => $this->bouclesProposables[$org->id.'|'.$cle] ??= HelpDigestBlocks::bouclesARejoindre($org, $bouclesExclues)->exists())
             ->pluck('id')
             ->values()
             ->all();

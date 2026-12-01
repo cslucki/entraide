@@ -27,6 +27,11 @@ return [
         'no_presentation' => 'Leur profil n’a pas de présentation.',
     ],
 
+    'exclude_loops' => 'Exclure des Boucles de l’email',
+    'exclude_loops_help' => 'Les Boucles cochées ne sont pas proposées. Une organisation dont toutes les Boucles sont exclues n’est pas relancée.',
+    'exclude_loops_none' => 'Aucune Boucle à proposer dans les organisations cochées.',
+    'loop_by_invitation' => 'sur invitation',
+
     'show_requests' => 'Montrer les demandes en cours',
     'show_offers' => 'Montrer les propositions en cours',
     'show_lists_help' => 'Décoché : un email simple, sans liste.',

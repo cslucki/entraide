@@ -138,7 +138,7 @@ final class HelpDigestBlocks
      * arrivants (null : les 7 derniers jours) ; `$destinataire` : le membre
      * qui recoit l'email, retire de sa propre liste.
      */
-    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null, ?int $nArrivants = null, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null): string
+    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null, ?int $nArrivants = null, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null, array $bouclesExclues = []): string
     {
         $html = preg_replace_callback(self::MOTIF, function (array $m) use ($organization, $langue, $nDemandes, $nPropositions, $nBillets, $nEvenements, $nArrivants, $arrivesDepuis, $destinataire) {
             $type = $m[1];
@@ -168,11 +168,11 @@ final class HelpDigestBlocks
         }, $html);
 
         // TASK-1925 — les blocs sans nombre : rien a montrer, rien du tout.
-        return preg_replace_callback(self::MOTIF_LISTES, function (array $m) use ($organization, $langue, $destinataire) {
+        return preg_replace_callback(self::MOTIF_LISTES, function (array $m) use ($organization, $langue, $destinataire, $bouclesExclues) {
             $titre = $this->titre($m[2] ?? null, $m[1], $langue !== 'en');
 
             return $m[1] === self::BOUCLES
-                ? $this->blocBouclesARejoindre($organization, $langue !== 'en', $titre, $destinataire)
+                ? $this->blocBouclesARejoindre($organization, $langue !== 'en', $titre, $destinataire, $bouclesExclues)
                 : $this->blocCategories($organization, $langue !== 'en', $titre);
         }, $html);
     }
@@ -403,15 +403,21 @@ final class HelpDigestBlocks
      * choix des destinataires de la relance « Boucles » : une organisation
      * sans autre Boucle que la principale n'est pas relancee.
      *
+     * TASK-1925 C2 (demande Cyril, 01/12) — `$exclues` : les Boucles que
+     * l'administrateur a cochees pour ne pas les proposer. Une organisation
+     * dont toutes les Boucles sont exclues n'est pas relancee non plus.
+     *
+     * @param  list<string>  $exclues
      * @return Builder<Loop>
      */
-    public static function bouclesARejoindre(Organization $organization): Builder
+    public static function bouclesARejoindre(Organization $organization, array $exclues = []): Builder
     {
         return Loop::query()
             ->where('organization_id', $organization->id)
             ->where('status', 'active')
             ->whereNull('archived_at')
-            ->when($organization->primary_loop_id, fn ($q, $principale) => $q->whereKeyNot($principale));
+            ->when($organization->primary_loop_id, fn ($q, $principale) => $q->whereKeyNot($principale))
+            ->when($exclues !== [], fn ($q) => $q->whereKeyNot($exclues));
     }
 
     /**
@@ -421,9 +427,9 @@ final class HelpDigestBlocks
      * l'accroche). Le lien ouvre la Boucle : pas d'adhesion par un lien
      * d'email. Titre de section COMPRIS : aucune Boucle, rien du tout.
      */
-    private function blocBouclesARejoindre(Organization $organization, bool $fr, string $titre, ?User $destinataire): string
+    private function blocBouclesARejoindre(Organization $organization, bool $fr, string $titre, ?User $destinataire, array $exclues = []): string
     {
-        $boucles = $this->dans($organization, fn () => self::bouclesARejoindre($organization)
+        $boucles = $this->dans($organization, fn () => self::bouclesARejoindre($organization, $exclues)
             ->when($destinataire?->exists, fn ($q) => $q->whereDoesntHave('members', fn ($m) => $m
                 ->where('user_id', $destinataire->getKey())
                 ->where('status', 'active')))

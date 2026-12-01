@@ -27,6 +27,11 @@ return [
         'no_presentation' => 'Their profile has no introduction.',
     ],
 
+    'exclude_loops' => 'Exclude Loops from the email',
+    'exclude_loops_help' => 'Checked Loops are not suggested. An organization whose Loops are all excluded gets no reminder.',
+    'exclude_loops_none' => 'No Loop to suggest in the checked organizations.',
+    'loop_by_invitation' => 'by invitation',
+
     'show_requests' => 'Show current requests',
     'show_offers' => 'Show current offers',
     'show_lists_help' => 'Unchecked: a simple email, with no list.',

@@ -332,6 +332,51 @@ class TASK1925PageRelancesTest extends TestCase
         $this->assertSame('<p>avant</p>', app(HelpDigestBlocks::class)->developper('<p>avant</p>{boucles_a_rejoindre;Titre}', $orgC, 'fr'));
     }
 
+    public function test_on_peut_exclure_des_boucles_de_la_relance_boucles(): void
+    {
+        $principale = Loop::factory()->create(['organization_id' => $this->orgA->id, 'name' => 'Boucle d accueil']);
+        $this->orgA->forceFill(['primary_loop_id' => $principale->id])->save();
+        $jardin = Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Jardin partage']);
+        $test = Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'private', 'access_mode' => 'invitation', 'name' => 'Boucle de test']);
+        Loop::factory()->create(['organization_id' => $this->orgA->id, 'status' => 'archived', 'archived_at' => now(), 'name' => 'Boucle archivee']);
+        $beta = Loop::factory()->create(['organization_id' => $this->orgB->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Boucle de Beta']);
+        $sansBoucle = User::factory()->create(['organization_id' => $this->orgA->id]);
+
+        // Le menu, sous « Dans aucune Boucle » : les Boucles proposables, par organisation.
+        $page = $this->actingAs($this->superadmin)->get(route('admin.relances'))->assertOk()
+            ->assertSee('data-admin-relances-loop-exclusions', false)
+            ->assertSee('Exclure des Boucles de l’email')
+            ->assertSee('data-admin-relances-exclude-loop="'.$jardin->id.'"', false)
+            ->assertSee('data-admin-relances-exclude-loop="'.$test->id.'"', false)
+            ->assertSee('data-admin-relances-loop-group="'.$this->orgB->id.'"', false)
+            ->assertSee('sur invitation')
+            ->assertDontSee('data-admin-relances-exclude-loop="'.$principale->id.'"', false)
+            ->assertDontSee('Boucle archivee');
+        $this->assertLessThan(strpos($page->getContent(), 'data-admin-relances-public="no_presentation"'), strpos($page->getContent(), 'data-admin-relances-loop-exclusions'), 'Le menu suit « Dans aucune Boucle ».');
+
+        $apercu = fn (array $exclues) => $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
+            'public' => RelancesCiblees::SANS_BOUCLE, 'scope' => 'selection', 'organization_ids' => [$this->orgA->id], 'locale' => 'fr', 'excluded_loop_ids' => $exclues,
+        ])->assertOk()->json();
+
+        $sansExclusion = $apercu([]);
+        $this->assertStringContainsString('Boucle de test', $sansExclusion['html']);
+        $this->assertContains($sansBoucle->id, $this->ids([$this->orgA->id], RelancesCiblees::SANS_BOUCLE, destinataires: true));
+
+        $exclue = $apercu([$test->id]);
+        $this->assertStringNotContainsString('Boucle de test', $exclue['html']);
+        $this->assertStringContainsString('Jardin partage', $exclue['html']);
+        $this->assertSame($sansExclusion['recipients'], $exclue['recipients']);
+
+        // Toutes les Boucles de A exclues : A n'est plus relancée, ses membres sont comptés à part.
+        $tout = $apercu([$test->id, $jardin->id, $beta->id]);
+        $this->assertSame(0, $tout['recipients']);
+        $this->assertSame($sansExclusion['recipients'], $tout['excluded']['sans_boucle_ouverte']);
+
+        $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
+            'public' => RelancesCiblees::SANS_BOUCLE, 'scope' => 'all', 'locale' => 'fr', 'excluded_loop_ids' => ['pas-un-uuid'],
+        ])->assertUnprocessable()->assertJsonValidationErrors('excluded_loop_ids.0');
+    }
+
     public function test_les_modeles_de_la_migration_sont_ceux_du_catalogue(): void
     {
         foreach (RelancesCiblees::MODELES as $slug) {
