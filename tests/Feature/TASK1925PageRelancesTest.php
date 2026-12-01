@@ -216,9 +216,12 @@ class TASK1925PageRelancesTest extends TestCase
 
         // Par défaut : un email simple, sans la liste des demandes en cours.
         $simple = $apercu();
-        $this->assertSame('Camille, que souhaitez-vous recevoir du collectif ?', $simple['subject']);
+        $this->assertSame('Camille, que souhaites-tu recevoir du collectif ?', $simple['subject']);
         $this->assertSame('Org Alpha', $simple['organization']);
-        $this->assertStringContainsString('Préciser ce que vous souhaitez recevoir du collectif', $simple['html']);
+        $this->assertStringContainsString('Préciser ce que tu souhaites recevoir du collectif', $simple['html']);
+        // Tutoiement (Cyril, 01/12 : « on tutoie, pas vouvoiement »), pied de page compris.
+        $this->assertStringContainsString('Tu reçois ce message parce que tu es membre de Org Alpha.', $simple['html']);
+        $this->assertDoesNotMatchRegularExpression('/\\b(vous|votre|vos)\\b/iu', strip_tags($simple['simple']));
         $this->assertStringNotContainsString('Demander de l’aide', $simple['html'], 'Pas l’impression de « demander de l’aide ».');
         $this->assertStringNotContainsString('Relecture de mon CV', $simple['html']);
         $this->assertStringNotContainsString('Ce que d’autres membres souhaitent recevoir', $simple['html']);
@@ -268,8 +271,8 @@ class TASK1925PageRelancesTest extends TestCase
         ])->assertOk()->json();
 
         $simple = $apercu();
-        $this->assertSame('Camille, précisez vos propositions d’intervention', $simple['subject']);
-        $this->assertStringContainsString('Préciser vos propositions d’intervention', $simple['html']);
+        $this->assertSame('Camille, précise tes propositions d’intervention', $simple['subject']);
+        $this->assertStringContainsString('Préciser tes propositions d’intervention', $simple['html']);
         $this->assertStringNotContainsString('Cours de guitare', $simple['html']);
         $this->assertStringContainsString('Cours de guitare', $apercu(['show_offers' => true])['html']);
         $this->assertStringNotContainsString('Cours de guitare', $apercu(['show_requests' => true])['html'], 'L’option des demandes ne montre pas les propositions.');
@@ -297,7 +300,7 @@ class TASK1925PageRelancesTest extends TestCase
             'public' => RelancesCiblees::SANS_BOUCLE, 'scope' => 'selection', 'organization_ids' => [$this->orgA->id], 'locale' => 'fr',
         ])->assertOk()->json('html');
 
-        $this->assertStringContainsString('Rejoignez les Boucles selon vos préférences thématiques.', $html);
+        $this->assertStringContainsString('Rejoins les Boucles selon tes préférences thématiques.', $html);
         $this->assertStringContainsString('Les Boucles à rejoindre', $html);
         // La totalité, privées et sur invitation comprises (le catalogue les montre aussi).
         foreach (['Jardin partage', 'Atelier velo', 'Cercle prive', 'Sur invitation'] as $presente) {
@@ -394,18 +397,27 @@ class TASK1925PageRelancesTest extends TestCase
 
     public function test_la_reprise_des_textes_n_ecrase_jamais_un_texte_modifie(): void
     {
-        $migration = require database_path('migrations/2026_12_01_140000_preciser_les_textes_des_relances.php');
+        $preciser = require database_path('migrations/2026_12_01_140000_preciser_les_textes_des_relances.php');
+        $tutoyer = require database_path('migrations/2026_12_01_150000_tutoyer_les_relances.php');
         $ligne = fn (string $slug, string $langue) => SystemEmailTemplate::query()->whereNull('organization_id')->where('slug', $slug)->where('locale', $langue)->firstOrFail();
+        $r1 = '{{ recipient_first_name }}, un coup de main vous serait utile ?';
 
-        $migration->down();
-        $this->assertSame('{{ recipient_first_name }}, un coup de main vous serait utile ?', $ligne('relance_demande_aide', 'fr')->subject, 'down() rend le texte de R1.');
+        $tutoyer->down();
+        $this->assertSame('{{ recipient_first_name }}, que souhaitez-vous recevoir du collectif ?', $ligne('relance_demande_aide', 'fr')->subject, 'down() de C3 rend le texte de C1.');
+        $this->assertSame('{{ recipient_first_name }}, présentez-vous en quelques lignes', $ligne('relance_se_presenter', 'fr')->subject);
+        $preciser->down();
+        $this->assertSame($r1, $ligne('relance_demande_aide', 'fr')->subject, 'down() de C1 rend le texte de R1.');
 
         $ligne('relance_demande_aide', 'fr')->forceFill(['content_html' => '<p>Texte de Cyril</p>'])->save();
-        $migration->up();
+        $preciser->up();
+        $tutoyer->up();
 
         $this->assertSame('<p>Texte de Cyril</p>', $ligne('relance_demande_aide', 'fr')->content_html, 'Un texte modifié reste tel quel.');
-        $this->assertSame('{{ recipient_first_name }}, un coup de main vous serait utile ?', $ligne('relance_demande_aide', 'fr')->subject);
+        $this->assertSame($r1, $ligne('relance_demande_aide', 'fr')->subject);
         $this->assertSame(SystemEmailTemplateSeeder::rowFor('relance_demande_aide', 'en')['content_html'], $ligne('relance_demande_aide', 'en')->content_html);
-        $this->assertSame(SystemEmailTemplateSeeder::rowFor('relance_rejoindre_boucle', 'fr')['subject'], $ligne('relance_rejoindre_boucle', 'fr')->subject);
+        foreach (['relance_proposition_aide', 'relance_rejoindre_boucle', 'relance_se_presenter'] as $slug) {
+            $this->assertSame(SystemEmailTemplateSeeder::rowFor($slug, 'fr')['subject'], $ligne($slug, 'fr')->subject, $slug);
+            $this->assertSame(SystemEmailTemplateSeeder::rowFor($slug, 'fr')['content_html'], $ligne($slug, 'fr')->content_html, $slug);
+        }
     }
 }
