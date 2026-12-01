@@ -181,10 +181,14 @@
                         <span class="text-xs text-gray-500" x-text="'— exemple pour ' + rendu.organization"></span>
                         <span x-show="rendu.newcomers_since" class="text-xs text-gray-500" data-admin-newsletter-newcomers-since x-text="'— arrivants depuis le ' + rendu.newcomers_since"></span>
                     </p>
+                    {{-- TASK-1923 (demande Cyril, 01/12) : l'aperçu descend jusqu'au bas du
+                         formulaire (1 219 px mesurés) au lieu de 70 % de la fenêtre. Style en
+                         ligne : aucune classe à recompiler. --}}
                     <iframe x-show="onglet === 'apercu'" :srcdoc="rendu.html" title="Aperçu de la newsletter" sandbox=""
-                            class="h-[70vh] w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
-                    <pre x-show="onglet === 'code'" x-text="rendu.html"
-                         class="h-[70vh] overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                            style="height: max(70vh, 1100px)" data-admin-newsletter-preview-frame
+                            class="w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
+                    <pre x-show="onglet === 'code'" x-text="rendu.html" style="height: max(70vh, 1100px)"
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
                 </div>
             </template>
         </section>

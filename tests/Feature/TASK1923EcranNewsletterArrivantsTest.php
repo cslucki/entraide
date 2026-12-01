@@ -43,6 +43,9 @@ class TASK1923EcranNewsletterArrivantsTest extends TestCase
             $page->assertSee('name="newcomer_since" value="'.$valeur.'"', false);
         }
         $page->assertSee('Depuis la dernière newsletter')->assertSee('30 derniers jours');
+
+        // Demande Cyril (01/12) : l'apercu descend jusqu'au bas du formulaire.
+        $page->assertSee('style="height: max(70vh, 1100px)" data-admin-newsletter-preview-frame', false);
     }
 
     public function test_l_apercu_donne_la_date_de_debut_et_l_historique_rappelle_les_arrivants(): void
