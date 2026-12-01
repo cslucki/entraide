@@ -33,7 +33,10 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($posts as $post)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750 {{ $post->trashed() ? 'opacity-50' : '' }}">
+                {{-- TASK-1926 C5 — `gray-750` n'existe pas dans Tailwind : en mode
+                     sombre, seul `hover:bg-gray-50` (presque blanc) s'appliquait
+                     sous un texte clair, illisible. --}}
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $post->trashed() ? 'opacity-50' : '' }}" data-blog-row>
                     <td class="px-4 py-3">
                         <p class="font-medium text-gray-900 dark:text-gray-100">{{ $post->title }}</p>
                         @if($post->slug)
@@ -69,6 +72,18 @@
                     </td>
                     <td class="px-4 py-3 text-xs text-gray-500">{{ $post->views_count ?? 0 }}</td>
                     <td class="px-4 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                        {{-- TASK-1926 C5 (demande Cyril, 01/12) — le proprietaire de
+                             l'Organization modifie tout l'article (couverture
+                             comprise) dans l'editeur de l'auteur. --}}
+                        @if(! $post->trashed() && $post->slug)
+                        <a href="{{ route('organization.blog.edit', ['organization' => $organization->slug, 'post' => $post->slug]) }}"
+                           data-blog-edit="{{ $post->id }}"
+                           class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25">
+                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
+                            {{ __('navigation.org_admin_edit_post') }}
+                        </a>
+                        @endif
                         @if($post->status === 'draft')
                         <form method="POST" action="{{ route('organization.admin.blog.publish', [$organization, $post]) }}" class="inline">
                             @csrf
@@ -79,6 +94,7 @@
                             </button>
                         </form>
                         @endif
+                        </div>
                     </td>
                 </tr>
                 @empty

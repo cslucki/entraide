@@ -229,6 +229,7 @@ return [
     'org_admin_loop_archived' => 'Boucle archivée avec succès.',
     'org_admin_loop_reactivated' => 'Boucle réactivée avec succès.',
     'org_admin_confirm_publish' => 'Publier cet article ?',
+    'org_admin_edit_post' => 'Modifier', // TASK-1926 C5
     'org_admin_publish_post' => 'Publier',
     'org_admin_post_published' => 'Article publié avec succès.',
     'org_admin_search_loop' => 'Rechercher une boucle...',

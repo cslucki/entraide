@@ -35,6 +35,15 @@ class BlogPostPolicy
             return true;
         }
 
+        // TASK-1926 C5 (demande Cyril, 01/12) — « le proprietaire de
+        // l'organisation doit pouvoir modifier les articles du blog [...] pour
+        // l'integralite des elements, notamment photo de couverture ». Il passe
+        // par l'editeur de l'auteur. MODIFIER seulement : supprimer et gerer
+        // les co-auteurs restent a l'auteur (et au SuperAdmin).
+        if ($this->isOrganizationOwner($user)) {
+            return true;
+        }
+
         if ($post->coAuthors()->where('user_id', $user->id)->exists()) {
             return true;
         }
@@ -107,6 +116,20 @@ class BlogPostPolicy
 
         return $this->resourceBelongsToCurrentOrganization($post)
             && $user->id === $post->user_id;
+    }
+
+    /**
+     * Le proprietaire (`admin_id`) de l'Organization COURANTE, compte actif.
+     * L'appelant a deja verifie que la ressource appartient a cette
+     * Organization.
+     */
+    private function isOrganizationOwner(User $user): bool
+    {
+        $org = app()->bound('current_organization') ? app('current_organization') : null;
+
+        return $org !== null
+            && $org->admin_id === $user->id
+            && ! $user->isDeactivated();
     }
 
     private function resourceBelongsToCurrentOrganization($resource): bool
