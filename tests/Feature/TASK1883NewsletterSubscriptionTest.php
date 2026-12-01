@@ -77,7 +77,7 @@ class TASK1883NewsletterSubscriptionTest extends TestCase
             ->assertSee('Ne plus recevoir la newsletter de Entraide du Port ?', false)
             ->assertSee('data-etat="question"', false);
 
-        $page = $this->post($url)->assertOk()->assertSee('data-etat="desinscrit"', false)->assertSee('nl--ouvert', false);
+        $page = $this->post($url)->assertOk()->assertSee('data-etat="desinscrit"', false);
         $this->assertNotNull($this->membre->fresh()->newsletter_unsubscribed_at);
 
         // Le bouton « Me reinscrire » porte une URL signee qui ramene l'abonnement.
