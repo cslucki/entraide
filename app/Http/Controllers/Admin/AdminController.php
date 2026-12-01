@@ -405,6 +405,11 @@ class AdminController extends Controller
             'postal_code' => 'nullable|string|max:30',
             'website' => 'nullable|url|max:255',
             'linkedin_url' => 'nullable|url|max:255',
+            // TASK-1928 (decision D8) — « Autres liens » : memes regles qu'a la
+            // creation (`storeUser`) et que la page Profil.
+            'profile_links' => ['nullable', 'array', 'max:'.ProfileLinks::MAXIMUM],
+            'profile_links.*.type' => ['nullable', Rule::in(ProfileLinks::clefs())],
+            'profile_links.*.url' => ['nullable', 'string', 'max:255', 'url:'.implode(',', ProfileLinks::SCHEMAS)],
             'avatar' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
             'is_available' => 'boolean',
             'is_admin' => 'boolean',
@@ -449,6 +454,15 @@ class AdminController extends Controller
             'linkedin_url' => $data['linkedin_url'] ?? null,
             'is_available' => $request->boolean('is_available'),
         ];
+
+        // TASK-1928 — meme precaution que `ProfileController` : on ne touche
+        // a la liste que si la requete porte le champ. Un PUT qui ne l'envoie
+        // pas (script, autre geste de cet ecran) ne l'efface jamais ; le
+        // formulaire, lui, envoie un champ VIDE quand on a retire toutes les
+        // lignes (`x-profile-links-editor`).
+        if ($request->has('profile_links')) {
+            $update['profile_links'] = ProfileLinks::assainir($data['profile_links'] ?? null);
+        }
 
         // TASK-1726 — `?->` et non `->` : un compte orphelin (Organization
         // supprimee) n'a plus de tenant a interroger. L'ancien code ne pouvait

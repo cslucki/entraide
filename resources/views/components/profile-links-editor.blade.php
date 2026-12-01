@@ -4,6 +4,10 @@
     // « profil » (page Profil du membre) ou « admin » (formulaires SuperAdmin
     // de creation et de modification d'un utilisateur) : seul l'habillage change.
     'variante' => 'profil',
+    // Classes du menu et du champ, pour un ecran dont les champs ont un autre
+    // habillage (la fiche SuperAdmin de modification). Null = celles de la variante.
+    'classeMenu' => null,
+    'classeChamp' => null,
 ])
 
 {{-- TASK-1928 — le bloc « Autres liens », UN seul exemplaire pour les trois
@@ -24,18 +28,22 @@
        ou sous-domaine, jamais « contient ».
      - Le prefixe `https://` reste celui de `x-form-live-validation`
        (`data-prefixe-https`) ; il emet `input`, donc repasse par `deviner()`,
-       sans effet sur un type choisi a la main. --}}
+       sans effet sur un type choisi a la main.
+     - Plus aucune ligne : un champ `profile_links` VIDE part quand meme. Sans
+       lui, le formulaire n'envoyait rien, et le serveur — qui ne touche a la
+       liste que si le champ est present (`ProfileController`, `updateUser`) —
+       gardait le dernier lien : il etait impossible de tout retirer. --}}
 
 @php
     $_admin = $variante === 'admin';
     $_lignes = \App\Support\ProfileLinks::lignesDeFormulaire($liens);
     $_maximum = \App\Support\ProfileLinks::MAXIMUM;
-    $_select = $_admin
+    $_select = $classeMenu ? 'w-40 shrink-0 '.$classeMenu : ($_admin
         ? 'w-40 shrink-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm'
-        : 'w-40 shrink-0 rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm';
-    $_champ = $_admin
+        : 'w-40 shrink-0 rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm');
+    $_champ = $classeChamp ? 'block '.$classeChamp : ($_admin
         ? 'block w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-indigo-500'
-        : 'block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm aria-[invalid=true]:border-red-500 dark:aria-[invalid=true]:border-red-500';
+        : 'block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 text-sm aria-[invalid=true]:border-red-500 dark:aria-[invalid=true]:border-red-500');
 @endphp
 
 <div {{ $attributes }}
@@ -85,6 +93,10 @@
     </div>
 
     <p @class(['text-xs text-gray-500 dark:text-gray-400', 'mt-1' => ! $_admin])>{{ __('profile.links_help') }}</p>
+
+    <template x-if="liens.length === 0">
+        <input type="hidden" name="profile_links" value="" data-profile-links-vide>
+    </template>
 
     <template x-for="(lien, i) in liens" :key="lien._k ?? i">
         <div class="mt-2 flex items-start gap-2" data-profile-link-row>
