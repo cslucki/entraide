@@ -54,6 +54,8 @@ class TASK1925DesinscriptionRelancesTest extends TestCase
         $this->get($lien)->assertOk()
             ->assertSee('Ne plus recevoir les relances de Org Alpha ?')
             ->assertSee('La newsletter et tes autres notifications ne changent pas.')
+            // Correctif (Cyril, 01/12) : sans logo propre, celui de BouclePro, jamais une initiale.
+            ->assertSee('src="'.asset('brand/icon-192.png').'"', false)
             ->assertSee('data-newsletter-unsubscribe-confirm', false);
         $this->assertNull($membre->fresh()->reminders_unsubscribed_at);
 

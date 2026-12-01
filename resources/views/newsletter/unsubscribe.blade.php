@@ -14,7 +14,9 @@
     // propres textes (`relances.unsubscribe`) ; la newsletter garde les siens.
     $textes ??= 'newsletter';
     $nomOrg = $organisation?->name ?? config('app.name', 'BouclePro');
-    $logo = $organisation?->logo_url;
+    // Correctif TASK-1925 (Cyril, 01/12) — sans logo propre (BouclePro, ou une
+    // organisation qui n'en a pas), le logo de BouclePro, jamais une initiale.
+    $logo = $organisation?->logo_url ?: asset('brand/icon-192.png');
     $couleur = fn (string $cle, string $repli) => preg_match('/^#[0-9A-Fa-f]{3,8}$/', (string) ($tokens[$cle] ?? '')) ? $tokens[$cle] : $repli;
     $ouvert = $etat === 'desinscrit';
     // Anneau : r = 88, circonference ~ 552.9 ; ouvert = breche de 72 centree en haut.
@@ -69,7 +71,6 @@
                      display: grid; place-items: center; overflow: hidden;
                      box-shadow: 0 0 0 1px var(--border), 0 18px 40px -24px var(--primary-deep); }
         .nl-centre img { width: 68%; height: 68%; object-fit: contain; }
-        .nl-centre span { font-size: 40px; font-weight: 700; color: var(--primary); letter-spacing: -0.02em; }
 
         /* Ouvert : breche de 72 centree en haut, le jour de la newsletter s'eteint. */
         .nl--ouvert .nl-anneau { stroke-dasharray: 481 72; stroke-dashoffset: -36; }
@@ -113,11 +114,7 @@
                 @endforeach
             </svg>
             <div class="nl-centre">
-                @if($logo)
-                    <img src="{{ $logo }}" alt="">
-                @else
-                    <span>{{ mb_strtoupper(mb_substr($nomOrg, 0, 1)) }}</span>
-                @endif
+                <img src="{{ $logo }}" alt="" data-unsubscribe-logo>
             </div>
         </div>
 
