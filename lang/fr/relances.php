@@ -63,6 +63,29 @@ return [
     'option_offers' => 'avec les propositions en cours',
     'option_excluded' => 'Boucles exclues : :list',
 
+    // TASK-1925 R3 — desinscription des relances (lien signe, preferences). Tutoiement.
+    'unsubscribe' => [
+        'title' => 'Relances',
+        'question_title' => 'Ne plus recevoir les relances de :org ?',
+        'question_text' => 'De temps en temps, :org t’écrit pour t’aider à faire un premier pas : une demande, une proposition, une Boucle à rejoindre. Ces relances n’arriveront plus à :email.',
+        'confirm_button' => 'Me désinscrire',
+        'keep_link' => 'Garder les relances',
+        'scope_note' => 'La newsletter et tes autres notifications ne changent pas.',
+        'done_title' => 'C’est fait',
+        'done' => 'Les relances de :org n’arriveront plus à :email.',
+        'done_hint' => 'Un clic de trop ? Tu peux revenir en arrière ici, ou plus tard dans tes réglages de notifications.',
+        'undo_button' => 'Me réinscrire',
+        'resubscribed_title' => 'C’est noté',
+        'resubscribed' => 'Les relances de :org arriveront de nouveau à :email.',
+        'back_link' => 'Aller sur :org',
+        'preference_title' => 'Relances',
+        'preference_hint' => 'De temps en temps, un email pour t’aider à faire un premier pas : une demande, une proposition, une Boucle à rejoindre.',
+        'preference_label' => 'Recevoir les relances',
+        'save' => 'Enregistrer',
+        'subscribed' => 'Tu recevras les relances.',
+        'unsubscribed' => 'Tu ne recevras plus les relances.',
+    ],
+
     'recipients_legend' => 'Destinataires',
     'scope_all' => 'Toutes les organisations',
     'scope_selection' => 'Les organisations cochées',
@@ -71,6 +94,7 @@ return [
     'excluded_intro' => 'Écartés :',
     'excluded_none' => 'Personne n’est écarté.',
     'excluded' => [
+        'desinscrits' => 'désinscrit(s) des relances',
         'bloques' => 'bloqué(s)',
         'non_verifies' => 'email non vérifié',
         'en_attente' => 'compte(s) en attente de validation',

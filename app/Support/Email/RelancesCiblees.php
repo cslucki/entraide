@@ -2,6 +2,7 @@
 
 namespace App\Support\Email;
 
+use App\Http\Controllers\RelanceSubscriptionController;
 use App\Models\BulkEmailSend;
 use App\Models\Organization;
 use App\Models\User;
@@ -103,7 +104,8 @@ final class RelancesCiblees
      * Ceux qui recoivent la relance : les concernes qui peuvent agir.
      * `eligibleForLoop()` (ni banni, ni email non verifie, ni compte en
      * attente de validation) et non bloques a la connexion — la regle de la
-     * newsletter (TASK-1923 C5). Relance « Boucles » : seulement dans une
+     * newsletter (TASK-1923 C5). Ni desinscrit des relances (R3). Relance
+     * « Boucles » : seulement dans une
      * organisation qui a une Boucle a proposer, hors Boucles exclues (C2).
      *
      * @param  list<string>  $organisations
@@ -115,18 +117,20 @@ final class RelancesCiblees
         return $this->concernes($organisations, $public)
             ->eligibleForLoop()
             ->whereNull('users.login_blocked_at')
+            ->whereNull('users.reminders_unsubscribed_at')
             ->when($public === self::SANS_BOUCLE, fn (Builder $q) => $q->whereIn('users.organization_id', $this->organisationsAvecBoucle($organisations, $bouclesExclues)))
             ->orderBy('users.id');
     }
 
     /**
      * Les concernes ecartes, par raison, pour les afficher en chiffres. Chacun
-     * n'est compte qu'une fois : bloque d'abord, puis email non verifie, puis
+     * n'est compte qu'une fois : bloque d'abord, puis desinscrit des relances
+     * (R3, parmi ceux qui pourraient la recevoir), puis email non verifie, puis
      * compte en attente, puis organisation sans Boucle a proposer.
      *
      * @param  list<string>  $organisations
      * @param  list<string>  $bouclesExclues
-     * @return array{bloques: int, non_verifies: int, en_attente: int, sans_boucle_ouverte: int}
+     * @return array{bloques: int, desinscrits: int, non_verifies: int, en_attente: int, sans_boucle_ouverte: int}
      */
     public function exclusions(array $organisations, string $public, array $bouclesExclues = []): array
     {
@@ -142,10 +146,13 @@ final class RelancesCiblees
 
         return [
             'bloques' => $this->concernes($organisations, $public)->tap($bloque)->count(),
+            'desinscrits' => $this->concernes($organisations, $public)->eligibleForLoop()->whereNull('users.login_blocked_at')
+                ->whereNotNull('users.reminders_unsubscribed_at')->count(),
             'non_verifies' => $this->concernes($organisations, $public)->tap($libre)->whereNull('users.email_verified_at')->count(),
             'en_attente' => $enAttente,
             'sans_boucle_ouverte' => $public === self::SANS_BOUCLE
                 ? $this->concernes($organisations, $public)->eligibleForLoop()->whereNull('users.login_blocked_at')
+                    ->whereNull('users.reminders_unsubscribed_at')
                     ->whereNotIn('users.organization_id', $this->organisationsAvecBoucle($organisations, $bouclesExclues))->count()
                 : 0,
         ];
@@ -224,8 +231,9 @@ final class RelancesCiblees
             ? route($route)
             : route('organization.'.$route, ['organization' => $org->slug]);
 
-        // Lot R3 : le lien de desinscription des relances (`reminders_unsubscribed_at`).
-        $desinscription = '#';
+        // TASK-1925 R3 — lien signe, scope a l'organisation du membre. L'apercu
+        // (membre fictif) montre un lien de la bonne forme, qui ne mene a rien.
+        $desinscription = RelanceSubscriptionController::urlDesinscription($user);
 
         $vars = $this->emailer->availableVariables($user) + [
             'recipient_name' => $user->publicDisplayName(),

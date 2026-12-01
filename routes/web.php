@@ -149,6 +149,7 @@ use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
+use App\Http\Controllers\RelanceSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\ReviewController;
@@ -215,6 +216,10 @@ Route::post('/locale/{locale}', [LocaleController::class, 'switch'])->name('loca
 Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
 Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
 Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+// TASK-1925 R3 — desinscription des relances ciblees, meme circuit (lien SIGNE, sans connexion).
+Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
 Route::get('/explorer', [ExplorerController::class, 'index'])->middleware(['auth', 'organization.member'])->name('explorer');
 Route::view('/about', 'about')->name('about');
 
@@ -555,6 +560,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
     // TASK-1883 — case « Newsletter hebdomadaire » des preferences.
     Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+    // TASK-1925 R3 — case « Relances » des preferences.
+    Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
     Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
     // TASK-1877 — « Notifications sur cet appareil », sur sa PROPRE page.
     // Declarees AVANT les routes `{notification}` par precaution d'ordre.
@@ -1728,6 +1735,10 @@ Route::prefix('/org/{organization}')
         Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
         Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
         Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+        // TASK-1925 R3 — desinscription des relances, scopee a l'organisation du membre.
+        Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+        Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+        Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
         // TASK-1442 — SW-8a : la surface publique du Shell Welcome (lecture pure + premier geste). Distincte du Shell membre.
         Route::get('/shell', [GuestShellController::class, 'show'])->middleware('throttle:60,1')->name('shell.show');
         Route::post('/shell/message', [GuestShellController::class, 'message'])->middleware('throttle:30,1')->name('shell.message');
@@ -2006,6 +2017,8 @@ Route::prefix('/org/{organization}')
             Route::get('/notifications/preferences', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
             Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
             Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+            // TASK-1925 R3 — case « Relances » des preferences.
+            Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
             Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
             // TASK-1877 — meme page « cet appareil », forme Organization.
             Route::get('/notifications/appareil', [NotificationDeviceController::class, 'edit'])->name('notifications.device.edit');

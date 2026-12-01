@@ -63,6 +63,29 @@ return [
     'option_offers' => 'with current offers',
     'option_excluded' => 'Excluded Loops: :list',
 
+    // TASK-1925 R3 — unsubscribing from reminders (signed link, preferences).
+    'unsubscribe' => [
+        'title' => 'Reminders',
+        'question_title' => 'Stop receiving reminders from :org?',
+        'question_text' => 'Every now and then, :org writes to help you take a first step: a request, an offer, a Loop to join. These reminders will no longer reach :email.',
+        'confirm_button' => 'Unsubscribe',
+        'keep_link' => 'Keep the reminders',
+        'scope_note' => 'The newsletter and your other notifications stay the same.',
+        'done_title' => 'Done',
+        'done' => 'Reminders from :org will no longer reach :email.',
+        'done_hint' => 'Clicked by mistake? You can undo it here, or later in your notification settings.',
+        'undo_button' => 'Resubscribe',
+        'resubscribed_title' => 'Noted',
+        'resubscribed' => 'Reminders from :org will reach :email again.',
+        'back_link' => 'Go to :org',
+        'preference_title' => 'Reminders',
+        'preference_hint' => 'Every now and then, an email to help you take a first step: a request, an offer, a Loop to join.',
+        'preference_label' => 'Receive reminders',
+        'save' => 'Save',
+        'subscribed' => 'You will receive reminders.',
+        'unsubscribed' => 'You will no longer receive reminders.',
+    ],
+
     'recipients_legend' => 'Recipients',
     'scope_all' => 'All organizations',
     'scope_selection' => 'Selected organizations',
@@ -71,6 +94,7 @@ return [
     'excluded_intro' => 'Left out:',
     'excluded_none' => 'Nobody is left out.',
     'excluded' => [
+        'desinscrits' => 'unsubscribed from reminders',
         'bloques' => 'blocked',
         'non_verifies' => 'unverified email',
         'en_attente' => 'account(s) awaiting approval',

@@ -195,7 +195,7 @@ class TASK1925PageRelancesTest extends TestCase
             $this->assertNotContains($ecarte->id, $destinataires);
         }
         $this->assertSame(
-            ['bloques' => 2, 'non_verifies' => 1, 'en_attente' => 1, 'sans_boucle_ouverte' => 0],
+            ['bloques' => 2, 'desinscrits' => 0, 'non_verifies' => 1, 'en_attente' => 1, 'sans_boucle_ouverte' => 0],
             $relances->exclusions([], RelancesCiblees::SANS_DEMANDE),
             'Le banni non verifie compte une fois, parmi les bloques.',
         );
@@ -236,7 +236,7 @@ class TASK1925PageRelancesTest extends TestCase
         $this->assertStringNotContainsString('{categories', $simple['html']);
         // Le superadmin et Yves ont une demande : les deux autres membres n'en ont pas.
         $this->assertSame(2, $simple['recipients']);
-        $this->assertSame(['bloques' => 0, 'non_verifies' => 0, 'en_attente' => 0, 'sans_boucle_ouverte' => 0], $simple['excluded']);
+        $this->assertSame(['bloques' => 0, 'desinscrits' => 0, 'non_verifies' => 0, 'en_attente' => 0, 'sans_boucle_ouverte' => 0], $simple['excluded']);
 
         $avecListe = $apercu(['show_requests' => true]);
         $this->assertStringContainsString('Ce que d’autres membres souhaitent recevoir', $avecListe['html']);

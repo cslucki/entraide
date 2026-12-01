@@ -1,5 +1,6 @@
 {{--
     TASK-1883 — desinscription de la newsletter, sans connexion (lien signe).
+    TASK-1925 R3 — sert aussi les relances ciblees (`$textes = 'relances.unsubscribe'`).
 
     Ecran aux couleurs de l'Organization DU MEMBRE (jetons de son theme) : c'est
     sa newsletter qu'il quitte, pas « BouclePro ». Le motif central est la
@@ -9,6 +10,9 @@
     Etats : question | desinscrit | reinscrit.
 --}}
 @php
+    // TASK-1925 R3 — le meme ecran sert la desinscription des relances, avec ses
+    // propres textes (`relances.unsubscribe`) ; la newsletter garde les siens.
+    $textes ??= 'newsletter';
     $nomOrg = $organisation?->name ?? config('app.name', 'BouclePro');
     $logo = $organisation?->logo_url;
     $couleur = fn (string $cle, string $repli) => preg_match('/^#[0-9A-Fa-f]{3,8}$/', (string) ($tokens[$cle] ?? '')) ? $tokens[$cle] : $repli;
@@ -26,7 +30,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
-    <title>{{ __('newsletter.title') }} — {{ $nomOrg }}</title>
+    <title>{{ __($textes.'.title') }} — {{ $nomOrg }}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     {{-- TASK-1737 — contrat PWA obligatoire sur tout document HTML complet. --}}
     <x-pwa-head />
@@ -120,32 +124,32 @@
         <p class="nl-org">{{ $nomOrg }}</p>
 
         @if($etat === 'question')
-            <h1>{{ __('newsletter.question_title', ['org' => $nomOrg]) }}</h1>
-            <p class="nl-texte">{!! __('newsletter.question_text', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
+            <h1>{{ __($textes.'.question_title', ['org' => $nomOrg]) }}</h1>
+            <p class="nl-texte">{!! __($textes.'.question_text', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
             <div class="nl-actions">
                 <form method="POST" action="{{ $urlConfirmer }}">
                     @csrf
-                    <button type="submit" class="nl-bouton" data-newsletter-unsubscribe-confirm>{{ __('newsletter.confirm_button') }}</button>
+                    <button type="submit" class="nl-bouton" data-newsletter-unsubscribe-confirm>{{ __($textes.'.confirm_button') }}</button>
                 </form>
-                <a href="{{ $accueil }}" class="nl-lien">{{ __('newsletter.keep_link') }}</a>
+                <a href="{{ $accueil }}" class="nl-lien">{{ __($textes.'.keep_link') }}</a>
             </div>
-            <p class="nl-note">{{ __('newsletter.scope_note') }}</p>
+            <p class="nl-note">{{ __($textes.'.scope_note') }}</p>
         @elseif($etat === 'desinscrit')
-            <h1 data-newsletter-unsubscribed>{{ __('newsletter.done_title') }}</h1>
-            <p class="nl-texte">{!! __('newsletter.done', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
+            <h1 data-newsletter-unsubscribed>{{ __($textes.'.done_title') }}</h1>
+            <p class="nl-texte">{!! __($textes.'.done', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
             <div class="nl-actions">
                 <form method="POST" action="{{ $urlAnnuler }}">
                     @csrf
-                    <button type="submit" class="nl-bouton nl-bouton--doux" data-newsletter-resubscribe>{{ __('newsletter.undo_button') }}</button>
+                    <button type="submit" class="nl-bouton nl-bouton--doux" data-newsletter-resubscribe>{{ __($textes.'.undo_button') }}</button>
                 </form>
-                <a href="{{ $accueil }}" class="nl-lien">{{ __('newsletter.back_link', ['org' => $nomOrg]) }}</a>
+                <a href="{{ $accueil }}" class="nl-lien">{{ __($textes.'.back_link', ['org' => $nomOrg]) }}</a>
             </div>
-            <p class="nl-note">{{ __('newsletter.done_hint') }}</p>
+            <p class="nl-note">{{ __($textes.'.done_hint') }}</p>
         @else
-            <h1 data-newsletter-resubscribed>{{ __('newsletter.resubscribed_title') }}</h1>
-            <p class="nl-texte">{!! __('newsletter.resubscribed', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
+            <h1 data-newsletter-resubscribed>{{ __($textes.'.resubscribed_title') }}</h1>
+            <p class="nl-texte">{!! __($textes.'.resubscribed', ['org' => e($nomOrg), 'email' => '<strong>'.e($compte->email).'</strong>']) !!}</p>
             <div class="nl-actions">
-                <a href="{{ $accueil }}" class="nl-lien">{{ __('newsletter.back_link', ['org' => $nomOrg]) }}</a>
+                <a href="{{ $accueil }}" class="nl-lien">{{ __($textes.'.back_link', ['org' => $nomOrg]) }}</a>
             </div>
         @endif
 
