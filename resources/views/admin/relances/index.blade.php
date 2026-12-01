@@ -21,11 +21,12 @@
             demandes: false,
             propositions: false,
             exclues: [],
+            confirmer: false,
             rendu: null, chargement: false, erreur: null, minuteur: null,
             planifier() { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.apercu(), 350); },
             async apercu() {
                 if (this.scope === 'selection' && this.ids.length === 0) { this.rendu = null; this.erreur = @js(__('relances.select_at_least_one')); return; }
-                this.chargement = true; this.erreur = null;
+                this.chargement = true; this.erreur = null; this.confirmer = false;
                 try {
                     const r = await fetch(@js(route('admin.relances.preview')), {
                         method: 'POST',
@@ -139,6 +140,34 @@
                 </p>
                 <p class="text-xs text-gray-500 dark:text-gray-400" x-text="ecartes()" data-admin-relances-excluded></p>
             </fieldset>
+
+            {{-- TASK-1925 R2 — l'envoi. Les champs suivent les choix ci-dessus ; une
+                 confirmation en ligne (pas de boite de dialogue) rappelle le nombre. --}}
+            <form method="POST" action="{{ route('admin.relances.store') }}" class="{{ $carte }} space-y-3" data-admin-relances-send>
+                @csrf
+                <input type="hidden" name="public" :value="relance">
+                <input type="hidden" name="scope" :value="scope">
+                <template x-for="id in ids" :key="id"><input type="hidden" name="organization_ids[]" :value="id"></template>
+                <input type="hidden" name="show_requests" :value="demandes && listes[relance] && listes[relance].demande_aide ? 1 : 0">
+                <input type="hidden" name="show_offers" :value="propositions && listes[relance] && listes[relance].proposition_aide ? 1 : 0">
+                <template x-for="id in exclues" :key="id"><input type="hidden" name="excluded_loop_ids[]" :value="id"></template>
+
+                <span class="block text-sm font-medium text-gray-700 dark:text-gray-200">{{ __('relances.send_legend') }}</span>
+                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('relances.send_help') }}</p>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <button type="button" x-show="! confirmer" x-on:click="confirmer = true"
+                            :disabled="! rendu || chargement || rendu.recipients === 0"
+                            class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                            data-admin-relances-send-button>{{ __('relances.send') }}</button>
+                    <template x-if="confirmer && rendu">
+                        <div class="flex w-full flex-wrap items-center justify-end gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200" data-admin-relances-confirm>
+                            <span class="mr-auto" x-text="@js(__('relances.send_confirm')).replace(':n', rendu.recipients)"></span>
+                            <button type="button" x-on:click="confirmer = false" class="rounded-lg border border-amber-300 px-3 py-1.5 font-medium hover:bg-amber-100 dark:border-amber-700 dark:hover:bg-amber-900/40">{{ __('relances.send_cancel') }}</button>
+                            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-1.5 font-semibold text-white hover:bg-indigo-700" data-admin-relances-confirm-button>{{ __('relances.send_confirm_button') }}</button>
+                        </div>
+                    </template>
+                </div>
+            </form>
         </div>
 
         <section class="{{ $carte }} min-w-0" data-admin-relances-preview>
@@ -180,4 +209,23 @@
             </template>
         </section>
     </div>
+
+    {{-- TASK-1925 R2 — les dernieres relances. --}}
+    @if($historique->isNotEmpty())
+        <section class="mt-8 {{ $carte }}" data-admin-relances-history>
+            <h2 class="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">{{ __('relances.history_title') }}</h2>
+            <ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
+                @foreach($historique as $envoi)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <a href="{{ route('admin.relances.show', $envoi) }}" class="text-indigo-600 hover:underline dark:text-indigo-400">
+                            {{ $envoi->created_at->timezone('Europe/Paris')->format('d/m/Y H:i') }}
+                            — {{ __('relances.publics.'.$envoi->member_filter) }}
+                            — {{ $envoi->organizations->isEmpty() ? __('relances.history_all_orgs') : $envoi->organizations->pluck('name')->join(', ') }}
+                        </a>
+                        <span class="text-gray-500">{{ __('relances.history_sent', ['sent' => $envoi->sent_count, 'total' => $envoi->total_recipients]) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 </x-admin-layout>

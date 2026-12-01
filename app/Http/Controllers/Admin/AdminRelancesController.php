@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BulkEmailSend;
 use App\Models\Loop;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\BulkEmailSendService;
 use App\Support\Email\RelancesCiblees;
 use App\Support\Email\SystemEmailTemplateResolver;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -20,7 +23,9 @@ use Illuminate\View\View;
  * relance (l'etape qui manque) et les organisations, on voit combien de
  * membres la recevront et qui est ecarte, et l'email reel en apercu.
  *
- * Lot R1 : la page et son apercu. L'envoi vient au lot R2.
+ * Lot R1 : la page et son apercu. Lot R2 : l'envoi, sur le circuit de la
+ * newsletter (destinataires figes, lots de 50, ecran de progression), et
+ * l'historique.
  */
 class AdminRelancesController extends Controller
 {
@@ -31,7 +36,10 @@ class AdminRelancesController extends Controller
         'presentation' => [RelancesCiblees::SANS_PRESENTATION],
     ];
 
-    public function __construct(private readonly RelancesCiblees $relances) {}
+    public function __construct(
+        private readonly RelancesCiblees $relances,
+        private readonly BulkEmailSendService $envois,
+    ) {}
 
     public function index(SystemEmailTemplateResolver $resolver): View
     {
@@ -62,6 +70,13 @@ class AdminRelancesController extends Controller
                 ->map(fn (Organization $org) => ['organisation' => $org, 'boucles' => $boucles->get($org->id)])
                 ->values(),
             'liensModeles' => $liens,
+            // TASK-1925 R2 — les dernieres relances envoyees.
+            'historique' => BulkEmailSend::query()
+                ->where('content_source', BulkEmailSend::CONTENT_SOURCE_RELANCE)
+                ->with(['organizations:id,name', 'creator:id,first_name,name'])
+                ->latest()
+                ->limit(10)
+                ->get(),
             // TASK-1925 C1 — les listes « en cours » que chaque modele contient.
             'listes' => collect(RelancesCiblees::MODELES)->keys()->mapWithKeys(fn (string $public) => [$public => RelancesCiblees::listesEnCours($public)]),
         ]);
@@ -70,19 +85,7 @@ class AdminRelancesController extends Controller
     /** Apercu reel : l'email d'un membre fictif de la premiere organisation visee, et les destinataires. */
     public function preview(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'public' => ['required', Rule::in(array_keys(RelancesCiblees::MODELES))],
-            'scope' => ['required', 'in:all,selection'],
-            'organization_ids' => ['array', 'required_if:scope,selection'],
-            'organization_ids.*' => ['uuid', 'exists:organizations,id'],
-            'locale' => ['required', 'in:fr,en'],
-            // TASK-1925 C1 (demande Cyril, 01/12) — montrer les demandes / propositions en cours, ou non.
-            'show_requests' => ['sometimes', 'boolean'],
-            'show_offers' => ['sometimes', 'boolean'],
-            // TASK-1925 C2 (demande Cyril, 01/12) — les Boucles a ne pas proposer.
-            'excluded_loop_ids' => ['sometimes', 'array', 'max:1000'],
-            'excluded_loop_ids.*' => ['uuid'],
-        ]);
+        $data = $this->valider($request);
         $ids = $data['scope'] === 'all' ? [] : array_values(array_unique($data['organization_ids'] ?? []));
         $exclues = array_values(array_unique($data['excluded_loop_ids'] ?? []));
 
@@ -109,6 +112,75 @@ class AdminRelancesController extends Controller
             'simple' => $rendu['simple'] ?? null,
             'recipients' => $this->relances->destinataires($ids, $data['public'], $exclues)->count(),
             'excluded' => $this->relances->exclusions($ids, $data['public'], $exclues),
+        ]);
+    }
+
+    /**
+     * TASK-1925 R2 — envoie la relance : destinataires figes maintenant, puis
+     * l'ecran de progression met les lots en file. Pas de garde de frequence
+     * (arbitrage Cyril, 01/12 : « relances manuelles, donc peu importe ») ;
+     * la page demande une confirmation avant d'appeler cette route.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->valider($request, apercu: false);
+
+        $send = $this->envois->createRelanceSend([
+            'public' => $data['public'],
+            'organization_ids' => $data['scope'] === 'all' ? [] : array_values(array_unique($data['organization_ids'] ?? [])),
+            'show_requests' => $request->boolean('show_requests'),
+            'show_offers' => $request->boolean('show_offers'),
+            'excluded_loop_ids' => array_values(array_unique($data['excluded_loop_ids'] ?? [])),
+        ], $request->user());
+
+        return redirect()->route('admin.relances.show', $send);
+    }
+
+    public function show(BulkEmailSend $send): View
+    {
+        abort_unless($send->estRelance(), 404);
+
+        return view('admin.relances.show', [
+            'send' => $send->load('organizations:id,name'),
+            'progression' => $this->envois->progressionNewsletter($send),
+            'exclues' => Loop::query()->whereIn('id', (array) $send->optionRelance('excluded_loop_ids', []))->orderBy('name')->pluck('name'),
+        ]);
+    }
+
+    /** Met le lot suivant (50) en file ; appele en boucle par l'ecran de progression. */
+    public function batch(BulkEmailSend $send): JsonResponse
+    {
+        abort_unless($send->estRelance(), 404);
+
+        $this->envois->sendNextBatch($send, 50);
+
+        return response()->json($this->envois->progressionNewsletter($send->fresh()));
+    }
+
+    public function progress(BulkEmailSend $send): JsonResponse
+    {
+        abort_unless($send->estRelance(), 404);
+
+        return response()->json($this->envois->progressionNewsletter($send->fresh()));
+    }
+
+    /**
+     * @return array{public: string, scope: string, organization_ids?: list<string>, locale?: string, show_requests?: bool, show_offers?: bool, excluded_loop_ids?: list<string>}
+     */
+    private function valider(Request $request, bool $apercu = true): array
+    {
+        return $request->validate([
+            'public' => ['required', Rule::in(array_keys(RelancesCiblees::MODELES))],
+            'scope' => ['required', 'in:all,selection'],
+            'organization_ids' => ['array', 'required_if:scope,selection'],
+            'organization_ids.*' => ['uuid', 'exists:organizations,id'],
+            'locale' => [$apercu ? 'required' : 'nullable', 'in:fr,en'],
+            // TASK-1925 C1 (demande Cyril, 01/12) — montrer les demandes / propositions en cours, ou non.
+            'show_requests' => ['sometimes', 'boolean'],
+            'show_offers' => ['sometimes', 'boolean'],
+            // TASK-1925 C2 (demande Cyril, 01/12) — les Boucles a ne pas proposer.
+            'excluded_loop_ids' => ['sometimes', 'array', 'max:1000'],
+            'excluded_loop_ids.*' => ['uuid'],
         ]);
     }
 }

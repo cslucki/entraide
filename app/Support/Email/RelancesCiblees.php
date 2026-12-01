@@ -152,6 +152,26 @@ final class RelancesCiblees
     }
 
     /**
+     * TASK-1925 R2 — au moment d'envoyer, ce membre a-t-il encore besoin de
+     * la relance ? Les destinataires sont figes a la creation de l'envoi ;
+     * entre-temps, il a pu faire l'etape (une demande, une Boucle), etre
+     * bloque, ou perdre toute Boucle a rejoindre. La MEME regle que
+     * `destinataires()`, relue pour lui seul.
+     *
+     * @param  list<string>  $bouclesExclues
+     */
+    public function aEncoreBesoin(User $user, string $public, array $bouclesExclues = []): bool
+    {
+        if ($user->organization_id === null) {
+            return false;
+        }
+
+        return $this->destinataires([(string) $user->organization_id], $public, $bouclesExclues)
+            ->whereKey($user->getKey())
+            ->exists();
+    }
+
+    /**
      * TASK-1925 C1 (demande Cyril, 01/12) — les listes « en cours » que le
      * modele de cette relance contient, donc les options a proposer :
      * `['demande_aide' => true, 'proposition_aide' => false]`. Lu dans le

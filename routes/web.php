@@ -42,7 +42,6 @@ use App\Http\Controllers\Admin\AdminMemberAiProfileController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\AdminMyPushDevicesController;
 use App\Http\Controllers\Admin\AdminNewsletterController;
-use App\Http\Controllers\Admin\AdminRelancesController;
 use App\Http\Controllers\Admin\AdminNotificationCockpitController;
 use App\Http\Controllers\Admin\AdminNotificationController;
 use App\Http\Controllers\Admin\AdminNotificationInspectorController;
@@ -50,6 +49,7 @@ use App\Http\Controllers\Admin\AdminOrganizationController;
 use App\Http\Controllers\Admin\AdminOrganizationRequestController;
 use App\Http\Controllers\Admin\AdminOutilsController;
 use App\Http\Controllers\Admin\AdminReferralController;
+use App\Http\Controllers\Admin\AdminRelancesController;
 use App\Http\Controllers\Admin\AdminRoadmapController;
 use App\Http\Controllers\Admin\AdminRootDestinationController;
 use App\Http\Controllers\Admin\AdminRssImportController;
@@ -1173,6 +1173,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1925 (demande Cyril, 01/12) — relances ciblees, page soeur de la newsletter.
     Route::get('/relances', [AdminRelancesController::class, 'index'])->name('relances');
     Route::post('/relances/apercu', [AdminRelancesController::class, 'preview'])->name('relances.preview');
+    // TASK-1925 R2 — envoi et suivi, sur le circuit de la newsletter.
+    Route::post('/relances', [AdminRelancesController::class, 'store'])->name('relances.store');
+    Route::get('/relances/{send}', [AdminRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+    Route::post('/relances/{send}/lot', [AdminRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+    Route::get('/relances/{send}/progression', [AdminRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
 
     // Email logs
     // TASK-1380 — supervision des notifications. Il COMPTE, il ne lit pas :
