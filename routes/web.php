@@ -70,6 +70,7 @@ use App\Http\Controllers\Admin\OrgAcquisitionController;
 use App\Http\Controllers\Admin\OrgAdminController;
 use App\Http\Controllers\Admin\OrgCrmController;
 use App\Http\Controllers\Admin\OrgCrmTemplateController;
+use App\Http\Controllers\Admin\OrgEmailLogsController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -2464,6 +2465,10 @@ Route::prefix('/org/{organization}')
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [OrgAdminController::class, 'acceptLoopJoinRequest'])->name('loops.join-requests.accept');
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [OrgAdminController::class, 'rejectLoopJoinRequest'])->name('loops.join-requests.reject');
                 Route::get('/messages', [OrgAdminController::class, 'messages'])->name('messages');
+                // TASK-1924 L3 — les emails envoyes de l'Organization. {emailLog}
+                // est resolu DANS l'Organization par le controller (404 ailleurs).
+                Route::get('/email-logs', [OrgEmailLogsController::class, 'index'])->name('email-logs');
+                Route::get('/email-logs/{emailLog}', [OrgEmailLogsController::class, 'show'])->name('email-logs.show');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');
