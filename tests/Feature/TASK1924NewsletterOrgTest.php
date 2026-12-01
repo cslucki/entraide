@@ -74,7 +74,9 @@ class TASK1924NewsletterOrgTest extends TestCase
             ->assertDontSee('organization_ids', false)
             ->assertSee('action="'.$this->url('organization.admin.newsletter.store').'"', false);
 
-        $this->actingAs($this->adminA)->post($this->url('organization.admin.newsletter.template.create'));
+        // Recette du 01/12 : le message de succes ne s'affiche qu'une fois (la notification du layout).
+        $cree = $this->actingAs($this->adminA)->followingRedirects()->post($this->url('organization.admin.newsletter.template.create'))->assertOk();
+        $this->assertSame(1, substr_count($cree->getContent(), __('org_email.newsletter_template_created')));
         $this->actingAs($this->adminA)->post($this->url('organization.admin.newsletter.template.create'));
 
         $propres = SystemEmailTemplate::query()->where('organization_id', $this->orgA->id)->where('slug', 'weekly_help_digest')->get()->keyBy('locale');

@@ -16,12 +16,7 @@
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('org_email.newsletter_intro', ['organization' => $organization->name]) }}</p>
     </div>
 
-    @foreach(['success' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200', 'error' => 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200'] as $flash => $couleur)
-        @if(session($flash))
-            <div class="mb-5 rounded-xl p-4 text-sm {{ $couleur }}" data-org-newsletter-flash="{{ $flash }}">{{ session($flash) }}</div>
-        @endif
-    @endforeach
-
+    {{-- Les messages de succes et d'erreur : la notification du layout. --}}
     <section class="{{ $carte }} mb-6" data-org-newsletter-template>
         <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ __('org_email.newsletter_template') }}</h2>
         @if($propres->isEmpty())
