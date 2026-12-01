@@ -2925,7 +2925,7 @@ return [
         ],
         'socle' => [
             'title' => 'Socle IA de l\'Organization',
-            'lead' => 'Sans socle, les fonctions sur la clé de l\'Organization sont refusées. Celles sur la clé de la plateforme sont masquées aux membres.',
+            'lead' => 'Sans socle, les fonctions IA de l\'Organization sont refusées, sur sa clé comme sur celle de la plateforme.',
             'available' => 'Disponible',
             'unavailable' => 'Indisponible',
             'enabled' => 'Activé',
@@ -3006,7 +3006,7 @@ return [
             'rerank' => ['title' => 'Reclassement des sources (rerank)', 'desc' => 'Trie les passages trouvés pour ne garder que les plus pertinents.'],
         ],
         'reason' => [
-            'platform_key_ui_only' => 'Sur la clé de la plateforme, le bouton est masqué aux membres, mais l\'appel n\'est pas encore bloqué côté serveur.',
+            'platform_key_socle_incomplete' => 'Sur la clé de la plateforme, l\'appel reste permis tant que l\'interrupteur est allumé : seul le bouton est masqué aux membres.',
             'env_false' => 'Variable d\'environnement :variable = false.',
             'profiles_off' => 'Agent du profil coupé pour cette Organization.',
             'blog_generate_off' => 'Rédaction d\'article coupée pour cette Organization.',

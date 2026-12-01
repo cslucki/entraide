@@ -12,6 +12,7 @@ use App\Support\Ai\NervousSystemMap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,7 @@ use Tests\TestCase;
  */
 class TASK1481NervousSystemMapTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -330,6 +332,9 @@ class TASK1481NervousSystemMapTest extends TestCase
 
     private function page(): string
     {
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->organization);
+
         return $this->actingAs($this->orgAdmin)
             ->get(route('organization.admin.ai-map', ['organization' => $this->organization->slug]))
             ->assertOk()

@@ -173,8 +173,11 @@ final class OrganizationAiFeatureMap
 
     /**
      * Le socle coupe ou incomplet. Sur cle de l'Organization, l'appel est
-     * refuse par `ProviderResolver::resolve()`. Sur cle plateforme, seul le
-     * bouton est masque (`AiSurfaceGate`) : la page le dit.
+     * refuse par `ProviderResolver::resolve()`. Sur cle plateforme, l'appel
+     * est refuse quand l'interrupteur est coupe (`OrganizationAiSocle`,
+     * TASK-1929 correctif 3, Q7). Interrupteur allume mais socle incomplet
+     * (pas de cle, provider refuse) : seul le bouton est masque
+     * (`AiSurfaceGate`), l'appel reste permis. La page le dit.
      *
      * @param  array<string, mixed>  $socle
      * @return list<array{status: string, text: string}>
@@ -187,8 +190,8 @@ final class OrganizationAiFeatureMap
 
         $text = $socle['reason_text'];
 
-        if ($keyKind === self::KEY_PLATFORM) {
-            $text .= ' '.__('admin.ai_org_config.reason.platform_key_ui_only');
+        if ($keyKind === self::KEY_PLATFORM && $socle['enabled']) {
+            $text .= ' '.__('admin.ai_org_config.reason.platform_key_socle_incomplete');
         }
 
         return [$this->lock(self::STATUS_SOCLE_OFF, $text)];

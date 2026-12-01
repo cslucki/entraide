@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Dossiers\OrganizationRagOverview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class TASK1217RagConsoleTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private function dimensions(): int
@@ -347,6 +349,8 @@ class TASK1217RagConsoleTest extends TestCase
         $organization = Organization::factory()->create();
         $admin = User::factory()->create(['organization_id' => $organization->id]);
         $organization->update(['admin_id' => $admin->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
 
         return [$organization->fresh(), $admin];
     }

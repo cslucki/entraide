@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,7 @@ use Tests\TestCase;
  */
 class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -65,6 +67,8 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
         ]);
 
         $this->organization->update(['admin_id' => $this->adminOrg->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->organization);
 
         Http::preventStrayRequests();
         Http::fake();

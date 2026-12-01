@@ -2873,7 +2873,7 @@ return [
         ],
         'socle' => [
             'title' => 'Organization AI foundation',
-            'lead' => 'Without the foundation, features on the Organization key are refused. Features on the platform key are hidden from members.',
+            'lead' => 'Without the foundation, the Organization\'s AI features are refused, on its own key as on the platform key.',
             'available' => 'Available',
             'unavailable' => 'Unavailable',
             'enabled' => 'On',
@@ -2954,7 +2954,7 @@ return [
             'rerank' => ['title' => 'Source reranking', 'desc' => 'Sorts the passages found to keep only the most relevant.'],
         ],
         'reason' => [
-            'platform_key_ui_only' => 'On the platform key, the button is hidden from members, but the call is not yet blocked on the server.',
+            'platform_key_socle_incomplete' => 'On the platform key, the call is still allowed while the switch is on: only the button is hidden from members.',
             'env_false' => 'Environment variable :variable = false.',
             'profiles_off' => 'Profile agent switched off for this Organization.',
             'blog_generate_off' => 'Article drafting switched off for this Organization.',

@@ -23,6 +23,7 @@ use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\AiUsage;
 use App\Support\Ai\BlogExplorerFacilitation;
+use App\Support\Ai\OrganizationAiSocle;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -680,6 +681,10 @@ class BlogExplorerController extends Controller implements HasMiddleware
         // `currentOrganization() ?? user.organization_id`.
         $organization = $this->tenantOf($post);
         $process = AiProcess::fromFeature($feature);
+
+        // TASK-1929 correctif 3 (Q7) — « socle coupe » coupe aussi
+        // l'explorateur (dialogue et note passent ici), sur cle plateforme.
+        OrganizationAiSocle::assertOn($organization);
 
         $provider = AiConfig::get('default_provider') ?: config('ai.default_provider', 'openai');
         $model = AiConfig::get('default_model')

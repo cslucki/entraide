@@ -168,6 +168,7 @@ use App\Http\Controllers\UserAiUsageController;
 use App\Http\Controllers\WorkshopInterestController;
 use App\Http\Controllers\WorkshopPageController;
 use App\Http\Controllers\WorkshopRegistrationController;
+use App\Http\Middleware\EnsureOrganizationAiSocle;
 use App\Http\Middleware\OrgAdminMiddleware;
 use App\Livewire\Admin\ImageOptimizer;
 use App\Livewire\Admin\QueueConsole;
@@ -2632,15 +2633,19 @@ Route::prefix('/org/{organization}')
                 Route::get('/identity', [OrgAdminController::class, 'identity'])->name('identity');
                 Route::post('/identity', [OrgAdminController::class, 'updateIdentity'])->name('identity.update');
 
-                // TASK-1212 : configuration IA du tenant (provider, modele, credential, budget)
-                Route::get('/ai', [OrgAdminController::class, 'ai'])->name('ai');
-                Route::put('/ai', [OrgAdminController::class, 'updateAi'])->name('ai.update');
-                // TASK-1229 : override d'Organization du credit IA par utilisateur
-                // (reglage plateforme / valeur propre / illimite), trace.
-                Route::put('/ai/user-credit', [OrgAdminController::class, 'updateAiUserCredit'])->name('ai.user-credit.update');
-                // TASK-1929 correctif 2 : le mode de cle (TASK-1306) et l'agent
-                // du profil (TASK-1693) se reglent sur la page SuperAdmin
-                // « IA par Organization » (admin.ai-config-organisation.*).
+                // TASK-1929 correctif 3 : les pages IA suivent le socle (404 a l'admin
+                // d'Organization quand il est coupe ; le SuperAdmin passe).
+                Route::middleware(EnsureOrganizationAiSocle::class)->group(function () {
+                    // TASK-1212 : configuration IA du tenant (provider, modele, credential, budget)
+                    Route::get('/ai', [OrgAdminController::class, 'ai'])->name('ai');
+                    Route::put('/ai', [OrgAdminController::class, 'updateAi'])->name('ai.update');
+                    // TASK-1229 : override d'Organization du credit IA par utilisateur
+                    // (reglage plateforme / valeur propre / illimite), trace.
+                    Route::put('/ai/user-credit', [OrgAdminController::class, 'updateAiUserCredit'])->name('ai.user-credit.update');
+                    // TASK-1929 correctif 2 : le mode de cle (TASK-1306) et l'agent
+                    // du profil (TASK-1693) se reglent sur la page SuperAdmin
+                    // « IA par Organization » (admin.ai-config-organisation.*).
+                });
 
                 // Design
                 Route::get('/homepage', [OrgAdminController::class, 'homepage'])->name('homepage');
@@ -2655,69 +2660,72 @@ Route::prefix('/org/{organization}')
                 Route::delete('/themes/{theme}', [OrgAdminController::class, 'themesDestroy'])->name('themes.destroy');
                 Route::post('/themes/{theme}/assign', [OrgAdminController::class, 'themesAssign'])->name('themes.assign');
 
-                // AI
-                // TASK-1223 : hub « IA & connaissances » — l'etat du systeme
-                // IA de l'Organization en une page, liens vers les consoles.
-                Route::get('/ai-cockpit', [OrgAdminController::class, 'aiCockpit'])->name('ai-cockpit');
-                // TASK-1227 : « Comportement IA » — Constitution (lecture
-                // seule), doctrine de l'Organization (versionnee), couverture
-                // du systeme nerveux, bac a sable reel « tester sans publier ».
-                // TASK-1481 — le PLAN de la gouvernance IA : une page READ ONLY
-                // qui nomme chaque autorite, son niveau, si cet Admin peut la
-                // changer, et l'ecran qui la gouverne. Aucune ecriture, aucune
-                // autorite nouvelle — un plan de situation.
-                Route::get('/ai-map', [OrgAdminController::class, 'aiMap'])->name('ai-map');
-                Route::get('/ai-behavior', [OrgAdminController::class, 'aiBehavior'])->name('ai-behavior');
-                Route::put('/ai-behavior/doctrine', [OrgAdminController::class, 'updateAiDoctrine'])->name('ai-behavior.doctrine.update');
-                Route::delete('/ai-behavior/doctrine', [OrgAdminController::class, 'withdrawAiDoctrine'])->name('ai-behavior.doctrine.withdraw');
-                // TASK-1348 — Constitution de CETTE Organization. L'Organization
-                // vient du route model binding : la cible reste explicite meme
-                // pour un Super Admin, qui ne peut ecrire que sur celle qu'il a
-                // ouverte.
-                Route::put('/ai-behavior/constitution', [OrgAdminController::class, 'updateAiConstitution'])->name('ai-behavior.constitution.update');
-                Route::delete('/ai-behavior/constitution', [OrgAdminController::class, 'withdrawAiConstitution'])->name('ai-behavior.constitution.withdraw');
-                // TASK-1349 — page DEDIEE a la Constitution de l'organisation.
-                // Elle partage l'autorite d'ecriture ci-dessus : seul l'ecran
-                // change, jamais la logique de versionnement.
-                Route::get('/constitution', [OrgAdminController::class, 'aiConstitution'])->name('constitution');
-                Route::put('/constitution/publication', [OrgAdminController::class, 'updateAiConstitutionPublication'])->name('constitution.publication');
-                Route::post('/ai-behavior/sandbox', [OrgAdminController::class, 'sandboxAiDoctrine'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-behavior.sandbox');
-                // TASK-1533 — AI Context Inspector V0 : voir la plomberie
-                // reelle pendant qu'elle fonctionne. Meme surface pour l'Admin
-                // Organization et le SuperAdmin (OrgAdminMiddleware), jamais un
-                // second ecran plateforme. Meme limiteur que le bac a sable :
-                // une question posee ici est un VRAI appel IA.
-                Route::get('/ai-context-inspector', [OrgAdminController::class, 'aiContextInspector'])->name('ai-context-inspector');
-                Route::post('/ai-context-inspector', [OrgAdminController::class, 'runAiContextInspector'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-context-inspector.run');
-                Route::get('/ai-supervision', [OrgAdminController::class, 'aiSupervision'])->name('ai-supervision');
-                Route::get('/member-ai-profiles', [OrgAdminController::class, 'memberAiProfiles'])->name('member-ai-profiles');
-                Route::get('/ai-interactions', [OrgAdminController::class, 'aiInteractions'])->name('ai-interactions');
-                // TASK-1217 : console RAG read-only — ce que l'IA connait des
-                // Dossiers de cette Organization, et si l'index est sain.
-                Route::get('/ai-knowledge', [OrgAdminController::class, 'aiKnowledge'])->name('ai-knowledge');
-                // TASK-1226 : fragment de rafraichissement de l'Observatoire
-                // (polling leger, read-only, meme middleware que la page).
-                Route::get('/ai-knowledge/live', [OrgAdminController::class, 'aiKnowledgeLive'])->middleware('throttle:120,1')->name('ai-knowledge.live');
-                // TASK-1307 : inspecter les extraits REELLEMENT indexes d'une
-                // source (metadonnees + contenu des chunks, jamais le vecteur
-                // embedding) — read-only, 0 appel provider.
-                Route::get('/ai-knowledge/sources/{type}/{source}', [OrgAdminController::class, 'aiKnowledgeSourceChunks'])
-                    ->whereIn('type', ['article', 'file'])
-                    ->name('ai-knowledge.source');
-                // TASK-1307 : recherche documentaire BRUTE (pgvector, sans
-                // generation LLM) depuis la console — diagnostic deterministe
-                // du retrieval reel, borne a un embedding de requete par appel.
-                Route::get('/ai-knowledge/search', [OrgAdminController::class, 'aiKnowledgeSearch'])
-                    ->middleware('throttle:20,1')
-                    ->name('ai-knowledge.search');
-                // TASK-1219 : console de consommation IA read-only — ce que la
-                // garde economique compte deja pour cette Organization.
-                Route::get('/ai-consumption', [OrgAdminController::class, 'aiConsumption'])->name('ai-consumption');
-                // TASK-1487 (AI Quality Q2) : « Qualite IA » — la console
-                // SŒUR de la consommation. L'une dit COMBIEN, l'autre dit si
-                // l'on SAIT que ca aide. Read-only, borne a cette
-                // Organization, jamais une conversation.
-                Route::get('/ai-quality', [OrgAdminController::class, 'aiQuality'])->name('ai-quality');
+                // TASK-1929 correctif 3 : meme garde que l'ecran « Intelligence artificielle ».
+                Route::middleware(EnsureOrganizationAiSocle::class)->group(function () {
+                    // AI
+                    // TASK-1223 : hub « IA & connaissances » — l'etat du systeme
+                    // IA de l'Organization en une page, liens vers les consoles.
+                    Route::get('/ai-cockpit', [OrgAdminController::class, 'aiCockpit'])->name('ai-cockpit');
+                    // TASK-1227 : « Comportement IA » — Constitution (lecture
+                    // seule), doctrine de l'Organization (versionnee), couverture
+                    // du systeme nerveux, bac a sable reel « tester sans publier ».
+                    // TASK-1481 — le PLAN de la gouvernance IA : une page READ ONLY
+                    // qui nomme chaque autorite, son niveau, si cet Admin peut la
+                    // changer, et l'ecran qui la gouverne. Aucune ecriture, aucune
+                    // autorite nouvelle — un plan de situation.
+                    Route::get('/ai-map', [OrgAdminController::class, 'aiMap'])->name('ai-map');
+                    Route::get('/ai-behavior', [OrgAdminController::class, 'aiBehavior'])->name('ai-behavior');
+                    Route::put('/ai-behavior/doctrine', [OrgAdminController::class, 'updateAiDoctrine'])->name('ai-behavior.doctrine.update');
+                    Route::delete('/ai-behavior/doctrine', [OrgAdminController::class, 'withdrawAiDoctrine'])->name('ai-behavior.doctrine.withdraw');
+                    // TASK-1348 — Constitution de CETTE Organization. L'Organization
+                    // vient du route model binding : la cible reste explicite meme
+                    // pour un Super Admin, qui ne peut ecrire que sur celle qu'il a
+                    // ouverte.
+                    Route::put('/ai-behavior/constitution', [OrgAdminController::class, 'updateAiConstitution'])->name('ai-behavior.constitution.update');
+                    Route::delete('/ai-behavior/constitution', [OrgAdminController::class, 'withdrawAiConstitution'])->name('ai-behavior.constitution.withdraw');
+                    // TASK-1349 — page DEDIEE a la Constitution de l'organisation.
+                    // Elle partage l'autorite d'ecriture ci-dessus : seul l'ecran
+                    // change, jamais la logique de versionnement.
+                    Route::get('/constitution', [OrgAdminController::class, 'aiConstitution'])->name('constitution');
+                    Route::put('/constitution/publication', [OrgAdminController::class, 'updateAiConstitutionPublication'])->name('constitution.publication');
+                    Route::post('/ai-behavior/sandbox', [OrgAdminController::class, 'sandboxAiDoctrine'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-behavior.sandbox');
+                    // TASK-1533 — AI Context Inspector V0 : voir la plomberie
+                    // reelle pendant qu'elle fonctionne. Meme surface pour l'Admin
+                    // Organization et le SuperAdmin (OrgAdminMiddleware), jamais un
+                    // second ecran plateforme. Meme limiteur que le bac a sable :
+                    // une question posee ici est un VRAI appel IA.
+                    Route::get('/ai-context-inspector', [OrgAdminController::class, 'aiContextInspector'])->name('ai-context-inspector');
+                    Route::post('/ai-context-inspector', [OrgAdminController::class, 'runAiContextInspector'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-context-inspector.run');
+                    Route::get('/ai-supervision', [OrgAdminController::class, 'aiSupervision'])->name('ai-supervision');
+                    Route::get('/member-ai-profiles', [OrgAdminController::class, 'memberAiProfiles'])->name('member-ai-profiles');
+                    Route::get('/ai-interactions', [OrgAdminController::class, 'aiInteractions'])->name('ai-interactions');
+                    // TASK-1217 : console RAG read-only — ce que l'IA connait des
+                    // Dossiers de cette Organization, et si l'index est sain.
+                    Route::get('/ai-knowledge', [OrgAdminController::class, 'aiKnowledge'])->name('ai-knowledge');
+                    // TASK-1226 : fragment de rafraichissement de l'Observatoire
+                    // (polling leger, read-only, meme middleware que la page).
+                    Route::get('/ai-knowledge/live', [OrgAdminController::class, 'aiKnowledgeLive'])->middleware('throttle:120,1')->name('ai-knowledge.live');
+                    // TASK-1307 : inspecter les extraits REELLEMENT indexes d'une
+                    // source (metadonnees + contenu des chunks, jamais le vecteur
+                    // embedding) — read-only, 0 appel provider.
+                    Route::get('/ai-knowledge/sources/{type}/{source}', [OrgAdminController::class, 'aiKnowledgeSourceChunks'])
+                        ->whereIn('type', ['article', 'file'])
+                        ->name('ai-knowledge.source');
+                    // TASK-1307 : recherche documentaire BRUTE (pgvector, sans
+                    // generation LLM) depuis la console — diagnostic deterministe
+                    // du retrieval reel, borne a un embedding de requete par appel.
+                    Route::get('/ai-knowledge/search', [OrgAdminController::class, 'aiKnowledgeSearch'])
+                        ->middleware('throttle:20,1')
+                        ->name('ai-knowledge.search');
+                    // TASK-1219 : console de consommation IA read-only — ce que la
+                    // garde economique compte deja pour cette Organization.
+                    Route::get('/ai-consumption', [OrgAdminController::class, 'aiConsumption'])->name('ai-consumption');
+                    // TASK-1487 (AI Quality Q2) : « Qualite IA » — la console
+                    // SŒUR de la consommation. L'une dit COMBIEN, l'autre dit si
+                    // l'on SAIT que ca aide. Read-only, borne a cette
+                    // Organization, jamais une conversation.
+                    Route::get('/ai-quality', [OrgAdminController::class, 'aiQuality'])->name('ai-quality');
+                });
 
                 // Stats
                 Route::get('/stats/login-history', [OrgAdminController::class, 'loginHistory'])->name('stats.login-history');

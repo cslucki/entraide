@@ -7,6 +7,7 @@ use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  */
 class TASK1306CredentialManagementModeTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private const KEY_A = 'sk-or-task1306-a-never-rendered';
@@ -72,12 +74,14 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $orgAdmin = User::factory()->create(['organization_id' => $organization->id]);
         $organization->update(['admin_id' => $orgAdmin->id]);
 
-        // Aucune ligne : mode effectif platform_managed par defaut.
+        // Aucune ligne : mode effectif platform_managed par defaut. TASK-1929
+        // correctif 3 : sans ligne, le socle est aussi coupe, et la garde des
+        // pages IA refuse avant meme la regle du mode (404).
         $this->actingAs($orgAdmin)
             ->put(route('organization.admin.ai.update', $organization), [
                 'provider' => 'openrouter', 'model' => 'x', 'api_key' => 'sk-forged', 'is_enabled' => 1,
             ])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertDatabaseCount('organization_ai_settings', 0);
 
@@ -312,6 +316,10 @@ class TASK1306CredentialManagementModeTest extends TestCase
                     'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
                 ])
                 ->assertRedirect(route('admin.ai-config-organisation', $organization).'#socle');
+
+            // TASK-1929 correctif 3 : et il allume le socle, sans quoi l'ecran
+            // IA reste ferme a l'admin d'Organization.
+            $this->allumerLeSocleIa($organization);
 
             $orgAdmin = User::factory()->create(['organization_id' => $organization->id]);
             $organization->update(['admin_id' => $orgAdmin->id]);

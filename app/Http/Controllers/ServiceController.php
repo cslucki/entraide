@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProcessImageVariants;
-use App\Support\Images\ImageVariantService;
 use App\Models\Category;
 use App\Models\Organization;
 use App\Models\Service;
@@ -16,9 +15,11 @@ use App\Services\Ai\Exceptions\SupervisionException;
 use App\Services\Ai\SupervisionEconomicScope;
 use App\Services\Ai\SupervisionProviderResolver;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Ai\OrganizationAiSocle;
 use App\Support\Entraide\Atelier;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
+use App\Support\Images\ImageVariantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,6 +120,15 @@ class ServiceController extends Controller
 
         if (! $organization || ! $user || $user->isDeactivated() || $user->organization_id !== $organization->id) {
             abort(404);
+        }
+
+        // TASK-1929 correctif 3 (Q7) — « socle coupe » coupe aussi l'aide a la
+        // redaction d'une proposition, qui tourne sur la cle de la plateforme.
+        // Refus au point d'entree, avant toute lecture metier et tout provider.
+        try {
+            OrganizationAiSocle::assertOn($organization);
+        } catch (AiRefusedException $e) {
+            return $this->formulationRefused($e, $organization);
         }
 
         $categories = Category::where('organization_id', $organization->id)
@@ -224,14 +234,8 @@ class ServiceController extends Controller
             $result = $provider->runScenario($scenario, $promptContent);
         } catch (AiRefusedException $e) {
             // Refus economique AVANT tout appel provider : rien n'est parti,
-            // rien n'est ecrit. Reponse STRUCTUREE, meme contrat JSON que
-            // `BlogController` (T1247) : 429 `{error, code, offers_url}` —
-            // jamais la forme `{suggestion}` d'une reponse IA.
-            return response()->json([
-                'error' => $e->getMessage(),
-                'code' => $e->refusalCode,
-                'offers_url' => $e->offersUrl($organization),
-            ], 429);
+            // rien n'est ecrit.
+            return $this->formulationRefused($e, $organization);
         } catch (SupervisionException $e) {
             Log::error('AI formulation failed', [
                 'scenario' => 'service_offer_master',
@@ -253,6 +257,20 @@ class ServiceController extends Controller
         $suggestion = $this->validateAiSuggestion($result, $organization, $categories, $currentTitle, $currentDescription, $currentCategoryId, $currentDeliveryMode, $currentPointsCost, $pointMin, $pointMax);
 
         return response()->json(['suggestion' => $suggestion]);
+    }
+
+    /**
+     * Un refus AVANT tout appel provider, en reponse STRUCTUREE : meme contrat
+     * JSON que `BlogController` (T1247), 429 `{error, code, offers_url}` —
+     * jamais la forme `{suggestion}` d'une reponse IA.
+     */
+    private function formulationRefused(AiRefusedException $e, Organization $organization): JsonResponse
+    {
+        return response()->json([
+            'error' => $e->getMessage(),
+            'code' => $e->refusalCode,
+            'offers_url' => $e->offersUrl($organization),
+        ], 429);
     }
 
     private function validateAiSuggestion(

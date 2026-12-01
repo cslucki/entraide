@@ -11,6 +11,7 @@ use App\Support\Ai\AiQualityReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,7 @@ use Tests\TestCase;
  */
 class TASK1487AiQualityCockpitTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $a;
@@ -65,6 +67,8 @@ class TASK1487AiQualityCockpitTest extends TestCase
 
         $this->adminB = User::factory()->complete()->create(['organization_id' => $this->b->id]);
         $this->b->forceFill(['admin_id' => $this->adminB->id])->save();
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->a, $this->b);
 
         $this->superAdmin = User::factory()->complete()->create(['organization_id' => $this->a->id, 'is_admin' => true]);
 

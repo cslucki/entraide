@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 class TASK1406KnowledgeInfraCtaTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -195,6 +197,8 @@ class TASK1406KnowledgeInfraCtaTest extends TestCase
         $organization = Organization::factory()->create();
         $admin = User::factory()->create(['organization_id' => $organization->id]);
         $organization->update(['admin_id' => $admin->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
 
         return [$organization->fresh(), $admin];
     }

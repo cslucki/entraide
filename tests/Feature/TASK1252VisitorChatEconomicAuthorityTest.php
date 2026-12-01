@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1252VisitorChatEconomicAuthorityTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     /** Organization plateforme (`is_default`) — n'est jamais le tenant de ce chemin. */
@@ -110,6 +112,10 @@ class TASK1252VisitorChatEconomicAuthorityTest extends TestCase
         ]);
 
         Http::preventStrayRequests();
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->platform, $this->tenant, $this->elsewhere);
     }
 
     // ------------------------------------------------------------------
@@ -135,8 +141,7 @@ class TASK1252VisitorChatEconomicAuthorityTest extends TestCase
     /** Budget Organization atteint : plafond minuscule + une depense connue ce mois-ci (autre chemin). */
     private function reachOrganizationBudget(Organization $organization, User $spender): void
     {
-        OrganizationAiSetting::factory()->create([
-            'organization_id' => $organization->id,
+        $this->reglerLeSocleIa($organization->id, [
             'provider' => 'openrouter',
             'model' => 'router/catalogued',
             'api_key' => 'sk-tenant',

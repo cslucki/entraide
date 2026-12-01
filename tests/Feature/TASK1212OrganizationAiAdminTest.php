@@ -49,12 +49,21 @@ class TASK1212OrganizationAiAdminTest extends TestCase
     /**
      * TASK-1306 : `credential_management_mode` par defaut est `platform_managed`
      * — sans configuration prealable (donc sans mode explicite non plus),
-     * l'admin d'Organization ne voit JAMAIS le formulaire ni le champ
-     * api_key, seulement un statut.
+     * personne ne voit le formulaire ni le champ api_key, seulement un statut.
+     *
+     * TASK-1929 correctif 3 : sans configuration, le socle est coupe, donc
+     * l'admin d'Organization n'atteint plus la page (404, comme sa section IA
+     * du rail). Le statut reste lisible au SuperAdmin.
      */
     public function test_the_organization_admin_sees_the_ai_page_without_any_configuration(): void
     {
-        $html = $this->actingAs($this->orgAdmin)
+        $this->actingAs($this->orgAdmin)
+            ->get(route('organization.admin.ai', $this->organization))
+            ->assertNotFound();
+
+        $superAdmin = User::factory()->create(['organization_id' => $this->organization->id, 'is_admin' => true]);
+
+        $html = $this->actingAs($superAdmin)
             ->get(route('organization.admin.ai', $this->organization))
             ->assertOk()
             ->assertSee(__('admin.organization_ai'))

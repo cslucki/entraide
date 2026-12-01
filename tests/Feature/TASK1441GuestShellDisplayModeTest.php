@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
  */
 class TASK1441GuestShellDisplayModeTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private const SW6_TABLES = ['guest_visitors', 'guest_conversations', 'guest_messages'];
@@ -214,6 +216,9 @@ class TASK1441GuestShellDisplayModeTest extends TestCase
 
     public function test_the_org_admin_sees_the_effective_decision_not_only_the_preference(): void
     {
+        // TASK-1929 correctif 3 : la console de l'OrgAdmin suit le socle. Il
+        // est allume, sans cle : toujours « aucune autorite IA ».
+        $this->allumerLeSocleIa($this->org);
         $this->policies->update($this->org, ['enabled' => true, 'display_mode' => GuestShellDisplayMode::SHELL_FIRST]);
         $consumption = $this->actingAs($this->orgAdmin)->get(route('organization.admin.ai-consumption', ['organization' => $this->org->slug]))->assertOk()->getContent();
         $this->assertStringContainsString('data-consumption-guest-mode="shell_first"', $consumption);

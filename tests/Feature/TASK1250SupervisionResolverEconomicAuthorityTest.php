@@ -9,7 +9,6 @@ use App\Models\AiProviderInvocation;
 use App\Models\Category;
 use App\Models\MemberAiProfile;
 use App\Models\Organization;
-use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use App\Services\Ai\AiUserCreditSettings;
 use App\Services\Ai\Exceptions\SupervisionException;
@@ -20,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -40,6 +40,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1250SupervisionResolverEconomicAuthorityTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     /** Organization PLATEFORME (`is_default`) : tenant de record du banc SuperAdmin. */
@@ -120,6 +121,10 @@ class TASK1250SupervisionResolverEconomicAuthorityTest extends TestCase
         app()->setLocale('fr');
 
         Http::preventStrayRequests();
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->platform, $this->tenant, $this->adminHome);
     }
 
     // ------------------------------------------------------------------
@@ -259,8 +264,7 @@ class TASK1250SupervisionResolverEconomicAuthorityTest extends TestCase
     /** Budget Organization atteint : plafond minuscule + une depense connue ce mois-ci (autre chemin). */
     private function reachOrganizationBudget(Organization $organization, User $spender): void
     {
-        OrganizationAiSetting::factory()->create([
-            'organization_id' => $organization->id,
+        $this->reglerLeSocleIa($organization->id, [
             'provider' => 'openai',
             'model' => 'gpt-catalogued',
             'api_key' => 'sk-tenant',

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Organization;
+use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -16,9 +18,15 @@ use Tests\TestCase;
  * Le reglage du SuperAdmin est `organizations.ai_shell_enabled` : la case
  * « Activé » de « Assistant BouclePro IA » sur /admin/ai-config, « la
  * premiere case coupe tout ».
+ *
+ * TASK-1929 correctif 3 (decision de Cyril, 01/12) : « l'IA de
+ * l'Organization » est son SOCLE (`organization_ai_settings.is_enabled`,
+ * page « IA par Organization »), plus l'assistant seul. La section suit donc
+ * le socle ; couper l'assistant la laisse (TASK1929VerrousServeurSocleTest).
  */
 class TASK1926RailIaMasqueTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $org;
@@ -46,6 +54,8 @@ class TASK1926RailIaMasqueTest extends TestCase
 
     public function test_la_section_ia_est_dans_le_rail_quand_l_ia_est_active(): void
     {
+        $this->allumerLeSocleIa($this->org);
+
         $html = $this->tableauDeBord();
 
         $this->assertStringContainsString('data-org-admin-ia-section', $html);
@@ -54,7 +64,7 @@ class TASK1926RailIaMasqueTest extends TestCase
 
     public function test_la_section_ia_disparait_quand_le_superadmin_a_coupe_l_ia(): void
     {
-        $this->org->forceFill(['ai_shell_enabled' => false])->save();
+        OrganizationAiSetting::factory()->disabled()->create(['organization_id' => $this->org->id]);
 
         $html = $this->tableauDeBord();
         // Le rail seul : le contenu du tableau de bord a ses propres tuiles IA.

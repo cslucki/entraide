@@ -207,13 +207,25 @@ final class AiFabContext
      */
     public function isSurfaceRefused(Request $request, Organization $organization): bool
     {
+        return $this->isSurfaceRefusedOnRoute((string) ($request->route()?->getName() ?? ''), $organization);
+    }
+
+    /**
+     * La meme question, posee depuis le NOM de la route de la page.
+     *
+     * TASK-1929 correctif 3 (V2) — un assistant deja ouvert relit la regle a
+     * chaque tour. Dans une requete Livewire, la route courante n'est plus
+     * celle de la page : il passe celle qu'il a retenue au montage.
+     */
+    public function isSurfaceRefusedOnRoute(string $routeName, Organization $organization): bool
+    {
         $refusees = $organization->ai_shell_disabled_surfaces;
 
         if (! is_array($refusees) || $refusees === []) {
             return false;
         }
 
-        $surface = AiShellPageContext::surfaceFor((string) ($request->route()?->getName() ?? ''));
+        $surface = AiShellPageContext::surfaceFor($routeName);
 
         if ($surface === AiShellPageContext::SURFACE_UNKNOWN) {
             return false;
