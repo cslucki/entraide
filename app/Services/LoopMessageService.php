@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\LoopMessageCreated;
+use App\Jobs\ProcessImageVariants;
 use App\Models\BlogPost;
 use App\Models\DossierFile;
 use App\Models\Loop;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Feed\FeedEventRenderer;
+use App\Support\Images\ImageVariantService;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmitter;
 use App\Support\Notifications\NotificationPreferenceResolver;
@@ -67,6 +69,13 @@ class LoopMessageService
                     'metadata' => $metadata,
                     'organization_id' => $loop->organization_id,
                 ]);
+
+                // TASK-1927 — version reduite de chaque image (bulle), HORS
+                // requete : mise en file apres commit, sans effet sous `sync`
+                // (PROD). Couvre aussi les copies d'un transfert.
+                foreach ($message->imagePaths() as $chemin) {
+                    ProcessImageVariants::forUpload('loop_message_image', $chemin, $loop->organization_id);
+                }
 
                 if ($mentions !== []) {
                     $this->notifierLesMentions($loop, $sender, $message, $mentions);
@@ -1197,12 +1206,21 @@ class LoopMessageService
             throw new \RuntimeException('Message cannot be deleted.');
         }
 
+        // TASK-1927 — relevees AVANT : un message supprime n'a plus d'images.
+        $images = $message->imagePaths();
+
         $message->forceFill([
             'deleted_at' => now(),
             'deleted_by' => $user->id,
             'pinned_at' => null,
             'pinned_by_id' => null,
         ])->save();
+
+        // Le message n'est plus affiche : ses versions reduites (fichiers
+        // DERIVES) s'en vont. L'original reste, comme avant cette TASK.
+        foreach ($images as $chemin) {
+            app(ImageVariantService::class)->forget($chemin);
+        }
 
         $loop->touch();
     }

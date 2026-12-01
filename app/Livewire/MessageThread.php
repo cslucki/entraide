@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Jobs\ProcessImageVariants;
 use App\Jobs\SendNewMessageReceivedEmail;
 use App\Models\FeedPost;
 use App\Models\Message;
@@ -871,6 +872,12 @@ class MessageThread extends Component
                 'type' => 'user',
                 'organization_id' => $transactionVerrouillee->organization_id,
             ]);
+
+            // TASK-1927 — version reduite de chaque image (bulle), HORS
+            // requete : mise en file apres commit, sans effet sous `sync`.
+            foreach ($msg->imagePaths() as $chemin) {
+                ProcessImageVariants::forUpload('message_image', $chemin, $transactionVerrouillee->organization_id);
+            }
 
             $transactionVerrouillee->touch();
             $this->markRead();

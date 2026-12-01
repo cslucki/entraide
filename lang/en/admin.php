@@ -2740,6 +2740,9 @@ return [
         'surface_blog_cover' => 'Article covers',
         'surface_service_image' => 'Service images',
         'surface_blog_content' => 'Article images (content)',
+        'surface_feed_image' => 'Feed images',
+        'surface_loop_message_image' => 'Loop images',
+        'surface_message_image' => 'Private conversation images',
         'cli_hint' => 'Command line: php artisan images:optimize --help',
     ],
 

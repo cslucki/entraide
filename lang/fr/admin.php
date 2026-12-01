@@ -2792,6 +2792,9 @@ return [
         'surface_blog_cover' => 'Couvertures d\'articles',
         'surface_service_image' => 'Images de services',
         'surface_blog_content' => 'Images d\'articles (contenu)',
+        'surface_feed_image' => 'Images du Flux',
+        'surface_loop_message_image' => 'Images des Boucles',
+        'surface_message_image' => 'Images des conversations privées',
         'cli_hint' => 'En ligne de commande : php artisan images:optimize --help',
     ],
 

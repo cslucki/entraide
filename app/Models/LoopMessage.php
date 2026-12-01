@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Images\ImageVariantResolver;
 use Database\Factories\LoopMessageFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -107,13 +108,39 @@ class LoopMessage extends Model
         return array_values(array_filter((array) $chemins, fn ($chemin) => is_string($chemin) && $chemin !== ''));
     }
 
-    /** @return list<string> */
+    /**
+     * TASK-1927 — ce que la bulle AFFICHE : la version reduite (480 px) des
+     * qu'elle est prete, l'original sinon.
+     *
+     * @return list<string>
+     */
     public function imageUrls(): array
+    {
+        $resolver = app(ImageVariantResolver::class);
+
+        return array_map(fn (string $chemin) => $resolver->url($chemin, 'cover_sm'), $this->imagePaths());
+    }
+
+    /**
+     * TASK-1927 — ce que l'agrandissement ouvre : toujours l'original.
+     *
+     * @return list<string>
+     */
+    public function originalImageUrls(): array
     {
         return array_map(fn (string $chemin) => Storage::disk('public')->url($chemin), $this->imagePaths());
     }
 
     public function imageUrl(): ?string
+    {
+        if ($this->isDeleted()) {
+            return null;
+        }
+
+        return $this->image_path ? app(ImageVariantResolver::class)->url($this->image_path, 'cover_sm') : null;
+    }
+
+    public function originalImageUrl(): ?string
     {
         if ($this->isDeleted()) {
             return null;
