@@ -875,7 +875,10 @@ return [
     'html_preview_mobile' => 'Mobile',
     // TASK-1923 (demande Cyril, 01/12) — les memes onglets que la newsletter.
     'html_preview_tab_render' => 'Aperçu',
-    'html_preview_tab_code' => 'Code',
+    // TASK-1923 C10 (demande Cyril, 01/12) — trois onglets sur toutes les pages d'email.
+    'html_preview_tab_simple' => 'Code simple',
+    'html_preview_tab_full' => 'HTML complet',
+    'html_preview_same_code' => 'Cet email part tel quel, sans habillage : son HTML complet est le code simple.',
     'locale' => 'Locale',
     'slug' => 'Slug',
     'status' => 'Statut',

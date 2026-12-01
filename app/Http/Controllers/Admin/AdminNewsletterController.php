@@ -93,6 +93,8 @@ class AdminNewsletterController extends Controller
                 : null,
             'subject' => $rendu['subject'] ?? null,
             'html' => $rendu['body'] ?? null,
+            // TASK-1923 C10 — « Code simple » : le contenu, sans l'habillage.
+            'simple' => $rendu['simple'] ?? null,
             'recipients' => $this->envois->newsletterRecipients($ids, $data['demand_count'], $data['offer_count'], $data['blog_count'], $data['event_count'], $data['newcomer_count'], $envoi)->count(),
         ]);
     }

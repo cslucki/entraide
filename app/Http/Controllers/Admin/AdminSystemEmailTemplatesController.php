@@ -256,7 +256,9 @@ class AdminSystemEmailTemplatesController extends Controller
      * Rendu REEL d'un gabarit (theme + variables de demonstration), partage par
      * l'apercu de l'editeur et la page « Tout voir ». N'envoie rien.
      *
-     * @return array{subject: string, html: string}
+     * TASK-1923 C10 — `simple` : le contenu avant l'habillage (« Code simple »).
+     *
+     * @return array{subject: string, html: string, simple: string}
      */
     private function rendre(SystemEmailTemplate $systemEmailTemplate, string $sujet, string $contenu, ?Organization $pour = null): array
     {
@@ -302,7 +304,7 @@ class AdminSystemEmailTemplatesController extends Controller
         $rendu = (string) app(Markdown::class)->render('emails.system-email', ['html' => $html]
             + HabillageOrganisation::pour($organisation, (string) $systemEmailTemplate->slug, $locale));
 
-        return ['subject' => $subject, 'html' => $rendu];
+        return ['subject' => $subject, 'html' => $rendu, 'simple' => $html];
     }
 
     /**

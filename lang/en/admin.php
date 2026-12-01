@@ -868,7 +868,10 @@ return [
     'html_preview_mobile' => 'Mobile',
     // TASK-1923 (Cyril's request, 01/12) — the same tabs as the newsletter.
     'html_preview_tab_render' => 'Preview',
-    'html_preview_tab_code' => 'Code',
+    // TASK-1923 C10 (Cyril's request, 01/12) — three tabs on every email page.
+    'html_preview_tab_simple' => 'Simple code',
+    'html_preview_tab_full' => 'Full HTML',
+    'html_preview_same_code' => 'This email is sent as is, with no layout: its full HTML is the simple code.',
     'locale' => 'Locale',
     'slug' => 'Slug',
     'status' => 'Status',

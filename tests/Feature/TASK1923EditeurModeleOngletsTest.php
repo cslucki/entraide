@@ -29,7 +29,9 @@ class TASK1923EditeurModeleOngletsTest extends TestCase
             ->assertSee('data-template-preview-tab="render"', false)
             ->assertSee('data-template-preview-tab="code"', false)
             ->assertSee('data-template-preview-code', false)
-            ->assertSeeInOrder(['>'.__('admin.html_preview_tab_render').'</button>', '>'.__('admin.html_preview_tab_code').'</button>'], false)
+            // TASK-1923 C10 — + « Code simple » entre les deux.
+            ->assertSee('data-email-code-simple', false)
+            ->assertSeeInOrder(['>'.__('admin.html_preview_tab_render').'</button>', '>'.__('admin.html_preview_tab_simple').'</button>', '>'.__('admin.html_preview_tab_full').'</button>'], false)
             // Le champ modifiable reste celui du code source.
             ->assertSee('name="content_html"', false);
     }

@@ -55,21 +55,24 @@
                         </div>
                     @endif
                     <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">{{ __('admin.common_content') }}</h3>
-                    <div class="bg-gray-50 dark:bg-gray-900 rounded-md p-4 max-h-96 overflow-auto border border-gray-200 dark:border-gray-700 text-sm">
-                        @if($preview)
-                            @if($preview['isHtml'])
-                                {!! $preview['body'] !!}
-                            @else
-                                <pre class="whitespace-pre-wrap font-sans">{{ $preview['body'] }}</pre>
-                            @endif
-                        @elseif($template)
-                            {!! $template->content_html !!}
-                        @elseif($validated['content_format'] === \App\Models\BulkEmailSend::CONTENT_FORMAT_HTML)
-                            {!! markdown($validated['content_raw']) !!}
-                        @else
-                            <pre class="whitespace-pre-wrap font-sans">{{ $validated['content_raw'] }}</pre>
-                        @endif
-                    </div>
+                    {{-- TASK-1923 C10 (demande Cyril, 01/12) — un email HTML se voit en
+                         Aperçu / Code simple / HTML complet. Il part tel quel, sans
+                         habillage (`Mail::html()`) : les deux codes sont le meme. --}}
+                    @php
+                        $htmlEnvoye = match (true) {
+                            (bool) $preview => $preview['isHtml'] ? (string) $preview['body'] : null,
+                            (bool) $template => (string) $template->content_html,
+                            $validated['content_format'] === \App\Models\BulkEmailSend::CONTENT_FORMAT_HTML => (string) markdown($validated['content_raw']),
+                            default => null,
+                        };
+                    @endphp
+                    @if($htmlEnvoye !== null)
+                        <x-admin.email-code-tabs :simple="$htmlEnvoye" :full="$htmlEnvoye" :identiques="true" height="480px" data-admin-bulk-email-preview />
+                    @else
+                        <div class="bg-gray-50 dark:bg-gray-900 rounded-md p-4 max-h-96 overflow-auto border border-gray-200 dark:border-gray-700 text-sm">
+                            <pre class="whitespace-pre-wrap font-sans">{{ $preview ? $preview['body'] : $validated['content_raw'] }}</pre>
+                        </div>
+                    @endif
                 </div>
             </div>
 

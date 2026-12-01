@@ -724,6 +724,8 @@ class BulkEmailSendService
                 'marqueUrl' => $vars['explorer_url'],
             ] + \App\Support\Email\HabillageOrganisation::pour($org, 'weekly_help_digest', $langue)),
             'unsubscribe_url' => $desinscription,
+            // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
+            'simple' => $html,
         ];
     }
 

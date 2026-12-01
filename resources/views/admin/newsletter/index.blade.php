@@ -155,10 +155,12 @@
         <section class="{{ $carte }} min-w-0" data-admin-newsletter-preview>
             <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div class="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm dark:border-gray-700" role="tablist">
-                    <button type="button" role="tab" x-on:click="onglet = 'apercu'" :aria-selected="onglet === 'apercu'"
-                            :class="onglet === 'apercu' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1">Aperçu</button>
-                    <button type="button" role="tab" x-on:click="onglet = 'code'" :aria-selected="onglet === 'code'"
-                            :class="onglet === 'code' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-admin-newsletter-tab-code>Code</button>
+                    {{-- TASK-1923 C10 (demande Cyril, 01/12) : Aperçu / Code simple / HTML complet,
+                         comme sur toutes les pages d'email (composant `admin.email-code-tabs`). --}}
+                    @foreach(['apercu' => __('admin.html_preview_tab_render'), 'simple' => __('admin.html_preview_tab_simple'), 'full' => __('admin.html_preview_tab_full')] as $cleOnglet => $libelleOnglet)
+                        <button type="button" role="tab" x-on:click="onglet = '{{ $cleOnglet }}'" :aria-selected="onglet === '{{ $cleOnglet }}'"
+                                :class="onglet === '{{ $cleOnglet }}' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-email-tab="{{ $cleOnglet }}">{{ $libelleOnglet }}</button>
+                    @endforeach
                 </div>
                 <div class="flex items-center gap-3 text-sm">
                     {{-- TASK-1923 (demande Cyril, 01/12) : modifier les textes du modèle
@@ -192,7 +194,9 @@
                     <iframe x-show="onglet === 'apercu'" :srcdoc="rendu.html" title="Aperçu de la newsletter" sandbox=""
                             style="height: max(70vh, 1100px)" data-admin-newsletter-preview-frame
                             class="w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
-                    <pre x-show="onglet === 'code'" x-text="rendu.html" style="height: max(70vh, 1100px)"
+                    <pre x-show="onglet === 'simple'" x-text="rendu.simple" style="height: max(70vh, 1100px)" data-email-code-simple
+                         class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
+                    <pre x-show="onglet === 'full'" x-text="rendu.html" style="height: max(70vh, 1100px)" data-email-code-full
                          class="overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"></pre>
                 </div>
             </template>
