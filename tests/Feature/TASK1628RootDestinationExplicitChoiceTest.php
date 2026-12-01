@@ -403,14 +403,15 @@ class TASK1628RootDestinationExplicitChoiceTest extends TestCase
      */
     public function test_the_screen_shows_a_synthetic_shell_state_and_links_to_its_own_screen(): void
     {
-        $this->defaultOrganization(null);
+        $organization = $this->defaultOrganization(null);
 
         $screen = $this->actingAs($this->superAdmin())->get(route('admin.homepage'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-root-destination-shell', $screen, 'Le bloc Shell Welcome est absent alors que la racine y aboutit.');
         $this->assertStringContainsString('data-root-destination-shell-state="active"', $screen);
         $this->assertStringContainsString('data-root-destination-shell-mode="'.GuestShellDisplayMode::SHELL_FIRST.'"', $screen);
-        $this->assertStringContainsString(route('admin.shell-welcome-config'), $screen, 'Le lien « Configurer le Shell Welcome » est absent.');
+        // TASK-1929 : le reglage Shell Welcome vit sur la page « IA par Organization ».
+        $this->assertStringContainsString(route('admin.ai-config-organisation', $organization).'#guest-shell-'.$organization->slug, $screen, 'Le lien « Configurer le Shell Welcome » est absent.');
     }
 
     /**

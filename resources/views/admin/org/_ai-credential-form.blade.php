@@ -1,17 +1,28 @@
 {{--
     TASK-1212 / TASK-1306 : LE formulaire d'ecriture du credential IA d'une
-    Organization — UNE seule autorite (OrgAdminController::updateAi()),
-    incluse ici et depuis /admin/ai-organizations (cockpit SuperAdmin).
-    Ne jamais dupliquer ce formulaire ailleurs : inclure ce partiel.
+    Organization. Ne jamais le dupliquer : inclure ce partiel.
+
+    TASK-1929 correctif 2 (decision Q3 revisee), deux usages, UNE logique
+    (`SaveOrganizationAiSocle`) :
+    - page SuperAdmin « IA par Organization » : le socle complet
+      (`$action` = admin.ai-config-organisation.socle) ;
+    - ecran IA de l'Organization, en `organization_managed` : la cle SEULE
+      (`$keyOnly` = true, route organization.admin.ai.update).
 
     Attend en scope : $organization, $setting (OrganizationAiSetting|null),
-    $providers (array), $defaultModel (string), $hasKey (bool).
+    $hasKey (bool) ; et pour le socle complet $providers (array),
+    $defaultModel (string). Optionnels : $action (string), $keyOnly (bool).
 --}}
-<form method="POST" action="{{ route('organization.admin.ai.update', $organization) }}" class="space-y-6" autocomplete="off" data-ai-credential-form="{{ $organization->slug }}">
+@php
+    $keyOnly = $keyOnly ?? false;
+    $action = $action ?? route('organization.admin.ai.update', $organization);
+@endphp
+<form method="POST" action="{{ $action }}" class="space-y-6" autocomplete="off" data-ai-credential-form="{{ $organization->slug }}" data-ai-credential-form-scope="{{ $keyOnly ? 'key' : 'socle' }}">
     @csrf
     @method('PUT')
 
     <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-5">
+        @unless($keyOnly)
         <div>
             <label for="ai-provider-{{ $organization->slug }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('admin.organization_ai_provider') }}</label>
             <select id="ai-provider-{{ $organization->slug }}" name="provider" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm">
@@ -29,6 +40,7 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('admin.organization_ai_model_help', ['model' => $defaultModel]) }}</p>
             @error('model')<p class="text-xs text-red-500 mt-1">{{ $message }}</p>@enderror
         </div>
+        @endunless
 
         <div>
             <label for="ai-api-key-{{ $organization->slug }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('admin.organization_ai_api_key') }}</label>
@@ -55,6 +67,7 @@
             @endif
         </div>
 
+        @unless($keyOnly)
         <div>
             <label for="ai-monthly-budget-{{ $organization->slug }}" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ __('admin.organization_ai_monthly_budget') }}</label>
             <input id="ai-monthly-budget-{{ $organization->slug }}" type="number" step="0.01" min="0" name="monthly_budget_usd" value="{{ old('monthly_budget_usd', $setting?->monthly_budget_usd) }}"
@@ -68,6 +81,7 @@
             <input type="checkbox" name="is_enabled" value="1" @checked(old('is_enabled', $setting?->is_enabled ?? true)) class="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500">
             <span class="text-sm text-gray-700 dark:text-gray-300">{{ __('admin.organization_ai_enabled') }}</span>
         </label>
+        @endunless
     </div>
 
     <div class="flex items-center gap-3">

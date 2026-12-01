@@ -57,6 +57,20 @@ final class OrganizationAiFeatureMap
 
     public const KEY_PLATFORM = 'platform';
 
+    /**
+     * TASK-1929 correctif 2 : le reglage de ces fonctions se fait SUR la page
+     * (un formulaire par reglage, decision Q9) ; la vue choisit le partiel.
+     */
+    public const FORM_PROFILES = 'profiles';
+
+    public const FORM_BLOG = 'blog';
+
+    public const FORM_SHELL = 'shell';
+
+    public const FORM_GUEST_SHELL = 'guest_shell';
+
+    public const FORM_RERANK = 'rerank';
+
     /** Plugin de Boucle « Pour / Contre » (config/loop_plugins.php). */
     private const PLUGIN_MULTI_AI = 'multi_ai_assistants';
 
@@ -194,7 +208,7 @@ final class OrganizationAiFeatureMap
             ...((bool) $organization->ai_profiles_enabled
                 ? []
                 : [$this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.profiles_off'))]),
-        ], setting: $this->setting(route('organization.admin.ai', ['organization' => $organization->slug]), 'org_ai'));
+        ], form: self::FORM_PROFILES);
     }
 
     /** @param  array<string, mixed>  $socle */
@@ -203,9 +217,14 @@ final class OrganizationAiFeatureMap
         return $this->feature($key, self::KEY_PLATFORM, [
             ...$this->socleLocks($socle, self::KEY_PLATFORM),
             ...($enabled ? [] : [$this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.'.$key.'_off'))]),
-        ], setting: $this->setting(route('admin.ai-config'), 'ai_config'), details: [
-            ['label' => __('admin.ai_org_config.detail.limit_per_article'), 'value' => (string) $limit],
-        ]);
+        ],
+            // Un seul formulaire Blog (decision Q9) : il vit sous « Rediger un
+            // article » ; la correction y renvoie.
+            setting: $key === 'blog_generate' ? null : $this->setting('#feature-blog_generate', 'blog_form'),
+            details: [
+                ['label' => __('admin.ai_org_config.detail.limit_per_article'), 'value' => (string) $limit],
+            ],
+            form: $key === 'blog_generate' ? self::FORM_BLOG : null);
     }
 
     /** @param  array<string, mixed>  $socle */
@@ -254,7 +273,7 @@ final class OrganizationAiFeatureMap
             ...(($organization->ai_shell_enabled ?? true)
                 ? []
                 : [$this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.shell_off'))]),
-        ], setting: $this->setting(route('admin.ai-config'), 'ai_config'), surfaces: $surfaces);
+        ], surfaces: $surfaces, form: self::FORM_SHELL);
     }
 
     private function guestShellFeature(Organization $organization): array
@@ -276,12 +295,12 @@ final class OrganizationAiFeatureMap
         };
 
         return $this->feature('guest_shell', self::KEY_ORGANIZATION, $status === null ? [] : [$this->lock($status, $text)],
-            setting: $this->setting(route('admin.shell-welcome-config').'#guest-shell-'.$organization->slug, 'guest_shell'),
             details: [
                 ['label' => __('admin.ai_org_config.detail.guest_max_messages'), 'value' => (string) $policy->max_messages],
                 ['label' => __('admin.ai_org_config.detail.guest_retention_days'), 'value' => (string) $policy->retention_days],
                 ['label' => __('admin.ai_org_config.detail.guest_monthly_budget'), 'value' => '$'.number_format($this->guestShell->effectiveMonthlyBudgetUsd($policy), 2)],
-            ]);
+            ],
+            form: self::FORM_GUEST_SHELL);
     }
 
     /** @param  array<string, mixed>  $socle */
@@ -357,8 +376,7 @@ final class OrganizationAiFeatureMap
             default => [$this->lock(self::STATUS_PLATFORM, $reason)],
         };
 
-        return $this->feature('rerank', self::KEY_ORGANIZATION, $locks,
-            setting: $this->setting(route('admin.organizations.edit', $organization), 'organization_edit'));
+        return $this->feature('rerank', self::KEY_ORGANIZATION, $locks, form: self::FORM_RERANK);
     }
 
     /**
@@ -406,7 +424,7 @@ final class OrganizationAiFeatureMap
      * @param  list<array{key: string, label: string, on: bool}>  $surfaces
      * @return array<string, mixed>
      */
-    private function feature(string $key, string $keyKind, array $locks, ?array $setting = null, array $details = [], array $notes = [], array $surfaces = []): array
+    private function feature(string $key, string $keyKind, array $locks, ?array $setting = null, array $details = [], array $notes = [], array $surfaces = [], ?string $form = null): array
     {
         return [
             'key' => $key,
@@ -419,6 +437,7 @@ final class OrganizationAiFeatureMap
             'details' => $details,
             'surfaces' => $surfaces,
             'setting' => $setting,
+            'form' => $form,
         ];
     }
 

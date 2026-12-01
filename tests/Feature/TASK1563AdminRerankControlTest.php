@@ -198,16 +198,38 @@ class TASK1563AdminRerankControlTest extends TestCase
 
         $this->assertFalse($settings->organizationEnabled((string) $organization->id));
 
+        // TASK-1929 correctif 2 (decision Q9) : la case vit sur la page « IA
+        // par Organization », toujours ecrite par le service (trace).
         $this->actingAs($admin)
-            ->put(route('admin.organizations.update', $organization), $this->organizationPayload($organization, ['rerank_enabled' => '1']))
-            ->assertRedirect();
+            ->put(route('admin.ai-config-organisation.rerank', $organization), ['rerank_enabled' => '1'])
+            ->assertRedirect(route('admin.ai-config-organisation', $organization).'#feature-rerank');
 
         $this->assertTrue($settings->organizationEnabled((string) $organization->id));
+        $this->assertNotNull($settings->lastChange($organization));
 
+        // La fiche de l'Organization ne porte plus la case : l'enregistrer,
+        // avec ou sans le champ, ne touche plus l'autorisation.
         $this->actingAs($admin)
             ->put(route('admin.organizations.update', $organization), $this->organizationPayload($organization))
             ->assertRedirect();
+        $this->assertTrue($settings->organizationEnabled((string) $organization->id), 'la fiche ne doit plus eteindre le rerank par omission');
+        $this->actingAs($admin)
+            ->get(route('admin.organizations.edit', $organization))
+            ->assertOk()
+            ->assertDontSee('name="rerank_enabled"', false);
 
+        $this->actingAs($admin)
+            ->put(route('admin.ai-config-organisation.rerank', $organization), ['rerank_enabled' => '0'])
+            ->assertRedirect();
+
+        $this->assertFalse($settings->organizationEnabled((string) $organization->id));
+
+        // Un admin d'Organization n'ecrit pas ce reglage.
+        $orgAdmin = User::factory()->create(['organization_id' => $organization->id]);
+        $organization->update(['admin_id' => $orgAdmin->id]);
+        $this->actingAs($orgAdmin)
+            ->put(route('admin.ai-config-organisation.rerank', $organization), ['rerank_enabled' => '1'])
+            ->assertForbidden();
         $this->assertFalse($settings->organizationEnabled((string) $organization->id));
     }
 
@@ -259,6 +281,13 @@ class TASK1563AdminRerankControlTest extends TestCase
             ->get(route('admin.organizations.edit', $organization))
             ->assertOk()
             ->assertDontSee('sk-secret-task1563');
+
+        // TASK-1929 : la case vit desormais sur « IA par Organization ».
+        $this->actingAs($admin)
+            ->get(route('admin.ai-config-organisation', $organization))
+            ->assertOk()
+            ->assertSee('data-admin-org-rerank-block', false)
+            ->assertDontSee('sk-secret-task1563');
     }
 
     /**
@@ -277,8 +306,9 @@ class TASK1563AdminRerankControlTest extends TestCase
 
         // Le champ est poste alors que l'ecran l'avait rendu desactive.
         $this->actingAs($admin)
-            ->put(route('admin.organizations.update', $organization), $this->organizationPayload($organization, ['rerank_enabled' => '1']))
-            ->assertRedirect();
+            ->put(route('admin.ai-config-organisation.rerank', $organization), ['rerank_enabled' => '1'])
+            ->assertRedirect()
+            ->assertSessionHas('error');
 
         // Aucune configuration IA fabriquee, aucune autorisation accordee,
         // aucune trace mensongere ecrite.

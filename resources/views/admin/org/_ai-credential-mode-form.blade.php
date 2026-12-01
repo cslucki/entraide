@@ -1,15 +1,14 @@
 {{--
     TASK-1306 : qui gere le credential IA de cette Organization — reserve au
-    SuperAdmin, la garde reelle est cote serveur
-    (OrgAdminController::updateAiCredentialMode()). UNE seule autorite,
-    incluse ici et depuis /admin/ai-organizations.
+    SuperAdmin. TASK-1929 correctif 2 : inclus seulement par la page « IA par
+    Organization » (groupe admin), ecrit par `SaveOrganizationAiSocle`.
 
     Attend en scope : $organization, $credentialMode (string).
 --}}
 <div class="space-y-3" data-ai-credential-mode-panel="{{ $organization->slug }}" data-ai-credential-mode-current="{{ $credentialMode }}">
     <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">{{ __('admin.organization_ai_credential_mode_label') }}</h3>
     <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.organization_ai_credential_mode_help') }}</p>
-    <form method="POST" action="{{ route('organization.admin.ai.credential-mode.update', $organization) }}" class="flex flex-wrap items-center gap-3">
+    <form method="POST" action="{{ route('admin.ai-config-organisation.credential-mode', $organization) }}" class="flex flex-wrap items-center gap-3">
         @csrf
         @method('PUT')
         <select name="credential_management_mode" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 text-sm" data-ai-credential-mode-select>

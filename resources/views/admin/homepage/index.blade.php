@@ -97,7 +97,8 @@
                         @endif
                         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('admin.root_destination_shell_hint') }}</p>
                     </div>
-                    <a href="{{ route('admin.shell-welcome-config') }}"
+                    {{-- TASK-1929 correctif 2 : la politique Shell Welcome se regle sur « IA par Organization ». --}}
+                    <a href="{{ $organization ? route('admin.ai-config-organisation', $organization).'#guest-shell-'.$organization->slug : route('admin.ai-config-organisation') }}"
                        class="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                        data-root-destination-shell-configure>
                         {{ __('admin.root_destination_shell_configure') }}

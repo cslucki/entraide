@@ -30,7 +30,7 @@
 <x-admin-layout>
     <x-slot name="title">{{ __('ai.platform_title') }}</x-slot>
 
-    <div class="space-y-6" x-data="{ openConfigure: null, openDetails: {} }">
+    <div class="space-y-6" x-data="{ openDetails: {} }">
         <div>
             <h1 class="text-2xl font-bold dark:text-white">{{ __('ai.platform_title') }}</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('ai.platform_intro') }}</p>
@@ -128,12 +128,10 @@
                                 <td class="px-4 py-3 text-right font-mono text-xs text-gray-900 dark:text-gray-100">{{ $cost($consumed) }}</td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <div class="flex flex-wrap items-center gap-3">
-                                        <button type="button" @click="openConfigure = '{{ $organization->id }}'" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" title="{{ __('ai.platform_configure_title') }}" data-platform-org-configure="{{ $organization->slug }}">{{ __('ai.platform_configure') }}</button>
-                                        {{-- TASK-1929 : vers la page qui rassemble toutes les fonctions IA de CETTE Organization. --}}
-                                        <a href="{{ route('admin.ai-config-organisation', $organization) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" data-platform-org-ai-config-link="{{ $organization->slug }}">{{ __('admin.ai_org_config.link') }}</a>
+                                        <a href="{{ route('admin.ai-config-organisation', $organization) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" title="{{ __('ai.platform_configure_title') }}" data-platform-org-configure="{{ $organization->slug }}">{{ __('ai.platform_configure') }}</a>
                                         <a href="{{ route('organization.admin.ai-cockpit', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" data-platform-org-cockpit-link="{{ $organization->slug }}">{{ __('ai.platform_link_cockpit') }}</a>
-                                        {{-- TASK-1500 : vers la politique Shell Welcome de CETTE Organization (ancre sur sa ligne). --}}
-                                        <a href="{{ route('admin.shell-welcome-config') }}#guest-shell-{{ $organization->slug }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" data-platform-org-shell-welcome-link="{{ $organization->slug }}">{{ __('admin.guest_shell_observability_nav') }}</a>
+                                        {{-- TASK-1500 puis TASK-1929 : la politique Shell Welcome de CETTE Organization, sur sa page. --}}
+                                        <a href="{{ route('admin.ai-config-organisation', $organization) }}#guest-shell-{{ $organization->slug }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 text-xs font-medium" data-platform-org-shell-welcome-link="{{ $organization->slug }}">{{ __('admin.guest_shell_observability_nav') }}</a>
                                         <button type="button" @click="openDetails['{{ $organization->id }}'] = ! openDetails['{{ $organization->id }}']" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-xs font-medium" data-platform-org-details-toggle="{{ $organization->slug }}">
                                         <span x-text="openDetails['{{ $organization->id }}'] ? '▴ {{ __('ai.platform_details_toggle') }}' : '▾ {{ __('ai.platform_details_toggle') }}'">▾ {{ __('ai.platform_details_toggle') }}</span>
                                         </button>
@@ -219,48 +217,9 @@
 
         <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('ai.economy_authority_note') }}</p>
 
-        {{--
-            TASK-1306 : modales « Configurer », rendues HORS du <table>
-            ci-dessus (invariant TASK-1270 : le tableau lui-meme ne porte
-            jamais de <form> ni de <input>) mais DANS le meme scope Alpine
-            (openConfigure) que les boutons qui les ouvrent. Chaque modale
-            inclut EXACTEMENT le meme partiel que /org/{organization}/admin/ai
-            — meme route, meme controleur, meme validation, meme regle
-            « cle vide = conservee » : aucune deuxieme autorite de credential.
-        --}}
-        @foreach($organizations as $organization)
-            @php
-                $orgSetting = $aiSettingModels->get($organization->id);
-                $orgHasKey = $orgSetting?->hasCredential() ?? false;
-                $orgCredentialMode = \App\Models\OrganizationAiSetting::effectiveCredentialMode($orgSetting);
-            @endphp
-            <div x-show="openConfigure === '{{ $organization->id }}'" x-cloak
-                 class="fixed inset-0 z-50 flex items-center justify-center p-4"
-                 data-platform-org-modal="{{ $organization->slug }}">
-                <div class="absolute inset-0 bg-black/50" @click="openConfigure = null"></div>
-                <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ __('ai.platform_modal_title', ['name' => $organization->name]) }}</h2>
-                        <button type="button" @click="openConfigure = null" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" data-platform-org-modal-close="{{ $organization->slug }}">✕</button>
-                    </div>
-
-                    <div class="mb-6 pb-6 border-b border-gray-100 dark:border-gray-700">
-                        @include('admin.org._ai-credential-mode-form', ['organization' => $organization, 'credentialMode' => $orgCredentialMode])
-                    </div>
-
-                    @include('admin.org._ai-credential-form', [
-                        'organization' => $organization,
-                        'setting' => $orgSetting,
-                        'providers' => $providers,
-                        'defaultModel' => $defaultModel,
-                        'hasKey' => $orgHasKey,
-                    ])
-
-                    <button type="button" @click="openConfigure = null" class="mt-3 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition" data-platform-org-modal-cancel="{{ $organization->slug }}">
-                        {{ __('ai.platform_modal_close') }}
-                    </button>
-                </div>
-            </div>
-        @endforeach
+        {{-- TASK-1929 correctif 2 (decision Q9) : les modales « Configurer »
+             (TASK-1306) sont retirees. Ce cockpit reste en lecture ; le socle
+             et le mode de cle se reglent sur « IA par Organization », un seul
+             formulaire par reglage. --}}
     </div>
 </x-admin-layout>

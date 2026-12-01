@@ -193,13 +193,13 @@ class TASK1441GuestShellDisplayModeTest extends TestCase
         $this->actingAs($this->orgAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertForbidden();
         $this->assertSame(GuestShellDisplayMode::OVERLAY, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
 
-        $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertRedirect(route('admin.shell-welcome-config'))->assertSessionHasNoErrors();
+        $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertRedirect(route('admin.ai-config-organisation', $this->org).'#guest-shell-'.$this->org->slug)->assertSessionHasNoErrors();
         $this->assertSame(GuestShellDisplayMode::SHELL_FIRST, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
         $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), array_merge($payload, ['display_mode' => 'off']))->assertSessionHasErrors('display_mode');
         $this->assertSame(GuestShellDisplayMode::SHELL_FIRST, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
 
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        // TASK-1929 : la configuration Shell Welcome vit sur la page de l'Organization — la mesure suit.
+        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config-organisation', $this->org))->assertOk()->getContent();
         $block = substr($html, strpos($html, 'data-guest-shell-org="org-a-14xx"'));
         $block = substr($block, 0, strpos($block, '</form>'));
         $this->assertStringContainsString('name="display_mode"', $block);

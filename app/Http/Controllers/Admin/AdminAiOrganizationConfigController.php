@@ -2,23 +2,39 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Ai\SaveOrganizationAiSocle;
+use App\Ai\ProviderResolver;
 use App\Http\Controllers\Controller;
+use App\Models\BlogAiConfig;
 use App\Models\Organization;
+use App\Models\OrganizationAiSetting;
+use App\Services\Ai\AiRerankSettings;
+use App\Services\GuestShell\GuestShellPolicyService;
 use App\Support\Ai\OrganizationAiFeatureMap;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
  * TASK-1929 — page SuperAdmin « IA par Organization »
  * (`/admin/ai-config-organisation/{organization:slug}`, decision Q1).
  *
- * Correctif 1 : LECTURE SEULE. Sans slug, un selecteur d'Organization ; avec
- * un slug, l'etat de chaque fonction IA calcule par `OrganizationAiFeatureMap`,
- * qui interroge les autorites existantes. Aucune ecriture, aucune cle rendue.
+ * Correctif 1 : sans slug, un selecteur d'Organization ; avec un slug, l'etat
+ * de chaque fonction IA calcule par `OrganizationAiFeatureMap`, qui interroge
+ * les autorites existantes. Aucune cle rendue.
+ *
+ * Correctif 2 : les reglages SuperAdmin s'ecrivent ici (un seul formulaire par
+ * reglage, decision Q9). Chaque ecriture passe par la logique existante :
+ * `SaveOrganizationAiSocle` (extraite d'OrgAdminController), la colonne
+ * `ai_profiles_enabled` (TASK-1693), `AiRerankSettings::updateOrganization`
+ * (TASK-1563, trace). Blog, assistant et Shell Welcome postent vers leurs
+ * routes `admin.ai-config.*`, qui reviennent ici.
+ *
  * Acces : groupe `admin` (SuperAdmin seulement, decision Q2).
  */
 class AdminAiOrganizationConfigController extends Controller
 {
-    public function show(OrganizationAiFeatureMap $map, ?Organization $organization = null): View
+    public function show(OrganizationAiFeatureMap $map, AiRerankSettings $rerank, GuestShellPolicyService $guestShell, ?Organization $organization = null): View
     {
         $organizations = Organization::query()->orderBy('name')->get(['id', 'name', 'slug']);
 
@@ -30,6 +46,68 @@ class AdminAiOrganizationConfigController extends Controller
             'organization' => $organization,
             'organizations' => $organizations,
             'map' => $map->forOrganization($organization),
+            // Les valeurs courantes des formulaires, lues sans rien creer
+            // (`readForOrganization`, `state()` rend une politique non
+            // sauvegardee). Jamais la cle : le formulaire du socle ne la
+            // relit pas.
+            'forms' => [
+                'setting' => OrganizationAiSetting::query()->where('organization_id', $organization->id)->first(),
+                'providers' => ProviderResolver::ALLOWED_PROVIDERS,
+                'defaultModel' => SaveOrganizationAiSocle::defaultModel(),
+                'blog' => BlogAiConfig::readForOrganization((string) $organization->id),
+                'guestShellState' => $guestShell->state($organization),
+                'rerankEnabled' => $rerank->organizationEnabled((string) $organization->id),
+                'rerankCanBeEnabled' => $rerank->canBeEnabledFor($organization),
+                'rerankPlatformEnabled' => $rerank->platformEnabled(),
+                'rerankLastChange' => $rerank->lastChange($organization),
+            ],
         ]);
+    }
+
+    public function updateSocle(Request $request, Organization $organization, SaveOrganizationAiSocle $socle): RedirectResponse
+    {
+        $socle->saveSocle($organization, $request->validate(SaveOrganizationAiSocle::socleRules()));
+
+        return $this->back($organization, 'socle', __('admin.organization_ai_saved'));
+    }
+
+    public function updateCredentialMode(Request $request, Organization $organization, SaveOrganizationAiSocle $socle): RedirectResponse
+    {
+        $data = $request->validate(SaveOrganizationAiSocle::credentialModeRules());
+        $socle->saveCredentialMode($organization, $data['credential_management_mode']);
+
+        return $this->back($organization, 'socle', __('admin.organization_ai_credential_mode_saved'));
+    }
+
+    public function updateProfiles(Request $request, Organization $organization): RedirectResponse
+    {
+        $data = $request->validate(['ai_profiles_enabled' => ['required', 'boolean']]);
+        $organization->update(['ai_profiles_enabled' => $data['ai_profiles_enabled']]);
+
+        return $this->back($organization, 'feature-profile_agent', __('admin.ai_profile_toggle_saved'));
+    }
+
+    public function updateRerank(Request $request, Organization $organization, AiRerankSettings $rerank): RedirectResponse
+    {
+        $data = $request->validate(['rerank_enabled' => ['required', 'boolean']]);
+
+        // Sans reglage IA, rien a autoriser : le service refuse sans rien
+        // ecrire (TASK-1563), et l'ecran le dit. Le service rend aussi `null`
+        // quand rien ne change : ce n'est pas une erreur, d'ou la question
+        // posee AVANT, a la meme autorite.
+        if (! $rerank->canBeEnabledFor($organization)) {
+            return redirect()->to(route('admin.ai-config-organisation', $organization).'#feature-rerank')
+                ->with('error', __('admin.organization_rerank_requires_ai_config'));
+        }
+
+        $rerank->updateOrganization($organization, (bool) $data['rerank_enabled'], $request->user());
+
+        return $this->back($organization, 'feature-rerank', __('admin.ai_org_config.rerank_saved'));
+    }
+
+    private function back(Organization $organization, string $anchor, string $message): RedirectResponse
+    {
+        return redirect()->to(route('admin.ai-config-organisation', $organization).'#'.$anchor)
+            ->with('success', $message);
     }
 }

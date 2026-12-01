@@ -11,6 +11,11 @@ use Tests\TestCase;
 /**
  * TASK-1212 — administration Organization de la configuration IA. La cle ne
  * traverse jamais l'ecran : ecriture seule, jamais reaffichee.
+ *
+ * TASK-1929 correctif 2 (decision Q3 revisee) : le socle (provider, modele,
+ * budget, interrupteur) s'ecrit sur la page SuperAdmin « IA par
+ * Organization » ; l'ecran de l'Organization n'ecrit plus que SA cle, en mode
+ * `organization_managed`. Les deux passent par `SaveOrganizationAiSocle`.
  */
 class TASK1212OrganizationAiAdminTest extends TestCase
 {
@@ -105,24 +110,17 @@ class TASK1212OrganizationAiAdminTest extends TestCase
 
     public function test_the_admin_configures_provider_model_key_and_budget_and_the_key_is_never_shown(): void
     {
-        // TASK-1306 : le SuperAdmin a prealablement autorise cette
-        // Organization a gerer son propre credential — sans quoi la requete
-        // serait refusee avant meme la validation (couvert par
-        // TASK1306CredentialManagementModeTest).
-        OrganizationAiSetting::factory()->withoutCredential()->create([
-            'organization_id' => $this->organization->id,
-            'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
-        ]);
+        $superAdmin = User::factory()->create(['is_admin' => true, 'organization_id' => $this->otherOrganization->id]);
 
-        $this->actingAs($this->orgAdmin)
-            ->put(route('organization.admin.ai.update', $this->organization), [
+        $this->actingAs($superAdmin)
+            ->put(route('admin.ai-config-organisation.socle', $this->organization), [
                 'provider' => 'openrouter',
                 'model' => 'openai/gpt-4o-mini',
                 'api_key' => 'sk-or-secret-1234',
                 'monthly_budget_usd' => '5.00',
                 'is_enabled' => 1,
             ])
-            ->assertRedirect(route('organization.admin.ai', $this->organization))
+            ->assertRedirect(route('admin.ai-config-organisation', $this->organization).'#socle')
             ->assertSessionHas('success');
 
         $setting = OrganizationAiSetting::query()->where('organization_id', $this->organization->id)->firstOrFail();
@@ -133,15 +131,64 @@ class TASK1212OrganizationAiAdminTest extends TestCase
         $this->assertTrue($setting->is_enabled);
         $this->assertNotNull($setting->api_key_updated_at);
 
-        $html = $this->actingAs($this->orgAdmin)
+        foreach ([
+            route('admin.ai-config-organisation', $this->organization),
+            route('organization.admin.ai', $this->organization),
+        ] as $url) {
+            $html = $this->actingAs($superAdmin)->get($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString('sk-or-secret-1234', $html, $url);
+            $this->assertStringNotContainsString('secret-1234', $html, $url);
+        }
+
+        $this->actingAs($this->orgAdmin)
             ->get(route('organization.admin.ai', $this->organization))
             ->assertOk()
             ->assertSee('data-ai-settings-status="ready"', false)
+            ->assertDontSee('secret-1234');
+    }
+
+    /**
+     * L'admin d'Organization, en `organization_managed`, n'ecrit que SA cle :
+     * un provider ou un modele forges dans la requete ne sont pas lus.
+     */
+    public function test_the_organization_admin_writes_only_its_own_key(): void
+    {
+        $before = OrganizationAiSetting::factory()->withoutCredential()->create([
+            'organization_id' => $this->organization->id,
+            'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
+            'is_enabled' => true,
+            'monthly_budget_usd' => 3,
+        ]);
+
+        $this->actingAs($this->orgAdmin)
+            ->put(route('organization.admin.ai.update', $this->organization), [
+                'provider' => 'ollama',
+                'model' => 'forge',
+                'api_key' => 'sk-or-secret-1234',
+                'monthly_budget_usd' => '99999',
+                'is_enabled' => 0,
+            ])
+            ->assertRedirect(route('organization.admin.ai', $this->organization))
+            ->assertSessionHas('success');
+
+        $setting = $before->fresh();
+        $this->assertSame('sk-or-secret-1234', $setting->api_key);
+        $this->assertNotNull($setting->api_key_updated_at);
+        $this->assertSame($before->provider, $setting->provider);
+        $this->assertSame($before->model, $setting->model);
+        $this->assertSame('3.00', (string) $setting->monthly_budget_usd);
+        $this->assertTrue($setting->is_enabled);
+
+        $html = $this->actingAs($this->orgAdmin)
+            ->get(route('organization.admin.ai', $this->organization))
+            ->assertOk()
             ->assertSee('data-ai-api-key-state="set"', false)
+            ->assertSee('data-ai-credential-form-scope="key"', false)
             ->getContent();
 
-        $this->assertStringNotContainsString('sk-or-secret-1234', $html);
         $this->assertStringNotContainsString('secret-1234', $html);
+        $this->assertStringNotContainsString('name="provider"', $html);
+        $this->assertStringNotContainsString('name="is_enabled"', $html);
     }
 
     public function test_an_empty_key_field_keeps_the_existing_key_and_the_checkbox_clears_it(): void
@@ -153,19 +200,14 @@ class TASK1212OrganizationAiAdminTest extends TestCase
         ]);
 
         $this->actingAs($this->orgAdmin)
-            ->put(route('organization.admin.ai.update', $this->organization), [
-                'provider' => 'openrouter', 'model' => 'openai/gpt-4o', 'api_key' => '', 'is_enabled' => 1,
-            ])
+            ->put(route('organization.admin.ai.update', $this->organization), ['api_key' => ''])
             ->assertRedirect();
 
         $setting = OrganizationAiSetting::query()->where('organization_id', $this->organization->id)->firstOrFail();
         $this->assertSame('sk-keep-me', $setting->api_key);
-        $this->assertSame('openai/gpt-4o', $setting->model);
 
         $this->actingAs($this->orgAdmin)
-            ->put(route('organization.admin.ai.update', $this->organization), [
-                'provider' => 'openrouter', 'model' => 'openai/gpt-4o', 'clear_api_key' => 1, 'is_enabled' => 1,
-            ])
+            ->put(route('organization.admin.ai.update', $this->organization), ['clear_api_key' => 1])
             ->assertRedirect();
 
         $setting->refresh();
@@ -179,20 +221,16 @@ class TASK1212OrganizationAiAdminTest extends TestCase
 
     public function test_an_unknown_provider_or_missing_model_is_refused(): void
     {
-        // TASK-1306 : autorisation prealable requise (voir test precedent).
-        OrganizationAiSetting::factory()->withoutCredential()->create([
-            'organization_id' => $this->organization->id,
-            'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
-        ]);
+        $superAdmin = User::factory()->create(['is_admin' => true, 'organization_id' => $this->otherOrganization->id]);
 
-        $this->actingAs($this->orgAdmin)
-            ->from(route('organization.admin.ai', $this->organization))
-            ->put(route('organization.admin.ai.update', $this->organization), [
+        $this->actingAs($superAdmin)
+            ->from(route('admin.ai-config-organisation', $this->organization))
+            ->put(route('admin.ai-config-organisation.socle', $this->organization), [
                 'provider' => 'anthropic', 'model' => '', 'is_enabled' => 1,
             ])
             ->assertSessionHasErrors(['provider', 'model']);
 
-        $this->assertDatabaseCount('organization_ai_settings', 1);
+        $this->assertDatabaseCount('organization_ai_settings', 0);
     }
 
     public function test_the_global_admin_can_manage_any_organization_configuration(): void
@@ -200,7 +238,7 @@ class TASK1212OrganizationAiAdminTest extends TestCase
         $superAdmin = User::factory()->create(['is_admin' => true, 'organization_id' => $this->otherOrganization->id]);
 
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.update', $this->organization), [
+            ->put(route('admin.ai-config-organisation.socle', $this->organization), [
                 'provider' => 'ollama', 'model' => 'llama3', 'is_enabled' => 0,
             ])
             ->assertRedirect();
@@ -208,5 +246,24 @@ class TASK1212OrganizationAiAdminTest extends TestCase
         $setting = OrganizationAiSetting::query()->where('organization_id', $this->organization->id)->firstOrFail();
         $this->assertSame('ollama', $setting->provider);
         $this->assertFalse($setting->is_enabled);
+
+        // L'ecran de l'Organization n'ecrit plus le socle, pas meme pour le
+        // SuperAdmin : en `platform_managed`, il refuse.
+        $this->actingAs($superAdmin)
+            ->put(route('organization.admin.ai.update', $this->organization), ['api_key' => 'sk-x'])
+            ->assertForbidden();
+        $this->assertNull($setting->fresh()->api_key);
+    }
+
+    /** Le socle s'ecrit sur la page SuperAdmin : un admin d'Organization y est refuse. */
+    public function test_an_organization_admin_cannot_write_the_socle(): void
+    {
+        $this->actingAs($this->orgAdmin)
+            ->put(route('admin.ai-config-organisation.socle', $this->organization), [
+                'provider' => 'openrouter', 'model' => 'x', 'is_enabled' => 1,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('organization_ai_settings', 0);
     }
 }

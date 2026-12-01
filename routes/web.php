@@ -1336,8 +1336,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/ai-config/shell', [AdminAiConfigController::class, 'updateShellConfig'])->name('ai-config.shell');
     // TASK-1429 (SW-1) : politique Shell Welcome par Organization (SuperAdmin).
     Route::post('/ai-config/guest-shell', [AdminAiConfigController::class, 'updateGuestShellConfig'])->name('ai-config.guest-shell');
-    // TASK-1500 : la configuration Shell Welcome par Organization a SA page (decision Cyril 10/09) ; le POST ci-dessus reste l'unique ecriture.
-    Route::get('/shell-welcome-config', [AdminAiConfigController::class, 'guestShellConfig'])->name('shell-welcome-config');
+    // TASK-1929 correctif 2 (decision Q10) : la page est supprimee, la
+    // politique Shell Welcome se regle sur « IA par Organization ». Le nom de
+    // route reste, en redirection permanente, pour les anciens liens.
+    Route::permanentRedirect('/shell-welcome-config', '/admin/ai-organizations')->name('shell-welcome-config');
 
     // Scenario packs (TASK-1240/TASK-1241) : un seul couple (pack, Organization)
     // a la fois, jamais d'action globale non bornee.
@@ -1359,6 +1361,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1929 : « IA par Organization » — toutes les fonctions IA d'UNE
     // Organization et leur etat calcule. Sans slug : selecteur (decision Q1).
     Route::get('/ai-config-organisation/{organization?}', [AdminAiOrganizationConfigController::class, 'show'])->name('ai-config-organisation');
+    // TASK-1929 correctif 2 : les reglages SuperAdmin d'une Organization se
+    // posent ici (decisions Q3 revisee et Q9). Blog, assistant et Shell
+    // Welcome gardent leurs POST `ai-config.*`, appeles depuis cette page.
+    Route::put('/ai-config-organisation/{organization}/socle', [AdminAiOrganizationConfigController::class, 'updateSocle'])->name('ai-config-organisation.socle');
+    Route::put('/ai-config-organisation/{organization}/credential-mode', [AdminAiOrganizationConfigController::class, 'updateCredentialMode'])->name('ai-config-organisation.credential-mode');
+    Route::put('/ai-config-organisation/{organization}/profiles', [AdminAiOrganizationConfigController::class, 'updateProfiles'])->name('ai-config-organisation.profiles');
+    Route::put('/ai-config-organisation/{organization}/rerank', [AdminAiOrganizationConfigController::class, 'updateRerank'])->name('ai-config-organisation.rerank');
     // TASK-1487 (AI Quality Q2) : la MEME lecture, agregee plateforme, avec un
     // filtre Organization. Aucune conversation, aucune cle, aucun secret.
     Route::get('/ai-quality', [AdminAiQualityController::class, 'index'])->name('ai-quality');
@@ -2629,14 +2638,9 @@ Route::prefix('/org/{organization}')
                 // TASK-1229 : override d'Organization du credit IA par utilisateur
                 // (reglage plateforme / valeur propre / illimite), trace.
                 Route::put('/ai/user-credit', [OrgAdminController::class, 'updateAiUserCredit'])->name('ai.user-credit.update');
-                // TASK-1306 : qui gere le credential (plateforme / Organization).
-                // Reserve au SuperAdmin, protection serveur dans le controller —
-                // jamais seulement un masquage cote vue.
-                Route::put('/ai/credential-mode', [OrgAdminController::class, 'updateAiCredentialMode'])->name('ai.credential-mode.update');
-                // TASK-1693 bug AS : « Agents profil IA », rapatrie depuis
-                // /admin/ai-config. Reserve au SuperAdmin, garde dans le
-                // controller — jamais seulement un masquage cote vue.
-                Route::put('/ai/profiles', [OrgAdminController::class, 'updateAiProfiles'])->name('ai.profiles.update');
+                // TASK-1929 correctif 2 : le mode de cle (TASK-1306) et l'agent
+                // du profil (TASK-1693) se reglent sur la page SuperAdmin
+                // « IA par Organization » (admin.ai-config-organisation.*).
 
                 // Design
                 Route::get('/homepage', [OrgAdminController::class, 'homepage'])->name('homepage');

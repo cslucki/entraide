@@ -21,6 +21,11 @@ use Tests\TestCase;
  * est NOUVEAU : la garde serveur `platform_managed`, le changement de mode
  * (reserve SuperAdmin), la configuration inline depuis le cockpit, et
  * l'invariant `main` == Organization scopee.
+ *
+ * TASK-1929 correctif 2 : la configuration inline du cockpit est retiree. Le
+ * mode et le socle s'ecrivent sur la page SuperAdmin « IA par Organization »
+ * (`admin.ai-config-organisation.*`), par `SaveOrganizationAiSocle` ; l'ecran
+ * de l'Organization n'ecrit plus que sa cle, en `organization_managed`.
  */
 class TASK1306CredentialManagementModeTest extends TestCase
 {
@@ -127,34 +132,26 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $foreignAdmin = User::factory()->create(['organization_id' => $foreignOrganization->id]);
         $foreignOrganization->update(['admin_id' => $foreignAdmin->id]);
 
-        // TASK-1692 — les trois acteurs ne recoivent PAS le meme refus, et la
-        // boucle unique d'origine masquait cette distinction. Un membre de
-        // l'Organization (admin d'Organization compris) est bien devant la
-        // bonne porte : son refus est METIER, donc 403. Un admin d'une AUTRE
-        // Organization n'a pas a apprendre que cette surface existe : son refus
-        // est 404, sans oracle. Mesurer les deux separement est plus fort que
-        // l'ancienne boucle, et plus fort que le 404 uniforme que j'avais
-        // d'abord applique par erreur.
+        // TASK-1929 correctif 2 — le mode s'ecrit sur la page SuperAdmin
+        // (groupe `admin`). Le refus est le meme 403 pour TOUT non-SuperAdmin,
+        // de cette Organization ou d'une autre : la porte est celle de la
+        // plateforme, elle ne dit rien de l'Organization visee (TASK-1692).
         $payload = ['credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION];
 
-        foreach ([$orgAdmin, $member] as $insider) {
-            $this->actingAs($insider)
-                ->put(route('organization.admin.ai.credential-mode.update', $organization), $payload)
+        foreach ([$orgAdmin, $member, $foreignAdmin] as $intrus) {
+            $this->actingAs($intrus)
+                ->put(route('admin.ai-config-organisation.credential-mode', $organization), $payload)
                 ->assertForbidden();
         }
-
-        $this->actingAs($foreignAdmin)
-            ->put(route('organization.admin.ai.credential-mode.update', $organization), $payload)
-            ->assertNotFound();
 
         $this->assertDatabaseCount('organization_ai_settings', 0);
 
         $superAdmin = $this->superAdmin();
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.credential-mode.update', $organization), [
+            ->put(route('admin.ai-config-organisation.credential-mode', $organization), [
                 'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
             ])
-            ->assertRedirect(route('organization.admin.ai', $organization))
+            ->assertRedirect(route('admin.ai-config-organisation', $organization).'#socle')
             ->assertSessionHas('success');
 
         $setting = OrganizationAiSetting::query()->where('organization_id', $organization->id)->firstOrFail();
@@ -175,7 +172,7 @@ class TASK1306CredentialManagementModeTest extends TestCase
 
         $superAdmin = $this->superAdmin();
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.credential-mode.update', $organization), [
+            ->put(route('admin.ai-config-organisation.credential-mode', $organization), [
                 'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
             ])
             ->assertRedirect();
@@ -186,7 +183,7 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $this->assertSame(OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION, $setting->credential_management_mode);
     }
 
-    // ── Configuration inline depuis le cockpit (meme autorite) ──────────────
+    // ── Configuration depuis le cockpit : un lien vers la page SuperAdmin ───
 
     public function test_the_cockpit_shows_the_essential_columns_without_relying_on_the_end_of_a_wide_table(): void
     {
@@ -222,17 +219,17 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $organization = Organization::factory()->create(['slug' => 'cockpit-first-setup-1306']);
 
         $listing = $this->actingAs($superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
-        $this->assertStringContainsString('data-platform-org-modal="cockpit-first-setup-1306"', $listing);
-        $this->assertStringContainsString('data-platform-org-credential="not-configured"', $this->rowOf($listing, $organization));
+        $row = $this->rowOf($listing, $organization);
+        $this->assertStringContainsString('data-platform-org-credential="not-configured"', $row);
+        $this->assertStringContainsString('href="'.route('admin.ai-config-organisation', $organization).'"', $row);
 
-        // Meme route que /org/{slug}/admin/ai — la modale ne fait qu'inclure
-        // ce formulaire, elle ne cree aucune deuxieme autorite.
+        // Le lien mene a la page SuperAdmin, seul formulaire du socle.
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.update', $organization), [
+            ->put(route('admin.ai-config-organisation.socle', $organization), [
                 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => self::KEY_A,
                 'monthly_budget_usd' => '10.00', 'is_enabled' => 1,
             ])
-            ->assertRedirect(route('organization.admin.ai', $organization))
+            ->assertRedirect(route('admin.ai-config-organisation', $organization).'#socle')
             ->assertSessionHas('success');
 
         $setting = OrganizationAiSetting::query()->where('organization_id', $organization->id)->firstOrFail();
@@ -253,7 +250,7 @@ class TASK1306CredentialManagementModeTest extends TestCase
         ]);
 
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.update', $organization), [
+            ->put(route('admin.ai-config-organisation.socle', $organization), [
                 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => self::KEY_B, 'is_enabled' => 1,
             ])
             ->assertRedirect();
@@ -262,9 +259,11 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $this->assertSame(self::KEY_B, $setting->api_key);
         $this->assertNotSame(self::KEY_A, $setting->api_key);
 
-        $html = $this->actingAs($superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
-        $this->assertStringNotContainsString(self::KEY_A, $html);
-        $this->assertStringNotContainsString(self::KEY_B, $html);
+        foreach ([route('admin.ai-organizations'), route('admin.ai-config-organisation', $organization)] as $url) {
+            $html = $this->actingAs($superAdmin)->get($url)->assertOk()->getContent();
+            $this->assertStringNotContainsString(self::KEY_A, $html, $url);
+            $this->assertStringNotContainsString(self::KEY_B, $html, $url);
+        }
     }
 
     public function test_an_empty_key_field_from_the_superadmin_keeps_the_existing_key(): void
@@ -278,7 +277,7 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $before = DB::table('organization_ai_settings')->where('organization_id', $organization->id)->first();
 
         $this->actingAs($superAdmin)
-            ->put(route('organization.admin.ai.update', $organization), [
+            ->put(route('admin.ai-config-organisation.socle', $organization), [
                 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => '',
                 'monthly_budget_usd' => '3.00', 'is_enabled' => 1,
             ])
@@ -309,19 +308,19 @@ class TASK1306CredentialManagementModeTest extends TestCase
 
             // Le SuperAdmin bascule le mode.
             $this->actingAs($superAdmin)
-                ->put(route('organization.admin.ai.credential-mode.update', $organization), [
+                ->put(route('admin.ai-config-organisation.credential-mode', $organization), [
                     'credential_management_mode' => OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
                 ])
-                ->assertRedirect(route('organization.admin.ai', $organization));
+                ->assertRedirect(route('admin.ai-config-organisation', $organization).'#socle');
 
             $orgAdmin = User::factory()->create(['organization_id' => $organization->id]);
             $organization->update(['admin_id' => $orgAdmin->id]);
 
-            // L'admin d'Organization peut desormais configurer sa propre cle.
+            // L'admin d'Organization peut desormais poser sa propre cle (la cle
+            // seule : TASK-1929 correctif 2).
             $this->actingAs($orgAdmin)
                 ->put(route('organization.admin.ai.update', $organization), [
-                    'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => self::KEY_A.'-'.$organization->slug,
-                    'is_enabled' => 1,
+                    'api_key' => self::KEY_A.'-'.$organization->slug,
                 ])
                 ->assertRedirect(route('organization.admin.ai', $organization))
                 ->assertSessionHas('success');
@@ -334,7 +333,7 @@ class TASK1306CredentialManagementModeTest extends TestCase
         $listing = $this->actingAs($superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
         foreach ([$main, $scoped] as $organization) {
             $this->assertStringContainsString('data-platform-org-configure="'.$organization->slug.'"', $listing);
-            $this->assertStringContainsString('data-platform-org-modal="'.$organization->slug.'"', $listing);
+            $this->assertStringContainsString('href="'.route('admin.ai-config-organisation', $organization).'"', $this->rowOf($listing, $organization));
             $this->assertStringContainsString('data-platform-org-credential="configured"', $this->rowOf($listing, $organization));
             $this->assertStringContainsString('data-platform-org-credential-mode="'.OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION.'"', $this->rowOf($listing, $organization));
         }
@@ -369,16 +368,20 @@ class TASK1306CredentialManagementModeTest extends TestCase
     public function test_the_replacement_field_is_always_empty_across_every_organization_on_the_cockpit(): void
     {
         $superAdmin = $this->superAdmin();
-        OrganizationAiSetting::factory()->create(['organization_id' => Organization::factory()->create()->id, 'api_key' => self::KEY_A]);
-        OrganizationAiSetting::factory()->withoutCredential()->create(['organization_id' => Organization::factory()->create()->id]);
-        Organization::factory()->create(); // aucune ligne du tout
+        $avecCle = Organization::factory()->create();
+        OrganizationAiSetting::factory()->create(['organization_id' => $avecCle->id, 'api_key' => self::KEY_A]);
+        $sansCle = Organization::factory()->create();
+        OrganizationAiSetting::factory()->withoutCredential()->create(['organization_id' => $sansCle->id]);
+        $sansLigne = Organization::factory()->create(); // aucune ligne du tout
 
-        $html = $this->actingAs($superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
+        // TASK-1929 : le champ vit sur la page « IA par Organization », une par Organization.
+        foreach ([$avecCle, $sansCle, $sansLigne] as $organization) {
+            $html = $this->actingAs($superAdmin)->get(route('admin.ai-config-organisation', $organization))->assertOk()->getContent();
 
-        $matched = preg_match_all('/name="api_key"[^>]*value="([^"]*)"/', $html, $matches);
-        $this->assertGreaterThanOrEqual(3, $matched);
-        foreach ($matches[1] as $value) {
-            $this->assertSame('', $value);
+            $matched = preg_match_all('/name="api_key"[^>]*value="([^"]*)"/', $html, $matches);
+            $this->assertSame(1, $matched, $organization->slug);
+            $this->assertSame('', $matches[1][0]);
+            $this->assertStringNotContainsString(self::KEY_A, $html);
         }
     }
 
