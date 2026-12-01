@@ -29,6 +29,29 @@ final class ProfileLinks
     public const SCHEMAS = ['http', 'https'];
 
     /**
+     * TASK-1928 (cahier, section 4.2) — l'hote d'une URL -> le type qu'elle
+     * designe. UNE seule table : `typeDepuisUrl()` la lit cote serveur (outil
+     * SuperAdmin), et les formulaires la recoivent telle quelle en JSON
+     * (`x-profile-links-editor`), sans liste recopiee en JavaScript.
+     *
+     * Tout autre hote — linkedin.com compris — ne suggere rien.
+     *
+     * @var array<string, string>
+     */
+    public const HOTES = [
+        'tiktok.com' => 'tiktok',
+        'calendly.com' => 'calendly',
+        'linktr.ee' => 'linktree',
+        'instagram.com' => 'instagram',
+        'x.com' => 'twitter',
+        'twitter.com' => 'twitter',
+        'facebook.com' => 'facebook',
+        'fb.com' => 'facebook',
+        'youtube.com' => 'youtube',
+        'youtu.be' => 'youtube',
+    ];
+
+    /**
      * Les types, dans l'ordre ou Cyril les a nommes.
      *
      * `website` figure dans la liste alors qu'un champ « Site web » existe
@@ -177,6 +200,85 @@ final class ProfileLinks
         return is_string($hote) && $hote !== ''
             ? preg_replace('/^www\./', '', $hote)
             : $url;
+    }
+
+    /**
+     * TASK-1928 — le type que designe une URL, ou `null` si son hote n'est
+     * pas dans `HOTES`.
+     *
+     * L'hote doit etre EXACTEMENT un domaine de la table, ou l'un de ses
+     * sous-domaines (`vm.tiktok.com`) — meme regle que `regleLinkedIn()`.
+     * Jamais un « contient » : `faketiktok.com` ou `tiktok.com.evil.fr`
+     * recevraient sinon un logo de marque.
+     *
+     * Une URL sans schema est lue comme le formulaire l'enverra, prefixee de
+     * `https://` (`UpdateProfileInformationRequest::avecSchema()`). Un schema
+     * hors `SCHEMAS` ne suggere rien.
+     */
+    public static function typeDepuisUrl(string $url): ?string
+    {
+        $url = trim($url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', $url) !== 1) {
+            $url = 'https://'.ltrim($url, '/');
+        }
+
+        $schema = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $hote = parse_url($url, PHP_URL_HOST);
+
+        if (! in_array($schema, self::SCHEMAS, true) || ! is_string($hote) || $hote === '') {
+            return null;
+        }
+
+        $hote = preg_replace('/^www\./', '', rtrim(strtolower($hote), '.'));
+
+        foreach (self::HOTES as $domaine => $type) {
+            if ($hote === $domaine || str_ends_with($hote, '.'.$domaine)) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * TASK-1928 — les lignes de depart du bloc « Autres liens »
+     * (`x-profile-links-editor`), telles qu'Alpine les recoit.
+     *
+     * `typeChoisi` (decision D4 : un type choisi a la main n'est plus ecrase)
+     * est VRAI quand le type enregistre contredit l'adresse reconnue :
+     * quelqu'un l'a donc choisi lui-meme, et retoucher l'adresse ne doit pas
+     * le remplacer. Le drapeau survit ainsi au rechargement apres une erreur
+     * de validation, ou `old()` ne renvoie que le type et l'URL.
+     *
+     * `typeAvant` sert au formulaire : le type d'avant un calage automatique,
+     * remis si l'adresse cesse d'etre reconnue en cours de frappe.
+     *
+     * @return list<array{type: string, url: string, _k: int, typeChoisi: bool, typeAvant: null}>
+     */
+    public static function lignesDeFormulaire(mixed $liens): array
+    {
+        $lignes = [];
+
+        foreach (array_values(is_array($liens) ? $liens : []) as $index => $lien) {
+            $type = is_array($lien) && is_string($lien['type'] ?? null) ? $lien['type'] : '';
+            $url = is_array($lien) && is_string($lien['url'] ?? null) ? $lien['url'] : '';
+            $devine = self::typeDepuisUrl($url);
+
+            $lignes[] = [
+                'type' => $type,
+                'url' => $url,
+                '_k' => $index,
+                'typeChoisi' => $devine !== null && $devine !== $type,
+                'typeAvant' => null,
+            ];
+        }
+
+        return $lignes;
     }
 
     /**
