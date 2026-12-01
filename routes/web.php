@@ -74,6 +74,7 @@ use App\Http\Controllers\Admin\OrgCrmTemplateController;
 use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
 use App\Http\Controllers\Admin\OrgEmailLogsController;
 use App\Http\Controllers\Admin\OrgNewsletterController;
+use App\Http\Controllers\Admin\OrgRelancesController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -179,6 +180,7 @@ use App\Livewire\MyFeedPosts;
 use App\Livewire\OrganizationFeed;
 use App\Livewire\ViewFeedPost;
 use App\Models\MemberAiProfile;
+use App\Support\Email\RelancesCiblees;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
 
@@ -2504,6 +2506,17 @@ Route::prefix('/org/{organization}')
                 Route::get('/newsletter/{send}', [OrgNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
                 Route::post('/newsletter/{send}/lot', [OrgNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
                 Route::get('/newsletter/{send}/progression', [OrgNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+                // TASK-1925 R4 — les relances de l'Organization, avec SES textes.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/relances', [OrgRelancesController::class, 'index'])->name('relances');
+                Route::post('/relances/apercu', [OrgRelancesController::class, 'preview'])->name('relances.preview');
+                Route::post('/relances', [OrgRelancesController::class, 'store'])->name('relances.store');
+                Route::post('/relances/modele/{public}', [OrgRelancesController::class, 'createTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->name('relances.template.create');
+                Route::get('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'editTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.edit');
+                Route::put('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'updateTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.update');
+                Route::get('/relances/{send}', [OrgRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+                Route::post('/relances/{send}/lot', [OrgRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+                Route::get('/relances/{send}/progression', [OrgRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
                 // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
                 // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
                 Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');

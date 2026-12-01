@@ -182,13 +182,14 @@ final class RelancesCiblees
      * TASK-1925 C1 (demande Cyril, 01/12) — les listes « en cours » que le
      * modele de cette relance contient, donc les options a proposer :
      * `['demande_aide' => true, 'proposition_aide' => false]`. Lu dans le
-     * modele global francais : un modele modifie fait suivre les options.
+     * modele francais (global, ou celui de `$organisationModele` s'il est
+     * actif, R4) : un modele modifie fait suivre les options.
      *
      * @return array{demande_aide: bool, proposition_aide: bool}
      */
-    public static function listesEnCours(string $public): array
+    public static function listesEnCours(string $public, ?string $organisationModele = null): array
     {
-        $modele = app(SystemEmailTemplateResolver::class)->resolve(self::modele($public), null, 'fr');
+        $modele = app(SystemEmailTemplateResolver::class)->resolve(self::modele($public), $organisationModele, 'fr');
         $cles = HelpDigestBlocks::cles((string) $modele?->content_html);
 
         return [

@@ -63,6 +63,26 @@ return [
     'option_offers' => 'avec les propositions en cours',
     'option_excluded' => 'Boucles exclues : :list',
 
+    // TASK-1925 R4 — l'admin d'organisation et ses textes.
+    'org_intro' => 'Un email envoyé à la main aux membres de :organization à qui il manque une étape. Chaque membre la reçoit dans sa langue, avec le texte commun ou celui de l’organisation.',
+    'org_scope' => 'Les membres de :organization.',
+    'customize_template' => 'Personnaliser le texte',
+    'templates_title' => 'Textes des relances',
+    'templates_help' => 'Une relance part avec le texte commun tant que l’organisation n’a pas le sien. « Personnaliser le texte » en fait une copie, en français et en anglais, à modifier ici.',
+    'template_common' => 'Texte commun',
+    'template_own' => 'Texte de l’organisation',
+    'template_disabled' => 'désactivé, le texte commun part',
+    'template_edit_fr' => 'Modifier (FR)',
+    'template_edit_en' => 'Modifier (EN)',
+    'template_title' => 'Texte de la relance « :public » (:language)',
+    'template_subject' => 'Objet',
+    'template_content' => 'Contenu',
+    'template_content_help' => 'Les codes entre accolades ({demande_aide;3}, {boucles_a_rejoindre}, {categories}…) et les variables ({{ recipient_first_name }}…) sont remplacés à l’envoi. Le résultat se regarde dans l’aperçu de la page Relances.',
+    'template_enabled' => 'Utiliser ce texte (décoché : le texte commun part)',
+    'template_save' => 'Enregistrer',
+    'template_created' => 'Le texte de l’organisation est créé : une copie du texte commun, à modifier ici.',
+    'template_saved' => 'Texte enregistré.',
+
     // TASK-1925 R3 — desinscription des relances (lien signe, preferences). Tutoiement.
     'unsubscribe' => [
         'title' => 'Relances',

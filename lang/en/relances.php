@@ -63,6 +63,26 @@ return [
     'option_offers' => 'with current offers',
     'option_excluded' => 'Excluded Loops: :list',
 
+    // TASK-1925 R4 — organization admin and its own texts.
+    'org_intro' => 'An email sent by hand to members of :organization who are missing a step. Each member receives it in their language, with the common text or the organization’s own.',
+    'org_scope' => 'Members of :organization.',
+    'customize_template' => 'Customize the text',
+    'templates_title' => 'Reminder texts',
+    'templates_help' => 'A reminder uses the common text until the organization has its own. “Customize the text” makes a copy, in French and English, to edit here.',
+    'template_common' => 'Common text',
+    'template_own' => 'Organization’s text',
+    'template_disabled' => 'disabled, the common text is sent',
+    'template_edit_fr' => 'Edit (FR)',
+    'template_edit_en' => 'Edit (EN)',
+    'template_title' => 'Text of the “:public” reminder (:language)',
+    'template_subject' => 'Subject',
+    'template_content' => 'Content',
+    'template_content_help' => 'Codes in braces ({demande_aide;3}, {boucles_a_rejoindre}, {categories}…) and variables ({{ recipient_first_name }}…) are replaced when sending. Check the result in the Reminders page preview.',
+    'template_enabled' => 'Use this text (unchecked: the common text is sent)',
+    'template_save' => 'Save',
+    'template_created' => 'The organization’s text is created: a copy of the common text, to edit here.',
+    'template_saved' => 'Text saved.',
+
     // TASK-1925 R3 — unsubscribing from reminders (signed link, preferences).
     'unsubscribe' => [
         'title' => 'Reminders',
