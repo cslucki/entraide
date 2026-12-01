@@ -150,14 +150,38 @@ final class RelancesCiblees
     }
 
     /**
+     * TASK-1925 C1 (demande Cyril, 01/12) — les listes « en cours » que le
+     * modele de cette relance contient, donc les options a proposer :
+     * `['demande_aide' => true, 'proposition_aide' => false]`. Lu dans le
+     * modele global francais : un modele modifie fait suivre les options.
+     *
+     * @return array{demande_aide: bool, proposition_aide: bool}
+     */
+    public static function listesEnCours(string $public): array
+    {
+        $modele = app(SystemEmailTemplateResolver::class)->resolve(self::modele($public), null, 'fr');
+        $cles = HelpDigestBlocks::cles((string) $modele?->content_html);
+
+        return [
+            HelpDigestBlocks::DEMANDES => isset($cles[HelpDigestBlocks::DEMANDES]),
+            HelpDigestBlocks::PROPOSITIONS => isset($cles[HelpDigestBlocks::PROPOSITIONS]),
+        ];
+    }
+
+    /**
      * La relance de CE membre, ou null (sans organisation, modele absent).
      * Modele global, ou celui de `$organisationModele` s'il est donne et actif.
      * Langue du membre ; blocs developpes AVANT l'interpolation ; habillage
      * `emails.system-email`, comme la newsletter.
      *
+     * TASK-1925 C1 (demande Cyril, 01/12) — `$demandesEnCours` /
+     * `$propositionsEnCours` : montrer, ou non, la liste des demandes ou des
+     * propositions en cours que le modele contient. Faux par defaut : « il
+     * faut qu'on puisse envoyer un email simple ».
+     *
      * @return array{subject: string, body: string, simple: string, unsubscribe_url: string}|null
      */
-    public function pour(User $user, string $public, ?string $organisationModele = null): ?array
+    public function pour(User $user, string $public, ?string $organisationModele = null, bool $demandesEnCours = false, bool $propositionsEnCours = false): ?array
     {
         $org = $user->organization;
         if ($org === null) {
@@ -193,7 +217,12 @@ final class RelancesCiblees
         $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'app_name', 'unsubscribe_url', 'explorer_url', 'request_create_url', 'service_create_url', 'profile_edit_url', 'loops_url'];
 
         $this->blocs ??= new HelpDigestBlocks;
-        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, destinataire: $user);
+        $html = $this->blocs->developper(
+            (string) $gabarit->content_html, $org, $langue,
+            nDemandes: $demandesEnCours ? null : 0,
+            nPropositions: $propositionsEnCours ? null : 0,
+            destinataire: $user,
+        );
         $html = $this->emailer->interpolate($html, $vars, $cles);
 
         return [
@@ -209,7 +238,8 @@ final class RelancesCiblees
     }
 
     /**
-     * Les organisations visees qui ont au moins une Boucle a proposer.
+     * Les organisations visees qui ont au moins une Boucle a proposer (autre
+     * que la principale : `HelpDigestBlocks::bouclesARejoindre()`).
      *
      * @param  list<string>  $organisations
      * @return list<string>

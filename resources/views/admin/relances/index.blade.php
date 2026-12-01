@@ -17,6 +17,9 @@
             locale: 'fr',
             onglet: 'apercu',
             liens: @js($liensModeles),
+            listes: @js($listes),
+            demandes: false,
+            propositions: false,
             rendu: null, chargement: false, erreur: null, minuteur: null,
             planifier() { clearTimeout(this.minuteur); this.minuteur = setTimeout(() => this.apercu(), 350); },
             async apercu() {
@@ -26,7 +29,7 @@
                     const r = await fetch(@js(route('admin.relances.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ public: this.relance, scope: this.scope, organization_ids: this.ids, locale: this.locale }),
+                        body: JSON.stringify({ public: this.relance, scope: this.scope, organization_ids: this.ids, locale: this.locale, show_requests: this.demandes, show_offers: this.propositions }),
                     });
                     if (!r.ok) { this.erreur = @js(__('relances.preview_error')) + ' (' + r.status + ')'; return; }
                     this.rendu = await r.json();
@@ -39,7 +42,7 @@
                 return parts.length ? @js(__('relances.excluded_intro')) + ' ' + parts.join(', ') + '.' : @js(__('relances.excluded_none'));
             },
          }"
-         x-init="apercu(); $watch('relance', () => apercu()); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('relance', () => apercu()); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('locale', () => apercu()); $watch('demandes', () => apercu()); $watch('propositions', () => apercu())">
 
         <div class="space-y-5" data-admin-relances-form>
             <fieldset class="{{ $carte }} space-y-4">
@@ -59,6 +62,19 @@
                         @endforeach
                     </div>
                 @endforeach
+
+                {{-- TASK-1925 C1 (demande Cyril, 01/12) — montrer, ou non, les demandes
+                     ou propositions en cours : décoché, un email simple. --}}
+                <div x-show="listes[relance] && (listes[relance].demande_aide || listes[relance].proposition_aide)" x-cloak
+                     class="space-y-2 border-t border-gray-100 pt-4 dark:border-gray-700" data-admin-relances-options>
+                    <label x-show="listes[relance] && listes[relance].demande_aide" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                        <input type="checkbox" x-model="demandes" class="rounded text-indigo-600" data-admin-relances-show-requests> {{ __('relances.show_requests') }}
+                    </label>
+                    <label x-show="listes[relance] && listes[relance].proposition_aide" class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+                        <input type="checkbox" x-model="propositions" class="rounded text-indigo-600" data-admin-relances-show-offers> {{ __('relances.show_offers') }}
+                    </label>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('relances.show_lists_help') }}</p>
+                </div>
             </fieldset>
 
             <fieldset class="{{ $carte }} space-y-3">

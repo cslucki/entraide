@@ -27,6 +27,10 @@ return [
         'no_presentation' => 'Their profile has no introduction.',
     ],
 
+    'show_requests' => 'Show current requests',
+    'show_offers' => 'Show current offers',
+    'show_lists_help' => 'Unchecked: a simple email, with no list.',
+
     'recipients_legend' => 'Recipients',
     'scope_all' => 'All organizations',
     'scope_selection' => 'Selected organizations',

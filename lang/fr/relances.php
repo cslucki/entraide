@@ -27,6 +27,10 @@ return [
         'no_presentation' => 'Leur profil n’a pas de présentation.',
     ],
 
+    'show_requests' => 'Montrer les demandes en cours',
+    'show_offers' => 'Montrer les propositions en cours',
+    'show_lists_help' => 'Décoché : un email simple, sans liste.',
+
     'recipients_legend' => 'Destinataires',
     'scope_all' => 'Toutes les organisations',
     'scope_selection' => 'Les organisations cochées',

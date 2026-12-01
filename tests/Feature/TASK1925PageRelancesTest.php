@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Loop;
 use App\Models\LoopMember;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Skill;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
+use App\Support\Email\HelpDigestBlocks;
 use App\Support\Email\RelancesCiblees;
 use App\Support\Onboarding\MemberOnboardingSteps;
 use Database\Seeders\SystemEmailTemplateSeeder;
@@ -198,61 +201,135 @@ class TASK1925PageRelancesTest extends TestCase
         );
     }
 
-    public function test_l_apercu_rend_la_relance_choisie_dans_la_langue_choisie(): void
+    public function test_l_apercu_rend_la_relance_choisie_dans_la_langue_choisie_avec_ou_sans_les_demandes_en_cours(): void
     {
-        $aidant = User::factory()->create(['organization_id' => $this->orgA->id, 'first_name' => 'Yves']);
-        $this->proposition($aidant, $this->orgA, 'Cours de guitare');
-        User::factory()->create(['organization_id' => $this->orgA->id]);
+        $demandeur = User::factory()->create(['organization_id' => $this->orgA->id, 'first_name' => 'Yves']);
+        $this->demande($demandeur, $this->orgA, 'Relecture de mon CV');
+        User::factory()->count(2)->create(['organization_id' => $this->orgA->id]);
+        $categorie = Category::factory()->create(['organization_id' => $this->orgA->id, 'name_b2c' => 'Trouver un emploi', 'name_b2b' => 'Emploi', 'color' => '#3b82f6']);
+        Skill::query()->create(['category_id' => $categorie->id, 'organization_id' => $this->orgA->id, 'name' => 'Préparation entretien', 'slug' => 'preparation-entretien']);
+        Category::factory()->create(['organization_id' => $this->orgB->id, 'name_b2c' => 'Categorie de Beta']);
 
-        $fr = $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
+        $apercu = fn (array $plus = []) => $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), $plus + [
             'public' => RelancesCiblees::SANS_DEMANDE, 'scope' => 'selection', 'organization_ids' => [$this->orgA->id], 'locale' => 'fr',
         ])->assertOk()->json();
 
-        $this->assertSame('Camille, un coup de main vous serait utile ?', $fr['subject']);
-        $this->assertSame('Org Alpha', $fr['organization']);
-        $this->assertStringContainsString('Faire ma demande d’aide', $fr['html']);
-        $this->assertStringContainsString('Ils proposent déjà leur aide', $fr['html']);
-        $this->assertStringContainsString('Cours de guitare', $fr['html']);
-        $this->assertStringContainsString('Ne plus recevoir de relances', $fr['simple']);
-        $this->assertStringNotContainsString('{{', $fr['html'], 'Toutes les variables sont remplacees.');
-        // Le superadmin a une demande : l'aidant et l'autre membre n'en ont pas.
-        $this->assertSame(2, $fr['recipients']);
-        $this->assertSame(['bloques' => 0, 'non_verifies' => 0, 'en_attente' => 0, 'sans_boucle_ouverte' => 0], $fr['excluded']);
+        // Par défaut : un email simple, sans la liste des demandes en cours.
+        $simple = $apercu();
+        $this->assertSame('Camille, que souhaitez-vous recevoir du collectif ?', $simple['subject']);
+        $this->assertSame('Org Alpha', $simple['organization']);
+        $this->assertStringContainsString('Préciser ce que vous souhaitez recevoir du collectif', $simple['html']);
+        $this->assertStringNotContainsString('Demander de l’aide', $simple['html'], 'Pas l’impression de « demander de l’aide ».');
+        $this->assertStringNotContainsString('Relecture de mon CV', $simple['html']);
+        $this->assertStringNotContainsString('Ce que d’autres membres souhaitent recevoir', $simple['html']);
+        // Les catégories et leurs compétences, de cette organisation seulement.
+        $this->assertStringContainsString('Les compétences du collectif', $simple['html']);
+        $this->assertStringContainsString('Trouver un emploi', $simple['html']);
+        $this->assertStringContainsString('Préparation entretien', $simple['html']);
+        $this->assertStringContainsString('background: #3b82f6', $simple['html'], 'La pastille de couleur de la catégorie.');
+        $this->assertStringNotContainsString('Categorie de Beta', $simple['html']);
+        $this->assertStringContainsString('Ne plus recevoir de relances', $simple['simple']);
+        $this->assertStringNotContainsString('{{', $simple['html'], 'Toutes les variables sont remplacees.');
+        $this->assertStringNotContainsString('{categories', $simple['html']);
+        // Le superadmin et Yves ont une demande : les deux autres membres n'en ont pas.
+        $this->assertSame(2, $simple['recipients']);
+        $this->assertSame(['bloques' => 0, 'non_verifies' => 0, 'en_attente' => 0, 'sans_boucle_ouverte' => 0], $simple['excluded']);
 
-        $en = $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
-            'public' => RelancesCiblees::SANS_DEMANDE, 'scope' => 'all', 'locale' => 'en',
-        ])->assertOk()->json();
-        $this->assertSame('Jordan, could you use a hand?', $en['subject']);
-        $this->assertStringContainsString('Ask for help', $en['html']);
+        $avecListe = $apercu(['show_requests' => true]);
+        $this->assertStringContainsString('Ce que d’autres membres souhaitent recevoir', $avecListe['html']);
+        $this->assertStringContainsString('Relecture de mon CV', $avecListe['html']);
+
+        // Organisation en vocabulaire « b2b » : le nom de catégorie qui va avec.
+        $this->orgA->forceFill(['transactions_naming' => 'b2b'])->save();
+        $this->assertStringContainsString('>Emploi</p>', $apercu()['html']);
+
+        $en = $apercu(['locale' => 'en', 'scope' => 'all']);
+        $this->assertSame('Jordan, what would you like to receive from the community?', $en['subject']);
+        $this->assertStringContainsString('Say what you would like to receive from the community', $en['html']);
+        $this->assertStringContainsString('The community’s skills', $en['html']);
 
         $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
             'public' => 'all', 'scope' => 'all', 'locale' => 'fr',
         ])->assertUnprocessable()->assertJsonValidationErrors('public');
     }
 
-    public function test_l_apercu_boucles_montre_les_boucles_a_rejoindre_et_elles_seules(): void
+    public function test_la_relance_proposition_offre_l_option_des_propositions_en_cours(): void
+    {
+        $aidant = User::factory()->create(['organization_id' => $this->orgA->id]);
+        $this->proposition($aidant, $this->orgA, 'Cours de guitare');
+
+        $this->assertSame(['demande_aide' => true, 'proposition_aide' => false], RelancesCiblees::listesEnCours(RelancesCiblees::SANS_DEMANDE));
+        $this->assertSame(['demande_aide' => false, 'proposition_aide' => true], RelancesCiblees::listesEnCours(RelancesCiblees::SANS_PROPOSITION));
+        $this->assertSame(['demande_aide' => true, 'proposition_aide' => true], RelancesCiblees::listesEnCours(RelancesCiblees::SANS_ENTRAIDE));
+        $this->assertSame(['demande_aide' => false, 'proposition_aide' => false], RelancesCiblees::listesEnCours(RelancesCiblees::SANS_BOUCLE));
+
+        $apercu = fn (array $plus = []) => $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), $plus + [
+            'public' => RelancesCiblees::SANS_PROPOSITION, 'scope' => 'selection', 'organization_ids' => [$this->orgA->id], 'locale' => 'fr',
+        ])->assertOk()->json();
+
+        $simple = $apercu();
+        $this->assertSame('Camille, précisez vos propositions d’intervention', $simple['subject']);
+        $this->assertStringContainsString('Préciser vos propositions d’intervention', $simple['html']);
+        $this->assertStringNotContainsString('Cours de guitare', $simple['html']);
+        $this->assertStringContainsString('Cours de guitare', $apercu(['show_offers' => true])['html']);
+        $this->assertStringNotContainsString('Cours de guitare', $apercu(['show_requests' => true])['html'], 'L’option des demandes ne montre pas les propositions.');
+
+        $this->actingAs($this->superadmin)->get(route('admin.relances'))->assertOk()
+            ->assertSee('data-admin-relances-show-requests', false)
+            ->assertSee('data-admin-relances-show-offers', false)
+            ->assertSee('Montrer les propositions en cours');
+    }
+
+    public function test_la_relance_boucles_liste_toutes_les_boucles_ou_le_membre_ne_figure_pas(): void
     {
         $principale = Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Boucle d accueil']);
         $this->orgA->forceFill(['primary_loop_id' => $principale->id])->save();
-        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Jardin partage']);
-        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'request', 'name' => 'Atelier velo']);
-        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'private', 'access_mode' => 'request', 'name' => 'Cercle prive']);
-        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'invitation', 'name' => 'Sur invitation']);
+        $jardin = Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Jardin partage', 'description' => 'On cultive **ensemble** le potager du quartier.']);
+        $theme = Category::factory()->create(['organization_id' => $this->orgA->id, 'name_b2c' => 'Entraide locale']);
+        $jardin->categories()->attach($theme->id);
+        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'public', 'access_mode' => 'request', 'name' => 'Atelier velo', 'description' => null, 'tagline' => 'On repare nos velos.']);
+        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'private', 'access_mode' => 'request', 'name' => 'Cercle prive', 'description' => 'Un cercle de lecture.']);
+        Loop::factory()->create(['organization_id' => $this->orgA->id, 'visibility' => 'private', 'access_mode' => 'invitation', 'name' => 'Sur invitation']);
+        Loop::factory()->create(['organization_id' => $this->orgA->id, 'status' => 'archived', 'archived_at' => now(), 'name' => 'Boucle archivee']);
         Loop::factory()->create(['organization_id' => $this->orgB->id, 'visibility' => 'public', 'access_mode' => 'open', 'name' => 'Boucle de Beta']);
 
         $html = $this->actingAs($this->superadmin)->postJson(route('admin.relances.preview'), [
             'public' => RelancesCiblees::SANS_BOUCLE, 'scope' => 'selection', 'organization_ids' => [$this->orgA->id], 'locale' => 'fr',
         ])->assertOk()->json('html');
 
-        $this->assertStringContainsString('Des Boucles à rejoindre', $html);
-        $this->assertStringContainsString('Jardin partage', $html);
-        $this->assertStringContainsString('Entrée libre', $html);
-        $this->assertStringContainsString('Atelier velo', $html);
-        $this->assertStringContainsString('Sur demande', $html);
-        $this->assertStringContainsString('Voir toutes les Boucles', $html);
-        foreach (['Boucle d accueil', 'Cercle prive', 'Sur invitation', 'Boucle de Beta'] as $absente) {
+        $this->assertStringContainsString('Rejoignez les Boucles selon vos préférences thématiques.', $html);
+        $this->assertStringContainsString('Les Boucles à rejoindre', $html);
+        // La totalité, privées et sur invitation comprises (le catalogue les montre aussi).
+        foreach (['Jardin partage', 'Atelier velo', 'Cercle prive', 'Sur invitation'] as $presente) {
+            $this->assertStringContainsString($presente, $html);
+        }
+        $this->assertStringContainsString('On cultive ensemble le potager du quartier.', $html, 'Le descriptif, Markdown rendu en texte.');
+        $this->assertStringContainsString('On repare nos velos.', $html, 'Sans descriptif : l’accroche.');
+        $this->assertStringContainsString('Un cercle de lecture.', $html);
+        $this->assertStringContainsString('Entraide locale', $html, 'Les thématiques de la Boucle.');
+        $this->assertStringContainsString('entrée libre', $html);
+        $this->assertStringContainsString('sur demande', $html);
+        $this->assertStringContainsString('sur invitation', $html);
+        foreach (['Boucle d accueil', 'Boucle archivee', 'Boucle de Beta'] as $absente) {
             $this->assertStringNotContainsString($absente, $html);
         }
+
+        // L'aperçu de « Templates système » les développe aussi.
+        $this->assertTrue(HelpDigestBlocks::contient('<p>x</p>{boucles_a_rejoindre;Titre}'));
+        $this->assertTrue(HelpDigestBlocks::contient('{categories}'));
+
+        // Pour un vrai membre : sans les Boucles où il figure déjà.
+        $membre = User::factory()->create(['organization_id' => $this->orgA->id]);
+        LoopMember::factory()->create(['loop_id' => $jardin->id, 'user_id' => $membre->id]);
+        $sien = app(HelpDigestBlocks::class)->developper('{boucles_a_rejoindre}', $this->orgA, 'fr', destinataire: $membre);
+        $this->assertStringNotContainsString('Jardin partage', $sien);
+        $this->assertStringContainsString('Cercle prive', $sien);
+
+        // Une organisation sans autre Boucle que la principale : bloc vide, titre compris.
+        $orgC = Organization::factory()->create(['is_active' => true]);
+        $seule = Loop::factory()->create(['organization_id' => $orgC->id, 'visibility' => 'public', 'access_mode' => 'open']);
+        $orgC->forceFill(['primary_loop_id' => $seule->id])->save();
+        $this->assertSame('<p>avant</p>', app(HelpDigestBlocks::class)->developper('<p>avant</p>{boucles_a_rejoindre;Titre}', $orgC, 'fr'));
     }
 
     public function test_les_modeles_de_la_migration_sont_ceux_du_catalogue(): void
@@ -268,5 +345,22 @@ class TASK1925PageRelancesTest extends TestCase
                 $this->assertSame($catalogue['content_html'], $ligne->content_html, $slug.' '.$langue);
             }
         }
+    }
+
+    public function test_la_reprise_des_textes_n_ecrase_jamais_un_texte_modifie(): void
+    {
+        $migration = require database_path('migrations/2026_12_01_140000_preciser_les_textes_des_relances.php');
+        $ligne = fn (string $slug, string $langue) => SystemEmailTemplate::query()->whereNull('organization_id')->where('slug', $slug)->where('locale', $langue)->firstOrFail();
+
+        $migration->down();
+        $this->assertSame('{{ recipient_first_name }}, un coup de main vous serait utile ?', $ligne('relance_demande_aide', 'fr')->subject, 'down() rend le texte de R1.');
+
+        $ligne('relance_demande_aide', 'fr')->forceFill(['content_html' => '<p>Texte de Cyril</p>'])->save();
+        $migration->up();
+
+        $this->assertSame('<p>Texte de Cyril</p>', $ligne('relance_demande_aide', 'fr')->content_html, 'Un texte modifié reste tel quel.');
+        $this->assertSame('{{ recipient_first_name }}, un coup de main vous serait utile ?', $ligne('relance_demande_aide', 'fr')->subject);
+        $this->assertSame(SystemEmailTemplateSeeder::rowFor('relance_demande_aide', 'en')['content_html'], $ligne('relance_demande_aide', 'en')->content_html);
+        $this->assertSame(SystemEmailTemplateSeeder::rowFor('relance_rejoindre_boucle', 'fr')['subject'], $ligne('relance_rejoindre_boucle', 'fr')->subject);
     }
 }

@@ -44,6 +44,8 @@ class AdminRelancesController extends Controller
             'groupes' => self::GROUPES,
             'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
             'liensModeles' => $liens,
+            // TASK-1925 C1 — les listes « en cours » que chaque modele contient.
+            'listes' => collect(RelancesCiblees::MODELES)->keys()->mapWithKeys(fn (string $public) => [$public => RelancesCiblees::listesEnCours($public)]),
         ]);
     }
 
@@ -56,6 +58,9 @@ class AdminRelancesController extends Controller
             'organization_ids' => ['array', 'required_if:scope,selection'],
             'organization_ids.*' => ['uuid', 'exists:organizations,id'],
             'locale' => ['required', 'in:fr,en'],
+            // TASK-1925 C1 (demande Cyril, 01/12) — montrer les demandes / propositions en cours, ou non.
+            'show_requests' => ['sometimes', 'boolean'],
+            'show_offers' => ['sometimes', 'boolean'],
         ]);
         $ids = $data['scope'] === 'all' ? [] : array_values(array_unique($data['organization_ids'] ?? []));
 
@@ -73,7 +78,7 @@ class AdminRelancesController extends Controller
             'preferred_locale' => $data['locale'],
         ])->setRelation('organization', $org);
 
-        $rendu = $this->relances->pour($exemple, $data['public']);
+        $rendu = $this->relances->pour($exemple, $data['public'], null, $request->boolean('show_requests'), $request->boolean('show_offers'));
 
         return response()->json([
             'organization' => $org->name,
