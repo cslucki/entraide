@@ -29,6 +29,29 @@ final class ProfileLinks
     public const SCHEMAS = ['http', 'https'];
 
     /**
+     * TASK-1928 (cahier, section 4.2) — l'hote d'une URL -> le type qu'elle
+     * designe. UNE seule table : `typeDepuisUrl()` la lit cote serveur (outil
+     * SuperAdmin), et les formulaires la recoivent telle quelle en JSON
+     * (`x-profile-links-editor`), sans liste recopiee en JavaScript.
+     *
+     * Tout autre hote — linkedin.com compris — ne suggere rien.
+     *
+     * @var array<string, string>
+     */
+    public const HOTES = [
+        'tiktok.com' => 'tiktok',
+        'calendly.com' => 'calendly',
+        'linktr.ee' => 'linktree',
+        'instagram.com' => 'instagram',
+        'x.com' => 'twitter',
+        'twitter.com' => 'twitter',
+        'facebook.com' => 'facebook',
+        'fb.com' => 'facebook',
+        'youtube.com' => 'youtube',
+        'youtu.be' => 'youtube',
+    ];
+
+    /**
      * Les types, dans l'ordre ou Cyril les a nommes.
      *
      * `website` figure dans la liste alors qu'un champ « Site web » existe
@@ -50,6 +73,12 @@ final class ProfileLinks
      * `facebook` est un ajout de ma part (Cyril a demande : « vois s'il faut
      * ajouter un autre type de lien ») — tres repandu chez les associations
      * et petites structures, le public meme de la Structure du point 1.
+     *
+     * TASK-1928 (decisions D1-D2 de Cyril, 01/12) — TikTok, Calendly et
+     * Linktree. Ordre du menu : instagram, twitter, facebook, youtube,
+     * tiktok, website, blog, app, calendly, linktree ; Instagram reste le
+     * defaut (`clefs()[0]`). Les trois sont des logos de marque PLEINS,
+     * traces recopies de simple-icons.org (version 16.39.0).
      *
      * @return array<string, array{label: string, couleur: string, icone: string, remplie: bool}>
      */
@@ -83,6 +112,13 @@ final class ProfileLinks
                 'remplie' => true,
                 'icone' => '<path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>',
             ],
+            // TASK-1928 (D1) — juste apres YouTube.
+            'tiktok' => [
+                'label' => 'profile.link_type_tiktok',
+                'couleur' => 'text-gray-900 dark:text-gray-100',
+                'remplie' => true,
+                'icone' => '<path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>',
+            ],
             'website' => [
                 'label' => 'profile.link_type_website',
                 'couleur' => 'text-indigo-600 dark:text-indigo-400',
@@ -101,6 +137,19 @@ final class ProfileLinks
                 'couleur' => 'text-emerald-600 dark:text-emerald-400',
                 'remplie' => false,
                 'icone' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3"/>',
+            ],
+            // TASK-1928 (D1) — en fin de menu.
+            'calendly' => [
+                'label' => 'profile.link_type_calendly',
+                'couleur' => 'text-blue-600 dark:text-blue-400',
+                'remplie' => true,
+                'icone' => '<path d="M19.655 14.262c.281 0 .557.023.828.064 0 .005-.005.01-.005.014-.105.267-.234.534-.381.786l-1.219 2.106c-1.112 1.936-3.177 3.127-5.411 3.127h-2.432c-2.23 0-4.294-1.191-5.412-3.127l-1.218-2.106a6.251 6.251 0 0 1 0-6.252l1.218-2.106C6.736 4.832 8.8 3.641 11.035 3.641h2.432c2.23 0 4.294 1.191 5.411 3.127l1.219 2.106c.147.252.271.519.381.786 0 .004.005.009.005.014-.267.041-.543.064-.828.064-1.816 0-2.501-.607-3.291-1.306-.764-.676-1.711-1.517-3.44-1.517h-1.029c-1.251 0-2.387.455-3.2 1.278-.796.805-1.233 1.904-1.233 3.099v1.411c0 1.196.437 2.295 1.233 3.099.813.823 1.949 1.278 3.2 1.278h1.034c1.729 0 2.676-.841 3.439-1.517.791-.703 1.471-1.306 3.287-1.301Zm.005-3.237c.399 0 .794-.036 1.179-.11-.002-.004-.002-.01-.002-.014-.073-.414-.193-.823-.349-1.218.731-.12 1.407-.396 1.986-.819 0-.004-.005-.013-.005-.018-.331-1.085-.832-2.101-1.489-3.03-.649-.915-1.435-1.719-2.331-2.395-1.867-1.398-4.088-2.138-6.428-2.138-1.448 0-2.855.28-4.175.841-1.273.543-2.423 1.315-3.407 2.299S2.878 6.552 2.341 7.83c-.557 1.324-.842 2.726-.842 4.175 0 1.448.281 2.855.842 4.174.542 1.274 1.314 2.423 2.298 3.407s2.129 1.761 3.407 2.299c1.324.556 2.727.841 4.175.841 2.34 0 4.561-.74 6.428-2.137a10.815 10.815 0 0 0 2.331-2.396c.652-.929 1.158-1.949 1.489-3.03 0-.004.005-.014.005-.018-.579-.423-1.255-.699-1.986-.819.161-.395.276-.804.349-1.218.005-.009.005-.014.005-.023.869.166 1.692.506 2.404 1.035.685.505.552 1.075.446 1.416C22.184 20.437 17.619 24 12.221 24c-6.625 0-12-5.375-12-12s5.37-12 12-12c5.398 0 9.963 3.563 11.471 8.464.106.341.239.915-.446 1.421-.717.529-1.535.873-2.404 1.034.128.716.128 1.45 0 2.166-.387-.074-.782-.11-1.182-.11-4.184 0-3.968 2.823-6.736 2.823h-1.029c-1.899 0-3.15-1.357-3.15-3.095v-1.411c0-1.738 1.251-3.094 3.15-3.094h1.034c2.768 0 2.552 2.823 6.731 2.827Z"/>',
+            ],
+            'linktree' => [
+                'label' => 'profile.link_type_linktree',
+                'couleur' => 'text-green-600 dark:text-green-400',
+                'remplie' => true,
+                'icone' => '<path d="m13.73635 5.85251 4.00467-4.11665 2.3248 2.3808-4.20064 4.00466h5.9085v3.30473h-5.9365l4.22865 4.10766-2.3248 2.3338L12.0005 12.099l-5.74052 5.76852-2.3248-2.3248 4.22864-4.10766h-5.9375V8.12132h5.9085L3.93417 4.11666l2.3248-2.3808 4.00468 4.11665V0h3.4727zm-3.4727 10.30614h3.4727V24h-3.4727z"/>',
             ],
         ];
     }
@@ -151,6 +200,85 @@ final class ProfileLinks
         return is_string($hote) && $hote !== ''
             ? preg_replace('/^www\./', '', $hote)
             : $url;
+    }
+
+    /**
+     * TASK-1928 — le type que designe une URL, ou `null` si son hote n'est
+     * pas dans `HOTES`.
+     *
+     * L'hote doit etre EXACTEMENT un domaine de la table, ou l'un de ses
+     * sous-domaines (`vm.tiktok.com`) — meme regle que `regleLinkedIn()`.
+     * Jamais un « contient » : `faketiktok.com` ou `tiktok.com.evil.fr`
+     * recevraient sinon un logo de marque.
+     *
+     * Une URL sans schema est lue comme le formulaire l'enverra, prefixee de
+     * `https://` (`UpdateProfileInformationRequest::avecSchema()`). Un schema
+     * hors `SCHEMAS` ne suggere rien.
+     */
+    public static function typeDepuisUrl(string $url): ?string
+    {
+        $url = trim($url);
+
+        if ($url === '') {
+            return null;
+        }
+
+        if (preg_match('~^[a-z][a-z0-9+.\-]*:~i', $url) !== 1) {
+            $url = 'https://'.ltrim($url, '/');
+        }
+
+        $schema = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $hote = parse_url($url, PHP_URL_HOST);
+
+        if (! in_array($schema, self::SCHEMAS, true) || ! is_string($hote) || $hote === '') {
+            return null;
+        }
+
+        $hote = preg_replace('/^www\./', '', rtrim(strtolower($hote), '.'));
+
+        foreach (self::HOTES as $domaine => $type) {
+            if ($hote === $domaine || str_ends_with($hote, '.'.$domaine)) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * TASK-1928 — les lignes de depart du bloc « Autres liens »
+     * (`x-profile-links-editor`), telles qu'Alpine les recoit.
+     *
+     * `typeChoisi` (decision D4 : un type choisi a la main n'est plus ecrase)
+     * est VRAI quand le type enregistre contredit l'adresse reconnue :
+     * quelqu'un l'a donc choisi lui-meme, et retoucher l'adresse ne doit pas
+     * le remplacer. Le drapeau survit ainsi au rechargement apres une erreur
+     * de validation, ou `old()` ne renvoie que le type et l'URL.
+     *
+     * `typeAvant` sert au formulaire : le type d'avant un calage automatique,
+     * remis si l'adresse cesse d'etre reconnue en cours de frappe.
+     *
+     * @return list<array{type: string, url: string, _k: int, typeChoisi: bool, typeAvant: null}>
+     */
+    public static function lignesDeFormulaire(mixed $liens): array
+    {
+        $lignes = [];
+
+        foreach (array_values(is_array($liens) ? $liens : []) as $index => $lien) {
+            $type = is_array($lien) && is_string($lien['type'] ?? null) ? $lien['type'] : '';
+            $url = is_array($lien) && is_string($lien['url'] ?? null) ? $lien['url'] : '';
+            $devine = self::typeDepuisUrl($url);
+
+            $lignes[] = [
+                'type' => $type,
+                'url' => $url,
+                '_k' => $index,
+                'typeChoisi' => $devine !== null && $devine !== $type,
+                'typeAvant' => null,
+            ];
+        }
+
+        return $lignes;
     }
 
     /**

@@ -131,58 +131,13 @@
                     </div>
                 </div>
 
-                {{-- « Autres liens » (ajout Cyril, 29/11) — le MEME bloc que la page
-                     Profil (`profile/partials/update-profile-information-form`) : le
-                     compteur `_k` tient la cle de chaque ligne, les `name` sont
-                     renumerotes par position apres un retrait (jamais deux lignes
-                     au meme `name`). --}}
-                <div x-data="{
-                        liens: @js(array_values(old('profile_links', []))),
-                        suivant: {{ count(old('profile_links', [])) }},
-                        ajouter() {
-                            if (this.liens.length >= {{ \App\Support\ProfileLinks::MAXIMUM }}) return;
-                            this.liens.push({ type: '{{ \App\Support\ProfileLinks::clefs()[0] }}', url: '', _k: this.suivant++ });
-                        },
-                        retirer(i) { this.liens.splice(i, 1); },
-                     }"
-                     data-profile-links>
-                    <div class="flex items-center justify-between">
+                {{-- « Autres liens » (ajout Cyril, 29/11) — TASK-1928 : le MEME composant
+                     que la page Profil, `x-profile-links-editor`. --}}
+                <x-profile-links-editor variante="admin" :liens="old('profile_links', [])">
+                    <x-slot:titre>
                         <span class="{{ $_label }}">{{ __('profile.links_heading') }} {!! $_facultatif !!}</span>
-                        <span class="text-xs text-gray-500 dark:text-gray-400" x-text="liens.length + ' / {{ \App\Support\ProfileLinks::MAXIMUM }}'"></span>
-                    </div>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('profile.links_help') }}</p>
-
-                    <template x-for="(lien, i) in liens" :key="lien._k ?? i">
-                        <div class="mt-2 flex items-start gap-2" data-profile-link-row>
-                            <select :name="'profile_links[' + i + '][type]'" x-model="lien.type"
-                                    class="w-40 shrink-0 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-sm">
-                                @foreach(\App\Support\ProfileLinks::types() as $clef => $type)
-                                    <option value="{{ $clef }}">{{ __($type['label']) }}</option>
-                                @endforeach
-                            </select>
-                            <input type="url" :name="'profile_links[' + i + '][url]'" x-model="lien.url"
-                                   placeholder="https://..." maxlength="255" inputmode="url" data-prefixe-https
-                                   class="min-w-0 flex-1 {{ $_champ }}">
-                            <button type="button" @click="retirer(i)" data-profile-link-remove
-                                    class="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30"
-                                    aria-label="{{ __('profile.links_remove') }}">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                            </button>
-                        </div>
-                    </template>
-
-                    <button type="button" @click="ajouter()" data-profile-link-add
-                            x-show="liens.length < {{ \App\Support\ProfileLinks::MAXIMUM }}"
-                            class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-3 py-1.5 text-sm text-gray-600 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-gray-600 dark:text-gray-300">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                        {{ __('profile.links_add') }}
-                    </button>
-
-                    @error('profile_links')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
-                    @foreach($errors->get('profile_links.*.url') as $messages)
-                        @foreach($messages as $message)<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@endforeach
-                    @endforeach
-                </div>
+                    </x-slot:titre>
+                </x-profile-links-editor>
 
                 <div>
                     <label for="slug" class="{{ $_label }}">{{ __('admin.users_create_slug') }} {!! $_facultatif !!}</label>
