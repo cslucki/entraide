@@ -164,6 +164,14 @@
                             :class="onglet === 'code' ? 'bg-indigo-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1" data-admin-newsletter-tab-code>Code</button>
                 </div>
                 <div class="flex items-center gap-3 text-sm">
+                    {{-- TASK-1923 (demande Cyril, 01/12) : modifier les textes du modèle
+                         depuis la newsletter, dans la langue de l'aperçu. --}}
+                    @if($gabarit)
+                        <a href="{{ route('admin.system-email-templates.edit', $gabarit) }}"
+                           @if($gabaritEn) :href="locale === 'en' ? @js(route('admin.system-email-templates.edit', $gabaritEn)) : @js(route('admin.system-email-templates.edit', $gabarit))" @endif
+                           class="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1 font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                           data-admin-newsletter-edit-template>Modifier le texte</a>
+                    @endif
                     <select x-model="locale" class="rounded-lg border-gray-300 py-1 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100" aria-label="Langue de l'aperçu">
                         <option value="fr">Français</option>
                         <option value="en">English</option>

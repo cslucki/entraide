@@ -36,6 +36,9 @@ class AdminNewsletterController extends Controller
         return view('admin.newsletter.index', [
             'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
             'gabarit' => $gabarit,
+            // TASK-1923 (demande Cyril, 01/12) — le bouton « Modifier le texte »
+            // mene au modele de la langue de l'apercu.
+            'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'en'),
             'historique' => BulkEmailSend::query()
                 ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
                 ->with(['organizations:id,name', 'creator:id,first_name,name'])

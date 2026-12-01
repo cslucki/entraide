@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BulkEmailSend;
 use App\Models\Organization;
+use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,6 +47,15 @@ class TASK1923EcranNewsletterArrivantsTest extends TestCase
 
         // Demande Cyril (01/12) : l'apercu descend jusqu'au bas du formulaire.
         $page->assertSee('style="height: max(70vh, 1100px)" data-admin-newsletter-preview-frame', false);
+
+        // Demande Cyril (01/12) : un bouton mene au modele, dans la langue de l'apercu.
+        $modele = fn (string $langue) => SystemEmailTemplate::query()->whereNull('organization_id')
+            ->where('slug', 'weekly_help_digest')->where('locale', $langue)->firstOrFail();
+        $page->assertSee('data-admin-newsletter-edit-template', false)
+            ->assertSee('href="'.route('admin.system-email-templates.edit', $modele('fr')).'"', false)
+            // L'adresse anglaise passe par `@js` : barres echappees, entre apostrophes.
+            ->assertSee(str_replace('/', '\\/', route('admin.system-email-templates.edit', $modele('en'))), false)
+            ->assertSee('Modifier le texte');
     }
 
     public function test_l_apercu_donne_la_date_de_debut_et_l_historique_rappelle_les_arrivants(): void
