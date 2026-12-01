@@ -39,6 +39,9 @@ class AiSurfaceGate
     /** @var array<string, bool> */
     private array $memo = [];
 
+    /** @var array<string, bool> TASK-1929 correctif 4 : « org|fonction » => permise. */
+    private array $featureMemo = [];
+
     /**
      * La requete a laquelle `$memo` appartient — par REFERENCE, pas par identifiant.
      *
@@ -91,6 +94,7 @@ class AiSurfaceGate
         // Comparaison d'IDENTITE (`!==` sur des objets), et non d'identifiant.
         if ($this->requeteMemo?->get() !== $requete) {
             $this->memo = [];
+            $this->featureMemo = [];
             $this->requeteMemo = $requete !== null ? \WeakReference::create($requete) : null;
         }
     }
@@ -110,6 +114,26 @@ class AiSurfaceGate
      * profil autorise sur une Organization dont l'IA est eteinte ne pourrait
      * rien produire.
      */
+    /**
+     * TASK-1929 correctif 4 — l'IA est disponible ici ET cette fonction n'est
+     * pas coupee pour l'Organization. La coupure est demandee a
+     * `AiFeatureGate`, la meme autorite que le point d'entree serveur : le
+     * bouton disparait exactement quand l'appel serait refuse.
+     */
+    public function featureAvailableFor(?string $organizationId, string $feature): bool
+    {
+        if (! $this->availableFor($organizationId)) {
+            return false;
+        }
+
+        return $this->featureMemo[$organizationId.'|'.$feature] ??= AiFeatureGate::allows($organizationId, $feature);
+    }
+
+    public function featureAvailableHere(string $feature): bool
+    {
+        return $this->featureAvailableFor($this->organizationCourante()?->id, $feature);
+    }
+
     public function memberAgentAvailableFor(?Organization $organization): bool
     {
         if ($organization === null) {

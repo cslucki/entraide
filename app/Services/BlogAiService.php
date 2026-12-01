@@ -20,6 +20,8 @@ use App\Services\Ai\AiProviderInvocationLedger;
 use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiPricingCatalog;
 use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
@@ -255,6 +257,10 @@ class BlogAiService
         if (! in_array($method, self::METHOD_SELECTION_METHODS, true)) {
             throw new \InvalidArgumentException('Invalid method.');
         }
+
+        // TASK-1929 correctif 4 — le choix de methode suit l'interrupteur
+        // « Explorateur du Blog » (cahier §5) ; generer et corriger ont le leur.
+        AiFeatureGate::assertAllows($this->tenantOf($post), AiFeature::BLOG_EXPLORER);
 
         $locale = $this->resolveMethodLocale($post, $user);
         $scenarioId = "blog_method_selection_{$method}_{$locale}";

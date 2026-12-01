@@ -605,7 +605,9 @@
                          que si l'IA est utilisable pour cette Organization.
                          Le reste de la vue Documents — depot, liste, recherche
                          — est INCHANGE : il ne depend pas de l'IA. --}}
-                    @if($_aiGate->availableHere())
+                    {{-- TASK-1929 correctif 4 : la synthese suit aussi l'interrupteur
+                         « Interrogation des Dossiers » (cahier §2, n° 6). --}}
+                    @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::DOSSIER_ASK))
                     <div x-show="vue === 'documents'"
                          data-ai-insights-block
                          x-data="dossierInsights(@js([
@@ -666,6 +668,10 @@
                          n'initialise pas le contenu injecte par x-html, une
                          directive posee dans le fragment serait inerte et
                          SILENCIEUSE (mesure de TASK-1509). --}}
+                    {{-- TASK-1929 correctif 4 : « Interroger ce Dossier » suit
+                         l'interrupteur de l'Organization. La recherche par
+                         passages, qui ne genere rien, reste. --}}
+                    @if(\App\Support\Ai\AiFeatureGate::allows($dossier->organization_id, \App\Support\Ai\AiFeature::DOSSIER_ASK))
                     <section class="mt-6 rounded-3xl border border-indigo-100 bg-white p-5 shadow-sm dark:border-indigo-900/50 dark:bg-gray-800 sm:p-6"
                              x-data="dossierAnswer(@js([
                                  'endpoint' => route('organization.dossiers.answer', ['organization' => $organizationRouteParam, 'dossier' => $dossier->getKey()]),
@@ -713,6 +719,7 @@
 
                         <div class="mt-4" x-show="asked && !loading" x-cloak x-html="resultHtml" data-dossier-answer-container></div>
                     </section>
+                    @endif
 
                     <section class="mt-6 rounded-3xl border border-indigo-100 bg-white p-5 shadow-sm dark:border-indigo-900/50 dark:bg-gray-800 sm:p-6"
                              x-data="dossierSemanticArticleSearch(@js([

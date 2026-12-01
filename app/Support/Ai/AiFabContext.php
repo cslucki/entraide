@@ -478,25 +478,37 @@ final class AiFabContext
         // formulaire (evenement `bp-open-ask-ai` ecoute dans loop-chat.blade.php,
         // qui poste vers la route `loops.ai` deja canonique) — aucune capability,
         // aucun credit, aucun controle nouveau.
-        $actions = [[
-            'key' => self::ACTION_LOOP_ASK,
-            'label' => __('ai.fab_action_loop_ask'),
-            'hint' => __('ai.fab_action_loop_ask_hint'),
-            'kind' => 'event',
-            'event' => 'bp-open-ask-ai',
-            'detail' => null,
-        ], [
-            'key' => self::ACTION_LOOP_KNOWLEDGE,
-            'label' => __('ai.fab_action_loop_knowledge'),
-            'hint' => __('ai.fab_action_loop_knowledge_hint'),
-            'kind' => 'event',
-            'event' => 'bp-open-knowledge',
-            'detail' => null,
-        ]];
+        // TASK-1929 correctif 4 — chaque action suit l'interrupteur de sa
+        // fonction pour l'Organization de la Boucle (meme autorite que le
+        // serveur, qui refuse de toute facon).
+        $loopAi = AiFeatureGate::allows((string) $loop->organization_id, AiFeature::LOOP_AI);
+        $actions = [];
+
+        if ($loopAi) {
+            $actions[] = [
+                'key' => self::ACTION_LOOP_ASK,
+                'label' => __('ai.fab_action_loop_ask'),
+                'hint' => __('ai.fab_action_loop_ask_hint'),
+                'kind' => 'event',
+                'event' => 'bp-open-ask-ai',
+                'detail' => null,
+            ];
+        }
+
+        if (AiFeatureGate::allows((string) $loop->organization_id, AiFeature::DOSSIER_ASK)) {
+            $actions[] = [
+                'key' => self::ACTION_LOOP_KNOWLEDGE,
+                'label' => __('ai.fab_action_loop_knowledge'),
+                'hint' => __('ai.fab_action_loop_knowledge_hint'),
+                'kind' => 'event',
+                'event' => 'bp-open-knowledge',
+                'detail' => null,
+            ];
+        }
 
         // Le Resume : seulement si la Card est reellement placee dans cette
         // Boucle pour cet utilisateur (meme source que header-actions).
-        $summaryPlaced = $this->cards->chatActionCardsFor($loop, $user)->contains('key', 'core.ai_summary');
+        $summaryPlaced = $loopAi && $this->cards->chatActionCardsFor($loop, $user)->contains('key', 'core.ai_summary');
         if ($summaryPlaced) {
             $actions[] = [
                 'key' => self::ACTION_LOOP_SUMMARY,
@@ -508,7 +520,8 @@ final class AiFabContext
             ];
         }
 
-        if ((bool) AiConfig::get('clarification_enabled', false)) {
+        if ((bool) AiConfig::get('clarification_enabled', false)
+            && AiFeatureGate::allows((string) $loop->organization_id, AiFeature::CLARIFY)) {
             $actions[] = [
                 'key' => self::ACTION_HELP_REQUEST,
                 'label' => __('ai.fab_action_help_request'),

@@ -29,7 +29,8 @@
 
         {{-- TASK-1693 bug AF — meme garde que sur Proposer de l'aide : l'aide
              a reformuler ne s'offre que si l'IA est utilisable ici. --}}
-        @if($_aiGate->availableHere())
+        {{-- TASK-1929 correctif 4 : et la fonction n'est pas coupee ici. --}}
+        @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::REQUEST_FORMULATE))
         <div data-ai-formulate-block x-data="{
             loading: false,
             suggestion: null,

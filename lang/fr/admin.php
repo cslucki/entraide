@@ -2916,6 +2916,9 @@ return [
         'edit' => 'Modifier le réglage',
         'edit_socle' => 'Modifier le socle : provider, modèle, clé, budget, gestion de la clé',
         'rerank_saved' => 'Classement des sources : réglage enregistré pour cette Organization.',
+        'feature_toggle_label' => 'Activée pour cette Organization',
+        'feature_saved' => 'Fonction IA : réglage enregistré pour cette Organization.',
+        'feature_requires_socle' => 'Aucun réglage IA pour cette Organization : régler d\'abord le socle.',
         'platform_page_title' => 'Réglages par Organization',
         'platform_page_hint' => 'Le socle IA, le Blog, l\'agent du profil, l\'assistant BouclePro IA, le Shell Welcome et le classement des sources se règlent sur la page « IA par Organization » de chaque Organization.',
         'org_screen' => [
@@ -3009,6 +3012,7 @@ return [
             'platform_key_socle_incomplete' => 'Sur la clé de la plateforme, l\'appel reste permis tant que l\'interrupteur est allumé : seul le bouton est masqué aux membres.',
             'env_false' => 'Variable d\'environnement :variable = false.',
             'profiles_off' => 'Agent du profil coupé pour cette Organization.',
+            'feature_off' => 'Fonction coupée pour cette Organization.',
             'blog_generate_off' => 'Rédaction d\'article coupée pour cette Organization.',
             'blog_correct_off' => 'Correction d\'article coupée pour cette Organization.',
             'no_platform_provider' => 'Aucun provider plateforme n\'est configuré.',

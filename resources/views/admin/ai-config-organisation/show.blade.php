@@ -203,7 +203,7 @@
                         @if($_item['form'] === \App\Support\Ai\OrganizationAiFeatureMap::FORM_GUEST_SHELL)
                             {{-- Le partiel Shell Welcome est deja repliable. --}}
                             <div class="mt-3" data-ai-org-config-edit="{{ $_item['key'] }}">
-                                @include('admin.ai-config-organisation._feature-form', ['form' => $_item['form']])
+                                @include('admin.ai-config-organisation._feature-form', ['form' => $_item['form'], 'featureKey' => $_item['key']])
                             </div>
                         @elseif($_item['form'])
                             <details class="group mt-3 rounded-lg border border-gray-200 dark:border-gray-700" data-ai-org-config-edit="{{ $_item['key'] }}">
@@ -212,7 +212,7 @@
                                     {{ __('admin.ai_org_config.edit') }}
                                 </summary>
                                 <div class="border-t border-gray-200 p-4 dark:border-gray-700">
-                                    @include('admin.ai-config-organisation._feature-form', ['form' => $_item['form']])
+                                    @include('admin.ai-config-organisation._feature-form', ['form' => $_item['form'], 'featureKey' => $_item['key']])
                                 </div>
                             </details>
                         @else

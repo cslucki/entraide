@@ -8,6 +8,8 @@ use App\Models\LoopDecision;
 use App\Models\LoopMessage;
 use App\Services\ChatLoop\ChatLoopAiService;
 use App\Services\Loops\LoopDecisionService;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -638,7 +640,10 @@ class LoopDecisionsCard extends Component
             // les DEUX droits, AVANT meme de proposer le bouton. La
             // disponibilite de l'IA, elle, se decouvre au clic (refus
             // explicite, non bloquant), comme sur la carte de resume.
-            'canSuggest' => $canRecord && $this->droit('chatloop.view'),
+            // TASK-1929 correctif 4 : « IA dans les Boucles » coupee pour
+            // l'Organization = plus de bouton (le serveur refuse de toute facon).
+            'canSuggest' => $canRecord && $this->droit('chatloop.view')
+                && AiFeatureGate::allows((string) $this->loop->organization_id, AiFeature::LOOP_AI),
             'promotable' => $canRecord && $this->showPicker ? $this->promotable() : collect(),
             // Ce qu'une Decision peut remplacer : les autres, non deja
             // remplacees, **et qu'on a le droit de barrer**.

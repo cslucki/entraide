@@ -14,6 +14,8 @@ use App\Services\Ai\AiScenarioFactory;
 use App\Services\Ai\Exceptions\SupervisionException;
 use App\Services\Ai\SupervisionEconomicScope;
 use App\Services\Ai\SupervisionProviderResolver;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\OrganizationAiSocle;
 use App\Support\Entraide\Atelier;
@@ -127,6 +129,8 @@ class ServiceController extends Controller
         // Refus au point d'entree, avant toute lecture metier et tout provider.
         try {
             OrganizationAiSocle::assertOn($organization);
+            // TASK-1929 correctif 4 — puis l'interrupteur de la fonction.
+            AiFeatureGate::assertAllows($organization, AiFeature::OFFER_FORMULATE);
         } catch (AiRefusedException $e) {
             return $this->formulationRefused($e, $organization);
         }

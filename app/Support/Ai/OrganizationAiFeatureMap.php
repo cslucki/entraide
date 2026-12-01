@@ -71,6 +71,12 @@ final class OrganizationAiFeatureMap
 
     public const FORM_RERANK = 'rerank';
 
+    /**
+     * TASK-1929 correctif 4 : l'interrupteur d'une fonction de `AiFeature`
+     * (liste de refus `disabled_ai_features`, lue par `AiFeatureGate`).
+     */
+    public const FORM_FEATURE = 'feature';
+
     /** Plugin de Boucle « Pour / Contre » (config/loop_plugins.php). */
     private const PLUGIN_MULTI_AI = 'multi_ai_assistants';
 
@@ -104,11 +110,15 @@ final class OrganizationAiFeatureMap
                 $this->group('writing', [
                     $this->blogFeature('blog_generate', (bool) $blog->generate_enabled, (int) $blog->generate_limit, $socle),
                     $this->blogFeature('blog_correct', (bool) $blog->correct_enabled, (int) $blog->correct_limit, $socle),
-                    $this->feature('blog_explorer', self::KEY_PLATFORM, $this->socleLocks($socle, self::KEY_PLATFORM)),
+                    $this->feature('blog_explorer', self::KEY_PLATFORM, [
+                        ...$this->socleLocks($socle, self::KEY_PLATFORM),
+                        ...$this->offHere($socle, AiFeature::BLOG_EXPLORER),
+                    ], form: self::FORM_FEATURE),
                     $this->feature('request_formulate', self::KEY_ORGANIZATION, [
                         ...$this->envLock('AI_CLARIFY_ENABLED', $clarifyEnv),
                         ...$this->socleLocks($socle, self::KEY_ORGANIZATION),
-                    ]),
+                        ...$this->offHere($socle, AiFeature::REQUEST_FORMULATE),
+                    ], form: self::FORM_FEATURE),
                     $this->offerFormulate($socle),
                 ]),
                 $this->group('assistant', [
@@ -120,20 +130,23 @@ final class OrganizationAiFeatureMap
                     $this->feature('loop_ai', self::KEY_ORGANIZATION, [
                         ...$this->envLock('CHATLOOP_AI_ENABLED', $chatloopEnv),
                         ...$this->socleLocks($socle, self::KEY_ORGANIZATION),
-                    ]),
+                        ...$this->offHere($socle, AiFeature::LOOP_AI),
+                    ], form: self::FORM_FEATURE),
                     $this->multiAi($organization, $socle),
                     $this->feature('loop_memory', self::KEY_ORGANIZATION, [
                         ...((bool) config('knowledge.derive_due_scheduled_enabled', false)
                             ? []
                             : [$this->lock(self::STATUS_ENV, __('admin.ai_org_config.reason.memory_env'))]),
                         ...$this->socleLocks($socle, self::KEY_ORGANIZATION),
-                    ]),
+                        ...$this->offHere($socle, AiFeature::LOOP_MEMORY),
+                    ], form: self::FORM_FEATURE),
                 ]),
                 $this->group('dossiers', [
                     $this->feature('dossier_ask', self::KEY_ORGANIZATION, [
                         ...$this->envLock('CHATLOOP_AI_ENABLED', $chatloopEnv),
                         ...$this->socleLocks($socle, self::KEY_ORGANIZATION),
-                    ], notes: $rag['active'] ? [] : [__('admin.ai_org_config.note.dossier_ask_without_rag')]),
+                        ...$this->offHere($socle, AiFeature::DOSSIER_ASK),
+                    ], notes: $rag['active'] ? [] : [__('admin.ai_org_config.note.dossier_ask_without_rag')], form: self::FORM_FEATURE),
                     $rag['item'],
                     $this->rerankFeature($organization),
                 ]),
@@ -168,7 +181,28 @@ final class OrganizationAiFeatureMap
             'available' => $reason === null,
             'reason' => $reason,
             'reason_text' => $reason === null ? null : __('admin.ai_org_config.socle_reason.'.$reason, ['provider' => (string) $setting?->provider]),
+            // TASK-1929 correctif 4 : les fonctions coupees ICI, demandees a
+            // l'autorite sur la ligne deja chargee.
+            'refused_features' => array_values(array_filter(
+                AiFeature::ALL,
+                static fn (string $feature): bool => ! AiFeatureGate::allowsSetting($setting, $feature),
+            )),
         ];
+    }
+
+    /**
+     * TASK-1929 correctif 4 — la fonction est coupee pour cette Organization
+     * (`AiFeatureGate`). Dernier verrou : plateforme, environnement et socle
+     * passent avant.
+     *
+     * @param  array<string, mixed>  $socle
+     * @return list<array{status: string, text: string}>
+     */
+    private function offHere(array $socle, string $feature): array
+    {
+        return in_array($feature, $socle['refused_features'], true)
+            ? [$this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.feature_off'))]
+            : [];
     }
 
     /**
@@ -240,7 +274,8 @@ final class OrganizationAiFeatureMap
                 ? []
                 : [$this->lock(self::STATUS_PLATFORM, __('admin.ai_org_config.reason.no_platform_provider'))]),
             ...$this->socleLocks($socle, self::KEY_PLATFORM),
-        ]);
+            ...$this->offHere($socle, AiFeature::OFFER_FORMULATE),
+        ], form: self::FORM_FEATURE);
     }
 
     /** @param  array<string, mixed>  $socle */
@@ -252,7 +287,8 @@ final class OrganizationAiFeatureMap
                 : [$this->lock(self::STATUS_PLATFORM, __('admin.ai_org_config.reason.clarification_platform_off'))]),
             ...$this->envLock('AI_CLARIFY_ENABLED', $clarifyEnv),
             ...$this->socleLocks($socle, self::KEY_ORGANIZATION),
-        ], setting: $this->setting(route('admin.ai-config'), 'ai_config'));
+            ...$this->offHere($socle, AiFeature::CLARIFY),
+        ], form: self::FORM_FEATURE);
     }
 
     /** @param  array<string, mixed>  $socle */

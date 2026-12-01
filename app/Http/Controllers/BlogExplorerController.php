@@ -18,6 +18,8 @@ use App\Services\BlogAiService;
 use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiPricingCatalog;
 use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
@@ -685,6 +687,8 @@ class BlogExplorerController extends Controller implements HasMiddleware
         // TASK-1929 correctif 3 (Q7) — « socle coupe » coupe aussi
         // l'explorateur (dialogue et note passent ici), sur cle plateforme.
         OrganizationAiSocle::assertOn($organization);
+        // TASK-1929 correctif 4 — puis l'interrupteur « Explorateur du Blog ».
+        AiFeatureGate::assertAllows($organization, AiFeature::BLOG_EXPLORER);
 
         $provider = AiConfig::get('default_provider') ?: config('ai.default_provider', 'openai');
         $model = AiConfig::get('default_model')

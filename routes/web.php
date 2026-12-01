@@ -183,6 +183,7 @@ use App\Livewire\MyFeedPosts;
 use App\Livewire\OrganizationFeed;
 use App\Livewire\ViewFeedPost;
 use App\Models\MemberAiProfile;
+use App\Support\Ai\AiFeature;
 use App\Support\Email\RelancesCiblees;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
@@ -1369,6 +1370,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/ai-config-organisation/{organization}/credential-mode', [AdminAiOrganizationConfigController::class, 'updateCredentialMode'])->name('ai-config-organisation.credential-mode');
     Route::put('/ai-config-organisation/{organization}/profiles', [AdminAiOrganizationConfigController::class, 'updateProfiles'])->name('ai-config-organisation.profiles');
     Route::put('/ai-config-organisation/{organization}/rerank', [AdminAiOrganizationConfigController::class, 'updateRerank'])->name('ai-config-organisation.rerank');
+    // TASK-1929 correctif 4 : un interrupteur par fonction de `AiFeature`.
+    Route::put('/ai-config-organisation/{organization}/features/{feature}', [AdminAiOrganizationConfigController::class, 'updateFeature'])
+        ->whereIn('feature', AiFeature::ALL)
+        ->name('ai-config-organisation.feature');
     // TASK-1487 (AI Quality Q2) : la MEME lecture, agregee plateforme, avec un
     // filtre Organization. Aucune conversation, aucune cle, aucun secret.
     Route::get('/ai-quality', [AdminAiQualityController::class, 'index'])->name('ai-quality');

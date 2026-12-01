@@ -13,6 +13,8 @@ use App\Services\Ai\DTO\KnowledgeAnswer;
 use App\Services\Dossiers\DossierInsightsService;
 use App\Support\Ai\AiConversationTrace;
 use App\Support\Ai\AiExecutionPath;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiTurnIdempotency;
 use App\Support\Ai\AiTurnLock;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +95,10 @@ class LoopDossierAnswerService
         }
 
         $this->assertCanRequest($loop, $requester);
+
+        // TASK-1929 correctif 4 — « Interrogation des Dossiers » coupee pour
+        // cette Organization : refus avant l'embedding et la generation.
+        AiFeatureGate::assertAllows($loop->organization_id, AiFeature::DOSSIER_ASK);
 
         // Le REJEU d'un tour deja repondu (TASK-1311) : la table fait foi, pas
         // un cache. Meme garde, meme message qu'avant la bascule.

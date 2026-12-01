@@ -29,6 +29,8 @@ use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
 use App\Support\Ai\AiExecutionPath;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiMarkdownSanitizer;
 use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
@@ -1543,6 +1545,11 @@ class ChatLoopAiService
         if ($loop->organization_id !== $requester->organization_id) {
             throw new \RuntimeException(__('loops.cross_organization'));
         }
+
+        // TASK-1929 correctif 4 — « IA dans les Boucles » coupee pour cette
+        // Organization : les cinq chemins (composeur, Demander a l'IA,
+        // resume, suggestion de decision) passent ici, avant tout appel.
+        AiFeatureGate::assertAllows($loop->organization_id, AiFeature::LOOP_AI);
     }
 
     private function resolveLocale(User $requester, Loop $loop): string

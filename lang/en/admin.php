@@ -2864,6 +2864,9 @@ return [
         'edit' => 'Edit setting',
         'edit_socle' => 'Edit the foundation: provider, model, key, budget, key management',
         'rerank_saved' => 'Source ranking: setting saved for this Organization.',
+        'feature_toggle_label' => 'On for this Organization',
+        'feature_saved' => 'AI feature: setting saved for this Organization.',
+        'feature_requires_socle' => 'No AI setting for this Organization: set up the foundation first.',
         'platform_page_title' => 'Per-Organization settings',
         'platform_page_hint' => 'The AI foundation, Blog, profile agent, BouclePro AI assistant, Shell Welcome and source ranking are set on each Organization\'s « AI by Organization » page.',
         'org_screen' => [
@@ -2957,6 +2960,7 @@ return [
             'platform_key_socle_incomplete' => 'On the platform key, the call is still allowed while the switch is on: only the button is hidden from members.',
             'env_false' => 'Environment variable :variable = false.',
             'profiles_off' => 'Profile agent switched off for this Organization.',
+            'feature_off' => 'Feature switched off for this Organization.',
             'blog_generate_off' => 'Article drafting switched off for this Organization.',
             'blog_correct_off' => 'Article correction switched off for this Organization.',
             'no_platform_provider' => 'No platform provider is configured.',

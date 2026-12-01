@@ -105,6 +105,35 @@ class AdminAiOrganizationConfigController extends Controller
         return $this->back($organization, 'feature-rerank', __('admin.ai_org_config.rerank_saved'));
     }
 
+    /**
+     * TASK-1929 correctif 4 — couper ou rallumer UNE fonction de `AiFeature`
+     * pour cette Organization (liste de refus `disabled_ai_features`). La
+     * route ne laisse passer que les cles connues.
+     */
+    public function updateFeature(Request $request, Organization $organization, string $feature): RedirectResponse
+    {
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $setting = OrganizationAiSetting::query()->where('organization_id', $organization->id)->first();
+
+        // Sans reglage IA, rien a couper : tout est deja refuse par le socle.
+        // L'ecran le dit, comme pour le rerank, plutot que de creer une ligne.
+        if ($setting === null) {
+            return redirect()->to(route('admin.ai-config-organisation', $organization).'#feature-'.$feature)
+                ->with('error', __('admin.ai_org_config.feature_requires_socle'));
+        }
+
+        $refused = array_values(array_diff((array) ($setting->disabled_ai_features ?? []), [$feature]));
+
+        if (! (bool) $data['enabled']) {
+            $refused[] = $feature;
+        }
+
+        $setting->disabled_ai_features = $refused === [] ? null : $refused;
+        $setting->save();
+
+        return $this->back($organization, 'feature-'.$feature, __('admin.ai_org_config.feature_saved'));
+    }
+
     private function back(Organization $organization, string $anchor, string $message): RedirectResponse
     {
         return redirect()->to(route('admin.ai-config-organisation', $organization).'#'.$anchor)

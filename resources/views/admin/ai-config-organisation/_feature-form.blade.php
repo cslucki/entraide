@@ -4,7 +4,8 @@
      ramene ici. Les crochets `data-*` des anciens ecrans sont gardes a
      l'identique : ce sont eux que les tests mesurent.
 
-     Entrees : $form (string), $organization, $forms (cf. controleur). --}}
+     Entrees : $form (string), $featureKey (cle de la fonction), $organization,
+     $forms (cf. controleur). --}}
 @php
     $_field = 'w-full px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500';
     $_check = 'rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500';
@@ -101,6 +102,28 @@
             'state' => $forms['guestShellState'],
             'redirectTo' => route('admin.ai-config-organisation', $organization).'#guest-shell-'.$organization->slug,
         ])
+        @break
+
+    @case(\App\Support\Ai\OrganizationAiFeatureMap::FORM_FEATURE)
+        {{-- TASK-1929 correctif 4 : l'interrupteur d'une fonction de
+             `AiFeature`. Sans reglage IA, rien a couper : la case est
+             desactivee et l'ecran le dit, comme pour le rerank. --}}
+        @php $_sansReglage = $forms['setting'] === null; @endphp
+        <form method="POST" action="{{ route('admin.ai-config-organisation.feature', [$organization, $featureKey]) }}" class="space-y-2" data-ai-feature-form="{{ $featureKey }}">
+            @csrf
+            @method('PUT')
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="flex items-center gap-2 text-sm {{ $_sansReglage ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300' }}">
+                    <input type="hidden" name="enabled" value="0">
+                    <input type="checkbox" name="enabled" value="1" @checked(\App\Support\Ai\AiFeatureGate::allowsSetting($forms['setting'], $featureKey)) @disabled($_sansReglage) data-ai-feature-toggle="{{ $featureKey }}" class="{{ $_check }}">
+                    {{ __('admin.ai_org_config.feature_toggle_label') }}
+                </label>
+                <button type="submit" class="{{ $_submit }}" @disabled($_sansReglage)>{{ __('admin.save') }}</button>
+            </div>
+            @if($_sansReglage)
+                <p class="text-xs text-amber-700 dark:text-amber-300" data-ai-feature-requires-socle>{{ __('admin.ai_org_config.feature_requires_socle') }}</p>
+            @endif
+        </form>
         @break
 
     @case(\App\Support\Ai\OrganizationAiFeatureMap::FORM_RERANK)
