@@ -25,6 +25,7 @@ use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
 
 class LoopMessageService
@@ -499,7 +500,7 @@ class LoopMessageService
         $body = match ($eventKind) {
             'cancelled' => __('events.chat_cancelled', ['title' => $event->title]),
             'updated' => __('events.chat_updated', ['title' => $event->title]),
-            default => $this->bodyPourNouvelEvenement($event, $date),
+            default => $this->bodyPourNouvelEvenement($event, $date).$this->mentionDeSerie($event),
         };
 
         return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body, $reporte) {
@@ -587,6 +588,29 @@ class LoopMessageService
             'title' => $event->title,
             'date' => $date,
             'date_fin' => $event->endsAtLocal()->isoFormat('D MMM YYYY, HH:mm'),
+        ]);
+    }
+
+    /**
+     * TASK-1926 C2 — une serie s'annonce une fois, par sa premiere date : le
+     * message dit donc son rythme et sa derniere date (« — chaque semaine,
+     * jusqu'au 2 mars 2027. »). Rien pour une rencontre unique.
+     */
+    private function mentionDeSerie(LoopEvent $event): string
+    {
+        if ($event->series_id === null || $event->recurrence === null) {
+            return '';
+        }
+
+        $derniere = LoopEvent::where('series_id', $event->series_id)->orderByDesc('starts_at')->first();
+
+        if ($derniere === null) {
+            return '';
+        }
+
+        return ' '.__('events.chat_series', [
+            'rythme' => Str::lcfirst(__('events.recurrence_'.$event->recurrence)),
+            'date' => $derniere->startsAtLocal()->isoFormat('D MMM YYYY'),
         ]);
     }
 

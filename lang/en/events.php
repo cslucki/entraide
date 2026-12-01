@@ -172,4 +172,21 @@ return [
     'calendar_outlook' => 'Outlook',
     'calendar_yahoo' => 'Yahoo Calendar',
     'calendar_download_ics' => 'Download (.ics)',
+
+    // TASK-1926 C2 — repeat and duplicate an event.
+    'recurrence' => 'Repeat',
+    'recurrence_none' => 'Just once',
+    'recurrence_weekly' => 'Every week',
+    'recurrence_biweekly' => 'Every two weeks',
+    'recurrence_monthly' => 'Every month',
+    'recurrence_until' => 'Until',
+    'recurrence_hint' => 'Each date becomes its own event: you can edit or cancel one without touching the others. One year at most.',
+    'error_recurrence' => 'This repeat option does not exist.',
+    'error_recurrence_until_required' => 'Choose the date until which the event repeats.',
+    'error_recurrence_until_before_start' => 'The repeat end date must come after the first event.',
+    'error_recurrence_until_too_far' => 'An event can repeat for one year at most.',
+    'chat_series' => '— :rythme, until :date.',
+    'series_created' => ':count events have been created.',
+    'duplicate' => 'Duplicate',
+    'duplicate_notice' => 'Copy of “:title”: choose the new date.',
 ];

@@ -57,6 +57,10 @@ class LoopEventPresenter
             'my_response' => $this->events->responseOf($user, $event),
             'can_respond' => $loop !== null && $this->events->canRespondTo($user, $event, $loop),
             'can_manage' => $loop !== null && $this->events->canManageEvent($user, $event, $loop),
+            // TASK-1926 C2 — le rythme d'une serie (`weekly`…), NULL pour une
+            // rencontre unique ; et le droit d'en faire une copie.
+            'recurrence' => $event->recurrence,
+            'can_duplicate' => $loop !== null && $this->events->canDuplicate($user, $event, $loop),
             'can_delete' => $loop !== null
                 && $this->events->canManageEvent($user, $event, $loop)
                 && $counts['going'] + $counts['maybe'] + $counts['not_going'] === 0,

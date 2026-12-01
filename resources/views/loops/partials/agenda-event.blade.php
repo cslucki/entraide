@@ -131,10 +131,19 @@
         </div>
     @endif
 
-    <p class="mt-1 pl-1">
+    <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 pl-1">
         <a href="{{ route('organization.loops.show', ['organization' => $organization->slug, 'loop' => $event['loop_id']]) }}"
            class="text-[11px] font-semibold text-sky-700 hover:underline dark:text-sky-300">
             {{ __('events.open_loop') }} →
         </a>
+        {{-- TASK-1926 C2 (demande Cyril, 01/12) — dupliquer depuis l'agenda,
+             a venir comme passe : le formulaire de creation, rempli. --}}
+        @if($event['can_duplicate'] ?? false)
+            <a href="{{ route('organization.events.agenda.create', ['organization' => $organization->slug, 'dupliquer' => $event['id']]) }}"
+               data-agenda-duplicate="{{ $event['id'] }}"
+               class="text-[11px] font-semibold text-sky-700 hover:underline dark:text-sky-300">
+                {{ __('events.duplicate') }}
+            </a>
+        @endif
     </p>
 </div>

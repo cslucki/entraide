@@ -192,4 +192,21 @@ return [
     'calendar_outlook' => 'Outlook',
     'calendar_yahoo' => 'Yahoo Agenda',
     'calendar_download_ics' => 'Télécharger (.ics)',
+
+    // TASK-1926 C2 (demande Cyril, 01/12) — répéter et dupliquer une rencontre.
+    'recurrence' => 'Répéter',
+    'recurrence_none' => 'Une seule fois',
+    'recurrence_weekly' => 'Chaque semaine',
+    'recurrence_biweekly' => 'Toutes les deux semaines',
+    'recurrence_monthly' => 'Chaque mois',
+    'recurrence_until' => 'Jusqu\'au',
+    'recurrence_hint' => 'Chaque date devient une rencontre à part : tu pourras en modifier ou en annuler une sans toucher aux autres. Un an au plus.',
+    'error_recurrence' => 'Ce rythme de répétition n\'existe pas.',
+    'error_recurrence_until_required' => 'Choisis jusqu\'à quelle date répéter la rencontre.',
+    'error_recurrence_until_before_start' => 'La date de fin de la répétition doit suivre la première rencontre.',
+    'error_recurrence_until_too_far' => 'Une rencontre se répète un an au plus.',
+    'chat_series' => '— :rythme, jusqu\'au :date.',
+    'series_created' => ':count rencontres sont créées.',
+    'duplicate' => 'Dupliquer',
+    'duplicate_notice' => 'Copie de « :title » : choisis la nouvelle date.',
 ];
