@@ -42,6 +42,12 @@ class TASK1802EventRowBentoTest extends TestCase
     {
         parent::setUp();
 
+        // TASK-1923 (CI #947, 01/12/2026 a 10:12) — les evenements de ces tests
+        // sont dates du 01/12/2026 a 10:00 : passe ce jour-la, l'agenda (qui
+        // ne montre que l'avenir) ne les affichait plus. L'horloge est figee
+        // avant cette date : le test ne depend plus du jour ou il tourne.
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 09:00', 'Europe/Paris'));
+
         $this->org = Organization::factory()->create(['is_active' => true]);
         $this->owner = User::factory()->create(['organization_id' => $this->org->id]);
 
