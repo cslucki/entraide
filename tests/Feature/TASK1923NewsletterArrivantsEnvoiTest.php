@@ -6,7 +6,6 @@ use App\Models\BulkEmailSend;
 use App\Models\BulkEmailSendRecipient;
 use App\Models\EmailLog;
 use App\Models\Organization;
-use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\BulkEmailSendService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,10 +32,7 @@ class TASK1923NewsletterArrivantsEnvoiTest extends TestCase
         $this->org = Organization::factory()->create(['is_active' => true, 'name' => 'Org arrivants']);
         // Ni demande, ni proposition, ni billet, ni evenement : seuls des arrivants.
         $this->admin = $this->membre($this->org, 'Admin', 60, ['is_admin' => true]);
-
-        // Le gabarit ne porte le bloc qu'a partir de C3 : on l'y pose ici.
-        SystemEmailTemplate::query()->where('slug', BulkEmailSendService::NEWSLETTER_SLUG)->get()
-            ->each(fn (SystemEmailTemplate $g) => $g->forceFill(['content_html' => $g->content_html.'{nouveaux_arrivants;6}'])->save());
+        // Le gabarit porte `{nouveaux_arrivants;6}` depuis C3 : c'est lui qui est rendu.
 
         app()->forgetInstance('current_organization');
     }
