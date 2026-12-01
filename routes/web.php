@@ -70,6 +70,7 @@ use App\Http\Controllers\Admin\OrgAcquisitionController;
 use App\Http\Controllers\Admin\OrgAdminController;
 use App\Http\Controllers\Admin\OrgCrmController;
 use App\Http\Controllers\Admin\OrgCrmTemplateController;
+use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
 use App\Http\Controllers\Admin\OrgEmailLogsController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
@@ -2469,6 +2470,13 @@ Route::prefix('/org/{organization}')
                 // est resolu DANS l'Organization par le controller (404 ailleurs).
                 Route::get('/email-logs', [OrgEmailLogsController::class, 'index'])->name('email-logs');
                 Route::get('/email-logs/{emailLog}', [OrgEmailLogsController::class, 'show'])->name('email-logs.show');
+                // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
+                // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');
+                Route::post('/email-bulksending/preview', [OrgEmailBulkSendingController::class, 'preview'])->name('email-bulksending.preview');
+                Route::post('/email-bulksending', [OrgEmailBulkSendingController::class, 'store'])->name('email-bulksending.store');
+                Route::get('/email-bulksending/{bulkEmailSend}', [OrgEmailBulkSendingController::class, 'show'])->name('email-bulksending.show');
+                Route::post('/email-bulksending/{bulkEmailSend}/batch', [OrgEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');

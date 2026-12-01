@@ -2,6 +2,11 @@
 
 // TASK-1924 — section « Email » de l'admin d'organisation.
 return [
+    // L4 — envoi emails
+    'bulk_nav' => 'Envoi emails',
+    'bulk_scope_label' => 'Destinataires',
+    'bulk_scope_fixed' => 'Les membres de :organization.',
+
     // L3 — emails envoyes
     'logs_nav' => 'Emails envoyés',
     'logs_title' => 'Emails envoyés',
