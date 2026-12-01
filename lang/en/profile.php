@@ -160,6 +160,10 @@ return [
     'link_type_website' => 'Website',
     'link_type_blog' => 'Blog',
     'link_type_app' => 'App',
+    // TASK-1928 — noms de marque, identiques en FR et en EN.
+    'link_type_tiktok' => 'TikTok',
+    'link_type_calendly' => 'Calendly',
+    'link_type_linktree' => 'Linktree',
     'avatar' => 'Avatar',
     'avatar_help' => 'JPG, PNG, WebP or GIF — 2 MB max',
     // TASK-1749 — the "change my photo" window, opened by the pencil on the
