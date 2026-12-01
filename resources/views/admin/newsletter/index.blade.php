@@ -65,7 +65,7 @@
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Événements de l'agenda</span>
                     <input type="number" name="event_count" x-model.number="evenements" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-event-count>
-                    <span class="mt-1 block text-xs text-gray-500">Les prochains des Boucles publiques et ceux ouverts à toute l'organisation du membre (jamais ceux d'une Boucle privée) ; 0 : aucun événement, ni titre de section. Code du modèle : <code>{evenements;3}</code>.</span>
+                    <span class="mt-1 block text-xs text-gray-500">Les prochains des Boucles publiques et ceux ouverts à toute l'organisation du membre (jamais ceux d'une Boucle privée) ; 0 : aucun événement, ni titre de section. Code du modèle : <code>{evenements;3;Agenda}</code>.</span>
                 </label>
 
                 {{-- TASK-1923 (cahier Newsletter-relances, §3) : la section de
@@ -74,7 +74,7 @@
                     <label class="block text-sm">
                         <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Nouveaux arrivants</span>
                         <input type="number" name="newcomer_count" x-model.number="arrivants" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-newcomer-count>
-                        <span class="mt-1 block text-xs text-gray-500">Les membres arrivés dans l'organisation du membre, juste après l'agenda : chacun y voit les autres, jamais lui-même. 0 : ni la section ni son titre ; au-delà du nombre, une ligne « … et N autres » mène à l'annuaire. Code du modèle : <code>{nouveaux_arrivants;6}</code>.</span>
+                        <span class="mt-1 block text-xs text-gray-500">Les membres arrivés dans l'organisation du membre, juste après l'agenda : chacun y voit les autres, jamais lui-même. 0 : ni la section ni son titre ; au-delà du nombre, « … et N autres ». Code du modèle : <code>{nouveaux_arrivants;6;Ils viennent de nous rejoindre}</code>.</span>
                     </label>
                     <fieldset class="text-sm" :disabled="arrivants === 0" :class="arrivants === 0 && 'opacity-50'">
                         <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Arrivés</legend>
@@ -99,6 +99,8 @@
                         <input type="number" name="offer_count" x-model.number="propositions" min="0" max="10" class="{{ $champ }}">
                     </label>
                 </div>
+                {{-- TASK-1923 C8 (demande Cyril, 01/12) : les cinq sections se comportent de meme. --}}
+                <p class="text-xs text-gray-500" data-admin-newsletter-sections-hint>Chaque section a son titre et finit par son lien « Voir … ». À 0, ou sans rien à montrer, elle disparaît avec son titre. Le titre se modifie dans le modèle : <code>{demande_aide;3;Ils ont besoin d’aide}</code>.</p>
 
                 {{-- Demande Cyril (22/11) : les derniers billets de blog, en option. --}}
                 <label class="block text-sm">

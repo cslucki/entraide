@@ -126,7 +126,7 @@ class TASK1923NouveauxArrivantsBlocTest extends TestCase
 
         $this->assertStringContainsString('>They just joined us</h2>', $html);
         $this->assertStringContainsString('… and 2 more.', $html);
-        $this->assertStringContainsString('Meet them in the directory', $html);
+        $this->assertStringContainsString('See the directory', $html);
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('<b>Zoe', $html);
         $this->assertStringContainsString('&lt;b&gt;Zoe&lt;/b&gt;', $html);

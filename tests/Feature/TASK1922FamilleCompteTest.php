@@ -33,6 +33,9 @@ class TASK1922FamilleCompteTest extends TestCase
     /** TASK-1923 — la reprise suivante de la newsletter (`{nouveaux_arrivants;6}`). */
     private const MIGRATION_1923 = 'migrations/2026_12_01_090100_ajouter_nouveaux_arrivants_au_gabarit_newsletter.php';
 
+    /** TASK-1923 C8 — puis les titres dans les blocs et les liens « Voir … ». */
+    private const MIGRATION_1923_SECTIONS = 'migrations/2026_12_01_090200_sections_de_la_newsletter_titres_et_liens.php';
+
     private Organization $org;
 
     protected function setUp(): void
@@ -51,6 +54,7 @@ class TASK1922FamilleCompteTest extends TestCase
         $reprises = (require database_path(self::MIGRATION))::reprises();
         $this->assertCount(14, $reprises, '7 gabarits × FR/EN');
         $newsletter1923 = (require database_path(self::MIGRATION_1923))::reprises();
+        $sections1923 = (require database_path(self::MIGRATION_1923_SECTIONS))::reprises();
 
         foreach ($reprises as $reprise) {
             $cle = $reprise['slug'].' '.$reprise['locale'];
@@ -62,6 +66,8 @@ class TASK1922FamilleCompteTest extends TestCase
             if ($reprise['slug'] === 'weekly_help_digest') {
                 $this->assertSame($contenu, $newsletter1923[$reprise['locale']]['avant'], $cle.' : T1923 part du texte T1922');
                 $contenu = $newsletter1923[$reprise['locale']]['apres'];
+                $this->assertSame($contenu, $sections1923[$reprise['locale']]['avant'], $cle.' : T1923 C8 part du texte C3');
+                $contenu = $sections1923[$reprise['locale']]['apres'];
             }
 
             $this->assertSame($this->apresGuillemets($reprise['apres_subject'], $reprise['locale'], true), $catalogue[$reprise['slug']]['subject_'.$reprise['locale']], $cle);

@@ -94,7 +94,9 @@ class TASK1883HelpDigestBlocksTest extends TestCase
 
         $this->assertSame(1, substr_count($blocs->developper('{proposition_aide;3}', $this->org, 'fr', null, 1), '<li'));
         $this->assertSame(3, substr_count($blocs->developper('{proposition_aide;3}', $this->org, 'fr'), '<li'));
-        $this->assertSame('{proposition_aide;0} {proposition_aide;11}', $blocs->developper('{proposition_aide;0} {proposition_aide;11}', $this->org, 'fr'));
+        // TASK-1923 C8 (arbitrage Cyril, 01/12) — 0 ne laisse plus le code brut :
+        // rien du tout, comme les autres blocs. Au-dela de MAX, le code reste.
+        $this->assertSame(' {proposition_aide;11}', $blocs->developper('{proposition_aide;0} {proposition_aide;11}', $this->org, 'fr'));
         $this->assertSame('{demande_aide}', $blocs->developper('{demande_aide}', $this->org, 'fr'));
     }
 
@@ -102,8 +104,10 @@ class TASK1883HelpDigestBlocksTest extends TestCase
     {
         $blocs = app(HelpDigestBlocks::class);
 
-        $this->assertStringContainsString('Aucune demande d’aide en cours.', $blocs->developper('{demande_aide;3}', $this->org, 'fr'));
-        $this->assertStringContainsString('No help offer right now.', $blocs->developper('{proposition_aide;3}', $this->org, 'en'));
+        // TASK-1923 C8 (arbitrage Cyril, 01/12) — sans demande ni proposition,
+        // la section disparait, titre compris, au lieu de « Aucune … en cours ».
+        $this->assertSame('', $blocs->developper('{demande_aide;3}', $this->org, 'fr'));
+        $this->assertSame('', $blocs->developper('{proposition_aide;3;They offer}', $this->org, 'en'));
         $this->assertFalse($blocs->aDuContenu($this->org, 3, 3));
 
         $this->proposition($this->autre, 'Ailleurs');

@@ -60,7 +60,12 @@ final class HelpDigestBlocks
 
     public const MAX = 10;
 
-    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements|nouveaux_arrivants);(\d{1,2})\}/';
+    /**
+     * `{type;N}` ou `{type;N;Titre de la section}` — TASK-1923 (arbitrage
+     * Cyril, 01/12) : le titre s'ecrit dans le modele, ou se modifie depuis
+     * « Templates systeme » ; absent, le titre par defaut de la langue.
+     */
+    public const MOTIF = '/\{(demande_aide|proposition_aide|billets_blog|evenements|nouveaux_arrivants);(\d{1,2})(?:;([^{}]*))?\}/';
 
     /** @var array<string, Collection> */
     private array $elements = [];
@@ -81,6 +86,10 @@ final class HelpDigestBlocks
      * donnes (ecran d'envoi), remplacent le N ecrit dans le gabarit. Un N hors
      * de 1..MAX laisse le bloc tel quel.
      *
+     * TASK-1923 (arbitrage Cyril, 01/12) — les cinq blocs se comportent de
+     * meme : titre DANS le bloc, et rien du tout (titre compris) a 0 ou sans
+     * element a montrer. Chacun finit par son lien « Voir … ».
+     *
      * TASK-1923 — `$arrivesDepuis` : debut de la periode des nouveaux
      * arrivants (null : les 7 derniers jours) ; `$destinataire` : le membre
      * qui recoit l'email, retire de sa propre liste.
@@ -96,9 +105,10 @@ final class HelpDigestBlocks
                 self::ARRIVANTS => $nArrivants,
                 default => $nBillets,
             } ?? (int) $m[2];
+            $titre = $this->titre($m[3] ?? null, $type, $langue !== 'en');
 
-            // Billets, evenements, arrivants : 0 demande « rien », titre de section compris.
-            if (in_array($type, [self::BILLETS, self::EVENEMENTS, self::ARRIVANTS], true) && $n === 0) {
+            // 0 demande « rien », titre de section compris (TASK-1923 : les cinq blocs).
+            if ($n === 0) {
                 return '';
             }
 
@@ -107,10 +117,10 @@ final class HelpDigestBlocks
             }
 
             if ($type === self::ARRIVANTS) {
-                return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en');
+                return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en', $titre);
             }
 
-            return $this->bloc($organization, $langue, $type, $n);
+            return $this->bloc($organization, $langue, $type, $n, $titre);
         }, $html);
     }
 
@@ -130,25 +140,23 @@ final class HelpDigestBlocks
             || ($nArrivants > 0 && $nArrivants <= self::MAX && $this->arrivantsPour($organization, $nArrivants, $arrivesDepuis, $destinataire)['montres']->isNotEmpty());
     }
 
-    private function bloc(Organization $organization, string $langue, string $type, int $n): string
+    private function bloc(Organization $organization, string $langue, string $type, int $n, string $titre): string
     {
         $elements = $this->elements($organization, $type, $n);
         $fr = $langue !== 'en';
 
         if ($type === self::BILLETS) {
-            return $this->blocBillets($organization, $elements, $fr);
+            return $this->blocBillets($organization, $elements, $fr, $titre);
         }
 
         if ($type === self::EVENEMENTS) {
-            return $this->blocEvenements($organization, $elements, $langue);
+            return $this->blocEvenements($organization, $elements, $langue, $titre);
         }
 
+        // TASK-1923 (arbitrage Cyril, 01/12) — rien a montrer : la section
+        // disparait, titre compris, comme les autres blocs.
         if ($elements->isEmpty()) {
-            $vide = $type === self::DEMANDES
-                ? ($fr ? 'Aucune demande d’aide en cours.' : 'No open help request.')
-                : ($fr ? 'Aucune proposition d’aide en cours.' : 'No help offer right now.');
-
-            return '<p style="color:#6b7280">'.e($vide).'</p>';
+            return '';
         }
 
         $lignes = $elements->map(function ($element) use ($organization, $type) {
@@ -166,7 +174,49 @@ final class HelpDigestBlocks
                 .'</li>';
         })->implode('');
 
-        return '<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>';
+        $explorer = $organization->is_default
+            ? route('explorer', ['tab' => $type === self::DEMANDES ? 'requests' : 'services'])
+            : route('organization.explorer', ['organization' => $organization->slug, 'tab' => $type === self::DEMANDES ? 'requests' : 'services']);
+        $voir = $type === self::DEMANDES
+            ? ($fr ? 'Voir les demandes d’aide' : 'See all help requests')
+            : ($fr ? 'Voir les propositions d’aide' : 'See all help offers');
+
+        return $this->entete($titre)
+            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
+            .$this->voirTout($explorer, $voir);
+    }
+
+    /**
+     * TASK-1923 — le titre ecrit dans le code du bloc (`{type;N;Titre}`), ou
+     * celui de la langue. Le modele est du HTML : ses entites sont decodees,
+     * puis le titre est echappe a l'affichage.
+     */
+    private function titre(?string $ecrit, string $type, bool $fr): string
+    {
+        $ecrit = trim(html_entity_decode((string) $ecrit, ENT_QUOTES | ENT_HTML5));
+        if ($ecrit !== '') {
+            return $ecrit;
+        }
+
+        return match ($type) {
+            self::DEMANDES => $fr ? 'Ils ont besoin d’aide' : 'They need help',
+            self::PROPOSITIONS => $fr ? 'Ils proposent leur aide' : 'They offer their help',
+            self::BILLETS => $fr ? 'À lire sur le blog' : 'On the blog',
+            self::EVENEMENTS => 'Agenda',
+            default => $fr ? 'Ils viennent de nous rejoindre' : 'They just joined us',
+        };
+    }
+
+    private function entete(string $titre): string
+    {
+        return '<h2 style="font-size:18px;margin:24px 0 8px">'.e($titre).'</h2>';
+    }
+
+    /** TASK-1923 (demande Cyril, 01/12) — « Voir … » en fin de section, a la place du bouton global. */
+    private function voirTout(string $url, string $libelle, string $avant = ''): string
+    {
+        return '<p style="margin:0 0 16px;color:#374151">'.($avant !== '' ? e($avant).' ' : '')
+            .'<a href="'.e($url).'" style="font-weight:600">'.e($libelle).'</a></p>';
     }
 
     private function elements(Organization $organization, string $type, int $n): Collection
@@ -258,7 +308,7 @@ final class HelpDigestBlocks
      *
      * @param  array{montres: Collection<int, User>, autres: int}  $arrivants
      */
-    private function blocArrivants(Organization $organization, array $arrivants, bool $fr): string
+    private function blocArrivants(Organization $organization, array $arrivants, bool $fr, string $titre): string
     {
         if ($arrivants['montres']->isEmpty()) {
             return '';
@@ -278,27 +328,22 @@ final class HelpDigestBlocks
                 .'</li>';
         })->implode('');
 
-        $suite = '';
         $autres = $arrivants['autres'];
-        if ($autres > 0) {
-            $annuaire = $organization->is_default
-                ? route('members.index', ['view' => 'latest'])
-                : route('organization.members.index', ['organization' => $organization->slug, 'view' => 'latest']);
-            $combien = $fr
-                ? '… et '.$autres.($autres > 1 ? ' autres.' : ' autre.')
-                : '… and '.$autres.' more.';
-            $suite = '<p style="margin:0 0 16px;color:#374151">'.e($combien)
-                .' <a href="'.e($annuaire).'" style="font-weight:600">'.e($fr ? 'Les découvrir dans l’annuaire' : 'Meet them in the directory').'</a></p>';
-        }
+        $annuaire = $organization->is_default
+            ? route('members.index', ['view' => 'latest'])
+            : route('organization.members.index', ['organization' => $organization->slug, 'view' => 'latest']);
+        $combien = $autres === 0 ? '' : ($fr
+            ? '… et '.$autres.($autres > 1 ? ' autres.' : ' autre.')
+            : '… and '.$autres.' more.');
 
-        return '<h2 style="font-size:18px;margin:24px 0 8px">'.e($fr ? 'Ils viennent de nous rejoindre' : 'They just joined us').'</h2>'
+        return $this->entete($titre)
             .'<p style="margin:0 0 8px;color:#374151">'.e($fr ? 'Un petit mot de bienvenue, et ils se sentiront attendus.' : 'A quick hello will make them feel welcome.').'</p>'
             .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
-            .$suite;
+            .$this->voirTout($annuaire, $fr ? 'Voir l’annuaire' : 'See the directory', $combien);
     }
 
     /** Titre de section COMPRIS : sans billet, rien du tout. */
-    private function blocBillets(Organization $organization, Collection $billets, bool $fr): string
+    private function blocBillets(Organization $organization, Collection $billets, bool $fr, string $titre): string
     {
         if ($billets->isEmpty()) {
             return '';
@@ -318,8 +363,13 @@ final class HelpDigestBlocks
                 .'</li>';
         })->implode('');
 
-        return '<h2 style="font-size:18px;margin:24px 0 8px">'.e($fr ? 'À lire sur le blog' : 'On the blog').'</h2>'
-            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>';
+        $blog = $organization->is_default
+            ? route('blog.index')
+            : route('organization.blog.index', ['organization' => $organization->slug]);
+
+        return $this->entete($titre)
+            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
+            .$this->voirTout($blog, $fr ? 'Voir tout le blog' : 'See the whole blog');
     }
 
     /**
@@ -327,7 +377,7 @@ final class HelpDigestBlocks
      * publique) — Boucle, date et heure, description, lien de connexion
      * et/ou lieu selon le format. Titre de section COMPRIS : sans evenement, rien du tout.
      */
-    private function blocEvenements(Organization $organization, Collection $evenements, string $langue): string
+    private function blocEvenements(Organization $organization, Collection $evenements, string $langue, string $titre): string
     {
         if ($evenements->isEmpty()) {
             return '';
@@ -378,8 +428,9 @@ final class HelpDigestBlocks
                 .'</li>';
         })->implode('');
 
-        return '<h2 style="font-size:18px;margin:24px 0 8px">Agenda</h2>'
-            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>';
+        return $this->entete($titre)
+            .'<ul style="padding-left:18px;margin:8px 0 16px">'.$lignes.'</ul>'
+            .$this->voirTout($agenda, $fr ? 'Voir l’agenda' : 'See the calendar');
     }
 
     /**

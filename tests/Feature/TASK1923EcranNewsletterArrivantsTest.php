@@ -38,7 +38,7 @@ class TASK1923EcranNewsletterArrivantsTest extends TestCase
             ->assertSee('name="newcomer_count"', false)
             ->assertSee('arrivants: 6', false)
             ->assertSee("periode: 'last_newsletter'", false)
-            ->assertSee('{nouveaux_arrivants;6}', false);
+            ->assertSee('{nouveaux_arrivants;6;Ils viennent de nous rejoindre}', false);
 
         foreach (BulkEmailSend::NEWCOMER_SINCES as $valeur) {
             $page->assertSee('name="newcomer_since" value="'.$valeur.'"', false);

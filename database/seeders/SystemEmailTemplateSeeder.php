@@ -697,14 +697,31 @@ class SystemEmailTemplateSeeder extends Seeder
         // `2026_11_23_100100_add_weekly_help_digest_email_template`. Les blocs
         // `{evenements;N}` (TASK-1891, en tete) / `{nouveaux_arrivants;N}` (TASK-1923, apres l'agenda) / `{demande_aide;N}` /
         // `{proposition_aide;N}` / `{billets_blog;N}` ne sont PAS des variables : ils sont developpes par `HelpDigestBlocks`
-        // avant l'interpolation.
+        // avant l'interpolation. TASK-1923 C8 : chacun porte son titre (`{demande_aide;3;Ils ont besoin d’aide}`) et
+        // finit par son lien « Voir … » ; le bouton global est retire.
         'weekly_help_digest' => [
             'name_fr' => 'Newsletter hebdomadaire — demandes et propositions d’aide',
             'name_en' => 'Weekly newsletter — help requests and offers',
             'subject_fr' => '[{{ organization_name }}] - newsletter du {{ newsletter_date }}',
             'subject_en' => '[{{ organization_name }}] - newsletter of {{ newsletter_date }}',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Voici les dernières demandes et propositions d’aide de <strong>{{ organization_name }}</strong>. Un coup de main, même petit, fait souvent la différence.</p>{evenements;3}{nouveaux_arrivants;6}<h2 style="font-size:18px;margin:24px 0 8px">Ils ont besoin d’aide</h2>{demande_aide;3}<h2 style="font-size:18px;margin:24px 0 8px">Ils proposent leur aide</h2>{proposition_aide;3}{billets_blog;3}<p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir toutes les demandes et propositions</a></p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Vous recevez cette lettre parce que vous êtes membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
-            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>Here are the latest help requests and offers from <strong>{{ organization_name }}</strong>. A helping hand, however small, often makes the difference.</p>{evenements;3}{nouveaux_arrivants;6}<h2 style="font-size:18px;margin:24px 0 8px">They need help</h2>{demande_aide;3}<h2 style="font-size:18px;margin:24px 0 8px">They offer their help</h2>{proposition_aide;3}{billets_blog;3}<p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">See all requests and offers</a></p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">You receive this letter because you are a member of {{ organization_name }}. <a href="{{ unsubscribe_url }}">Unsubscribe from the newsletter</a></p>',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
+<p>Voici les dernières demandes et propositions d’aide de <strong>{{ organization_name }}</strong>. Un coup de main, même petit, fait souvent la différence.</p>
+{evenements;3;Agenda}
+{nouveaux_arrivants;6;Ils viennent de nous rejoindre}
+{demande_aide;3;Ils ont besoin d’aide}
+{proposition_aide;3;Ils proposent leur aide}
+{billets_blog;3;À lire sur le blog}
+<hr style="margin:24px 0;border:0;border-top:1px solid #eee">
+<p style="font-size:12px;color:#777">Vous recevez cette lettre parce que vous êtes membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
+<p>Here are the latest help requests and offers from <strong>{{ organization_name }}</strong>. A helping hand, however small, often makes the difference.</p>
+{evenements;3;Agenda}
+{nouveaux_arrivants;6;They just joined us}
+{demande_aide;3;They need help}
+{proposition_aide;3;They offer their help}
+{billets_blog;3;On the blog}
+<hr style="margin:24px 0;border:0;border-top:1px solid #eee">
+<p style="font-size:12px;color:#777">You receive this letter because you are a member of {{ organization_name }}. <a href="{{ unsubscribe_url }}">Unsubscribe from the newsletter</a></p>',
             'variables' => ['recipient_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date', 'recipient_first_name'],
         ],
     ];

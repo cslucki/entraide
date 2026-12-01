@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Loop;
 use App\Models\LoopEvent;
 use App\Models\Organization;
+use App\Models\ServiceRequest;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\BulkEmailSendService;
@@ -137,9 +138,11 @@ class TASK1891NewsletterEvenementsTest extends TestCase
             $html = SystemEmailTemplate::query()->whereNull('organization_id')
                 ->where('slug', 'weekly_help_digest')->where('locale', $locale)->firstOrFail()->content_html;
 
-            $this->assertSame(1, substr_count($html, '{evenements;3}'));
-            $this->assertLessThan(strpos($html, '<h2'), strpos($html, '{evenements;3}'));
-            $this->assertLessThan(strpos($html, '{demande_aide;3}'), strpos($html, '{evenements;3}'));
+            // TASK-1923 C8 — les titres sont dans les blocs (`{evenements;3;Agenda}`) :
+            // l'agenda reste le premier bloc, avant les demandes.
+            $this->assertSame(1, substr_count($html, '{evenements;3;'));
+            $this->assertLessThan(strpos($html, '{nouveaux_arrivants;'), strpos($html, '{evenements;3;'));
+            $this->assertLessThan(strpos($html, '{demande_aide;3;'), strpos($html, '{evenements;3;'));
         }
     }
 
@@ -175,6 +178,11 @@ class TASK1891NewsletterEvenementsTest extends TestCase
     {
         $this->evenement($this->org, 'Assemblee generale');
         $superadmin = User::factory()->create(['organization_id' => $this->org->id, 'is_admin' => true]);
+        // TASK-1923 C8 — sans demande, la section « Ils ont besoin d'aide »
+        // disparait avec son titre : une demande, pour comparer les positions.
+        ServiceRequest::withoutGlobalScopes()->forceCreate(ServiceRequest::factory()->raw([
+            'organization_id' => $this->org->id, 'user_id' => $superadmin->id, 'title' => 'Un coup de main', 'status' => 'open',
+        ]));
 
         $this->actingAs($superadmin)->get(route('admin.newsletter'))
             ->assertOk()

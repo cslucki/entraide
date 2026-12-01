@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
-use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -27,20 +26,15 @@ class TASK1923GabaritNewsletterArrivantsTest extends TestCase
         return require database_path(self::MIGRATION);
     }
 
-    public function test_catalogue_et_base_neuve_portent_le_bloc_apres_l_agenda(): void
+    public function test_la_reprise_place_le_bloc_apres_l_agenda_sans_rien_changer_d_autre(): void
     {
-        $catalogue = SystemEmailTemplateSeeder::definitions()['weekly_help_digest'];
-
-        foreach (['fr', 'en'] as $locale) {
-            $ligne = SystemEmailTemplate::query()->whereNull('organization_id')
-                ->where('slug', 'weekly_help_digest')->where('locale', $locale)->firstOrFail();
-
-            $this->assertSame($this->migration()::reprises()[$locale]['apres'], $catalogue['content_html_'.$locale], $locale);
-            $this->assertSame($catalogue['content_html_'.$locale], $ligne->content_html, $locale);
-            $this->assertSame(1, substr_count($ligne->content_html, '{nouveaux_arrivants;6}'), $locale);
-            $this->assertStringContainsString('{evenements;3}{nouveaux_arrivants;6}<h2', $ligne->content_html, $locale);
+        // Le catalogue porte depuis C8 le texte suivant (titres dans les blocs) :
+        // voir `TASK1923SectionsNewsletterTest`. Ici, le texte pose par C3.
+        foreach ($this->migration()::reprises() as $locale => $reprise) {
+            $this->assertSame(1, substr_count($reprise['apres'], '{nouveaux_arrivants;6}'), $locale);
+            $this->assertStringContainsString('{evenements;3}{nouveaux_arrivants;6}<h2', $reprise['apres'], $locale);
             // Rien d'autre ne change : retirer le bloc rend le texte T1922.
-            $this->assertSame($this->migration()::reprises()[$locale]['avant'], str_replace('{nouveaux_arrivants;6}', '', $ligne->content_html), $locale);
+            $this->assertSame($reprise['avant'], str_replace('{nouveaux_arrivants;6}', '', $reprise['apres']), $locale);
         }
     }
 
