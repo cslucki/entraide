@@ -57,8 +57,12 @@ class TASK1884TodoAssignedEmailTest extends TestCase
 
     private function notifies(): array
     {
+        // TASK-1928 (CI rouge PR #952, PostgreSQL seulement) — deux
+        // notifications d'un meme test peuvent porter le MEME `created_at` :
+        // trie sur lui seul, PostgreSQL les rendait dans un ordre arbitraire.
+        // L'id (UUID v7, croissant d'une requete a la suivante) departage.
         return MemberNotification::query()->where('notification_key', NotificationCatalogue::BLOG_TODO_ASSIGNED)
-            ->orderBy('created_at')->pluck('recipient_id')->map(fn ($id) => (string) $id)->all();
+            ->orderBy('created_at')->orderBy('id')->pluck('recipient_id')->map(fn ($id) => (string) $id)->all();
     }
 
     private function creer(User $qui, ?string $assigne): BlogTodo
