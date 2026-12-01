@@ -866,6 +866,9 @@ return [
     'html_preview_hint' => 'Real preview (demo variables interpolated, same dressing as the real send) — no email is ever sent.',
     'html_preview_desktop' => 'Desktop',
     'html_preview_mobile' => 'Mobile',
+    // TASK-1923 (Cyril's request, 01/12) — the same tabs as the newsletter.
+    'html_preview_tab_render' => 'Preview',
+    'html_preview_tab_code' => 'Code',
     'locale' => 'Locale',
     'slug' => 'Slug',
     'status' => 'Status',

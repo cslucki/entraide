@@ -873,6 +873,9 @@ return [
     'html_preview_hint' => 'Aperçu réel (variables de démonstration interpolées, même habillage que l\'envoi) — aucun email n\'est envoyé.',
     'html_preview_desktop' => 'Bureau',
     'html_preview_mobile' => 'Mobile',
+    // TASK-1923 (demande Cyril, 01/12) — les memes onglets que la newsletter.
+    'html_preview_tab_render' => 'Aperçu',
+    'html_preview_tab_code' => 'Code',
     'locale' => 'Locale',
     'slug' => 'Slug',
     'status' => 'Statut',

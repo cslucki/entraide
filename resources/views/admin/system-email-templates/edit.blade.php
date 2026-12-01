@@ -93,10 +93,21 @@
                              frappe. --}}
                         <div data-html-preview>
                             <div class="flex items-center justify-between">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    {{ __('admin.html_preview_title') }}
-                                </label>
-                                <div class="flex items-center gap-1 rounded-md border border-gray-300 dark:border-gray-600 p-0.5 text-xs">
+                                <div class="flex items-center gap-3">
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        {{ __('admin.html_preview_title') }}
+                                    </label>
+                                    {{-- TASK-1923 (demande Cyril, 01/12) — les memes onglets que
+                                         /admin/newsletter : le rendu, ou le HTML final de l'email
+                                         (lecture seule ; le champ ci-dessus reste le seul a modifier). --}}
+                                    <div class="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm dark:border-gray-700" role="tablist">
+                                        <button type="button" role="tab" id="preview_tab_render" aria-selected="true" data-template-preview-tab="render"
+                                                class="rounded-md px-3 py-1 bg-indigo-600 text-white">{{ __('admin.html_preview_tab_render') }}</button>
+                                        <button type="button" role="tab" id="preview_tab_code" aria-selected="false" data-template-preview-tab="code"
+                                                class="rounded-md px-3 py-1 text-gray-600 dark:text-gray-300">{{ __('admin.html_preview_tab_code') }}</button>
+                                    </div>
+                                </div>
+                                <div id="preview_width_toggle" class="flex items-center gap-1 rounded-md border border-gray-300 dark:border-gray-600 p-0.5 text-xs">
                                     <button type="button" id="preview_width_desktop"
                                             class="px-2 py-1 rounded bg-indigo-600 text-white">
                                         {{ __('admin.html_preview_desktop') }}
@@ -111,6 +122,9 @@
                             <iframe id="content_html_preview" sandbox="" title="{{ __('admin.html_preview_title') }}"
                                     class="mt-1 block rounded-md border border-gray-300 bg-white dark:border-gray-600 mx-auto"
                                     style="height: 480px; width: 100%; max-width: 640px; transition: max-width .15s ease;"></iframe>
+                            <pre id="content_html_preview_code" data-template-preview-code
+                                 class="mt-1 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-4 text-xs text-gray-100"
+                                 style="height: 480px; display: none;"></pre>
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('admin.html_preview_hint') }}
                             </p>
@@ -123,6 +137,10 @@
                                 var subjectPreview = document.getElementById('content_html_preview_subject');
                                 var btnDesktop = document.getElementById('preview_width_desktop');
                                 var btnMobile = document.getElementById('preview_width_mobile');
+                                var code = document.getElementById('content_html_preview_code');
+                                var tabRender = document.getElementById('preview_tab_render');
+                                var tabCode = document.getElementById('preview_tab_code');
+                                var widthToggle = document.getElementById('preview_width_toggle');
                                 var previewUrl = @json(route('admin.system-email-templates.preview', $systemEmailTemplate));
                                 var csrfToken = @json(csrf_token());
                                 var timer = null;
@@ -137,6 +155,25 @@
 
                                 btnDesktop.addEventListener('click', function () { setWidth('640px', btnDesktop, btnMobile); });
                                 btnMobile.addEventListener('click', function () { setWidth('375px', btnMobile, btnDesktop); });
+
+                                // TASK-1923 — Apercu / Code, comme sur /admin/newsletter.
+                                var showTab = function (enCode) {
+                                    // `style.display` et non `hidden` : la classe `block` de l'iframe l'emporterait.
+                                    preview.style.display = enCode ? 'none' : '';
+                                    code.style.display = enCode ? '' : 'none';
+                                    // Bureau / Mobile ne regle que la largeur du rendu.
+                                    widthToggle.style.visibility = enCode ? 'hidden' : '';
+                                    [[tabRender, !enCode], [tabCode, enCode]].forEach(function (paire) {
+                                        paire[0].setAttribute('aria-selected', paire[1] ? 'true' : 'false');
+                                        paire[0].classList.toggle('bg-indigo-600', paire[1]);
+                                        paire[0].classList.toggle('text-white', paire[1]);
+                                        paire[0].classList.toggle('text-gray-600', !paire[1]);
+                                        paire[0].classList.toggle('dark:text-gray-300', !paire[1]);
+                                    });
+                                };
+
+                                tabRender.addEventListener('click', function () { showTab(false); });
+                                tabCode.addEventListener('click', function () { showTab(true); });
 
                                 var render = function () {
                                     fetch(previewUrl, {
@@ -159,6 +196,7 @@
 
                                             subjectPreview.textContent = data.subject;
                                             preview.srcdoc = data.html;
+                                            code.textContent = data.html;
                                         });
                                 };
 
