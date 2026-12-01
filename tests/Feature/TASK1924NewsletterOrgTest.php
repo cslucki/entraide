@@ -123,6 +123,14 @@ class TASK1924NewsletterOrgTest extends TestCase
         $this->actingAs($this->adminA)->put($this->url('organization.admin.newsletter.template.update', ['locale' => 'fr']), ['subject' => 'Objet', 'content_html' => '<p>Texte maison</p>{demande_aide;3}', 'enabled' => '0'])
             ->assertRedirect($this->url('organization.admin.newsletter'));
         $this->assertStringNotContainsString('Texte maison', $service->newsletterPour($membre, $envoi)['body']);
+
+        // Recette du 01/12 : un <textarea> envoie des `\r\n` ; un texte inchange
+        // doit rester egal au modele commun.
+        $commun = SystemEmailTemplate::query()->whereNull('organization_id')->where('slug', 'weekly_help_digest')->where('locale', 'fr')->firstOrFail();
+        $this->actingAs($this->adminA)->put($this->url('organization.admin.newsletter.template.update', ['locale' => 'fr']), [
+            'subject' => $commun->subject, 'content_html' => str_replace("\n", "\r\n", $commun->content_html), 'enabled' => '1',
+        ]);
+        $this->assertSame($commun->content_html, SystemEmailTemplate::query()->where('organization_id', $this->orgA->id)->where('locale', 'fr')->value('content_html'));
     }
 
     public function test_une_newsletter_recente_vers_l_organisation_demande_une_confirmation(): void

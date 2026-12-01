@@ -182,7 +182,15 @@ class OrgNewsletterController extends Controller
             'content_html' => ['required', 'string'],
         ]);
 
-        $modele->update([...$valide, 'enabled' => $request->boolean('enabled')]);
+        // Un <textarea> envoie des fins de ligne `\r\n` : sans les ramener a
+        // `\n`, un texte inchange differerait du modele commun, et les reprises
+        // « a egalite stricte » des migrations ne le reconnaitraient plus
+        // (mesure en recette, 01/12 : 659 octets contre 651).
+        $modele->update([
+            'subject' => str_replace("\r\n", "\n", $valide['subject']),
+            'content_html' => str_replace("\r\n", "\n", $valide['content_html']),
+            'enabled' => $request->boolean('enabled'),
+        ]);
 
         return redirect()->route('organization.admin.newsletter', ['organization' => $organization->slug])
             ->with('success', __('org_email.newsletter_template_saved'));
