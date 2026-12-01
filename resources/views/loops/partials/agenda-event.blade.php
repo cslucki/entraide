@@ -53,6 +53,8 @@
         'interactive' => false,
         'showLoopName' => true,
         'reactivePresence' => true,
+        // TASK-1926 C3 — l'organisateur : avatar et lien vers son profil.
+        'authorProfileOrganization' => $organization->slug,
     ])
     {{-- TASK-1656 — REPONDRE depuis l'agenda.
 

@@ -51,6 +51,14 @@ class LoopEventPresenter
             'is_past' => $event->isPast(),
             'cancelled_at' => $event->cancelled_at,
             'author' => $event->creator?->publicDisplayName() ?? __('events.unknown_author'),
+            // TASK-1926 C3 (demande Cyril, 01/12) — l'avatar de l'organisateur et
+            // un lien vers son profil, dans l'agenda. Le lien n'est offert que
+            // la ou le profil s'ouvrirait (`ProfileController::show()`) : une
+            // personne de cette Organization, ni desactivee ni bannie.
+            'creator' => $event->creator,
+            'creator_has_profile' => $event->creator !== null
+                && ! $event->creator->isDeactivated()
+                && $event->creator->organization_id === $event->organization_id,
             'loop_id' => $event->loop_id,
             'loop_name' => $loop?->name,
             'counts' => $counts,

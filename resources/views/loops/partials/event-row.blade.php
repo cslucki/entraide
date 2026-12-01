@@ -41,6 +41,9 @@
     $interactive = $interactive ?? true;
     $showLoopName = $showLoopName ?? false;
     $canPublishOrg = $canPublishOrg ?? false;
+    // TASK-1926 C3 — le slug de l'Organization ou l'agenda lie l'organisateur
+    // a son profil (avec son avatar). Absent : « Par X » en texte, comme avant.
+    $authorProfileOrganization = $authorProfileOrganization ?? null;
     $hasWhere = (bool) ($event['location'] || $event['meeting_url']);
     $isGoing = $event['my_response'] === \App\Models\LoopEventResponse::GOING;
     $isInterested = $event['my_response'] === \App\Models\LoopEventResponse::MAYBE;
@@ -108,7 +111,26 @@
                         <span>{{ __('events.from_loop', ['name' => $event['loop_name']]) }}</span>
                         <span>·</span>
                     @endif
-                    <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                    @if($authorProfileOrganization)
+                        {{-- TASK-1926 C3 (demande Cyril, 01/12) — l'avatar de
+                             l'organisateur, et son nom vers son profil quand
+                             ce profil s'ouvre. --}}
+                        @if($event['creator_has_profile'] ?? false)
+                            <a href="{{ route('organization.profile.show', ['organization' => $authorProfileOrganization, 'user' => $event['creator']->profileRouteKey()]) }}"
+                               data-event-author-link
+                               class="inline-flex items-center gap-1 font-medium text-gray-600 hover:text-sky-700 hover:underline dark:text-gray-300 dark:hover:text-sky-300">
+                                <x-user-avatar :user="$event['creator']" size="xs" />
+                                <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                            </a>
+                        @else
+                            <span class="inline-flex items-center gap-1" data-event-author>
+                                <x-user-avatar :user="$event['creator'] ?? null" size="xs" />
+                                <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                            </span>
+                        @endif
+                    @else
+                        <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                    @endif
                     @if($event['is_cancelled'] && $event['cancelled_at'])
                         <span>·</span>
                         <span>{{ __('events.cancelled_notice', ['date' => $event['cancelled_at']->isoFormat('LL')]) }}</span>
