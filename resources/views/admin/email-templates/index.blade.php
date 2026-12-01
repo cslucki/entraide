@@ -94,7 +94,9 @@
                                             @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
-                                            {{ $template->name }}
+                                            {{-- TASK-1926 (Cyril, 01/12) — le nom mene a l'email en WYSIWYG. --}}
+                                            <a href="{{ route('admin.email-templates.show', $template) }}"
+                                               class="text-indigo-600 hover:underline dark:text-indigo-400" data-email-template-name-link>{{ $template->name }}</a>
                                             @if($template->locale)
                                                 <span class="ml-1 inline-block rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-gray-600 dark:bg-gray-700 dark:text-gray-300">{{ strtoupper($template->locale) }}</span>
                                             @endif

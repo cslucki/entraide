@@ -191,11 +191,21 @@ class AdminEmailTemplatesController extends Controller
         };
     }
 
-    public function show(EmailTemplate $emailTemplate): View
+    public function show(Request $request, EmailTemplate $emailTemplate): View
     {
         $emailTemplate->load(['logs' => fn ($q) => $q->latest()->limit(10)]);
 
-        return view('admin.email-templates.show', compact('emailTemplate'));
+        // TASK-1926 (Cyril, 01/12) — l'email en WYSIWYG, avec les onglets de
+        // l'editeur : variables interpolees avec celles de l'administrateur,
+        // comme l'apercu de `preview()`.
+        $emailer = app(EmailerService::class);
+        $variables = $emailer->availableVariables($request->user());
+
+        return view('admin.email-templates.show', [
+            'emailTemplate' => $emailTemplate,
+            'apercuSujet' => $emailer->interpolateSubject((string) $emailTemplate->subject, $variables),
+            'apercuHtml' => $emailer->interpolate((string) $emailTemplate->content_html, $variables),
+        ]);
     }
 
     public function edit(EmailTemplate $emailTemplate): View
