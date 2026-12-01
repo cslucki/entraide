@@ -596,8 +596,14 @@ class BulkEmailSendService
             ->pluck('id')
             ->all();
 
+        // TASK-1923 C5 (cahier Newsletter-relances, §5.3 ; arbitrage Cyril,
+        // 01/12) — `eligibleForLoop()` plutot que `activeAccount()` : en plus
+        // des bannis, ni email non verifie, ni compte en attente de
+        // validation. La MEME definition que les nouveaux arrivants
+        // (`HelpDigestBlocks`) : la newsletter ne parle qu'a ceux qu'elle
+        // presenterait. Jumeau, 01/12 : 0 abonne sur 84 n'est concerne.
         return User::query()
-            ->activeAccount()
+            ->eligibleForLoop()
             ->whereNull('newsletter_unsubscribed_at')
             // TASK-1881 — un membre bloque a la connexion ne pourrait ouvrir aucun lien.
             ->whereNull('login_blocked_at')
