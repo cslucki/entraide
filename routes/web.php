@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\AdminAiSupervisionController;
 use App\Http\Controllers\Admin\AdminAiTurnController;
 use App\Http\Controllers\Admin\AdminAiUsageController;
 use App\Http\Controllers\Admin\AdminAssignDataController;
+use App\Http\Controllers\Admin\AdminAssignLinksTypeController;
 use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminBlogTodoController;
 use App\Http\Controllers\Admin\AdminBugReportController;
@@ -1499,6 +1500,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/outils/assign-data/{dataset}', [AdminAssignDataController::class, 'detail'])->name('outils.assign-data.detail');
     Route::post('/outils/assign-data/preview', [AdminAssignDataController::class, 'preview'])->name('outils.assign-data.preview');
     Route::post('/outils/assign-data/assign', [AdminAssignDataController::class, 'assign'])->name('outils.assign-data.assign');
+    // TASK-1928 — « Assigner liens URL » : le type des « Autres liens » des
+    // profils, toutes Organizations. L'apercu du lot est un GET : il n'ecrit
+    // rien, et un refus de validation a l'ecriture peut y revenir.
+    Route::get('/outils/assign-links-type', [AdminAssignLinksTypeController::class, 'index'])->name('outils.assign-links-type');
+    Route::post('/outils/assign-links-type/update', [AdminAssignLinksTypeController::class, 'update'])->name('outils.assign-links-type.update');
+    Route::get('/outils/assign-links-type/preview', [AdminAssignLinksTypeController::class, 'preview'])->name('outils.assign-links-type.preview');
+    Route::post('/outils/assign-links-type/apply', [AdminAssignLinksTypeController::class, 'apply'])->name('outils.assign-links-type.apply');
     // TASK-1740 — diagnostiquer le Push et s'envoyer une notification de test.
     //
     // Dans le groupe `admin`, donc reserve a l'administration. L'outil
