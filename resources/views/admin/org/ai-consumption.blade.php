@@ -382,7 +382,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                             @foreach ($table['rows'] as $row)
-                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750" data-consumption-row="{{ $table['attr'] }}">
+                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" data-consumption-row="{{ $table['attr'] }}">
                                     <td class="px-4 py-3 text-gray-900 dark:text-gray-100">
                                         {{-- Valeur absente : « — », jamais devinee depuis une autre colonne. --}}
                                         @if($table['attr'] === 'process' && $row['key'] !== null)
@@ -425,7 +425,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                         @foreach ($byUser as $row)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-750" data-consumption-row="user">
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" data-consumption-row="user">
                                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">{{ $row['name'] ?? '—' }}</td>
                                 <td class="px-4 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{{ $cost($row['known_cost_usd']) }}</td>
                                 <td class="px-4 py-3 text-right tabular-nums text-gray-500 dark:text-gray-400">{{ number_format($row['measured_count']) }}</td>
@@ -461,7 +461,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                         @foreach ($byDay as $row)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-750" data-consumption-row="day">
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" data-consumption-row="day">
                                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100 tabular-nums">{{ \Illuminate\Support\Carbon::parse($row['day'])->isoFormat('D MMM YYYY') }}</td>
                                 <td class="px-4 py-3 text-right tabular-nums text-gray-900 dark:text-gray-100">{{ $cost($row['known_cost_usd']) }}</td>
                                 <td class="px-4 py-3 text-right tabular-nums text-gray-500 dark:text-gray-400">{{ number_format($row['measured_count']) }}</td>

@@ -1295,7 +1295,9 @@ class OrgAdminController extends Controller
     {
         $orgId = $organization->id;
         $referrals = Referral::where('organization_id', $orgId)
-            ->with(['referrer', 'referredUser'])
+            // TASK-1926 C6 — la relation s'appelle `referred` : `referredUser`
+            // n'existait pas et la page rendait une erreur 500.
+            ->with(['referrer', 'referred'])
             ->latest()
             ->paginate(25);
 

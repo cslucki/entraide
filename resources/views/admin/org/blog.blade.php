@@ -45,7 +45,7 @@
                     </td>
                     <td class="px-4 py-3">
                         @if($post->user)
-                        <a href="{{ route('profile.show', $post->user->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $post->user->fullName }}</a>
+                        <a href="{{ route('profile.show', $post->user->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $post->user->fullName }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
@@ -60,7 +60,7 @@
                     </td>
                     <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
                         @if($post->category)
-                        <span data-blog-category class="px-2 py-0.5 rounded-full text-xs text-white" style="background-color:{{ $post->category->color ?? '#6366f1' }}">
+                        <span data-blog-category class="px-2 py-0.5 rounded-full text-xs" style="background-color:{{ $post->category->color ?? '#6366f1' }}; color:{{ $post->category->couleurDuTexte() }}">
                             {{ $post->category->displayName('blog') }}
                         </span>
                         @else
@@ -77,12 +77,7 @@
                              l'Organization modifie tout l'article (couverture
                              comprise) dans l'editeur de l'auteur. --}}
                         @if(! $post->trashed() && $post->slug)
-                        <a href="{{ route('organization.blog.edit', ['organization' => $organization->slug, 'post' => $post->slug]) }}"
-                           data-blog-edit="{{ $post->id }}"
-                           class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25">
-                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/></svg>
-                            {{ __('navigation.org_admin_edit_post') }}
-                        </a>
+                        <x-admin.bouton-action icone="modifier" data-blog-edit="{{ $post->id }}" :href="route('organization.blog.edit', ['organization' => $organization->slug, 'post' => $post->slug])">{{ __('navigation.org_admin_edit_post') }}</x-admin.bouton-action>
                         @endif
                         @if($post->status === 'draft')
                         <form method="POST" action="{{ route('organization.admin.blog.publish', [$organization, $post]) }}" class="inline">

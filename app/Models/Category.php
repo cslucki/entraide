@@ -47,6 +47,37 @@ class Category extends Model
         return $this->name_b2c;
     }
 
+    /**
+     * TASK-1926 C6 — couleur du texte posee sur la pastille de la categorie :
+     * blanc ou gris tres fonce, celui qui contraste le plus avec sa couleur.
+     * Un texte toujours blanc devenait illisible sur une couleur claire
+     * (jaune, vert vif…), en mode clair comme en mode sombre.
+     */
+    public function couleurDuTexte(): string
+    {
+        $hex = ltrim((string) ($this->color ?: '#6366f1'), '#');
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+        if (! preg_match('/^[0-9a-fA-F]{6}$/', $hex)) {
+            return '#ffffff';
+        }
+
+        $lineaire = static function (int $canal): float {
+            $c = $canal / 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        };
+        [$r, $g, $b] = array_map('hexdec', str_split($hex, 2));
+        $luminance = 0.2126 * $lineaire($r) + 0.7152 * $lineaire($g) + 0.0722 * $lineaire($b);
+
+        // Contraste contre le blanc (L = 1) et contre gray-900 (#111827, L ≈ 0,0137).
+        $contreBlanc = 1.05 / ($luminance + 0.05);
+        $contreFonce = ($luminance + 0.05) / 0.0637;
+
+        return $contreFonce > $contreBlanc ? '#111827' : '#ffffff';
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

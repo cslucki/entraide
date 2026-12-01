@@ -96,35 +96,34 @@
                     <td data-label="{{ __('navigation.org_admin_table_visibility') }}" class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400 capitalize">{{ $boucle->visibility }}</td>
                     <td data-label="{{ __('navigation.org_admin_table_creator') }}" class="px-4 py-3">
                         @if($boucle->creator)
-                        <a href="{{ route('profile.show', $boucle->creator->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $boucle->creator->full_name }}</a>
+                        <a href="{{ route('profile.show', $boucle->creator->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $boucle->creator->full_name }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
                     </td>
                     <td data-label="{{ __('navigation.org_admin_table_date') }}" class="px-4 py-3 text-xs text-gray-500">{{ $boucle->created_at->format('d/m/Y') }}</td>
                     <td data-label="{{ __('navigation.org_admin_table_actions') }}" data-actions class="px-4 py-3">
+                        {{-- TASK-1926 C6 — des boutons, plus des liens soulignes ;
+                             « Archiver » n'avait aucune couleur de texte : illisible
+                             en mode sombre. --}}
                         <div class="flex flex-wrap items-center gap-2">
-                            <a href="{{ route('organization.admin.loops.edit', ['organization' => $organization->slug, 'loop' => $boucle->id]) }}"
-                               class="text-xs font-semibold text-indigo-600 hover:underline">Modifier</a>
+                            <x-admin.bouton-action icone="modifier" :href="route('organization.admin.loops.edit', ['organization' => $organization->slug, 'loop' => $boucle->id])">Modifier</x-admin.bouton-action>
                             {{-- TASK-1913 C5 — les outils (Cards) de la Boucle, en un clic. --}}
-                            <a href="{{ route('organization.admin.loops.configure', ['organization' => $organization->slug, 'loop' => $boucle->id]) }}"
-                               data-marqueur="outils-boucle"
-                               class="text-xs font-semibold text-indigo-600 hover:underline">{{ __('admin.org_loops_tools') }}</a>
+                            <x-admin.bouton-action icone="outils" data-marqueur="outils-boucle" :href="route('organization.admin.loops.configure', ['organization' => $organization->slug, 'loop' => $boucle->id])">{{ __('admin.org_loops_tools') }}</x-admin.bouton-action>
                             {{-- The workspace requires an active membership, with no
                                  administrator bypass: offered to a non-member it only
                                  produced a 404. --}}
                             @can('viewWorkspace', $boucle)
-                                <a href="{{ $boucle->workspaceUrl() }}" class="text-xs text-gray-500 hover:text-indigo-600 hover:underline">Workspace</a>
+                                <x-admin.bouton-action variante="neutre" icone="ouvrir" :href="$boucle->workspaceUrl()">Workspace</x-admin.bouton-action>
                             @endcan
+                            <form method="POST" action="{{ route('organization.admin.loops.toggle-active', [$organization, $boucle]) }}" class="inline">
+                                @csrf
+                                @method('PATCH')
+                                <x-admin.bouton-action variante="neutre" :icone="$boucle->isActive() ? 'archiver' : 'reactiver'" onclick="return confirm('{{ $boucle->isActive() ? __('navigation.org_admin_confirm_archive') : __('navigation.org_admin_confirm_reactivate') }}')">
+                                    {{ $boucle->isActive() ? __('navigation.org_admin_archive_loop') : __('navigation.org_admin_reactivate_loop') }}
+                                </x-admin.bouton-action>
+                            </form>
                         </div>
-                        <form method="POST" action="{{ route('organization.admin.loops.toggle-active', [$organization, $boucle]) }}" class="mt-1 inline">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" onclick="return confirm('{{ $boucle->isActive() ? __('navigation.org_admin_confirm_archive') : __('navigation.org_admin_confirm_reactivate') }}')"
-                                class="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">
-                                {{ $boucle->isActive() ? __('navigation.org_admin_archive_loop') : __('navigation.org_admin_reactivate_loop') }}
-                            </button>
-                        </form>
                     </td>
                 </tr>
                 @empty

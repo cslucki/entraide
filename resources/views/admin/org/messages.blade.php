@@ -61,10 +61,10 @@
                         default => $message->message_type ?? 'exchange',
                     };
                 @endphp
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750" data-org-admin-message-row="{{ $nature }}">
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" data-org-admin-message-row="{{ $nature }}">
                     <td class="px-4 py-3">
                         @if($message->sender)
-                        <a href="{{ route('profile.show', $message->sender->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $message->sender->full_name }}</a>
+                        <a href="{{ route('profile.show', $message->sender->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $message->sender->full_name }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
@@ -80,7 +80,7 @@
                         @if($nature === 'chatloop')
                         {{ $message->loop?->name ?? '—' }}
                         @elseif($message->transaction)
-                        <a href="{{ route('organization.admin.transactions', [$organization, 'search' => $message->transaction_id]) }}" class="text-indigo-600 hover:underline">
+                        <a href="{{ route('organization.admin.transactions', [$organization, 'search' => $message->transaction_id]) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">
                             #{{ substr($message->transaction_id, 0, 8) }}
                         </a>
                         @else

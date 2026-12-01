@@ -303,7 +303,7 @@
                             $recentlyAppeared = $isRecent($source['created_at'] ?? null);
                             $recentlyIndexed = $source['indexed'] && $isRecent($source['indexed_at']);
                         @endphp
-                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors duration-700"
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors duration-700"
                             data-rag-source
                             data-source-key="{{ $sourceKey }}" data-source-indexed="{{ $source['indexed'] ? 1 : 0 }}" data-source-chunks="{{ $source['chunks'] }}"
                             data-source-loop-id="{{ $source['scope']['loop_id'] ?? '' }}"
@@ -373,7 +373,7 @@
 
     {{-- Diagnostics techniques, volontairement en second plan --}}
     <details class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800" data-rag-diagnostics>
-        <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-750">
+        <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700/50">
             {{ __('ai.knowledge_console_diagnostics') }}
         </summary>
         <div class="space-y-3 border-t border-gray-200 px-4 py-4 dark:border-gray-700">

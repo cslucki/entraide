@@ -42,7 +42,7 @@
                         <td class="px-3 py-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 @if($row->isDraft())
-                                    <a href="{{ route('organization.admin.acquisition.edit', [$organization, $row]) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ __('acquisition.edit') }}</a>
+                                    <x-admin.bouton-action icone="modifier" :href="route('organization.admin.acquisition.edit', [$organization, $row])">{{ __('acquisition.edit') }}</x-admin.bouton-action>
                                     <form method="POST" action="{{ route('organization.admin.acquisition.publish', [$organization, $row]) }}">@csrf<button type="submit" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs hover:bg-emerald-700" data-acquisition-publish="{{ $row->id }}">{{ __('acquisition.publish') }}</button></form>
                                 @elseif($row->isPublished())
                                     <form method="POST" action="{{ route('organization.admin.acquisition.retire', [$organization, $row]) }}" onsubmit="return confirm(@js(__('acquisition.retire_confirm')))">@csrf @method('DELETE')<button type="submit" class="px-2 py-1 rounded border border-gray-300 dark:border-gray-600 text-xs text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700" data-acquisition-retire="{{ $row->id }}">{{ __('acquisition.retire') }}</button></form>
