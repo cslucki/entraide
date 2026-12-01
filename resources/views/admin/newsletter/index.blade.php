@@ -18,6 +18,8 @@
             propositions: @js((int) old('offer_count', 3)),
             billets: @js((int) old('blog_count', 3)),
             evenements: @js((int) old('event_count', 3)),
+            arrivants: @js((int) old('newcomer_count', 6)),
+            periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -29,14 +31,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -65,6 +67,27 @@
                     <input type="number" name="event_count" x-model.number="evenements" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-event-count>
                     <span class="mt-1 block text-xs text-gray-500">Les prochains des Boucles publiques et ceux ouverts à toute l'organisation du membre (jamais ceux d'une Boucle privée) ; 0 : aucun événement, ni titre de section. Code du modèle : <code>{evenements;3}</code>.</span>
                 </label>
+
+                {{-- TASK-1923 (cahier Newsletter-relances, §3) : la section de
+                     bienvenue, juste apres l'agenda. --}}
+                <div class="space-y-3" data-admin-newsletter-newcomers>
+                    <label class="block text-sm">
+                        <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Nouveaux arrivants</span>
+                        <input type="number" name="newcomer_count" x-model.number="arrivants" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-newcomer-count>
+                        <span class="mt-1 block text-xs text-gray-500">Les membres arrivés dans l'organisation du membre, juste après l'agenda : chacun y voit les autres, jamais lui-même. 0 : ni la section ni son titre ; au-delà du nombre, une ligne « … et N autres » mène à l'annuaire. Code du modèle : <code>{nouveaux_arrivants;6}</code>.</span>
+                    </label>
+                    <fieldset class="text-sm" :disabled="arrivants === 0" :class="arrivants === 0 && 'opacity-50'">
+                        <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Arrivés</legend>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach([\App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER => 'Depuis la dernière newsletter', '7' => '7 derniers jours', '14' => '14 derniers jours', '30' => '30 derniers jours'] as $valeur => $libelle)
+                                <label class="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                                    <input type="radio" name="newcomer_since" value="{{ $valeur }}" x-model="periode" class="text-indigo-600" data-admin-newsletter-newcomer-since="{{ $valeur }}"> {{ $libelle }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <span class="mt-1 block text-xs text-gray-500">« Depuis la dernière newsletter » : celle que chaque organisation a reçue en dernier ; si elle n'en a encore reçu aucune, les 7 derniers jours.</span>
+                    </fieldset>
+                </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <label class="block text-sm">
@@ -106,7 +129,7 @@
                 <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-newsletter-recipients>
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
-                <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, et ceux d'une organisation sans rien à montrer (ni événement, ni demande, ni proposition, ni billet demandé) ne reçoivent rien.</p>
+                <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
             </fieldset>
 
             @if($dernier)
@@ -116,7 +139,7 @@
                         Une newsletter est déjà partie le {{ $dernier->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }}
                         vers {{ $dernier->organizations->isEmpty() ? 'toutes les organisations' : $dernier->organizations->pluck('name')->join(', ') }}
                         @if($dernier->subject) — « {{ $dernier->objetLisible() }} » @endif
-                        — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
+                        — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->arrivantsLisibles() }}, {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
                         {{ $dernier->sent_count }} envoyé(s) sur {{ $dernier->total_recipients }}@if($dernier->failed_count), {{ $dernier->failed_count }} échec(s)@endif.
                         <a href="{{ route('admin.newsletter.show', $dernier) }}" class="font-semibold underline" data-admin-newsletter-repeat-link>Voir cet envoi</a>
                         <span class="mt-1 block">Je confirme vouloir en envoyer une autre.</span>
@@ -156,6 +179,7 @@
                     <p class="mb-2 text-sm text-gray-700 dark:text-gray-200">
                         <span class="text-gray-500">Objet :</span> <strong x-text="rendu.subject"></strong>
                         <span class="text-xs text-gray-500" x-text="'— exemple pour ' + rendu.organization"></span>
+                        <span x-show="rendu.newcomers_since" class="text-xs text-gray-500" data-admin-newsletter-newcomers-since x-text="'— arrivants depuis le ' + rendu.newcomers_since"></span>
                     </p>
                     <iframe x-show="onglet === 'apercu'" :srcdoc="rendu.html" title="Aperçu de la newsletter" sandbox=""
                             class="h-[70vh] w-full rounded-lg border border-gray-200 bg-white dark:border-gray-700"></iframe>
@@ -176,7 +200,7 @@
                             {{ $envoi->created_at->timezone('Europe/Paris')->format('d/m/Y H:i') }}
                             — {{ $envoi->organizations->isEmpty() ? 'Toutes les organisations' : $envoi->organizations->pluck('name')->join(', ') }}
                         </a>
-                        <span class="text-gray-500">{{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        <span class="text-gray-500">{{ ucfirst($envoi->arrivantsLisibles()) }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
                     </li>
                 @endforeach
             </ul>

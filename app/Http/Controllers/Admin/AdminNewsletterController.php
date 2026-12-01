@@ -81,6 +81,10 @@ class AdminNewsletterController extends Controller
 
         return response()->json([
             'organization' => $org->name,
+            // TASK-1923 — le debut reel de la periode pour l'organisation de l'apercu.
+            'newcomers_since' => $data['newcomer_count'] > 0
+                ? $this->envois->arrivesDepuis($envoi, $org)->timezone('Europe/Paris')->format('d/m/Y')
+                : null,
             'subject' => $rendu['subject'] ?? null,
             'html' => $rendu['body'] ?? null,
             'recipients' => $this->envois->newsletterRecipients($ids, $data['demand_count'], $data['offer_count'], $data['blog_count'], $data['event_count'], $data['newcomer_count'], $envoi)->count(),

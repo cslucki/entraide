@@ -171,6 +171,23 @@ class BulkEmailSend extends Model
         return (string) preg_replace('/\{\{\s*organization_name\s*\}\}/', $nom, (string) $this->subject);
     }
 
+    /**
+     * TASK-1923 — les nouveaux arrivants de l'envoi, pour l'historique et le
+     * suivi : « 6 nouveaux arrivants, depuis la dernière newsletter ».
+     */
+    public function arrivantsLisibles(): string
+    {
+        $n = (int) $this->newcomer_count;
+        if ($n === 0) {
+            return 'aucun nouvel arrivant';
+        }
+
+        $periode = (string) ($this->newcomer_since ?: self::NEWCOMER_SINCE_LAST_NEWSLETTER);
+
+        return $n.' '.($n > 1 ? 'nouveaux arrivants' : 'nouvel arrivant').', '
+            .($periode === self::NEWCOMER_SINCE_LAST_NEWSLETTER ? 'depuis la dernière newsletter' : 'sur '.$periode.' jours');
+    }
+
     public function template(): BelongsTo
     {
         return $this->belongsTo(EmailTemplate::class, 'email_template_id');
