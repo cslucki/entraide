@@ -103,6 +103,11 @@ class OrgAdminController extends Controller
         // ne calcule rien. Les quatre compteurs d'origine y sont, inchanges.
         return view('admin.org.dashboard', [
             'organization' => $organization,
+            // TASK-1926 C4 (demande Cyril, 01/12) — « comme sur le dashboard
+            // superadmin, la card qui permet de valider les invitations aux
+            // boucles » : la MEME carte que sa page Boucles (TASK-1913 C5),
+            // bornee a CETTE Organization. Ses boutons reviennent ici (`back()`).
+            'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister((string) $organization->id),
             // TASK-1916 C4 — les envois de demandes d'aide en attente dans ses Boucles.
             'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente((string) $organization->id, null, 5),
             'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente((string) $organization->id),

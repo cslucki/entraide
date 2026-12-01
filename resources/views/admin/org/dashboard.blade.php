@@ -57,6 +57,11 @@
     <p class="mb-6 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 px-4 py-3 text-sm text-gray-500 dark:text-gray-400" data-dashboard-attention-none>{{ __('dashboard.org_admin_attention_none') }}</p>
     @endif
 
+    {{-- TASK-1926 C4 (demande Cyril, 01/12) — les demandes a rejoindre une
+         Boucle, a valider, comme en haut du tableau de bord superadmin : meme
+         composant, liens vers les routes de l'admin d'Organization. --}}
+    <x-admin.demandes-adhesion :demandes="$demandesDAdhesion" :organization-id="$organization->id" :organisation-admin="$organization" class="mb-6" />
+
     {{-- TASK-1916 C4 — les envois de demandes d'aide a valider ; absente quand il n'y a rien. --}}
     @if(($relaisEnAttenteTotal ?? 0) > 0)
         <x-admin.relais-demandes-aide :relais="$relaisEnAttente" :total="$relaisEnAttenteTotal" :organisation="$organization"
