@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminAiConfigController;
 use App\Http\Controllers\Admin\AdminAiConstitutionController;
 use App\Http\Controllers\Admin\AdminAiInteractionController;
 use App\Http\Controllers\Admin\AdminAiMonetizationController;
+use App\Http\Controllers\Admin\AdminAiOrganizationConfigController;
 use App\Http\Controllers\Admin\AdminAiOrganizationsController;
 use App\Http\Controllers\Admin\AdminAiPromptController;
 use App\Http\Controllers\Admin\AdminAiQualityController;
@@ -1355,6 +1356,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1223 : cockpit IA/RAG plateforme — metadonnees par Organization,
     // jamais un contenu tenant ni une cle.
     Route::get('/ai-organizations', [AdminAiOrganizationsController::class, 'index'])->name('ai-organizations');
+    // TASK-1929 : « IA par Organization » — toutes les fonctions IA d'UNE
+    // Organization et leur etat calcule. Sans slug : selecteur (decision Q1).
+    Route::get('/ai-config-organisation/{organization?}', [AdminAiOrganizationConfigController::class, 'show'])->name('ai-config-organisation');
     // TASK-1487 (AI Quality Q2) : la MEME lecture, agregee plateforme, avec un
     // filtre Organization. Aucune conversation, aucune cle, aucun secret.
     Route::get('/ai-quality', [AdminAiQualityController::class, 'index'])->name('ai-quality');

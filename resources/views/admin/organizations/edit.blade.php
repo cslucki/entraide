@@ -45,6 +45,8 @@
             </div>
 
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pt-3 border-t border-gray-100 dark:border-gray-700">
+                {{-- TASK-1929 : la page SuperAdmin qui rassemble toutes les fonctions IA de cette Organization. --}}
+                <a href="{{ route('admin.ai-config-organisation', $organization) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium" data-admin-org-ai-link="ai-config-organisation">{{ __('admin.ai_org_config.link') }}</a>
                 <a href="{{ route('organization.admin.ai', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium" data-admin-org-ai-link="ai">{{ __('ai.platform_configure') }}</a>
                 <a href="{{ route('organization.admin.ai-cockpit', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300" data-admin-org-ai-link="ai-cockpit">{{ __('navigation.org_admin_ai_cockpit') }}</a>
                 <a href="{{ route('organization.admin.ai-behavior', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300" data-admin-org-ai-link="ai-behavior">{{ __('navigation.org_admin_ai_behavior') }}</a>

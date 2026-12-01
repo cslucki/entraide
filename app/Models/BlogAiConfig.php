@@ -33,16 +33,27 @@ class BlogAiConfig extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    /** Reglage d'une Organization qui n'a pas encore de ligne. */
+    public const DEFAULTS = [
+        'generate_enabled' => true,
+        'correct_enabled' => true,
+        'generate_limit' => 3,
+        'correct_limit' => 3,
+    ];
+
     public static function forOrganization(string $orgId): self
     {
-        return static::firstOrCreate(
-            ['organization_id' => $orgId],
-            [
-                'generate_enabled' => true,
-                'correct_enabled' => true,
-                'generate_limit' => 3,
-                'correct_limit' => 3,
-            ],
-        );
+        return static::firstOrCreate(['organization_id' => $orgId], self::DEFAULTS);
+    }
+
+    /**
+     * TASK-1929 — la MEME valeur que `forOrganization()`, sans rien ecrire :
+     * la ligne existante, sinon les defauts dans une instance NON enregistree.
+     * Pour une page en lecture seule, qui ne doit pas creer de ligne.
+     */
+    public static function readForOrganization(string $orgId): self
+    {
+        return static::query()->where('organization_id', $orgId)->first()
+            ?? new self(['organization_id' => $orgId] + self::DEFAULTS);
     }
 }
