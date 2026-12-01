@@ -140,6 +140,17 @@ return [
     'org_admin_acquisition' => 'Acquisition journeys',
     'org_admin_workshops' => 'Workshops',
     'org_admin_crm_templates' => 'Email templates',
+    // TASK-1924 — section « Email » de l'admin d'organisation.
+    'org_admin_section_email' => 'Email',
+    'org_admin_messages_history' => 'All messages history',
+    'org_admin_manage_messages_all' => 'All the organization’s messages: Loop ChatLoops, help exchanges and private messages.',
+    'org_admin_messages_tab_all' => 'All',
+    'org_admin_messages_tab_chatloop' => 'ChatLoop',
+    'org_admin_messages_tab_exchanges' => 'Exchanges',
+    'org_admin_messages_tab_private' => 'Private messages',
+    'org_admin_messages_kind_exchange' => 'Exchange',
+    'org_admin_messages_kind_private' => 'Private',
+    'org_admin_table_context' => 'Context',
     'org_admin_section_administration' => 'Administration',
 
     // LOT B — Services, Requests, Transactions

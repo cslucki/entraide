@@ -24,6 +24,7 @@ use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\LoopJoinRequest;
 use App\Models\LoopMember;
+use App\Models\LoopMessage;
 use App\Models\Message;
 use App\Models\Organization;
 use App\Models\OrganizationAiConstitution;
@@ -79,6 +80,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -291,24 +294,75 @@ class OrgAdminController extends Controller
         ]);
     }
 
+    /**
+     * TASK-1924 L2 (demande Cyril, 01/12) — « Historique de tous les
+     * messages » de l'Organization, comme `/admin/messages` : onglets Tous /
+     * ChatLoop / Echanges / Messages prives. Lecture seule, et TOUJOURS
+     * bornee a `messages.organization_id` / `loop_messages.organization_id`
+     * de l'Organization de l'URL : aucun « toutes les organisations » ici.
+     */
     public function messages(Request $request, Organization $organization): View
     {
         $orgId = $organization->id;
-        $query = Message::where('organization_id', $orgId)->with(['sender', 'transaction']);
+        $filter = in_array($request->input('filter'), ['chatloop', 'exchanges', 'private', 'all'], true)
+            ? (string) $request->input('filter')
+            : 'all';
+        $recherche = $request->filled('search') ? (string) $request->input('search') : null;
+        $parPage = 25;
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('body', 'like', '%'.$request->search.'%')
-                    ->orWhereHas('sender', fn ($u) => $u->where('name', 'like', '%'.$request->search.'%'));
-            });
-        }
+        $chercher = function ($query) use ($recherche) {
+            if ($recherche !== null) {
+                $query->where(function ($q) use ($recherche) {
+                    $q->where('body', 'like', '%'.$recherche.'%')
+                        ->orWhereHas('sender', fn ($u) => $u->where('name', 'like', '%'.$recherche.'%')
+                            ->orWhere('first_name', 'like', '%'.$recherche.'%'));
+                });
+            }
 
-        $messages = $query->latest('created_at')->paginate(25)->withQueryString();
+            return $query;
+        };
+        $boucles = fn () => $chercher(LoopMessage::query()->where('organization_id', $orgId))
+            ->with(['sender', 'loop:id,name']);
+        // La nature d'une conversation est lue sur sa transaction, avec le
+        // MEME predicat que l'ecran SuperAdmin (`directConversation()`).
+        $echanges = fn (string $nature) => $chercher(Message::query()->where('organization_id', $orgId))
+            ->whereHas('transaction', fn ($q) => $nature === 'private'
+                ? $q->directConversation()
+                : $q->whereNot(fn ($complement) => $complement->directConversation()))
+            ->with(['sender', 'transaction']);
+
+        $messages = match ($filter) {
+            'chatloop' => $boucles()->latest()->paginate($parPage)->withQueryString(),
+            'exchanges' => $echanges('exchanges')->latest()->paginate($parPage)->withQueryString(),
+            'private' => $echanges('private')->latest()->paginate($parPage)->withQueryString(),
+            default => $this->historiqueUnifie(
+                $boucles()->latest()->limit(500)->get()->each->setAttribute('message_type', 'chatloop'),
+                $chercher(Message::query()->where('organization_id', $orgId))->with(['sender', 'transaction'])->latest()->limit(500)->get()
+                    ->each(fn ($message) => $message->setAttribute('message_type', $message->transaction?->isDirectConversation() ? 'private' : 'exchange')),
+                $parPage,
+            ),
+        };
 
         return view('admin.org.messages', [
             'organization' => $organization,
             'messages' => $messages,
+            'filter' => $filter,
         ]);
+    }
+
+    /** TASK-1924 L2 — l'onglet « Tous » : les deux tables, du plus recent au plus ancien. */
+    private function historiqueUnifie(Collection $boucles, Collection $echanges, int $parPage): LengthAwarePaginator
+    {
+        $tous = $boucles->concat($echanges)->sortByDesc('created_at')->values();
+        $page = Paginator::resolveCurrentPage();
+
+        return (new LengthAwarePaginator(
+            $tous->forPage($page, $parPage)->values(),
+            $tous->count(),
+            $parPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()]
+        ))->withQueryString();
     }
 
     public function blog(Request $request, Organization $organization): View

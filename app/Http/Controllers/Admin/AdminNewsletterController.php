@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BulkEmailSend;
-use App\Models\BulkEmailSendRecipient;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\BulkEmailSendService;
@@ -148,21 +147,8 @@ class AdminNewsletterController extends Controller
     /** @return array<string, int|bool> */
     private function etat(BulkEmailSend $send): array
     {
-        $parStatut = $send->recipients()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
-        $n = fn (string $statut) => (int) ($parStatut[$statut] ?? 0);
-
-        $etat = [
-            'total' => (int) $send->total_recipients,
-            'pending' => $n(BulkEmailSendRecipient::STATUS_PENDING),
-            'queued' => $n(BulkEmailSendRecipient::STATUS_QUEUED) + $n(BulkEmailSendRecipient::STATUS_PROCESSING),
-            'sent' => $n(BulkEmailSendRecipient::STATUS_SENT),
-            'failed' => $n(BulkEmailSendRecipient::STATUS_FAILED),
-            'ambiguous' => $n(BulkEmailSendRecipient::STATUS_AMBIGUOUS),
-            'skipped' => $n(BulkEmailSendRecipient::STATUS_SKIPPED),
-        ];
-        $etat['done'] = $etat['pending'] === 0 && $etat['queued'] === 0;
-
-        return $etat;
+        // TASK-1924 L5 — le calcul vit dans le service : l'admin d'organisation le partage.
+        return $this->envois->progressionNewsletter($send);
     }
 
     private function dernierEnvoiRecent(): ?BulkEmailSend

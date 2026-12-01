@@ -116,6 +116,8 @@ class BulkEmailSend extends Model
         'event_count',
         'newcomer_count',
         'newcomer_since',
+        // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
+        'organization_template',
     ];
 
     // TASK-1803 — sans ce cast, le pilote de base de donnees peut rendre ces
@@ -130,6 +132,7 @@ class BulkEmailSend extends Model
         'blog_count' => 'integer',
         'event_count' => 'integer',
         'newcomer_count' => 'integer',
+        'organization_template' => 'boolean',
     ];
 
     public function recipients(): HasMany

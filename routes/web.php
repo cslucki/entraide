@@ -70,6 +70,9 @@ use App\Http\Controllers\Admin\OrgAcquisitionController;
 use App\Http\Controllers\Admin\OrgAdminController;
 use App\Http\Controllers\Admin\OrgCrmController;
 use App\Http\Controllers\Admin\OrgCrmTemplateController;
+use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
+use App\Http\Controllers\Admin\OrgEmailLogsController;
+use App\Http\Controllers\Admin\OrgNewsletterController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -2464,6 +2467,28 @@ Route::prefix('/org/{organization}')
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [OrgAdminController::class, 'acceptLoopJoinRequest'])->name('loops.join-requests.accept');
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [OrgAdminController::class, 'rejectLoopJoinRequest'])->name('loops.join-requests.reject');
                 Route::get('/messages', [OrgAdminController::class, 'messages'])->name('messages');
+                // TASK-1924 L3 — les emails envoyes de l'Organization. {emailLog}
+                // est resolu DANS l'Organization par le controller (404 ailleurs).
+                Route::get('/email-logs', [OrgEmailLogsController::class, 'index'])->name('email-logs');
+                Route::get('/email-logs/{emailLog}', [OrgEmailLogsController::class, 'show'])->name('email-logs.show');
+                // TASK-1924 L5 — la newsletter de l'Organization, avec SON modele.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/newsletter', [OrgNewsletterController::class, 'index'])->name('newsletter');
+                Route::post('/newsletter/apercu', [OrgNewsletterController::class, 'preview'])->name('newsletter.preview');
+                Route::post('/newsletter', [OrgNewsletterController::class, 'store'])->name('newsletter.store');
+                Route::post('/newsletter/modele', [OrgNewsletterController::class, 'createTemplate'])->name('newsletter.template.create');
+                Route::get('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'editTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.edit');
+                Route::put('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'updateTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.update');
+                Route::get('/newsletter/{send}', [OrgNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
+                Route::post('/newsletter/{send}/lot', [OrgNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
+                Route::get('/newsletter/{send}/progression', [OrgNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+                // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
+                // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');
+                Route::post('/email-bulksending/preview', [OrgEmailBulkSendingController::class, 'preview'])->name('email-bulksending.preview');
+                Route::post('/email-bulksending', [OrgEmailBulkSendingController::class, 'store'])->name('email-bulksending.store');
+                Route::get('/email-bulksending/{bulkEmailSend}', [OrgEmailBulkSendingController::class, 'show'])->name('email-bulksending.show');
+                Route::post('/email-bulksending/{bulkEmailSend}/batch', [OrgEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');
