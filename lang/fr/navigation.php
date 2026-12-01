@@ -143,6 +143,14 @@ return [
     // TASK-1924 — section « Email » de l'admin d'organisation.
     'org_admin_section_email' => 'Email',
     'org_admin_messages_history' => 'Historique de tous les messages',
+    'org_admin_manage_messages_all' => 'Tous les messages de l’organisation : ChatLoop des Boucles, échanges d’entraide et messages privés.',
+    'org_admin_messages_tab_all' => 'Tous',
+    'org_admin_messages_tab_chatloop' => 'ChatLoop',
+    'org_admin_messages_tab_exchanges' => 'Échanges',
+    'org_admin_messages_tab_private' => 'Messages privés',
+    'org_admin_messages_kind_exchange' => 'Échange',
+    'org_admin_messages_kind_private' => 'Privé',
+    'org_admin_table_context' => 'Contexte',
     'org_admin_section_administration' => 'Administration',
 
     // LOT B — Services, Demandes, Transactions
