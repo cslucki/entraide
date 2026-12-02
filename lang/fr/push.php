@@ -62,7 +62,7 @@ return [
     'device_settings_button' => 'Réglages sur cet appareil',
     'test_button' => 'Envoyer une notification de test',
     'test_payload_title' => 'Notification de test',
-    'test_payload_body' => 'Si vous voyez ce message, les notifications de BouclePro arrivent sur cet appareil.',
+    'test_payload_body' => 'Si tu vois ce message, les notifications de BouclePro arrivent sur cet appareil.',
     'test_sent' => 'Notification de test envoyée. Vérifie sa réception sur cet appareil.',
     'test_failed' => 'L’envoi a échoué : le service de notifications n’a pas accepté le message. Réessaie dans un instant ; si cela persiste, désactive puis réactive les notifications sur cet appareil.',
     'test_revoked' => 'Abonnement expiré. Réactive les notifications.',

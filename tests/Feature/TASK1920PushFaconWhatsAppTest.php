@@ -98,7 +98,7 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
         $simple = $this->texte($this->notification(NotificationCatalogue::LOOP_MENTION_CREATED, $this->message()->id, $this->patrick));
         $collective = $this->texte($this->notification(NotificationCatalogue::LOOP_MENTION_CREATED, $this->message(['mention_all' => true])->id, $this->patrick));
 
-        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Vous a mentionné'], $simple);
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'T’a mentionné'], $simple);
         $this->assertSame('A mentionné tous les membres', $collective['body']);
         $this->assertStringNotContainsString('Extrait', implode(' ', $simple).implode(' ', $collective));
     }
@@ -161,8 +161,8 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
         $texteDemande = $this->texte($this->notification(NotificationCatalogue::TRANSACTION_PROPOSAL_CREATED, $surDemande->id, $this->patrick));
         $texteProposition = $this->texte($this->notification(NotificationCatalogue::TRANSACTION_PROPOSAL_CREATED, $surProposition->id, $this->patrick));
 
-        $this->assertSame('Patrick peut vous aider', $texteDemande['title']);
-        $this->assertSame('Patrick répond à votre proposition d’aide', $texteProposition['title']);
+        $this->assertSame('Patrick peut t’aider', $texteDemande['title']);
+        $this->assertSame('Patrick répond à ta proposition d’aide', $texteProposition['title']);
         $this->assertStringNotContainsString('divorce', implode(' ', $texteDemande), 'Jamais le titre de l annonce.');
         $this->assertStringNotContainsString('piano', implode(' ', $texteProposition));
     }
@@ -181,14 +181,14 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
 
         $texte = $this->texte($this->notification(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED, $commentaire->id, $this->patrick));
 
-        $this->assertSame(['title' => 'Patrick a commenté votre demande d’aide', 'body' => 'Touchez pour lire.'], $texte);
+        $this->assertSame(['title' => 'Patrick a commenté ta demande d’aide', 'body' => 'Touche pour lire.'], $texte);
     }
 
     public function test_un_ajout_a_une_boucle_nomme_qui_et_la_boucle(): void
     {
         $texte = $this->texte($this->notification(NotificationCatalogue::LOOP_MEMBER_ADDED, $this->boucle->id, $this->patrick));
 
-        $this->assertSame(['title' => 'Patrick vous a ajouté à « Jardin partagé »', 'body' => 'Vous pouvez maintenant y participer.'], $texte);
+        $this->assertSame(['title' => 'Patrick t’a ajouté à « Jardin partagé »', 'body' => 'Tu peux maintenant y participer.'], $texte);
     }
 
     public function test_chaque_cle_poussee_a_son_texte_nomme_sans_contenu_dans_les_deux_locales(): void

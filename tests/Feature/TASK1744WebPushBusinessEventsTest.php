@@ -761,7 +761,7 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
 
         $charge = $this->chargeUtilePour($this->inviter());
 
-        $this->assertSame('Patrick vous invite dans « Entraide publique T1744 »', $charge['title']);
+        $this->assertSame('Patrick t’invite dans « Entraide publique T1744 »', $charge['title']);
         $this->assertSame(__('notifications.push_named.loop_invitation.body'), $charge['body']);
     }
 
@@ -777,7 +777,7 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
 
         $charge = $this->chargeUtilePour($this->inviter());
 
-        $this->assertSame('Patrick vous invite dans « Boucle Très Confidentielle »', $charge['title']);
+        $this->assertSame('Patrick t’invite dans « Boucle Très Confidentielle »', $charge['title']);
         $this->assertStringNotContainsString('Nomdefamille', json_encode($charge, JSON_UNESCAPED_UNICODE));
 
         // Sans expediteur nommable, le repli generique revient — avec le nom

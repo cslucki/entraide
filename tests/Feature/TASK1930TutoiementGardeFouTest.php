@@ -10,9 +10,8 @@ use Tests\TestCase;
  *
  * Aucun texte français de `lang/fr` ne doit contenir « vous / votre / vos »
  * ni un verbe en « -ez », sauf les exceptions ci-dessous, qui sont EXPLICITES :
- * écrans SuperAdmin (`/admin/*`), textes des notifications Push (TASK
- * suivante), faux positifs et deux textes qui parlent à plusieurs personnes
- * ou que le code relit.
+ * écrans SuperAdmin (`/admin/*`), faux positifs et deux textes qui parlent à
+ * plusieurs personnes ou que le code relit. Les Push tutoient depuis TASK-1931.
  *
  * Le test échoue dans les deux sens : un nouveau « vous » non listé est refusé,
  * et une exception devenue inutile (texte tutoyé depuis) doit être retirée.
@@ -39,15 +38,6 @@ class TASK1930TutoiementGardeFouTest extends TestCase
         'loops.types_admin_error_unknown_base',
         'loops.types_admin_error_type_in_use',
         'organization_invitations.host_invalid',
-        // Corps du Push de test réellement envoyé : TASK Push.
-        'push.test_payload_body',
-    ];
-
-    /** Textes des notifications Push : TASK suivante. */
-    private const PREFIXES = [
-        'notifications.push_body',
-        'notifications.push_title',
-        'notifications.push_named',
     ];
 
     /** Écrans SuperAdmin du groupe `admin` (les écrans de l'admin d'organisation sont tutoyés). */
@@ -176,12 +166,6 @@ class TASK1930TutoiementGardeFouTest extends TestCase
         if (in_array($cle, self::EXCEPTIONS, true) || in_array($cle, self::ADMIN, true)) {
             return true;
         }
-        foreach (self::PREFIXES as $prefixe) {
-            if (str_starts_with($cle, $prefixe)) {
-                return true;
-            }
-        }
-
         return false;
     }
 

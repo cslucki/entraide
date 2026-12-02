@@ -202,7 +202,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
             ->assertSee('data-system-notification-view-all-count="'.count(NotificationPushTemplates::slugs()).'"', false)
             ->assertSee('Patrick · Jardin partagé')
             ->assertSee('A déposé 3 fichiers')
-            ->assertSee('Patrick vous invite dans « Jardin partagé »')
+            ->assertSee('Patrick t’invite dans « Jardin partagé »')
             ->assertDontSee('{{ prenom }}', false);
 
         $this->actingAs($this->superAdmin)
