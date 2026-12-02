@@ -1347,7 +1347,7 @@ return [
     'tools_catalog_state_active' => 'Actif',
     'tools_catalog_state_required' => 'Toujours présent',
     'tools_catalog_state_blocked' => 'Indisponible pour le moment',
-    'tools_catalog_has_content' => '{1} 1 contenu t\'attend si tu le réactives|[2,*] :count contenus t\'attendent si tu le réactives',
+    'tools_catalog_has_content' => '{1} 1 contenu t’attend si tu le réactives|[2,*] :count contenus t’attendent si tu le réactives',
 
     // Les mots des apercus : de petites silhouettes pedagogiques, jamais des
     // donnees reelles. Chaque outil montre a quoi il ressemble en trois mots.
