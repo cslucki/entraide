@@ -2919,6 +2919,7 @@ return [
             'active' => 'Active',
             'off_here' => 'Off here',
             'socle_off' => 'AI foundation off',
+            'socle_incomplete' => 'AI foundation incomplete',
             'platform' => 'Blocked by the platform',
             'env' => 'Driven by the environment',
         ],

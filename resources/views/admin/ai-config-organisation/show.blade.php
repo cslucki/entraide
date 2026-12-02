@@ -11,6 +11,7 @@
         'active' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
         'off_here' => 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300',
         'socle_off' => 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+        'socle_incomplete' => 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
         'platform' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
         'env' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300',
     ];

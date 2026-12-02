@@ -2971,6 +2971,7 @@ return [
             'active' => 'Active',
             'off_here' => 'Coupée ici',
             'socle_off' => 'Socle IA coupé',
+            'socle_incomplete' => 'Socle IA incomplet',
             'platform' => 'Bloquée par la plateforme',
             'env' => 'Pilotée par l\'environnement',
         ],

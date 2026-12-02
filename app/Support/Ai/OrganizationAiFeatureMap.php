@@ -49,6 +49,13 @@ final class OrganizationAiFeatureMap
 
     public const STATUS_SOCLE_OFF = 'socle_off';
 
+    /**
+     * TASK-1929 correctif 6 : interrupteur du socle ALLUME, mais socle
+     * inutilisable (cle absente, provider ou modele manquant, provider
+     * refuse). Distinct de « coupe » : il manque un reglage, pas une decision.
+     */
+    public const STATUS_SOCLE_INCOMPLETE = 'socle_incomplete';
+
     public const STATUS_PLATFORM = 'platform';
 
     public const STATUS_ENV = 'env';
@@ -127,7 +134,7 @@ final class OrganizationAiFeatureMap
                 $this->group('assistant', [
                     $this->clarification($clarifyEnv, $socle),
                     $this->shell($organization, $socle),
-                    $this->guestShellFeature($organization),
+                    $this->guestShellFeature($organization, $socle),
                 ]),
                 $this->group('loops', [
                     $this->feature('loop_ai', self::KEY_ORGANIZATION, [
@@ -151,7 +158,7 @@ final class OrganizationAiFeatureMap
                         ...$this->offHere($socle, AiFeature::DOSSIER_ASK),
                     ], notes: $rag['active'] ? [] : [__('admin.ai_org_config.note.dossier_ask_without_rag')], form: self::FORM_FEATURE),
                     $rag['item'],
-                    $this->rerankFeature($organization),
+                    $this->rerankFeature($organization, $socle),
                 ]),
             ],
             'platform' => $this->platform(),
@@ -231,7 +238,18 @@ final class OrganizationAiFeatureMap
             $text .= ' '.__('admin.ai_org_config.reason.platform_key_socle_incomplete');
         }
 
-        return [$this->lock(self::STATUS_SOCLE_OFF, $text)];
+        return [$this->lock($this->socleStatus($socle), $text)];
+    }
+
+    /**
+     * Le socle bloque : coupe (pas de ligne, interrupteur eteint, comme
+     * `OrganizationAiSocle::isOn()`) ou incomplet (interrupteur allume).
+     *
+     * @param  array<string, mixed>  $socle
+     */
+    private function socleStatus(array $socle): string
+    {
+        return $socle['enabled'] ? self::STATUS_SOCLE_INCOMPLETE : self::STATUS_SOCLE_OFF;
     }
 
     /** @return list<array{status: string, text: string}> */
@@ -318,7 +336,8 @@ final class OrganizationAiFeatureMap
         ], surfaces: $surfaces, form: self::FORM_SHELL);
     }
 
-    private function guestShellFeature(Organization $organization): array
+    /** @param  array<string, mixed>  $socle */
+    private function guestShellFeature(Organization $organization, array $socle): array
     {
         // L'autorite rend le PREMIER verdict qui s'applique ; son diagnostic
         // fournit le libelle et la cause (meme texte que l'ecran Shell Welcome).
@@ -329,7 +348,7 @@ final class OrganizationAiFeatureMap
 
         $status = match (true) {
             $state->isActive() => null,
-            $state->status === GuestShellState::NO_CREDENTIAL => self::STATUS_SOCLE_OFF,
+            $state->status === GuestShellState::NO_CREDENTIAL => $this->socleStatus($socle),
             in_array('platform_ceiling_unset', $state->reasons, true) => self::STATUS_ENV,
             in_array('platform_ceiling_reached', $state->reasons, true),
             in_array('process_budget_reached', $state->reasons, true) => self::STATUS_PLATFORM,
@@ -404,7 +423,8 @@ final class OrganizationAiFeatureMap
         return ['active' => $locks === [], 'item' => $item];
     }
 
-    private function rerankFeature(Organization $organization): array
+    /** @param  array<string, mixed>  $socle */
+    private function rerankFeature(Organization $organization, array $socle): array
     {
         $reason = $this->providers->rerankingUnavailabilityReason((string) $organization->id);
 
@@ -415,8 +435,8 @@ final class OrganizationAiFeatureMap
             DossierRerankOutcome::REASON_GATE_CLOSED => $this->rerank->platformEnabled()
                 ? [$this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.rerank_off'))]
                 : [$this->lock(self::STATUS_PLATFORM, __('admin.ai_org_config.reason.rerank_platform_off'))],
-            DossierRerankOutcome::REASON_ORGANIZATION_SETTING_MISSING_OR_UNUSABLE => [$this->lock(self::STATUS_SOCLE_OFF, __('admin.ai_org_config.reason.rerank_socle'))],
-            DossierRerankOutcome::REASON_NO_CREDENTIAL => [$this->lock(self::STATUS_SOCLE_OFF, __('admin.ai_org_config.reason.rerank_no_credential'))],
+            DossierRerankOutcome::REASON_ORGANIZATION_SETTING_MISSING_OR_UNUSABLE => [$this->lock($this->socleStatus($socle), __('admin.ai_org_config.reason.rerank_socle'))],
+            DossierRerankOutcome::REASON_NO_CREDENTIAL => [$this->lock($this->socleStatus($socle), __('admin.ai_org_config.reason.rerank_no_credential'))],
             ProviderResolver::RERANK_PLATFORM_CONFIG_MISSING => [$this->lock(self::STATUS_PLATFORM, __('admin.ai_org_config.reason.rerank_config_missing'))],
             default => [$this->lock(self::STATUS_PLATFORM, $reason)],
         };

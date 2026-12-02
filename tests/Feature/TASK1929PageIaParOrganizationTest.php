@@ -102,6 +102,31 @@ class TASK1929PageIaParOrganizationTest extends TestCase
         $this->assertFalse($resolver->isAvailableFor((string) $this->org->id));
     }
 
+    /**
+     * TASK-1929 correctif 6 : interrupteur du socle ALLUME mais sans cle, le
+     * badge dit « Socle IA incomplet », pas « Socle IA coupe » ; la raison
+     * nomme deja la cle absente. Les trois chemins du badge : verrous du
+     * socle (cle de l'Organization et cle plateforme) et Shell Welcome.
+     */
+    public function test_socle_allume_sans_cle_se_dit_incomplet_et_non_coupe(): void
+    {
+        OrganizationAiSetting::factory()->withoutCredential()->create(['organization_id' => $this->org->id]);
+        $this->org->update(['is_public' => true]);
+        $politique = OrganizationGuestShellPolicy::forOrganization($this->org);
+        $politique->enabled = true;
+        $politique->save();
+
+        $html = $this->page();
+
+        $this->assertStringContainsString('data-ai-org-config-socle-reason="'.ProviderResolver::UNAVAILABLE_NO_CREDENTIAL.'"', $html);
+        foreach (['loop_ai', 'profile_agent', 'blog_generate', 'guest_shell'] as $fonction) {
+            $this->assertSame('socle_incomplete', $this->statut($html, $fonction), $fonction);
+        }
+        $this->assertStringContainsString('>'.__('admin.ai_org_config.status.socle_incomplete').'</span>', $html);
+        $this->assertStringNotContainsString('data-ai-org-config-status="socle_off"', $html, 'aucune fonction « Socle IA coupé »');
+        $this->assertStringNotContainsString('data-ai-org-config-lock="socle_off"', $html, 'aucun verrou « Socle IA coupé »');
+    }
+
     public function test_blog_coupe_ici_et_socle_actif(): void
     {
         OrganizationAiSetting::factory()->create(['organization_id' => $this->org->id]);
