@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\EntraideComment;
 use App\Models\Loop;
 use App\Models\LoopMessage;
 use App\Models\MemberNotification;
@@ -215,5 +216,100 @@ class TASK1931ApercuPushTest extends TestCase
         $this->assertSame($reprise['avant_body'], $global()->body);
         $this->assertSame('Texte réécrit par le SuperAdmin', $modifie->fresh()->body);
         $this->assertTrue(! Schema::hasTable(self::SAUVEGARDE) || DB::table(self::SAUVEGARDE)->count() >= 0);
+    }
+
+    public function test_deux_faits_non_lus_de_la_meme_cle_dans_la_meme_boucle_se_regroupent(): void
+    {
+        $premier = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'Quel jour ?'])->id);
+        $this->assertSame('Lance un sondage : Quel jour ?', $this->texte($premier)['body'], 'un seul fait : le texte normal');
+
+        $second = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'Quelle heure ?'])->id);
+        $this->assertSame(['title' => 'Jardin partagé', 'body' => '2 nouveautés'], $this->texte($second));
+
+        $troisieme = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'Où ?'])->id);
+        $this->assertSame('3 nouveautés', $this->texte($troisieme)['body']);
+
+        app()->setLocale('en');
+        $this->assertSame(['title' => 'Jardin partagé', 'body' => '3 new items'], $this->texte($troisieme));
+    }
+
+    public function test_un_fait_lu_une_autre_cle_ou_une_autre_boucle_ne_se_regroupe_pas(): void
+    {
+        $lu = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'A ?'])->id);
+        $lu->forceFill(['read_at' => now()])->save();
+        $seul = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'B ?'])->id);
+        $this->assertSame('Lance un sondage : B ?', $this->texte($seul)['body'], 'le premier est lu');
+
+        $autre = Loop::factory()->create(['organization_id' => $this->org->id, 'name' => 'Autre Boucle', 'created_by' => $this->patrick->id]);
+        $this->notification(NotificationCatalogue::LOOP_ARTICLE_PUBLISHED, $this->boucle->id, null);
+        $ailleurs = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $autre->id, $this->message(['question' => 'C ?'])->id);
+        $this->assertStringStartsWith('Lance un sondage', $this->texte($ailleurs)['body'], 'une autre Boucle');
+
+        // Une demande d'aide ne se regroupe jamais : chacune appelle une reponse.
+        $this->notification(NotificationCatalogue::LOOP_HELP_REQUEST_CREATED, $this->boucle->id, null);
+        $demande = $this->notification(NotificationCatalogue::LOOP_HELP_REQUEST_CREATED, $this->boucle->id, null);
+        $this->assertStringNotContainsString('nouveautés', implode(' ', $this->texte($demande)));
+    }
+
+    public function test_un_fait_ancien_non_lu_ne_compte_pas(): void
+    {
+        $ancien = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'A ?'])->id);
+        $ancien->forceFill(['created_at' => now()->subDays(3)])->save();
+        $recent = $this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->message(['question' => 'B ?'])->id);
+
+        $this->assertSame('Lance un sondage : B ?', $this->texte($recent)['body']);
+    }
+
+    public function test_un_commentaire_dit_son_debut_au_lieu_de_touche_pour_lire(): void
+    {
+
+        $demande = ServiceRequest::factory()->create([
+            'organization_id' => $this->org->id, 'user_id' => $this->destinataire->id,
+            'category_id' => Category::factory()->create(['organization_id' => $this->org->id])->id,
+        ]);
+        $commentaire = EntraideComment::withoutGlobalScopes()->create([
+            'organization_id' => $this->org->id,
+            'commentable_type' => $demande->getMorphClass(),
+            'commentable_id' => $demande->id,
+            'user_id' => $this->patrick->id,
+            'content' => "Je peux t'aider **samedi** matin.",
+        ]);
+
+        $texte = $this->texte($this->notification(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED, $commentaire->id, null));
+
+        $this->assertSame('Patrick a commenté ta demande d’aide', $texte['title']);
+        $this->assertSame("Je peux t'aider samedi matin.", $texte['body']);
+    }
+
+    public function test_la_reprise_des_commentaires_et_l_ajout_des_modeles_regroupes(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_190000_apercu_commentaires_et_regroupement_push.php');
+        $global = fn (string $slug, string $locale = 'fr') => SystemNotificationTemplate::query()->whereNull('organization_id')->where('slug', $slug)->where('locale', $locale);
+
+        $this->assertCount(10, $migration::reprises());
+        $this->assertCount(14, $migration::ajouts());
+        foreach (NotificationPushTemplates::CLES_QUI_SE_REGROUPENT as $cle) {
+            $this->assertSame('{{ nombre }} nouveautés', $global($cle.'.grouped')->value('body'), 'une base neuve porte le modèle regroupé');
+            $this->assertContains('nombre', NotificationPushTemplates::variablesPermises($cle.'.grouped'));
+        }
+
+        // Une base installée avant C3 bis : l'ancien texte, pas de modèle regroupé.
+        $global('blog.comment.created')->update(['body' => 'Touche pour lire.']);
+        $global('feed.post_mention.created')->update(['body' => 'Texte réécrit par le SuperAdmin']);
+        SystemNotificationTemplate::query()->whereIn('slug', collect(NotificationPushTemplates::CLES_QUI_SE_REGROUPENT)->map(fn ($c) => $c.'.grouped'))->delete();
+
+        $migration->up();
+
+        $this->assertSame('{{ apercu }}', $global('blog.comment.created')->value('body'));
+        $this->assertSame('Texte réécrit par le SuperAdmin', $global('feed.post_mention.created')->value('body'), 'un texte modifié n’est jamais écrasé');
+        $this->assertSame(14, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count());
+
+        $migration->up();
+        $this->assertSame(14, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count(), 'rejouée, rien ne double');
+
+        $migration->down();
+        $this->assertSame('Touche pour lire.', $global('blog.comment.created')->value('body'));
+        $this->assertSame('Texte réécrit par le SuperAdmin', $global('feed.post_mention.created')->value('body'));
+        $this->assertSame(0, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count());
     }
 }

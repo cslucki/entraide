@@ -221,14 +221,14 @@ return [
         'transaction_proposal_created' => ['title' => ':prenom peut t’aider', 'body' => 'Touche pour voir sa proposition.'],
         // Reponse a une PROPOSITION : la personne sollicite la votre.
         'transaction_proposal_created_service' => ['title' => ':prenom répond à ta proposition d’aide', 'body' => 'Touche pour voir sa demande.'],
-        'entraide_comment_created_request' => ['title' => ':prenom a commenté ta demande d’aide', 'body' => 'Touche pour lire.'],
-        'entraide_comment_created_service' => ['title' => ':prenom a commenté ta proposition d’aide', 'body' => 'Touche pour lire.'],
-        'blog_comment_created' => ['title' => ':prenom a commenté ton article', 'body' => 'Touche pour lire.'],
+        'entraide_comment_created_request' => ['title' => ':prenom a commenté ta demande d’aide', 'body' => ':preview'],
+        'entraide_comment_created_service' => ['title' => ':prenom a commenté ta proposition d’aide', 'body' => ':preview'],
+        'blog_comment_created' => ['title' => ':prenom a commenté ton article', 'body' => ':preview'],
         'blog_co_author_added' => ['title' => ':prenom t’invite à co-écrire un article', 'body' => 'Touche pour commencer.'],
         // Canal Push ferme pour cette cle a ce jour : le texte est pret.
         'blog_todo_assigned' => ['title' => ':prenom te confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
-        'feed_post_comment_created' => ['title' => ':prenom a commenté ta publication', 'body' => 'Touche pour lire.'],
-        'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => 'Touche pour voir.'],
+        'feed_post_comment_created' => ['title' => ':prenom a commenté ta publication', 'body' => ':preview'],
+        'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => ':preview'],
         'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide : :preview'],
         'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement : :preview'],
         'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage : :preview'],
@@ -243,6 +243,12 @@ return [
         'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action : :preview'],
         'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal : :preview'],
         'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille : :preview'],
+        // TASK-1931 C3 bis — au moins deux faits de la meme cle non lus dans la meme Boucle.
+        'loop_activity_grouped' => [
+            'title' => ':loop',
+            'body' => ':count nouveautés',
+            'body_count' => '{1} :count nouveauté|[2,*] :count nouveautés',
+        ],
     ],
 
     'keys' => [

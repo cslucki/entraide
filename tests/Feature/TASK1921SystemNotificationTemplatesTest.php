@@ -55,7 +55,9 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
 
     private function sondage(?Organization $org = null): MemberNotification
     {
-        // TASK-1931 C3 — le sondage a sa question : l'apercu du Push.
+        // TASK-1931 C3 — le sondage a sa question : l'apercu du Push. Les precedents sont lus :
+        // deux sondages non lus de la meme Boucle se regroupent (C3 bis).
+        MemberNotification::query()->update(['read_at' => now()]);
         $message = LoopMessage::factory()->create([
             'loop_id' => $this->boucle->id,
             'sender_id' => $this->patrick->id,

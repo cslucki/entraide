@@ -67,9 +67,13 @@ class TASK1931TutoiementPushTest extends TestCase
     /** TASK-1931 C3 a ensuite ajoute l'apercu : le texte d'arrivee de cette reprise suit la chaine. */
     private function apresApercu(string $slug, string $corps): string
     {
-        foreach ((require database_path('migrations/2026_12_02_180000_apercu_dans_les_push.php'))::reprises() as $reprise) {
-            if ($reprise['slug'] === $slug && $reprise['locale'] === 'fr' && $reprise['avant_body'] === $corps) {
-                return $reprise['apres_body'];
+        foreach (['migrations/2026_12_02_180000_apercu_dans_les_push.php', 'migrations/2026_12_02_190000_apercu_commentaires_et_regroupement_push.php'] as $fichier) {
+            foreach ((require database_path($fichier))::reprises() as $reprise) {
+                if ($reprise['slug'] === $slug && $reprise['locale'] === 'fr' && $reprise['avant_body'] === $corps) {
+                    $corps = $reprise['apres_body'];
+
+                    break;
+                }
             }
         }
 

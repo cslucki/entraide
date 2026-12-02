@@ -58,7 +58,33 @@ final class NotificationPushTemplates
         'loop.roadmap_item.moved',
         'loop.journal_entry.created',
         'loop.watch_item.created',
+        // Les commentaires et l'annonce du Flux : le debut du commentaire.
+        'blog.comment.created',
+        'entraide.comment.created.request',
+        'entraide.comment.created.service',
+        'feed.post_comment.created',
+        'feed.post_mention.created',
     ];
+
+    /**
+     * TASK-1931 C3 bis — les faits de Boucle qui se REGROUPENT (decision D4) :
+     * a partir de deux non lus de la meme cle dans la meme Boucle, un seul Push
+     * dit « 3 nouveautes » au lieu d'effacer le precedent sans le dire. Les
+     * demandes d'aide et les evenements, eux, s'empilent ; une mention est
+     * deja un fait distinct.
+     */
+    public const CLES_QUI_SE_REGROUPENT = [
+        'loop.poll.created',
+        'loop.article.published',
+        'loop.dossier_file.uploaded',
+        'loop.roadmap_item.created',
+        'loop.roadmap_item.moved',
+        'loop.journal_entry.created',
+        'loop.watch_item.created',
+    ];
+
+    /** Le slug du modele « regroupe » d'une cle : `loop.poll.created.grouped`. */
+    public const SUFFIXE_REGROUPE = '.grouped';
 
     /** Les objets d'ou l'envoi sait remonter a une Boucle. */
     public const OBJETS_DE_BOUCLE = [
@@ -93,6 +119,15 @@ final class NotificationPushTemplates
         'loop.roadmap_item.moved' => 'loop_roadmap_item_moved',
         'loop.journal_entry.created' => 'loop_journal_entry_created',
         'loop.watch_item.created' => 'loop_watch_item_created',
+
+        // TASK-1931 C3 bis — « 3 nouveautes dans la Boucle » : un seul texte, sept slugs.
+        'loop.poll.created.grouped' => 'loop_activity_grouped',
+        'loop.article.published.grouped' => 'loop_activity_grouped',
+        'loop.dossier_file.uploaded.grouped' => 'loop_activity_grouped',
+        'loop.roadmap_item.created.grouped' => 'loop_activity_grouped',
+        'loop.roadmap_item.moved.grouped' => 'loop_activity_grouped',
+        'loop.journal_entry.created.grouped' => 'loop_activity_grouped',
+        'loop.watch_item.created.grouped' => 'loop_activity_grouped',
 
         'transaction.proposal_created' => 'transaction_proposal_created',
         'transaction.proposal_created.service' => 'transaction_proposal_created_service',
@@ -163,7 +198,7 @@ final class NotificationPushTemplates
             $variables[] = 'boucle';
         }
 
-        if ($slug === self::SLUG_PLUSIEURS_FICHIERS) {
+        if ($slug === self::SLUG_PLUSIEURS_FICHIERS || self::estRegroupe($slug)) {
             $variables[] = 'nombre';
         }
 
@@ -172,6 +207,11 @@ final class NotificationPushTemplates
         }
 
         return $variables;
+    }
+
+    public static function estRegroupe(string $slug): bool
+    {
+        return str_ends_with($slug, self::SUFFIXE_REGROUPE);
     }
 
     /**
@@ -188,7 +228,7 @@ final class NotificationPushTemplates
         // Le nombre de fichiers est une PLURALISATION dans le fichier de
         // langue ; en base, chaque branche devient son propre modele.
         if (Lang::has($chemin.'.body_count', $locale)) {
-            $corps = $slug === self::SLUG_PLUSIEURS_FICHIERS
+            $corps = $slug === self::SLUG_PLUSIEURS_FICHIERS || self::estRegroupe($slug)
                 ? trans_choice($chemin.'.body_count', 2, ['count' => ':count'], $locale)
                 : trans_choice($chemin.'.body_count', 1, ['count' => ':count'], $locale);
         }

@@ -74,12 +74,19 @@ final class NotificationPushText
 
     private const LONGUEUR_BOUCLE = 60;
 
+    /** Combien de faits non lus se regroupent dans ce Push (TASK-1931 C3 bis) ; `null` hors regroupement. */
+    private ?int $regroupes = null;
+
+    /** Au-dela, un fait non lu est trop ancien pour etre « une nouveaute » de plus. */
+    private const FENETRE_REGROUPEMENT_HEURES = 24;
+
     /**
      * @return array{title: string, body: string}
      */
     public function pour(MemberNotification $notification): array
     {
-        $slug = $this->slug($notification);
+        $this->regroupes = null;
+        $slug = $this->slugRegroupe($notification) ?? $this->slug($notification);
 
         if ($slug !== null) {
             $texte = $this->depuisLaBase($notification, $slug) ?? $this->depuisLaLangue($notification, $slug);
@@ -147,7 +154,7 @@ final class NotificationPushText
         return match ($variable) {
             'prenom' => $this->prenomDeLActeur($notification),
             'boucle' => $this->nomDeBoucle($notification),
-            'nombre' => ($nombre = $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
+            'nombre' => ($nombre = $this->regroupes ?? $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
             'apercu' => $this->apercu($notification),
             default => null,
         };
@@ -202,7 +209,7 @@ final class NotificationPushText
             $variables['preview'] = $apercu;
         }
 
-        $nombre = Lang::has($chemin.'.body_count') ? $this->nombreDeFichiers($notification) : null;
+        $nombre = Lang::has($chemin.'.body_count') ? ($this->regroupes ?? $this->nombreDeFichiers($notification)) : null;
 
         return [
             'title' => __($chemin.'.title', $variables),
@@ -210,6 +217,41 @@ final class NotificationPushText
                 ? trans_choice($chemin.'.body_count', $nombre, $variables + ['count' => $nombre])
                 : __($chemin.'.body', $variables),
         ];
+    }
+
+    /**
+     * TASK-1931 C3 bis — le slug « regroupe » quand AU MOINS DEUX faits de la
+     * meme cle, dans la meme Boucle, attendent d'etre lus : le Push dit « 3
+     * nouveautes » au lieu d'effacer le precedent sans le dire (decision D4).
+     *
+     * Le compte ne regarde que les faits non lus de la derniere journee, du
+     * meme destinataire et de la meme organisation. Rend `null` quand rien ne
+     * se regroupe, et le texte normal part.
+     */
+    private function slugRegroupe(MemberNotification $notification): ?string
+    {
+        $cle = (string) $notification->notification_key;
+
+        if (! in_array($cle, NotificationPushTemplates::CLES_QUI_SE_REGROUPENT, true) || $notification->object_id === null) {
+            return null;
+        }
+
+        $nombre = (int) DB::table('member_notifications')
+            ->where('organization_id', $notification->organization_id)
+            ->where('recipient_id', $notification->recipient_id)
+            ->where('notification_key', $cle)
+            ->where('object_id', $notification->object_id)
+            ->whereNull('read_at')
+            ->where('created_at', '>=', now()->subHours(self::FENETRE_REGROUPEMENT_HEURES))
+            ->count();
+
+        if ($nombre < 2) {
+            return null;
+        }
+
+        $this->regroupes = $nombre;
+
+        return $cle.NotificationPushTemplates::SUFFIXE_REGROUPE;
     }
 
     /**
@@ -335,6 +377,20 @@ final class NotificationPushText
     private function apercu(MemberNotification $notification): ?string
     {
         $cle = (string) $notification->notification_key;
+
+        // Les commentaires et l'annonce du Flux : l'objet est le commentaire
+        // (ou l'annonce), jamais un message de Boucle.
+        $table = match ($cle) {
+            NotificationCatalogue::BLOG_COMMENT_CREATED => ['blog_comments', 'content'],
+            NotificationCatalogue::ENTRAIDE_COMMENT_CREATED => ['entraide_comments', 'content'],
+            NotificationCatalogue::FEED_POST_COMMENT_CREATED => ['feed_post_comments', 'content'],
+            NotificationCatalogue::FEED_POST_MENTION_CREATED => ['feed_posts', 'content'],
+            default => null,
+        };
+
+        if ($table !== null) {
+            return $this->nettoyer($this->titreDe($table[0], $table[1], $notification->object_id, $notification->organization_id));
+        }
 
         // La mention porte le message lui-meme (objet) ; les autres faits de
         // Boucle portent le message de la carte dans `event_id`.

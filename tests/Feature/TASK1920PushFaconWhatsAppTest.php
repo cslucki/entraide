@@ -112,6 +112,8 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
         $un = $this->message(['event' => 'uploaded', 'files' => ['bilan-secret.pdf'], 'count' => 1]);
 
         $texteTrois = $this->texte($this->notification(NotificationCatalogue::LOOP_DOSSIER_FILE_UPLOADED, $this->boucle->id, $this->patrick, $trois->id));
+        // Lu : le second depot n'est pas regroupe avec le premier (TASK-1931 C3 bis).
+        MemberNotification::query()->update(['read_at' => now()]);
         $texteUn = $this->texte($this->notification(NotificationCatalogue::LOOP_DOSSIER_FILE_UPLOADED, $this->boucle->id, $this->patrick, $un->id));
 
         $this->assertSame('A déposé 3 fichiers : bilan-secret.pdf', $texteTrois['body']);
@@ -125,6 +127,7 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
         $this->assertSame(__('notifications.push_title.loop_poll_created'), $sansActeur['title']);
         $this->assertSame('Jardin partagé', $sansActeur['body'], 'Le repli nomme la Boucle, meme privee (regle 2).');
 
+        MemberNotification::query()->update(['read_at' => now()]);
         $this->patrick->forceFill(['banned_at' => now()])->save();
         $desactive = $this->texte($this->notification(NotificationCatalogue::LOOP_POLL_CREATED, $this->boucle->id, $this->patrick));
 
@@ -183,7 +186,7 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
 
         $texte = $this->texte($this->notification(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED, $commentaire->id, $this->patrick));
 
-        $this->assertSame(['title' => 'Patrick a commenté ta demande d’aide', 'body' => 'Touche pour lire.'], $texte);
+        $this->assertSame(['title' => 'Patrick a commenté ta demande d’aide', 'body' => 'Commentaire tres prive'], $texte);
     }
 
     public function test_un_ajout_a_une_boucle_nomme_qui_et_la_boucle(): void
