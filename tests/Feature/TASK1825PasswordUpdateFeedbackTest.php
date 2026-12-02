@@ -127,8 +127,8 @@ class TASK1825PasswordUpdateFeedbackTest extends TestCase
     /** 5. Parite FR/EN : les deux textes existent et different dans les deux langues. */
     public function test_le_message_est_traduit_en_fr_et_en(): void
     {
-        $this->assertSame('Votre mot de passe a été modifié avec succès.', trans('profile.password_updated_success', [], 'fr'));
-        $this->assertSame('Votre nouveau mot de passe est désormais actif pour ce compte.', trans('profile.password_updated_success_detail', [], 'fr'));
+        $this->assertSame('Ton mot de passe a été modifié avec succès.', trans('profile.password_updated_success', [], 'fr'));
+        $this->assertSame('Ton nouveau mot de passe est désormais actif pour ce compte.', trans('profile.password_updated_success_detail', [], 'fr'));
         $this->assertSame('Your password has been changed successfully.', trans('profile.password_updated_success', [], 'en'));
         $this->assertSame('Your new password is now active for this account.', trans('profile.password_updated_success_detail', [], 'en'));
     }

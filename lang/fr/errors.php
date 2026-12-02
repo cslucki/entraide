@@ -6,8 +6,8 @@ return [
     // francais, sans marque, sans sortie). Ces textes servent le cas GENERAL ;
     // le refus d'appartenance (T1483) et le Dossier non partage (T1145) gardent
     // leurs pages dediees.
-    '403_title' => 'Vous n\'avez pas accès à cette page',
-    '403_message' => 'Votre compte ne dispose pas des droits nécessaires pour cette page.',
+    '403_title' => 'Tu n\'as pas accès à cette page',
+    '403_message' => 'Ton compte ne dispose pas des droits nécessaires pour cette page.',
     '403_back' => 'Retour',
     '404_title' => 'Page introuvable',
     '404_message' => 'Hmm, cette boucle semble partie en vacances…',
@@ -23,9 +23,9 @@ return [
     // d'existence n'est cree. C'est la contrepartie assumee — voir le TASK
     // file : la phrase « vous n'etes pas membre de l'organisation » est alors
     // imprecise, mais elle ne REVELE rien, et c'est ce qui compte ici.
-    '404_cross_tenant_title' => 'Vous n\'avez pas accès à cet espace',
-    '404_cross_tenant_body' => 'Vous n\'êtes pas membre de l\'organisation à laquelle cette page appartient.',
-    '404_cross_tenant_hint' => 'Si vous pensez devoir y accéder, demandez une invitation à son administrateur.',
+    '404_cross_tenant_title' => 'Tu n\'as pas accès à cet espace',
+    '404_cross_tenant_body' => 'Tu n\'es pas membre de l\'organisation à laquelle cette page appartient.',
+    '404_cross_tenant_hint' => 'Si tu penses devoir y accéder, demande une invitation à son administrateur.',
     '404_cross_tenant_back' => 'Retourner à mon organisation',
     '404_back_home' => 'Retour à l\'accueil',
     // TASK-1483 — le refus explique d'un tableau de bord d'une autre Organization.
@@ -34,7 +34,7 @@ return [
     'org_member_required_title' => 'Accès réservé aux membres',
     'org_member_required_heading' => 'Cette page est réservée aux membres de :organization.',
     'org_member_required_heading_neutral' => 'Cette page est réservée aux membres de cette organisation.',
-    'org_member_required_body' => 'Vous êtes connecté avec un compte qui n\'appartient pas à cette organisation.',
+    'org_member_required_body' => 'Tu es connecté avec un compte qui n\'appartient pas à cette organisation.',
     'org_member_required_own_space' => 'Retourner à mon espace',
     'org_member_required_public_home' => 'Voir l\'accueil de cette organisation',
     // TASK-1749 — la page de maintenance d'une Organization.
@@ -42,6 +42,6 @@ return [
     'org_maintenance_title' => 'Organisation en maintenance',
     'org_maintenance_heading' => ':organization est en maintenance',
     'org_maintenance_heading_neutral' => 'Cette organisation est en maintenance',
-    'org_maintenance_body' => 'Son équipe effectue une opération technique. L\'accès sera rétabli dès qu\'elle sera terminée — vos données et votre compte ne sont pas affectés.',
+    'org_maintenance_body' => 'Son équipe effectue une opération technique. L\'accès sera rétabli dès qu\'elle sera terminée — tes données et ton compte ne sont pas affectés.',
     'org_maintenance_home' => 'Retour à l\'accueil',
 ];

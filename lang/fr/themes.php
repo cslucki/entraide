@@ -22,7 +22,7 @@ return [
     'description_placeholder' => 'Description optionnelle du thème',
     'tokens_light' => 'Tokens — mode clair',
     'tokens_dark' => 'Tokens — mode sombre',
-    'tokens_help' => 'Définissez les couleurs sous forme de JSON.',
+    'tokens_help' => 'Définis les couleurs sous forme de JSON.',
     'tokens_dark_help' => 'Optionnel. Si vide, le mode sombre utilisera des valeurs par défaut.',
     'create' => 'Créer le thème',
     'cancel' => 'Annuler',

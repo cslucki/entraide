@@ -39,16 +39,16 @@ $appName = \App\Support\Pwa\PwaAppName::current();
 return [
 
     // ── Ecran plein format ──────────────────────────────────────────────────
-    'title' => "Installez {$appName} sur votre téléphone",
-    'promise' => 'Vos Boucles, à portée de pouce.',
+    'title' => "Installe {$appName} sur ton téléphone",
+    'promise' => 'Tes Boucles, à portée de pouce.',
 
     'benefits' => [
         'home_screen' => [
-            'title' => 'Vos Boucles en un geste',
-            'body' => 'Une icône sur votre écran d\'accueil, plus d\'adresse à taper.',
+            'title' => 'Tes Boucles en un geste',
+            'body' => 'Une icône sur ton écran d\'accueil, plus d\'adresse à taper.',
         ],
         'fullscreen' => [
-            'title' => 'Tout l\'écran pour vos échanges',
+            'title' => 'Tout l\'écran pour tes échanges',
             'body' => 'Sans barre d\'adresse, la conversation respire.',
         ],
         'faster' => [
@@ -70,9 +70,9 @@ return [
     // On ne dit JAMAIS « c'est installe » : l'installation se termine hors de
     // notre page, et sur iOS elle n'est meme pas observable. On invite a ouvrir
     // l'icone, ce qui est verifiable par la personne elle-meme.
-    'installing_title' => "{$appName} s’installe sur votre téléphone",
-    'installing_body' => "Vous êtes encore dans votre navigateur. Retrouvez son icône sur votre écran d’accueil ou dans vos applications, puis ouvrez-la.",
-    'installing_note' => "Lors du premier lancement, {$appName} vous proposera d’activer les notifications importantes.",
+    'installing_title' => "{$appName} s’installe sur ton téléphone",
+    'installing_body' => 'Tu es encore dans ton navigateur. Retrouve son icône sur ton écran d’accueil ou dans tes applications, puis ouvre-la.',
+    'installing_note' => "Lors du premier lancement, {$appName} te proposera d’activer les notifications importantes.",
 
     // ── Quand `/installer` n'a rien a proposer ───────────────────────────────
     //
@@ -82,38 +82,38 @@ return [
     // le meme defaut que la recette du 31/10/2026 a remonte par une autre
     // porte. Une page atteignable doit toujours dire quelque chose.
     'unavailable_title' => 'Installation indisponible',
-    'unavailable_body' => "L'installation de {$appName} sur votre appareil n'est pas proposée pour le moment. Le site reste accessible depuis votre navigateur.",
+    'unavailable_body' => "L'installation de {$appName} sur ton appareil n'est pas proposée pour le moment. Le site reste accessible depuis ton navigateur.",
 
     // ── Instructions par plateforme ─────────────────────────────────────────
     'manual_title' => "Pour installer {$appName}",
 
     'ios' => [
         'intro' => 'Trois gestes, depuis Safari :',
-        'step_share' => 'Touchez le bouton Partager, en bas de l\'écran',
-        'step_add' => 'Choisissez « Sur l\'écran d\'accueil »',
-        'step_confirm' => "Touchez « Ajouter », puis ouvrez l'icône {$appName}",
+        'step_share' => 'Touche le bouton Partager, en bas de l\'écran',
+        'step_add' => 'Choisis « Sur l\'écran d\'accueil »',
+        'step_confirm' => "Touche « Ajouter », puis ouvre l'icône {$appName}",
         // Honnetete : les libelles des menus iOS changent d'une version a
         // l'autre, et on ne peut pas les connaitre toutes.
-        'disclaimer' => 'Selon votre version d\'iOS, les libellés peuvent différer.',
+        'disclaimer' => 'Selon ta version d\'iOS, les libellés peuvent différer.',
     ],
 
     // Beaucoup de gens utilisent Chrome sur iPhone. Leur montrer les
     // instructions de Safari serait leur decrire un menu qu'ils n'ont pas.
     'ios_other_browser' => [
-        'title' => 'Ouvrez cette page dans Safari',
+        'title' => 'Ouvre cette page dans Safari',
         'body' => 'Sur iPhone et iPad, l\'installation sur l\'écran d\'accueil passe par Safari.',
     ],
 
     'generic' => [
-        'intro' => 'Depuis le menu de votre navigateur :',
-        'step_menu' => 'Ouvrez le menu du navigateur',
-        'step_add' => 'Choisissez « Installer l\'application » ou « Ajouter à l\'écran d\'accueil »',
+        'intro' => 'Depuis le menu de ton navigateur :',
+        'step_menu' => 'Ouvre le menu du navigateur',
+        'step_add' => 'Choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil »',
     ],
 
     // ── Bandeau non bloquant ────────────────────────────────────────────────
     'banner' => [
-        'title' => "{$appName} s'installe sur votre téléphone",
-        'body' => 'Vos Boucles en un geste, plein écran.',
+        'title' => "{$appName} s'installe sur ton téléphone",
+        'body' => 'Tes Boucles en un geste, plein écran.',
         'action' => 'Installer',
         'dismiss' => 'Masquer',
     ],
@@ -133,10 +133,10 @@ return [
      * permission qu'on sait reversible se refuse moins par reflexe.
      */
     'first_run_title' => "Activer les notifications ?",
-    'first_run_body' => "{$appName} vous préviendra lorsqu’on vous invite, qu’on vous ajoute à une Boucle ou qu’on accepte votre demande. Vous pourrez changer d’avis à tout moment dans vos réglages.",
+    'first_run_body' => "{$appName} te préviendra lorsqu’on t’invite, qu’on t’ajoute à une Boucle ou qu’on accepte ta demande. Tu pourras changer d’avis à tout moment dans tes réglages.",
     'first_run_accept' => "Activer les notifications",
     'first_run_later' => "Plus tard",
-    'first_run_failed' => "Les notifications n’ont pas pu être activées. Vous pourrez réessayer depuis vos réglages.",
+    'first_run_failed' => 'Les notifications n’ont pas pu être activées. Tu pourras réessayer depuis tes réglages.',
 
     /*
      * TASK-1745, recette du 03/11 — les trois états de permission sont trois
@@ -150,8 +150,8 @@ return [
      * EXPLIQUE le chemin, sans relancer une demande impossible. Le texte
      * nomme le geste Android réel : les réglages du site.
      */
-    'first_run_granted_body' => "Votre autorisation est déjà accordée : il ne reste qu’à activer cet appareil, sans nouvelle demande.",
-    'first_run_denied_body' => "Les notifications sont bloquées pour {$appName} dans votre navigateur. Pour les rouvrir : réglages du site (icône à côté de l’adresse, ou Paramètres › Notifications), autorisez les notifications, puis revenez ici.",
+    'first_run_granted_body' => 'Ton autorisation est déjà accordée : il ne reste qu’à activer cet appareil, sans nouvelle demande.',
+    'first_run_denied_body' => "Les notifications sont bloquées pour {$appName} dans ton navigateur. Pour les rouvrir : réglages du site (icône à côté de l’adresse, ou Paramètres › Notifications), autorise les notifications, puis reviens ici.",
     'first_run_understood' => "Compris",
 
     // TASK-1822 — l'abonnement existe, la permission est peut-être accordée,
@@ -172,9 +172,9 @@ return [
      * promettre une question qui ne sera pas posee.
      */
     'installing_step_wait' => "Android termine l’installation, cela prend quelques secondes.",
-    'installing_step_icon' => "Retrouvez l’icône {$appName} sur votre écran d’accueil ou dans vos applications.",
-    'installing_step_open' => "Ouvrez-la : vous êtes encore dans votre navigateur, pas dans l’application.",
-    'installing_step_notifications' => "Au premier lancement, {$appName} vous proposera d’activer les notifications importantes.",
+    'installing_step_icon' => "Retrouve l’icône {$appName} sur ton écran d’accueil ou dans tes applications.",
+    'installing_step_open' => 'Ouvre-la : tu es encore dans ton navigateur, pas dans l’application.',
+    'installing_step_notifications' => "Au premier lancement, {$appName} te proposera d’activer les notifications importantes.",
     'installing_step_notifications_done' => "Les notifications sont déjà actives sur cet appareil : rien à refaire.",
 
     /*
@@ -254,29 +254,29 @@ return [
         ],
 
         'help' => [
-            'inst_secure' => 'Sans HTTPS, ni Service Worker ni notifications ne fonctionnent. Ouvrez l’adresse en https://.',
-            'inst_standalone' => "Cette page est ouverte dans le navigateur. Pour diagnostiquer l’application, ouvrez {$appName} depuis son icône, puis revenez ici (Notifications → Réglages sur cet appareil → Diagnostic PWA complet).",
+            'inst_secure' => 'Sans HTTPS, ni Service Worker ni notifications ne fonctionnent. Ouvre l’adresse en https://.',
+            'inst_standalone' => "Cette page est ouverte dans le navigateur. Pour diagnostiquer l’application, ouvre {$appName} depuis son icône, puis reviens ici (Notifications → Réglages sur cet appareil → Diagnostic PWA complet).",
             'inst_manifest_link' => 'La page ne déclare aucun manifeste : le navigateur ne peut pas proposer l’installation. À signaler à l’équipe avec ce rapport.',
             'inst_manifest_valid' => 'Le manifeste n’a pas pu être lu ou est incomplet (%s). À signaler à l’équipe avec ce rapport.',
-            'inst_name' => 'Le nom servi diffère du nom attendu : l’icône installée correspond peut-être à une autre version. Désinstallez-la, puis réinstallez depuis cette adresse.',
-            'inst_support' => 'Ce navigateur ne prend pas en charge toutes les fonctions nécessaires. Sur Android, utilisez Chrome à jour.',
-            'sw_registration' => 'Aucun Service Worker : rechargez la page. S’il reste absent, vérifiez que vous n’êtes pas en navigation privée.',
-            'sw_controller' => 'La page n’est pas encore contrôlée (premier chargement ou rechargement forcé). Rechargez normalement la page.',
+            'inst_name' => 'Le nom servi diffère du nom attendu : l’icône installée correspond peut-être à une autre version. Désinstalle-la, puis réinstalle depuis cette adresse.',
+            'inst_support' => 'Ce navigateur ne prend pas en charge toutes les fonctions nécessaires. Sur Android, utilise Chrome à jour.',
+            'sw_registration' => 'Aucun Service Worker : recharge la page. S’il reste absent, vérifie que tu n’es pas en navigation privée.',
+            'sw_controller' => 'La page n’est pas encore contrôlée (premier chargement ou rechargement forcé). Recharge normalement la page.',
             'sw_scope' => 'La portée ne couvre pas tout le site : notifications et partage peuvent s’ouvrir hors de l’application. À signaler à l’équipe.',
-            'sw_version' => "L’exemplaire actif est plus ancien que celui publié. Fermez toutes les fenêtres et l’application {$appName}, puis rouvrez-la.",
-            'sw_version_silent' => "L’exemplaire actif ne répond pas au diagnostic : il est antérieur à ce protocole. Fermez toutes les fenêtres et l’application {$appName}, puis rouvrez-la.",
-            'sw_waiting' => "Une nouvelle version attend que toutes les fenêtres {$appName} soient fermées. Fermez-les toutes, application comprise, puis rouvrez. Cette page ne force pas la mise à jour.",
+            'sw_version' => "L’exemplaire actif est plus ancien que celui publié. Ferme toutes les fenêtres et l’application {$appName}, puis rouvre-la.",
+            'sw_version_silent' => "L’exemplaire actif ne répond pas au diagnostic : il est antérieur à ce protocole. Ferme toutes les fenêtres et l’application {$appName}, puis rouvre-la.",
+            'sw_waiting' => "Une nouvelle version attend que toutes les fenêtres {$appName} soient fermées. Ferme-les toutes, application comprise, puis rouvre. Cette page ne force pas la mise à jour.",
             'push_permission' => "Les notifications sont bloquées. Android : Paramètres → Applications → {$appName} (ou Chrome) → Notifications → Autoriser.",
-            'push_permission_default' => 'Autorisation pas encore demandée : utilisez « Activer » dans Réglages sur cet appareil.',
-            'push_subscription' => 'Aucun abonnement : activez les notifications dans Réglages sur cet appareil.',
-            'push_server' => 'Le serveur ne connaît pas cet abonnement : désactivez puis réactivez les notifications dans Réglages sur cet appareil.',
-            'push_key' => 'L’abonnement a été créé avec une ancienne clé : les notifications seront rejetées en silence. Désactivez puis réactivez.',
+            'push_permission_default' => 'Autorisation pas encore demandée : utilise « Activer » dans Réglages sur cet appareil.',
+            'push_subscription' => 'Aucun abonnement : active les notifications dans Réglages sur cet appareil.',
+            'push_server' => 'Le serveur ne connaît pas cet abonnement : désactive puis réactive les notifications dans Réglages sur cet appareil.',
+            'push_key' => 'L’abonnement a été créé avec une ancienne clé : les notifications seront rejetées en silence. Désactive puis réactive.',
             'push_key_hidden' => 'Ce navigateur ne montre pas la clé de l’abonnement : la concordance ne peut pas être mesurée.',
-            'push_events' => 'Aucun événement n’est coché pour le canal Push : rien ne sera envoyé. Cochez-en dans vos préférences.',
+            'push_events' => 'Aucun événement n’est coché pour le canal Push : rien ne sera envoyé. Coches-en dans tes préférences.',
             'push_local' => 'L’affichage local échoue : la cause est sur l’appareil (permission, notifications coupées dans Android, mode Ne pas déranger).',
-            'push_simulate' => 'Le Service Worker n’affiche pas une charge simulée : fermez puis rouvrez l’application pour charger la version publiée.',
-            'push_real' => 'L’envoi réel échoue : suivez le message affiché par le test, puis réactivez les notifications si besoin.',
-            'share_standalone' => "Ouvrez {$appName} depuis son icône pour tester le partage dans les conditions réelles.",
+            'push_simulate' => 'Le Service Worker n’affiche pas une charge simulée : ferme puis rouvre l’application pour charger la version publiée.',
+            'push_real' => 'L’envoi réel échoue : suis le message affiché par le test, puis réactive les notifications si besoin.',
+            'share_standalone' => "Ouvre {$appName} depuis son icône pour tester le partage dans les conditions réelles.",
             'share_declared' => "Le manifeste servi ne déclare pas le partage vers /partage : Android ne peut pas proposer {$appName}. À signaler à l’équipe.",
             'share_params' => 'La déclaration de partage est incomplète (méthode ou paramètres). À signaler à l’équipe.',
             'share_server' => 'Le manifeste de référence du serveur ne correspond plus à la déclaration attendue. À signaler à l’équipe.',
@@ -288,15 +288,15 @@ return [
         ],
 
         'manual' => [
-            'intro' => 'Ces points ne se mesurent pas depuis une page web. Faites le test, puis répondez : vos réponses restent sur cet appareil et entrent dans le rapport.',
+            'intro' => 'Ces points ne se mesurent pas depuis une page web. Fais le test, puis réponds : tes réponses restent sur cet appareil et entrent dans le rapport.',
             'steps_heading' => 'Tester le partage Android',
             'steps' => [
-                "Installez {$appName} depuis Chrome (menu ⋮ → Installer l’application), puis ouvrez-la depuis son icône.",
-                'Dans Chrome, ouvrez une page web, puis menu ⋮ → Partager.',
-                "Cherchez {$appName} dans la liste (parfois sous « Plus »).",
-                "Touchez {$appName} : la page « Partager dans une Boucle » doit afficher le lien.",
-                'Vérifiez que vous pouvez choisir une Boucle. Pour un simple essai, ne publiez pas : revenez en arrière.',
-                'Revenez ici et répondez aux questions.',
+                "Installe {$appName} depuis Chrome (menu ⋮ → Installer l’application), puis ouvre-la depuis son icône.",
+                'Dans Chrome, ouvre une page web, puis menu ⋮ → Partager.',
+                "Cherche {$appName} dans la liste (parfois sous « Plus »).",
+                "Touche {$appName} : la page « Partager dans une Boucle » doit afficher le lien.",
+                'Vérifie que tu peux choisir une Boucle. Pour un simple essai, ne publie pas : reviens en arrière.',
+                'Reviens ici et réponds aux questions.',
             ],
             'open_choose' => 'Ouvrir la page de choix de Boucle (sans publier)',
             'answer_yes' => 'Oui',
@@ -310,18 +310,18 @@ return [
                 'm_share_loop' => 'Je peux choisir une Boucle autorisée',
             ],
             'help' => [
-                'm_push_received' => "Envoi accepté mais rien reçu : vérifiez les notifications Android de {$appName} et de Chrome, le mode Ne pas déranger et l’économiseur de batterie. Comparez avec la simulation de réception : si elle s’affiche, la panne est dans la livraison.",
-                'm_share_menu' => "Installée comme simple raccourci (et non comme application), {$appName} n’est pas enregistrée comme cible de partage : désinstallez-la, puis réinstallez depuis Chrome (« Installer l’application »). Contrôlez dans chrome://webapks. Le menu peut aussi la ranger sous « Plus ».",
-                'm_share_transmitted' => 'L’application source n’a peut-être transmis qu’un texte sans lien. Réessayez depuis Chrome (Partager une page web).',
-                'm_share_choose' => 'Notez l’écran obtenu (connexion demandée ? erreur ?) et joignez ce rapport.',
-                'm_share_loop' => 'Aucune Boucle proposée : vous n’êtes membre d’aucune Boucle où la publication est autorisée.',
+                'm_push_received' => "Envoi accepté mais rien reçu : vérifie les notifications Android de {$appName} et de Chrome, le mode Ne pas déranger et l’économiseur de batterie. Compare avec la simulation de réception : si elle s’affiche, la panne est dans la livraison.",
+                'm_share_menu' => "Installée comme simple raccourci (et non comme application), {$appName} n’est pas enregistrée comme cible de partage : désinstalle-la, puis réinstalle depuis Chrome (« Installer l’application »). Contrôle dans chrome://webapks. Le menu peut aussi la ranger sous « Plus ».",
+                'm_share_transmitted' => 'L’application source n’a peut-être transmis qu’un texte sans lien. Réessaie depuis Chrome (Partager une page web).',
+                'm_share_choose' => 'Note l’écran obtenu (connexion demandée ? erreur ?) et joins ce rapport.',
+                'm_share_loop' => 'Aucune Boucle proposée : tu n’es membre d’aucune Boucle où la publication est autorisée.',
             ],
         ],
 
         'report' => [
             'copy' => 'Copier le rapport de diagnostic',
-            'copied' => 'Rapport copié. Collez-le dans votre message à l’équipe.',
-            'copy_failed' => 'Copie impossible ici : sélectionnez le texte ci-dessous et copiez-le.',
+            'copied' => 'Rapport copié. Colle-le dans ton message à l’équipe.',
+            'copy_failed' => 'Copie impossible ici : sélectionne le texte ci-dessous et copie-le.',
             'title' => "Rapport de diagnostic PWA {$appName}",
             'date' => 'Date',
             'environment' => 'Environnement',

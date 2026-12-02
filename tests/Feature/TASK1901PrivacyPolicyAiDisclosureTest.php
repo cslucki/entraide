@@ -28,7 +28,7 @@ class TASK1901PrivacyPolicyAiDisclosureTest extends TestCase
                 'les fournisseurs de modèles vers lesquels OpenRouter achemine les requêtes',
                 'ils peuvent les conserver',
                 'le nom de leurs auteurs',
-                'les informations de votre profil',
+                'les informations de ton profil',
                 'transmis automatiquement, pour être indexé',
                 'indépendamment de ce réglage',
                 'conservées par les fournisseurs d’IA selon leurs propres politiques',

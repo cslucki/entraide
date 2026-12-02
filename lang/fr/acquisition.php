@@ -3,7 +3,7 @@
 // TASK-1446 — AcquisitionJourney foundation : l'ecran OrgAdmin minimal.
 return [
     'title' => 'Parcours d\'acquisition',
-    'hint' => 'Un parcours d\'acquisition est une définition versionnée : un nom, une langue, un objectif de conversion, une campagne. Il ne décide ni du mode du Shell (réglé par la plateforme) ni des sources publiques. Une version publiée ne se modifie plus : publiez une nouvelle version.',
+    'hint' => 'Un parcours d\'acquisition est une définition versionnée : un nom, une langue, un objectif de conversion, une campagne. Il ne décide ni du mode du Shell (réglé par la plateforme) ni des sources publiques. Une version publiée ne se modifie plus : publie une nouvelle version.',
     'new' => 'Nouveau parcours',
     'create_title' => 'Nouveau parcours (brouillon)',
     'edit_title' => 'Parcours — brouillon v:version',

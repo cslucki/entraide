@@ -188,7 +188,7 @@ class TASK1877DevicePageTest extends TestCase
             $this->assertStringNotContainsString('received', $texte);
         }
 
-        $this->assertStringContainsString('Vérifiez sa réception', trans('push.test_sent', [], 'fr'));
+        $this->assertStringContainsString('Vérifie sa réception', trans('push.test_sent', [], 'fr'));
     }
 
     public function test_l_endpoint_d_un_AUTRE_compte_ne_designe_rien(): void

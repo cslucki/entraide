@@ -157,10 +157,10 @@ return [
     // 8. Rejoindre
     'about_s8_kicker' => 'Rejoindre le collectif',
     'about_s8_title' => 'Et si nous avancions ensemble ?',
-    'about_s8_p1' => 'Vous êtes formateur, responsable d’un organisme de formation ou professionnel de la formation ?',
-    'about_s8_p2' => 'Vous partagez nos valeurs de solidarité, de respect et d’entraide ?',
-    'about_s8_p3' => 'Alors vous avez votre place dans cette dynamique collective.',
-    'about_s8_punch' => 'Venez partager vos expériences, poser vos questions, apporter votre aide et construire avec nous un collectif plus humain.',
+    'about_s8_p1' => 'Tu es formateur, responsable d’un organisme de formation ou professionnel de la formation ?',
+    'about_s8_p2' => 'Tu partages nos valeurs de solidarité, de respect et d’entraide ?',
+    'about_s8_p3' => 'Alors tu as ta place dans cette dynamique collective.',
+    'about_s8_punch' => 'Viens partager tes expériences, poser tes questions, apporter ton aide et construire avec nous un collectif plus humain.',
     'about_cta_join' => 'Rejoindre OFSH',
     'about_cta_loops' => 'Découvrir les Boucles',
 
