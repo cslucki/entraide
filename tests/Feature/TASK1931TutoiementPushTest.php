@@ -51,7 +51,7 @@ class TASK1931TutoiementPushTest extends TestCase
             $this->assertMatchesRegularExpression(self::VOUVOIEMENT, $reprise['avant_title'].' '.$reprise['avant_body'], $reprise['slug'].' : le texte d’avant vouvoyait');
             $defaut = NotificationPushTemplates::texteParDefaut($reprise['slug'], 'fr');
             $this->assertSame($reprise['apres_title'], $defaut['title'], $reprise['slug']);
-            $this->assertSame($reprise['apres_body'], $defaut['body'], $reprise['slug']);
+            $this->assertSame($this->apresApercu($reprise['slug'], $reprise['apres_body']), $defaut['body'], $reprise['slug']);
         }
     }
 
@@ -60,8 +60,20 @@ class TASK1931TutoiementPushTest extends TestCase
         foreach ($this->migration()::reprises() as $reprise) {
             $ligne = $this->global($reprise['slug']);
             $this->assertSame($reprise['apres_title'], $ligne->title, $reprise['slug']);
-            $this->assertSame($reprise['apres_body'], $ligne->body, $reprise['slug']);
+            $this->assertSame($this->apresApercu($reprise['slug'], $reprise['apres_body']), $ligne->body, $reprise['slug']);
         }
+    }
+
+    /** TASK-1931 C3 a ensuite ajoute l'apercu : le texte d'arrivee de cette reprise suit la chaine. */
+    private function apresApercu(string $slug, string $corps): string
+    {
+        foreach ((require database_path('migrations/2026_12_02_180000_apercu_dans_les_push.php'))::reprises() as $reprise) {
+            if ($reprise['slug'] === $slug && $reprise['locale'] === 'fr' && $reprise['avant_body'] === $corps) {
+                return $reprise['apres_body'];
+            }
+        }
+
+        return $corps;
     }
 
     public function test_la_reprise_ne_remplace_que_le_texte_exact_sauvegarde_et_se_defait(): void

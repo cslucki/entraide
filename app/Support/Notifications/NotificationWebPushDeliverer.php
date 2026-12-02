@@ -72,6 +72,15 @@ class NotificationWebPushDeliverer
     private const MAX_APPAREILS = 10;
 
     /**
+     * Les faits de Boucle qui appellent chacun une REPONSE : ils s'empilent au
+     * lieu de se remplacer (TASK-1931 C3, decision D4).
+     */
+    private const CLES_QUI_S_EMPILENT = [
+        NotificationCatalogue::LOOP_HELP_REQUEST_CREATED,
+        NotificationCatalogue::LOOP_EVENT_CREATED,
+    ];
+
+    /**
      * TASK-1779 — le transport a-t-il DEJA ete sollicite pour cette livraison ?
      *
      * C'est la frontiere qui separe `failed` (on sait que rien n'est parti) de
@@ -688,8 +697,33 @@ class NotificationWebPushDeliverer
             // s'empiler. « Le meme ajout repousse deux fois » est UN fait :
             // il doit se remplacer. L'objet est exactement ce qui les
             // distingue.
-            'tag' => $cle.($notification->object_id !== null ? ':'.$notification->object_id : ''),
+            'tag' => $this->etiquette($notification),
         ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * L'etiquette d'un Push : ce qui decide QUEL Push en remplace un autre.
+     *
+     * TASK-1931 C3 (defaut eleve de l'audit de T1921) — pour l'activite d'une
+     * Boucle, l'objet est la BOUCLE, pas le message : deux demandes d'aide
+     * posees dans la meme Boucle portaient donc le meme tag, et la seconde
+     * EFFACAIT la premiere sur le telephone. Ces deux faits appellent chacun
+     * une reponse : decision D4 de Cyril, ils s'EMPILENT, une etiquette par
+     * fait (l'identifiant de l'evenement). Le meme fait repousse deux fois
+     * garde la meme etiquette et se remplace.
+     *
+     * Le reste de l'activite garde l'etiquette de la Boucle : ces faits se
+     * regroupent (le compteur « 3 nouveautes » est un correctif a part).
+     */
+    private function etiquette(MemberNotification $notification): string
+    {
+        $cle = (string) $notification->notification_key;
+
+        if (in_array($cle, self::CLES_QUI_S_EMPILENT, true) && $notification->event_id !== null) {
+            return $cle.':'.$notification->event_id;
+        }
+
+        return $cle.($notification->object_id !== null ? ':'.$notification->object_id : '');
     }
 
     /**

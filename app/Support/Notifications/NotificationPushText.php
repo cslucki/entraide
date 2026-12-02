@@ -7,6 +7,7 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\SystemNotificationTemplate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -63,7 +64,10 @@ use Illuminate\Support\Facades\Lang;
 final class NotificationPushText
 {
     /** Les seules variables qu'un texte de Push peut porter (regle 3). */
-    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count'];
+    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count', 'preview'];
+
+    /** L'apercu d'un contenu : assez pour dire de quoi il s'agit, bien en dessous des 255 caracteres du corps. */
+    private const LONGUEUR_APERCU = 90;
 
     /** Un nom tres long ne doit pas pousser l'action hors de l'ecran. */
     private const LONGUEUR_PRENOM = 40;
@@ -144,6 +148,7 @@ final class NotificationPushText
             'prenom' => $this->prenomDeLActeur($notification),
             'boucle' => $this->nomDeBoucle($notification),
             'nombre' => ($nombre = $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
+            'apercu' => $this->apercu($notification),
             default => null,
         };
     }
@@ -185,6 +190,16 @@ final class NotificationPushText
             }
 
             $variables['loop'] = $boucle;
+        }
+
+        if (str_contains($modeles, ':preview')) {
+            $apercu = $this->apercu($notification);
+
+            if ($apercu === null) {
+                return null;
+            }
+
+            $variables['preview'] = $apercu;
         }
 
         $nombre = Lang::has($chemin.'.body_count') ? $this->nombreDeFichiers($notification) : null;
@@ -301,6 +316,128 @@ final class NotificationPushText
             ->value('name'));
 
         return $nom === '' ? null : mb_strimwidth($nom, 0, self::LONGUEUR_BOUCLE, '…');
+    }
+
+    /**
+     * TASK-1931 C3 — l'APERCU du contenu d'un fait de Boucle : le debut du
+     * message, ou le titre de la demande, de l'evenement, du sondage, de
+     * l'article, de la veille, de l'action, de l'entree du Journal.
+     *
+     * Decision D1 de Cyril (30/11) : nom, avatar et apercu sont autorises dans
+     * un Push, sans interrupteur dans BouclePro (afficher ou non une
+     * notification sur l'ecran verrouille est le choix de chacun dans son
+     * telephone). Cela leve la regle « aucun extrait » de TASK-1920.
+     *
+     * Rend `null` au moindre doute — fait d'un autre type, ligne introuvable,
+     * tenant qui ne correspond pas, contenu vide — et le texte retombe alors
+     * sur le repli, jamais sur un texte a moitie rempli.
+     */
+    private function apercu(MemberNotification $notification): ?string
+    {
+        $cle = (string) $notification->notification_key;
+
+        // La mention porte le message lui-meme (objet) ; les autres faits de
+        // Boucle portent le message de la carte dans `event_id`.
+        $messageId = $cle === NotificationCatalogue::LOOP_MENTION_CREATED
+            ? ($notification->object_type === NotificationCatalogue::OBJECT_LOOP_MESSAGE ? $notification->object_id : null)
+            : $notification->event_id;
+
+        if ($messageId === null) {
+            return null;
+        }
+
+        $message = DB::table('loop_messages')
+            ->where('id', $messageId)
+            ->where('organization_id', $notification->organization_id)
+            ->first(['body', 'metadata']);
+
+        if ($message === null) {
+            return null;
+        }
+
+        $donnees = $this->decoder($message->metadata);
+        $organisation = $notification->organization_id;
+
+        $texte = match ($cle) {
+            NotificationCatalogue::LOOP_MENTION_CREATED => (string) $message->body,
+            NotificationCatalogue::LOOP_HELP_REQUEST_CREATED => $this->titreDe('service_requests', 'title', $donnees['service_request_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_EVENT_CREATED => $this->apercuDEvenement($donnees),
+            NotificationCatalogue::LOOP_POLL_CREATED => (string) ($donnees['question'] ?? ''),
+            NotificationCatalogue::LOOP_ARTICLE_PUBLISHED => $this->titreDe('blog_posts', 'title', $donnees['blog_post_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_DOSSIER_FILE_UPLOADED => $this->apercuDeFichiers($donnees),
+            NotificationCatalogue::LOOP_ROADMAP_ITEM_CREATED,
+            NotificationCatalogue::LOOP_ROADMAP_ITEM_MOVED => $this->titreDe('loop_roadmap_items', 'title', $donnees['roadmap_item_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_JOURNAL_ENTRY_CREATED => $this->titreDe('loop_journal_entries', 'body', $donnees['journal_entry_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_WATCH_ITEM_CREATED => $this->titreDe('loop_watch_items', 'subject', $donnees['watch_item_id'] ?? null, $organisation),
+            default => null,
+        };
+
+        return $this->nettoyer($texte);
+    }
+
+    private function titreDe(string $table, string $colonne, mixed $id, mixed $organisation): ?string
+    {
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        $valeur = DB::table($table)->where('id', $id)->where('organization_id', $organisation)->value($colonne);
+
+        return $valeur === null ? null : (string) $valeur;
+    }
+
+    /** « Titre · 10 déc. » : le titre suffit souvent pour savoir si l'on est concerne, la date aussi. */
+    private function apercuDEvenement(array $donnees): ?string
+    {
+        $titre = trim((string) ($donnees['title'] ?? ''));
+
+        if ($titre === '') {
+            return null;
+        }
+
+        $debut = $donnees['starts_at'] ?? null;
+
+        if (is_string($debut) && $debut !== '') {
+            try {
+                return $titre.' · '.Carbon::parse($debut)->locale(app()->getLocale())->isoFormat('D MMM');
+            } catch (\Throwable) {
+                return $titre;
+            }
+        }
+
+        return $titre;
+    }
+
+    /** Le nom du premier fichier, puis « … » s'il y en a d'autres. */
+    private function apercuDeFichiers(array $donnees): ?string
+    {
+        $fichiers = array_values(array_filter((array) ($donnees['files'] ?? []), 'is_string'));
+
+        if ($fichiers === []) {
+            return null;
+        }
+
+        return $fichiers[0].(count($fichiers) > 1 ? ' …' : '');
+    }
+
+    /**
+     * Du texte lisible sur une ligne de notification : sans balise, sans
+     * marque Markdown ni lien, espaces ramenes a un, borne a
+     * {@see self::LONGUEUR_APERCU} caracteres.
+     */
+    private function nettoyer(?string $texte): ?string
+    {
+        if ($texte === null) {
+            return null;
+        }
+
+        $texte = strip_tags($texte);
+        $texte = (string) preg_replace('/!?\[([^\]]*)\]\([^)]*\)/u', '$1', $texte);
+        $texte = (string) preg_replace('/[*`]+|~~/u', '', $texte);
+        $texte = (string) preg_replace('/^[#>\s]+/u', '', $texte);
+        $texte = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($texte, ENT_QUOTES | ENT_HTML5)));
+
+        return $texte === '' ? null : mb_strimwidth($texte, 0, self::LONGUEUR_APERCU, '…');
     }
 
     private function estUneMentionCollective(MemberNotification $notification): bool

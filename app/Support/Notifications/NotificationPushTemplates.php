@@ -37,6 +37,27 @@ final class NotificationPushTemplates
         'prenom' => 'prenom',
         'boucle' => 'loop',
         'nombre' => 'count',
+        'apercu' => 'preview',
+    ];
+
+    /**
+     * TASK-1931 C3 — les modeles dont le texte peut porter un APERCU du contenu
+     * (decision D1 de Cyril, 30/11 : nom, avatar et apercu autorises). Les
+     * autres ne le peuvent pas : l'apercu n'y a pas de source.
+     */
+    public const SLUGS_AVEC_APERCU = [
+        'loop.mention.created',
+        'loop.mention.created.all',
+        'loop.help_request.created',
+        'loop.event.created',
+        'loop.poll.created',
+        'loop.article.published',
+        'loop.dossier_file.uploaded',
+        'loop.dossier_file.uploaded.one',
+        'loop.roadmap_item.created',
+        'loop.roadmap_item.moved',
+        'loop.journal_entry.created',
+        'loop.watch_item.created',
     ];
 
     /** Les objets d'ou l'envoi sait remonter a une Boucle. */
@@ -146,6 +167,10 @@ final class NotificationPushTemplates
             $variables[] = 'nombre';
         }
 
+        if (in_array($slug, self::SLUGS_AVEC_APERCU, true)) {
+            $variables[] = 'apercu';
+        }
+
         return $variables;
     }
 
@@ -234,6 +259,7 @@ final class NotificationPushTemplates
             'prenom' => 'Patrick',
             'boucle' => __('admin.system_notification_example_loop', [], $locale),
             'nombre' => '3',
+            'apercu' => __('admin.system_notification_example_preview', [], $locale),
         ];
     }
 

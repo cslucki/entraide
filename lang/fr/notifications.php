@@ -211,9 +211,9 @@ return [
      */
     'push_named' => [
         'conversation_private_received' => ['title' => ':prenom', 'body' => 'Nouveau message'],
-        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => 'T’a mentionné'],
+        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => ':preview'],
         // TASK-1797 — mention collective : personne n'a ete appele nommement.
-        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'A mentionné tous les membres'],
+        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'À tous : :preview'],
         'loop_invitation' => ['title' => ':prenom t’invite dans « :loop »', 'body' => 'Touche pour répondre.'],
         'loop_member_added' => ['title' => ':prenom t’a ajouté à « :loop »', 'body' => 'Tu peux maintenant y participer.'],
         'loop_join_request_accepted' => ['title' => 'Bienvenue dans « :loop »', 'body' => ':prenom a accepté ta demande.'],
@@ -229,20 +229,20 @@ return [
         'blog_todo_assigned' => ['title' => ':prenom te confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
         'feed_post_comment_created' => ['title' => ':prenom a commenté ta publication', 'body' => 'Touche pour lire.'],
         'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => 'Touche pour voir.'],
-        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide'],
-        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement'],
-        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage'],
-        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Publie un article'],
+        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide : :preview'],
+        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement : :preview'],
+        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage : :preview'],
+        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Publie un article : :preview'],
         // Un NOMBRE est permis, jamais un nom de fichier.
         'loop_dossier_file_uploaded' => [
             'title' => ':prenom · :loop',
-            'body' => 'A déposé des fichiers',
-            'body_count' => '{1} A déposé un fichier|[2,*] A déposé :count fichiers',
+            'body' => 'A déposé des fichiers : :preview',
+            'body_count' => '{1} A déposé un fichier : :preview|[2,*] A déposé :count fichiers : :preview',
         ],
-        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Ajoute une action'],
-        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action'],
-        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal'],
-        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille'],
+        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Ajoute une action : :preview'],
+        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action : :preview'],
+        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal : :preview'],
+        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille : :preview'],
     ],
 
     'keys' => [

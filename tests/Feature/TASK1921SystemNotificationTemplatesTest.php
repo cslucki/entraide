@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Loop;
+use App\Models\LoopMessage;
 use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\PushSubscription;
@@ -54,11 +55,20 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
 
     private function sondage(?Organization $org = null): MemberNotification
     {
+        // TASK-1931 C3 — le sondage a sa question : l'apercu du Push.
+        $message = LoopMessage::factory()->create([
+            'loop_id' => $this->boucle->id,
+            'sender_id' => $this->patrick->id,
+            'organization_id' => $this->org->id,
+            'type' => 'poll_event',
+            'metadata' => ['event' => 'created', 'question' => 'Quel jour ?'],
+        ]);
+
         return MemberNotification::create([
             'organization_id' => ($org ?? $this->org)->id,
             'recipient_id' => $this->destinataire->id,
             'notification_key' => NotificationCatalogue::LOOP_POLL_CREATED,
-            'event_id' => (string) Str::uuid(),
+            'event_id' => (string) $message->id,
             'object_type' => NotificationCatalogue::OBJECT_LOOP,
             'object_id' => $this->boucle->id,
             'actor_id' => $this->patrick->id,
@@ -87,10 +97,10 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
         $this->assertSame(0, SystemNotificationTemplate::query()->where('enabled', false)->count());
 
         $sondage = $this->modele('loop.poll.created');
-        $this->assertSame(['{{ prenom }} · {{ boucle }}', 'Lance un sondage'], [$sondage->title, $sondage->body]);
-        $this->assertSame('A déposé {{ nombre }} fichiers', $this->modele('loop.dossier_file.uploaded')->body);
-        $this->assertSame('A déposé un fichier', $this->modele('loop.dossier_file.uploaded.one')->body);
-        $this->assertSame('Mentioned you', $this->modele('loop.mention.created', null, 'en')->body);
+        $this->assertSame(['{{ prenom }} · {{ boucle }}', 'Lance un sondage : {{ apercu }}'], [$sondage->title, $sondage->body]);
+        $this->assertSame('A déposé {{ nombre }} fichiers : {{ apercu }}', $this->modele('loop.dossier_file.uploaded')->body);
+        $this->assertSame('A déposé un fichier : {{ apercu }}', $this->modele('loop.dossier_file.uploaded.one')->body);
+        $this->assertSame('{{ apercu }}', $this->modele('loop.mention.created', null, 'en')->body);
 
         foreach (SystemNotificationTemplate::all() as $ligne) {
             $this->assertSame([], array_values(array_diff(
@@ -102,7 +112,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
 
     public function test_le_push_part_avec_le_texte_modifie_dans_le_superadmin(): void
     {
-        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'], $this->texte($this->sondage()),
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage : Quel jour ?'], $this->texte($this->sondage()),
             'Seme a l identique, le modele ne change rien au Push de TASK-1920.');
 
         $this->modele('loop.poll.created')->update(['title' => '{{ prenom }} demande votre avis', 'body' => 'Dans {{ boucle }}']);
@@ -114,7 +124,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
     {
         $this->modele('loop.poll.created')->update(['title' => 'Texte en base', 'enabled' => false]);
 
-        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'], $this->texte($this->sondage()));
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage : Quel jour ?'], $this->texte($this->sondage()));
     }
 
     public function test_le_modele_d_une_organization_l_emporte_sur_le_global_et_seulement_chez_elle(): void
@@ -155,7 +165,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
         $this->actingAs($this->superAdmin)
             ->get(route('admin.system-notification-templates', ['locale' => 'en', 'organization_id' => 'global']))
             ->assertOk()
-            ->assertSee('Mentioned you')
+            ->assertSee('To everyone: ')
             ->assertDontSee('Lance un sondage');
     }
 
@@ -228,7 +238,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
 
     public function test_tout_voir_mene_a_l_outil_de_test_avec_le_texte_pre_rempli(): void
     {
-        $lien = route('admin.outils.test-notification', ['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage']);
+        $lien = route('admin.outils.test-notification', ['title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage : '.__('admin.system_notification_example_preview')]);
 
         $this->actingAs($this->superAdmin)
             ->get(route('admin.system-notification-templates.view-all', ['locale' => 'fr']))
@@ -240,7 +250,7 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
         $page = $this->actingAs($this->superAdmin)->get($lien)->assertOk();
 
         $page->assertSee('value="Patrick · Jardin partagé"', false)
-            ->assertSee('value="Lance un sondage"', false)
+            ->assertSee('value="Lance un sondage : '.e(__('admin.system_notification_example_preview')).'"', false)
             // Le texte suit le choix du destinataire.
             ->assertSee(e(route('admin.outils.test-notification', ['user' => $recetteur->id, 'q' => '', 'title' => 'Patrick · Jardin partagé', 'body' => 'Lance un sondage'])), false);
     }
