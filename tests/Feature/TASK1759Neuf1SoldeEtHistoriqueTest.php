@@ -133,7 +133,7 @@ class TASK1759Neuf1SoldeEtHistoriqueTest extends TestCase
             $this->actingAs($lecteur)->get(route('points.index'))->assertOk()->getContent(),
             'Le solde doit se dire en temps sur la page des points.');
 
-        $this->assertStringContainsString('Votre temps disponible',
+        $this->assertStringContainsString('Ton temps disponible',
             $this->actingAs($lecteur)->get(route('services.show', $annonce))->assertOk()->getContent(),
             'Le solde de l\'annonce doit porter le libelle du CDC.');
     }

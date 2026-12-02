@@ -145,7 +145,7 @@ class TASK1885PrivateConversationNotificationTest extends TestCase
         $this->actingAs($this->destinataire)
             ->get(route('organization.notifications.index', ['organization' => $this->org->slug]))
             ->assertOk()
-            ->assertSee('Camille vous a envoyé un message privé');
+            ->assertSee('Camille t’a envoyé un message privé');
 
         $this->actingAs($this->destinataire)
             ->get(route('organization.notifications.preferences.edit', ['organization' => $this->org->slug]))

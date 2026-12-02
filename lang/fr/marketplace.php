@@ -15,44 +15,52 @@ return [
     'service_created_subtitle' => 'Merci de contribuer à l\'entraide sur BouclePro.',
     // Le cas ou la proposition n'est PAS active. `store()` ne le produit pas
     // aujourd'hui ; l'ecran lit le statut reel plutot que de le supposer.
-    'service_created_title_paused' => 'Votre proposition d\'entraide est enregistrée.',
+    'service_created_title_paused' => 'Ta proposition d\'entraide est enregistrée.',
     'service_created_subtitle_paused' => 'Elle n\'est pas encore visible par les autres membres.',
-    'service_created_more_title' => 'Mettez en avant vos compétences',
-    'service_created_more_body_skills' => 'Vous avez certainement plusieurs compétences, expériences ou connaissances qui pourraient être utiles aux autres membres.',
-    'service_created_more_body_directory' => 'Chaque nouvelle proposition enrichit votre profil dans l\'annuaire et permet aux autres membres de mieux découvrir ce que vous pouvez leur apporter.',
+    'service_created_more_title' => 'Mets en avant tes compétences',
+    'service_created_more_body_skills' => 'Tu as certainement plusieurs compétences, expériences ou connaissances qui pourraient être utiles aux autres membres.',
+    'service_created_more_body_directory' => 'Chaque nouvelle proposition enrichit ton profil dans l\'annuaire et permet aux autres membres de mieux découvrir ce que tu peux leur apporter.',
     'service_created_again' => 'Proposer une autre proposition d\'entraide',
     'service_created_see_mine' => 'Voir mes propositions',
     'service_created_exit' => 'Continuer ma navigation',
-    'service_intro_title' => 'Ce que vous souhaitez apporter au collectif',
-    'service_intro_body' => 'Partagez vos compétences, votre expérience, vos connaissances ou simplement votre temps pour aider d\'autres membres. Décrivez ce que vous proposez, comment vous souhaitez contribuer et en quoi votre aide peut être utile.',
+    'service_intro_title' => 'Ce que tu souhaites apporter au collectif',
+    'service_intro_body' => 'Partage tes compétences, ton expérience, tes connaissances ou simplement ton temps pour aider d\'autres membres. Décris ce que tu proposes, comment tu souhaites contribuer et en quoi ton aide peut être utile.',
     // TASK-1773 — cles DEDIEES au formulaire « Demander de l'aide ».
     // `marketplace.title` et `.description` servent encore `services/edit`,
     // donc on n'y touche pas : on en cree a cote. `delivery_mode`, lui, n'est
     // plus employe que par la demande — mais une cle dediee le dit, et elle
     // resistera au prochain partage.
-    'request_title_label' => 'De quelle aide avez-vous besoin ?',
-    'request_delivery_mode' => 'Comment souhaitez-vous être aidé ?',
+    'request_title_label' => 'De quelle aide as-tu besoin ?',
+    'request_delivery_mode' => 'Comment souhaites-tu être aidé ?',
     // Les deux paragraphes qui completent l'encadre, cote demande.
     'request_points_help_count' => 'Pour reconnaître les contributions de chacun, le temps consacré à l\'entraide est comptabilisé en points : 1 minute = 1 point.',
-    'request_points_help_estimate' => 'Estimez le temps nécessaire pour recevoir cette aide. Les points correspondants permettent de valoriser le temps partagé entre membres.',
+    'request_points_help_estimate' => 'Estime le temps nécessaire pour recevoir cette aide. Les points correspondants permettent de valoriser le temps partagé entre membres.',
     // Le rappel sous les deux champs de duree.
     'request_duration_hint' => '1 minute d\'entraide = 1 point',
-    'request_intro_title' => 'Ce que vous souhaitez demander au collectif',
-    'request_intro_body' => 'Expliquez ce que vous souhaitez réaliser, les difficultés que vous rencontrez et le type d\'aide qui vous serait utile. Les autres membres pourront partager leur temps, leurs compétences ou leur expérience pour vous accompagner.',
+    'request_intro_title' => 'Ce que tu souhaites demander au collectif',
+    'request_intro_body' => 'Explique ce que tu souhaites réaliser, les difficultés que tu rencontres et le type d\'aide qui te serait utile. Les autres membres pourront partager leur temps, leurs compétences ou leur expérience pour t\'accompagner.',
     'title' => 'Titre',
     'required' => '*',
     'title_service_placeholder' => 'Ex : Création de logo professionnel, Traduction FR→EN, Conseil comptable 1h…',
     'description' => 'Description',
     'min_chars' => '(:count caractères minimum)',
-    'service_description_placeholder' => "Décrivez ce que vous proposez concrètement :\n- Ce que le membre reçoit exactement\n- Comment vous travaillez\n- Vos conditions (délai, format de livraison…)\n\nExemple : Je réalise votre logo professionnel en 3 propositions avec retouches illimitées sous 5 jours. Formats livrés : PNG, SVG, PDF. Je travaille sur Figma et Illustrator.",
-    'request_description' => 'Précisez votre besoin',
+    'service_description_placeholder' => 'Décris ce que tu proposes concrètement :
+- Ce que le membre reçoit exactement
+- Comment tu travailles
+- Tes conditions (délai, format de livraison…)
+
+Exemple : Je réalise un logo professionnel en 3 propositions avec retouches illimitées sous 5 jours. Formats livrés : PNG, SVG, PDF. Je travaille sur Figma et Illustrator.',
+    'request_description' => 'Précise ton besoin',
     // TASK-1773 — le champ n'avait aucun guide ; l'editeur lui en donne un.
-    'request_description_placeholder' => "Décrivez votre besoin :\n- Ce dont vous avez besoin, précisément\n- Le résultat attendu\n- Vos contraintes (délai, format, lieu…)",
+    'request_description_placeholder' => 'Décris ton besoin :
+- Ce dont tu as besoin, précisément
+- Le résultat attendu
+- Tes contraintes (délai, format, lieu…)',
     'category' => 'Catégorie',
     'select' => 'Sélectionner...',
     // TASK-1910 C6 — la sous-categorie unique d'une demande d'aide.
     'subcategory' => 'Sous-catégorie',
-    'subcategory_help' => 'Choisissez-en une seule.',
+    'subcategory_help' => 'Choisis-en une seule.',
     'skills' => 'Compétences',
     'images' => 'Images (max 5)',
     'image_help' => 'JPG, PNG ou WebP — max 2 Mo par image',
@@ -79,18 +87,18 @@ return [
     //
     // `service_intro_*` et `publish_service` sont, eux, propres a cette
     // surface : ils sont donc modifies sur place.
-    'service_title_label' => 'Que souhaitez-vous proposer ?',
-    'service_description_label' => 'Décrivez votre proposition d\'aide',
+    'service_title_label' => 'Que souhaites-tu proposer ?',
+    'service_description_label' => 'Décris ta proposition d\'aide',
     'service_images_label' => 'Illustrations (facultatif)',
     'service_tags_label' => 'Mots-clés (facultatif)',
-    'service_delivery_mode' => 'Comment souhaitez-vous aider ?',
+    'service_delivery_mode' => 'Comment souhaites-tu aider ?',
 
     // Le champ de duree. La REGLE METIER ne bouge pas : la colonne reste
     // `points_cost`, la validation et les bornes de l'Organization aussi.
     // Seule la PRESENTATION change — 1 minute = 1 point, donc le nombre saisi
     // se lit indifferemment en minutes ou en points.
     'service_duration_label' => 'Temps estimé pour cette aide',
-    'service_duration_help' => 'Indiquez le temps que vous prévoyez de consacrer à cette aide.',
+    'service_duration_help' => 'Indique le temps que tu prévois de consacrer à cette aide.',
     'service_duration_equivalent' => 'Équivalent : :points points',
     'service_duration_unit' => 'minutes',
 
@@ -98,7 +106,7 @@ return [
     // d'accompagnement (`profile_tip_*`, `public_profile`) sont CONSERVES.
     // TASK-1773 (recette Cyril) — meme phrase, version « vous devez ».
     // Dediee : `profile_tip_before`/`_after` servent aussi la demande d'aide.
-    'service_profile_tip_before' => '✨ N\'oubliez pas que vous devez présenter votre activité sur votre',
+    'service_profile_tip_before' => '✨ N\'oublie pas que tu dois présenter ton activité sur ton',
     'service_profile_tip_after' => 'pour qu\'ils apparaissent dans l\'annuaire.',
     'service_points_help_title' => '💡 Comment fonctionne l\'échange de temps ?',
     'service_points_help_share' => 'Sur :organization, chacun peut partager son temps, ses compétences et son expérience avec les autres membres.',
@@ -118,8 +126,8 @@ return [
     'duration_30_45' => '(30 à 45 min)',
     'duration_45_60' => '(45 à 60 min)',
     'service_points_limits' => 'Les bornes autorisées sont définies par l\'organisation courante.',
-    'request_points_hint' => 'Indiquez le budget qui correspond à votre besoin dans le barème autorisé.',
-    'profile_tip_before' => '✨ N\'oubliez pas que vous pouvez présenter votre activité plus largement (liens site web, LinkedIn) sur votre',
+    'request_points_hint' => 'Indique le budget qui correspond à ton besoin dans le barème autorisé.',
+    'profile_tip_before' => '✨ N\'oublie pas que tu peux présenter ton activité plus largement (liens site web, LinkedIn) sur ton',
     'public_profile' => 'profil public',
     'profile_tip_after' => 'pour qu\'ils apparaissent dans l\'annuaire.',
     'points_requested' => 'Points demandés',
@@ -128,7 +136,7 @@ return [
     'publish_service' => 'Publier ma proposition',
     'publish_request' => 'Publier ma demande',
     'toolbar_bold' => 'Gras',
-    'toolbar_bold_title' => 'Gras (sélectionnez du texte)',
+    'toolbar_bold_title' => 'Gras (sélectionne du texte)',
     'toolbar_link' => 'Lien',
     'toolbar_link_title' => 'Insérer un lien',
     'toolbar_h2_title' => 'Titre niveau 2',
@@ -143,11 +151,11 @@ return [
     'attachments_add' => 'Cliquer pour ajouter des images ou documents',
     'attachments_types' => 'JPG · PNG · PDF · Word · Excel',
     'file_size_mb' => ':size Mo',
-    'deadline' => 'Date à laquelle vous souhaitez être aidé',
+    'deadline' => 'Date à laquelle tu souhaites être aidé',
     'validation' => [
-        'required' => 'Renseignez le champ :attribute.',
-        'select_required' => 'Sélectionnez une valeur pour :attribute.',
-        'radio_required' => 'Choisissez une option pour :attribute.',
+        'required' => 'Renseigne le champ :attribute.',
+        'select_required' => 'Sélectionne une valeur pour :attribute.',
+        'radio_required' => 'Choisis une option pour :attribute.',
         'too_short' => 'Le champ :attribute doit contenir au moins :min caractères.',
         'too_long' => 'Le champ :attribute ne peut pas dépasser :max caractères.',
         'range_underflow' => 'Le champ :attribute doit être au moins :min.',

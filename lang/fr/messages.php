@@ -7,7 +7,7 @@ return [
     'conversation_count' => '{0}Aucune conversation|{1}1 conversation|[2,*]:count conversations',
     'no_conversations' => 'Aucune conversation',
     'back_to_conversations' => 'Retour aux conversations',
-    'select_conversation' => 'Sélectionnez une conversation',
+    'select_conversation' => 'Sélectionne une conversation',
     'direct_conversation' => 'Discussion',
     'direct_conversation_started' => 'Discussion démarrée.',
     // TASK-1806 — « Échange » etait le dernier reste du lexique marchand dans
@@ -40,20 +40,20 @@ return [
     // (« 30 min · 30 pts »), jamais un nombre de points nu.
     'phrase' => [
         'pending_decideur' => ':prenom répond à « :titre » — :temps',
-        'pending_proposant' => 'Votre proposition est partie. :prenom doit répondre.',
+        'pending_proposant' => 'Ta proposition est partie. :prenom doit répondre.',
         // TASK-1806 — l'accord pris, chacun doit savoir ce qu'on attend de
         // LUI : l'aide confirmera, l'aidant attend cette confirmation. Une
         // phrase unique ne pouvait pas dire les deux.
-        'accepted_aide' => 'Entraide convenue avec :prenom — :temps. Quand ce sera fait, confirmez pour clôturer.',
+        'accepted_aide' => 'Entraide convenue avec :prenom — :temps. Quand ce sera fait, confirme pour clôturer.',
         'accepted_aidant' => 'Entraide convenue avec :prenom — :temps. :prenom confirmera quand ce sera fait.',
         // Statuts HERITES : plus aucun code ne produit `buyer_done`. Ces deux
         // phrases ne servent qu'a une eventuelle ligne ancienne, et elles
         // disent le nouveau denouement — c'est l'aide qui cloture.
         'buyer_done_aidant' => ':prenom doit confirmer pour clôturer cette entraide.',
-        'buyer_done_aide' => ':prenom attend votre confirmation pour clôturer cette entraide — :temps.',
+        'buyer_done_aide' => ':prenom attend ta confirmation pour clôturer cette entraide — :temps.',
         'completed' => 'Entraide terminée — :temps transférés. Merci !',
-        'refused_proposant' => ':prenom a décliné votre proposition.',
-        'refused_decideur' => 'Vous avez décliné cette proposition.',
+        'refused_proposant' => ':prenom a décliné ta proposition.',
+        'refused_decideur' => 'Tu as décliné cette proposition.',
         'cancelled' => 'Cette entraide a été annulée.',
     ],
 
@@ -104,18 +104,18 @@ return [
         'pas_encore_termine' => 'L’aide n’est pas encore terminée : l’entraide est remise en cours.',
         // TASK-1916 C2 — plusieurs aidants par demande.
         'echange_repris' => '🔄 L’échange reprend : la proposition est de nouveau en attente.',
-        'demande_pourvue' => 'La demande a été pourvue. Cet échange est donc clos — merci de votre proposition.',
+        'demande_pourvue' => 'La demande a été pourvue. Cet échange est donc clos — merci de ta proposition.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     // C'est ce qui manquait le plus : la meme personne apparaissait N fois et
     // seul un badge les distinguait.
     'sens' => [
-        'vous_aidez' => 'Vous aidez :prenom · :temps',
-        'on_vous_demande' => ':prenom vous demande de l’aide · :temps',
+        'vous_aidez' => 'Tu aides :prenom · :temps',
+        'on_vous_demande' => ':prenom te demande de l’aide · :temps',
         // TASK-1808 — les deux cas de l'AIDE, qui manquaient : il heritait de
         // la phrase de l'aidant et lisait l'inverse de la verite.
-        'vous_demandez' => 'Vous demandez de l’aide à :prenom · :temps',
-        'on_vous_aide' => ':prenom vous aide · :temps',
+        'vous_demandez' => 'Tu demandes de l’aide à :prenom · :temps',
+        'on_vous_aide' => ':prenom t’aide · :temps',
         'terminee' => 'Entraide terminée · :temps partagées',
     ],
     // TASK-1806 (arbitrage du 11/11) — TROIS etapes visibles, pas cinq.
@@ -136,21 +136,21 @@ return [
     // TASK-1806 — l'intro ne repete plus « l'entraide est terminee, :temps
     // partagees » : la carte recapitulative du Bento le dit deja juste
     // au-dessus, le repeter ici serait un message redondant.
-    'review_intro' => 'Votre mot de remerciement sera affiché sur son profil.',
+    'review_intro' => 'Ton mot de remerciement sera affiché sur son profil.',
     'review_placeholder' => 'Un mot de remerciement (affiché sur son profil)…',
-    'review_rating_hint' => 'Choisissez une note.',
-    'review_rating_required' => 'Choisissez une note avant d’envoyer.',
+    'review_rating_hint' => 'Choisis une note.',
+    'review_rating_required' => 'Choisis une note avant d’envoyer.',
     'send_review' => 'Envoyer le merci',
-    'review_sent' => 'Merci pour votre évaluation !',
+    'review_sent' => 'Merci pour ton évaluation !',
     // TASK-1806 (arbitrage du 11/11) — la 3e et derniere etape : confirmer,
     // et dire merci dans le meme geste. Le mot « facultatif » est dit
     // explicitement : une personne qui ne veut pas noter doit le comprendre
     // sans avoir a chercher un bouton pour s'echapper.
-    'confirmer_titre' => 'Avez-vous reçu l’aide de :prenom ?',
+    'confirmer_titre' => 'As-tu reçu l’aide de :prenom ?',
     'confirmer_intro' => 'En confirmant, l’entraide est terminée et :temps sont transférés à :prenom.',
-    'confirmer_intro_offert' => 'En confirmant, l’entraide est terminée. :prenom vous a offert son aide : aucun point n’est transféré.',
+    'confirmer_intro_offert' => 'En confirmant, l’entraide est terminée. :prenom t’a offert son aide : aucun point n’est transféré.',
     'confirmer_note_label' => 'Laisser une note et un mot de remerciement (facultatif)',
-    'confirmer_sans_note' => 'Vous pouvez confirmer sans laisser d’avis.',
+    'confirmer_sans_note' => 'Tu peux confirmer sans laisser d’avis.',
     // TASK-1808 §2/§3 — LA CLOTURE, en un bouton compact puis un panneau.
     'cloturer_bouton' => 'Marquer l’entraide comme terminée',
     // TASK-1855 — garde anti double-appui, meme idiome que `etoiles_envoi_en_cours`.
@@ -160,21 +160,21 @@ return [
     'cloturer_intro_offert' => 'Cela clôture l’entraide. :prenom a offert son aide : aucun point n’est transféré.',
     'cloturer_valider' => 'Confirmer',
     'en_cours_titre' => 'Entraide en cours',
-    'en_cours_intro' => 'Discutez avec :prenom. Quand l’aide aura été reçue, confirmez-le ici.',
+    'en_cours_intro' => 'Discute avec :prenom. Quand l’aide aura été reçue, confirme-le ici.',
     // TASK-1808 §3 — ce que chacun lit APRES la cloture.
     'cloture_aide_titre' => 'Entraide terminée !',
     'cloture_aide_corps' => ':temps ont été transférés à :prenom.',
     'cloture_aide_corps_offert' => ':prenom a offert son aide : aucun point n’a été transféré.',
-    'cloture_aidant_titre' => 'Merci pour votre aide !',
-    'cloture_aidant_corps' => 'Vous avez reçu :temps de la part de :prenom.',
-    'cloture_aidant_corps_offert' => 'Vous avez offert votre aide à :prenom.',
+    'cloture_aidant_titre' => 'Merci pour ton aide !',
+    'cloture_aidant_corps' => 'Tu as reçu :temps de la part de :prenom.',
+    'cloture_aidant_corps_offert' => 'Tu as offert ton aide à :prenom.',
     // TASK-1809 (correctif Cyril, 12/11) — l'aidant voit sa note DANS le fil,
     // sans avoir besoin de l'email pour la decouvrir. Remplace le message
     // generique ci-dessus des qu'un avis existe.
-    'cloture_aidant_evalue_titre' => ':prenom vient de vous laisser une évaluation',
+    'cloture_aidant_evalue_titre' => ':prenom vient de te laisser une évaluation',
     // TASK-1809 §2 — UNE carte compacte (note + commentaire facultatif en
     // une seule soumission), remplace les deux micro-ecrans de T1808 §5.
-    'etoiles_titre' => 'Comment évaluez-vous l’aide de :prenom ?',
+    'etoiles_titre' => 'Comment évalues-tu l’aide de :prenom ?',
     'etoiles_valider' => 'Valider mon évaluation',
     // TASK-1854 — affiché pendant l'envoi, remplace le libellé ci-dessus
     // tant que le bouton est désactivé (garde anti double-appui).
@@ -191,9 +191,9 @@ return [
     'bento_points_value' => '{1}:n pt|[2,*]:n pts',
     'bento_aidant' => 'Aidant',
     'bento_aide' => 'Aidé',
-    'bento_contribution_title' => 'Vous avez aidé :prenom',
-    'bento_contribution_body' => 'Merci pour votre contribution.',
-    'composer_placeholder' => 'Votre message...',
+    'bento_contribution_title' => 'Tu as aidé :prenom',
+    'bento_contribution_body' => 'Merci pour ta contribution.',
+    'composer_placeholder' => 'Ton message...',
     // TASK-1772 (recette Cyril) — le composeur de la Messagerie adopte la
     // pilule et le menu « + » du ChatLoop. Les libelles vivent ici et non
     // dans `loops.php` : cet ecran n'est pas une Boucle.
@@ -203,8 +203,8 @@ return [
     'composer_take_photo' => 'Prendre une photo',
     'conversation_closed' => 'Cette conversation est terminée.',
     'empty_thread' => 'Aucun message pour le moment',
-    'empty_thread_hint' => 'Soyez le premier à écrire !',
-    'write_message' => 'Écrivez un message...',
+    'empty_thread_hint' => 'Sois le premier à écrire !',
+    'write_message' => 'Écris un message...',
     'reply_to' => 'Réponse à',
     'image_preview' => 'Aperçu',
     'image_alt' => 'Image',
@@ -229,7 +229,7 @@ return [
     'forward' => 'Transférer',
     'forwarded' => 'Message transféré',
     // TASK-1910 C2 — jusqu'a 4 images par message.
-    'images_max' => 'Vous pouvez envoyer :max images au maximum par message.',
+    'images_max' => 'Tu peux envoyer :max images au maximum par message.',
     'images_count' => ':count/:max images',
     'remove_image' => 'Retirer cette image',
     'add_images' => 'Ajouter des images',
@@ -245,9 +245,9 @@ return [
     'view' => 'Voir',
     'me' => 'Moi',
     'member' => 'Membre',
-    'body_or_image_required' => 'Ajoutez un message ou une image.',
+    'body_or_image_required' => 'Ajoute un message ou une image.',
     'invalid_file' => 'Seules les images (JPG, PNG, GIF, WebP) sont acceptées.',
-    'cross_org' => 'Vous ne pouvez pas démarrer une conversation en dehors de votre organisation.',
+    'cross_org' => 'Tu ne peux pas démarrer une conversation en dehors de ton organisation.',
     // TASK-1693 bug AC
     'send_image' => 'Envoyer une image',
     // TASK-1704 â la Messagerie accepte desormais des fichiers. La ChatLoop,
@@ -297,11 +297,11 @@ return [
     'voice_send' => 'Envoyer le vocal',
     'voice_sending' => 'Envoi…',
     'voice_sent' => 'Vocal envoyé',
-    'voice_mic_asking' => 'Autorisez le micro pour enregistrer…',
-    'voice_mic_denied' => 'Micro bloqué : autorisez-le dans les réglages du navigateur pour ce site.',
+    'voice_mic_asking' => 'Autorise le micro pour enregistrer…',
+    'voice_mic_denied' => 'Micro bloqué : autorise-le dans les réglages du navigateur pour ce site.',
     'voice_mic_unavailable' => 'Aucun micro disponible sur cet appareil.',
     'voice_unsupported' => 'Ce navigateur ne sait pas enregistrer de vocal.',
-    'voice_send_failed' => 'Le vocal n’est pas parti. Réessayez.',
+    'voice_send_failed' => 'Le vocal n’est pas parti. Réessaie.',
     'voice_invalid' => 'Ce vocal ne peut pas être envoyé (format ou poids, 5 Mo maximum).',
     'voice_play' => 'Écouter le vocal',
     'voice_pause' => 'Mettre en pause',
