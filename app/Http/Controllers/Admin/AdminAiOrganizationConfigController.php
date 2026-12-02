@@ -9,6 +9,7 @@ use App\Models\BlogAiConfig;
 use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
 use App\Services\Ai\AiRerankSettings;
+use App\Services\Dossiers\DossierSemanticSearchGate;
 use App\Services\GuestShell\GuestShellPolicyService;
 use App\Support\Ai\OrganizationAiFeatureMap;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ use Illuminate\View\View;
  */
 class AdminAiOrganizationConfigController extends Controller
 {
-    public function show(OrganizationAiFeatureMap $map, AiRerankSettings $rerank, GuestShellPolicyService $guestShell, ?Organization $organization = null): View
+    public function show(OrganizationAiFeatureMap $map, AiRerankSettings $rerank, GuestShellPolicyService $guestShell, DossierSemanticSearchGate $semanticSearch, ?Organization $organization = null): View
     {
         $organizations = Organization::query()->orderBy('name')->get(['id', 'name', 'slug']);
 
@@ -60,6 +61,10 @@ class AdminAiOrganizationConfigController extends Controller
                 'rerankCanBeEnabled' => $rerank->canBeEnabledFor($organization),
                 'rerankPlatformEnabled' => $rerank->platformEnabled(),
                 'rerankLastChange' => $rerank->lastChange($organization),
+                // TASK-1929 correctif 5 : la case RAG, son plafond et la liste
+                // env encore lue pendant la transition.
+                'semanticSearchPlatformEnabled' => $semanticSearch->platformEnabled(),
+                'semanticSearchListedByEnv' => $semanticSearch->listedByEnvironment((string) $organization->id),
             ],
         ]);
     }
@@ -132,6 +137,35 @@ class AdminAiOrganizationConfigController extends Controller
         $setting->save();
 
         return $this->back($organization, 'feature-'.$feature, __('admin.ai_org_config.feature_saved'));
+    }
+
+    /**
+     * TASK-1929 correctif 5 (decision Q5) — ouvrir ou fermer la recherche
+     * semantique des Dossiers (RAG) pour cette Organization. Plafond de la
+     * plateforme coupe ou aucune ligne de reglage : rien n'est ecrit, l'ecran
+     * le dit.
+     */
+    public function updateSemanticSearch(Request $request, Organization $organization, DossierSemanticSearchGate $semanticSearch): RedirectResponse
+    {
+        $data = $request->validate(['semantic_search_enabled' => ['required', 'boolean']]);
+        $refus = fn (string $message): RedirectResponse => redirect()
+            ->to(route('admin.ai-config-organisation', $organization).'#feature-rag')
+            ->with('error', $message);
+
+        if (! $semanticSearch->platformEnabled()) {
+            return $refus(__('admin.ai_org_config.semantic_search_platform_off'));
+        }
+
+        $setting = OrganizationAiSetting::query()->where('organization_id', $organization->id)->first();
+
+        if ($setting === null) {
+            return $refus(__('admin.ai_org_config.feature_requires_socle'));
+        }
+
+        $setting->semantic_search_enabled = (bool) $data['semantic_search_enabled'];
+        $setting->save();
+
+        return $this->back($organization, 'feature-rag', __('admin.ai_org_config.semantic_search_saved'));
     }
 
     private function back(Organization $organization, string $anchor, string $message): RedirectResponse

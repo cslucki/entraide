@@ -77,6 +77,9 @@ final class OrganizationAiFeatureMap
      */
     public const FORM_FEATURE = 'feature';
 
+    /** TASK-1929 correctif 5 : la case RAG (`semantic_search_enabled`). */
+    public const FORM_SEMANTIC_SEARCH = 'semantic_search';
+
     /** Plugin de Boucle « Pour / Contre » (config/loop_plugins.php). */
     private const PLUGIN_MULTI_AI = 'multi_ai_assistants';
 
@@ -365,7 +368,10 @@ final class OrganizationAiFeatureMap
         if (! (bool) config('ai.dossiers.semantic_search.enabled', false)) {
             $locks[] = $this->lock(self::STATUS_ENV, __('admin.ai_org_config.reason.env_false', ['variable' => 'DOSSIER_SEMANTIC_SEARCH_ENABLED']));
         } elseif (! $this->semanticSearch->isEnabledFor($organizationId)) {
-            $locks[] = $this->lock(self::STATUS_ENV, __('admin.ai_org_config.reason.rag_not_listed'));
+            // TASK-1929 correctif 5 : la case de cette page, et non plus la
+            // liste de l'environnement, decide (la liste reste lue en
+            // transition : la page le signale).
+            $locks[] = $this->lock(self::STATUS_OFF_HERE, __('admin.ai_org_config.reason.rag_off_here'));
         }
 
         $locks = [...$locks, ...$this->socleLocks($socle, self::KEY_ORGANIZATION)];
@@ -393,7 +399,7 @@ final class OrganizationAiFeatureMap
             ['label' => __('admin.ai_org_config.detail.rag_articles'), 'value' => (string) (int) ($stats->article_sources ?? 0)],
             ['label' => __('admin.ai_org_config.detail.rag_files'), 'value' => (string) (int) ($stats->file_sources ?? 0)],
             ['label' => __('admin.ai_org_config.detail.rag_last_indexed'), 'value' => $stats?->last_indexed_at !== null ? (string) $stats->last_indexed_at : '—'],
-        ], setting: $this->setting(route('organization.admin.ai-knowledge', ['organization' => $organization->slug]), 'knowledge'));
+        ], setting: $this->setting(route('organization.admin.ai-knowledge', ['organization' => $organization->slug]), 'knowledge'), form: self::FORM_SEMANTIC_SEARCH);
 
         return ['active' => $locks === [], 'item' => $item];
     }

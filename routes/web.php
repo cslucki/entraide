@@ -1374,6 +1374,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/ai-config-organisation/{organization}/features/{feature}', [AdminAiOrganizationConfigController::class, 'updateFeature'])
         ->whereIn('feature', AiFeature::ALL)
         ->name('ai-config-organisation.feature');
+    // TASK-1929 correctif 5 : la recherche semantique (RAG) passe en base.
+    Route::put('/ai-config-organisation/{organization}/semantic-search', [AdminAiOrganizationConfigController::class, 'updateSemanticSearch'])->name('ai-config-organisation.semantic-search');
     // TASK-1487 (AI Quality Q2) : la MEME lecture, agregee plateforme, avec un
     // filtre Organization. Aucune conversation, aucune cle, aucun secret.
     Route::get('/ai-quality', [AdminAiQualityController::class, 'index'])->name('ai-quality');

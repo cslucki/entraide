@@ -115,14 +115,20 @@ class TASK1929PageIaParOrganizationTest extends TestCase
         $this->assertSame('active', $this->statut($html, 'loop_ai'));
     }
 
-    public function test_organization_hors_liste_rag_est_pilotee_par_l_environnement(): void
+    /**
+     * TASK-1929 correctif 5 (Q5) : hors liste env et case decochee, le RAG
+     * est « coupe ici » et se regle sur la page (il etait « pilote par
+     * l'environnement » jusqu'au correctif 4).
+     */
+    public function test_organization_hors_liste_rag_est_coupee_ici_et_se_regle_sur_la_page(): void
     {
         OrganizationAiSetting::factory()->create(['organization_id' => $this->org->id]);
 
         $html = $this->page();
 
-        $this->assertSame('env', $this->statut($html, 'rag'));
-        $this->assertStringContainsString('DOSSIER_SEMANTIC_SEARCH_ORGANIZATION_IDS', $html);
+        $this->assertSame('off_here', $this->statut($html, 'rag'));
+        $this->assertStringContainsString(__('admin.ai_org_config.reason.rag_off_here'), $html);
+        $this->assertStringContainsString('data-ai-semantic-search-form', $html);
     }
 
     public function test_aucune_cle_dans_le_html(): void

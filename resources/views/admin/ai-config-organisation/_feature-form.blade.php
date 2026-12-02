@@ -126,6 +126,38 @@
         </form>
         @break
 
+    @case(\App\Support\Ai\OrganizationAiFeatureMap::FORM_SEMANTIC_SEARCH)
+        {{-- TASK-1929 correctif 5 (Q5) : la recherche semantique passe en
+             base. Plafond plateforme coupe ou aucune ligne de reglage : la
+             case est desactivee et l'ecran dit pourquoi. La liste env reste
+             lue pendant la transition : l'ecran le signale. --}}
+        @php
+            $_ragSansReglage = $forms['setting'] === null;
+            $_ragBloquee = $_ragSansReglage || ! $forms['semanticSearchPlatformEnabled'];
+        @endphp
+        <form method="POST" action="{{ route('admin.ai-config-organisation.semantic-search', $organization) }}" class="space-y-2" data-ai-semantic-search-form>
+            @csrf
+            @method('PUT')
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="flex items-center gap-2 text-sm {{ $_ragBloquee ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300' }}">
+                    <input type="hidden" name="semantic_search_enabled" value="0">
+                    <input type="checkbox" name="semantic_search_enabled" value="1" @checked((bool) ($forms['setting']?->semantic_search_enabled ?? false)) @disabled($_ragBloquee) data-ai-semantic-search-toggle class="{{ $_check }}">
+                    {{ __('admin.ai_org_config.semantic_search_toggle_label') }}
+                </label>
+                <button type="submit" class="{{ $_submit }}" @disabled($_ragBloquee)>{{ __('admin.save') }}</button>
+            </div>
+            @unless($forms['semanticSearchPlatformEnabled'])
+                <p class="text-xs text-amber-700 dark:text-amber-300" data-ai-semantic-search-platform-off>{{ __('admin.ai_org_config.semantic_search_platform_off') }}</p>
+            @endunless
+            @if($_ragSansReglage)
+                <p class="text-xs text-amber-700 dark:text-amber-300" data-ai-semantic-search-requires-socle>{{ __('admin.ai_org_config.feature_requires_socle') }}</p>
+            @endif
+            @if($forms['semanticSearchListedByEnv'])
+                <p class="text-xs text-gray-500 dark:text-gray-400" data-ai-semantic-search-listed-by-env>{{ __('admin.ai_org_config.semantic_search_listed_by_env') }}</p>
+            @endif
+        </form>
+        @break
+
     @case(\App\Support\Ai\OrganizationAiFeatureMap::FORM_RERANK)
         {{-- TASK-1563 : le rerank ne s'allume pas si la plateforme est
              eteinte (deux verrous en serie) ; sans configuration IA, le

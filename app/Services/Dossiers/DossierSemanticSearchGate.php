@@ -3,15 +3,43 @@
 namespace App\Services\Dossiers;
 
 use App\Models\Organization;
+use App\Models\OrganizationAiSetting;
 
+/**
+ * La recherche semantique des Dossiers (RAG) est-elle ouverte pour cette
+ * Organization ? Toutes les surfaces (indexation, recherche, reponse,
+ * assistant, FAB, ecrans d'administration) posent la question ICI.
+ *
+ * TASK-1929 correctif 5 (decision Q5) :
+ * - `DOSSIER_SEMANTIC_SEARCH_ENABLED` reste le plafond de la plateforme ;
+ * - ouverte = liste de l'environnement (`_ORGANIZATION_IDS` / `_SLUGS`) OU
+ *   `organization_ai_settings.semantic_search_enabled`, reglee sur la page
+ *   « IA par Organization ». La liste env est une TRANSITION : elle sera
+ *   retiree dans une TASK suivante, une fois ses valeurs PROD posees en base.
+ */
 class DossierSemanticSearchGate
 {
     public function isEnabledFor(string $organizationId): bool
     {
-        if (! (bool) config('ai.dossiers.semantic_search.enabled', false)) {
+        if (! $this->platformEnabled()) {
             return false;
         }
 
+        return $this->listedByEnvironment($organizationId) || $this->enabledInDatabase($organizationId);
+    }
+
+    /** Le plafond de la plateforme (`DOSSIER_SEMANTIC_SEARCH_ENABLED`). */
+    public function platformEnabled(): bool
+    {
+        return (bool) config('ai.dossiers.semantic_search.enabled', false);
+    }
+
+    /**
+     * L'Organization figure dans la liste de l'environnement (transition).
+     * Ne lit pas le plafond : la page le dit a part.
+     */
+    public function listedByEnvironment(string $organizationId): bool
+    {
         $organizationId = $this->normalize($organizationId);
 
         if ($organizationId === '') {
@@ -29,6 +57,17 @@ class DossierSemanticSearchGate
         return $slugs !== [] && Organization::query()
             ->whereKey($organizationId)
             ->whereIn('slug', $slugs)
+            ->exists();
+    }
+
+    /** La case de la page « IA par Organization ». */
+    private function enabledInDatabase(string $organizationId): bool
+    {
+        $organizationId = trim($organizationId);
+
+        return $organizationId !== '' && OrganizationAiSetting::query()
+            ->where('organization_id', $organizationId)
+            ->where('semantic_search_enabled', true)
             ->exists();
     }
 
