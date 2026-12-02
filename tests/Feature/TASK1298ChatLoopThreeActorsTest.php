@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -53,6 +54,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1298ChatLoopThreeActorsTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -357,6 +359,9 @@ class TASK1298ChatLoopThreeActorsTest extends TestCase
 
         Organization::factory()->create(['is_default' => true, 'is_active' => true, 'slug' => 'plateforme-1298', 'ai_profiles_enabled' => true]);
         $tenant = Organization::factory()->create(['is_active' => true, 'slug' => 'tenant-1298', 'ai_profiles_enabled' => true]);
+        // TASK-1929 correctif 4 bis — l'agent du profil refuse socle coupe
+        // (correctif 3, V1) : socle allume, la cle reste celle de la plateforme.
+        $this->allumerLeSocleIa($tenant);
 
         $profileOwner = User::factory()->create(['organization_id' => $tenant->id, 'first_name' => 'Maya', 'preferred_locale' => 'fr']);
         $visitor = User::factory()->create(['organization_id' => $tenant->id, 'first_name' => 'Theo', 'preferred_locale' => 'fr']);
