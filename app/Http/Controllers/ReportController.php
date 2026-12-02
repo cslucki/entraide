@@ -25,7 +25,7 @@ class ReportController extends Controller
 
         // Empêcher l'auteur de se signaler lui-même
         if (auth()->id() === $service->user_id) {
-            return back()->with('error', 'Vous ne pouvez pas signaler votre propre service.');
+            return back()->with('error', 'Tu ne peux pas signaler ton propre service.');
         }
 
         Report::firstOrCreate(
@@ -54,7 +54,7 @@ class ReportController extends Controller
         ]);
 
         if (auth()->id() === $serviceRequest->user_id) {
-            return back()->with('error', 'Vous ne pouvez pas signaler votre propre demande.');
+            return back()->with('error', 'Tu ne peux pas signaler ta propre demande.');
         }
 
         Report::firstOrCreate(
@@ -83,7 +83,7 @@ class ReportController extends Controller
         ]);
 
         if (auth()->id() === $user->id) {
-            return back()->with('error', 'Vous ne pouvez pas vous signaler vous-même.');
+            return back()->with('error', 'Tu ne peux pas te signaler toi-même.');
         }
 
         Report::firstOrCreate(

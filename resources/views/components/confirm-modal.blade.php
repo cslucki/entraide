@@ -1,4 +1,4 @@
-@props(['id', 'title' => 'Confirmer', 'body' => 'Êtes-vous sûr ?', 'confirmText' => 'Confirmer', 'confirmClass' => 'bg-red-600 hover:bg-red-700'])
+@props(['id', 'title' => 'Confirmer', 'body' => 'Es-tu sûr ?', 'confirmText' => 'Confirmer', 'confirmClass' => 'bg-red-600 hover:bg-red-700'])
 
 <div x-data x-show="$store.modal.active === '{{ $id }}'" x-cloak
     class="fixed inset-0 z-50 flex items-center justify-center p-4"

@@ -141,7 +141,7 @@ class MemberAiProfileConversationalSetup extends Component
             if (! $providerCallSucceeded) {
                 $this->logProviderFailure($initialMessages[0]['content'] ?? '', $e);
             }
-            $this->error = 'Impossible de démarrer la conversation. Vérifiez la configuration IA.';
+            $this->error = 'Impossible de démarrer la conversation. Vérifie la configuration IA.';
         } finally {
             $this->isTyping = false;
         }
@@ -201,7 +201,7 @@ class MemberAiProfileConversationalSetup extends Component
             if (! $providerCallSucceeded) {
                 $this->logProviderFailure($input, $e);
             }
-            $this->error = 'Une erreur est survenue. Veuillez réessayer.';
+            $this->error = 'Une erreur est survenue. Réessaie.';
         } finally {
             $this->isTyping = false;
         }
@@ -312,7 +312,7 @@ class MemberAiProfileConversationalSetup extends Component
         } catch (\Throwable) {
             $this->previewData = [
                 'summary' => $lastMessage['content'],
-                'note' => 'Le format JSON n\'a pas pu être extrait automatiquement. Vous pouvez ajuster les champs ci-dessous.',
+                'note' => 'Le format JSON n\'a pas pu être extrait automatiquement. Tu peux ajuster les champs ci-dessous.',
             ];
         }
 

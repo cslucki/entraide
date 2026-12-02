@@ -2,7 +2,7 @@
     <div class="px-8 pt-8 pb-2 border-b border-gray-100 dark:border-gray-700">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Confirmation requise</h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Cette zone est sécurisée. Veuillez confirmer votre mot de passe avant de continuer.
+            Cette zone est sécurisée. Confirme ton mot de passe avant de continuer.
         </p>
     </div>
 

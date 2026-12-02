@@ -176,7 +176,7 @@
                             {{ $brandOrganizationName ?? config('app.name') }}
                         </div>
                         <div class="text-xs text-gray-500 dark:text-gray-400 leading-tight">
-                            {{ $platformTagline ?? 'Échangez vos talents' }}
+                            {{ $platformTagline ?? 'Échange tes talents' }}
                         </div>
                     </div>
                 </a>

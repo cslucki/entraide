@@ -67,7 +67,7 @@
             <div class="text-center py-12 text-gray-500 dark:text-gray-400">
                 <p>Aucun service publié pour le moment.</p>
                 <a href="{{ route('organization.register', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 mt-2 inline-block">
-                    Rejoindre l'organisation pour publier votre premier service
+                    Rejoindre l'organisation pour publier ton premier service
                 </a>
             </div>
         @else

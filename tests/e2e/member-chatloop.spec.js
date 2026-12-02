@@ -31,9 +31,9 @@ test.describe('Member ChatLoop (T074.6)', () => {
         await page.goto(loopsUrl());
         await page.waitForLoadState('networkidle');
 
-        const hasEmpty = await page.getByText('Vous n\'avez encore aucune boucle').isVisible().catch(() => false);
+        const hasEmpty = await page.getByText('Tu n\'as encore aucune boucle').isVisible().catch(() => false);
         if (hasEmpty) {
-            await expect(page.getByText('Créer votre première boucle')).toBeVisible();
+            await expect(page.getByText('Créer ta première boucle')).toBeVisible();
             await captureScreenshot(page, 't074-6-loops-empty-state');
         }
     });

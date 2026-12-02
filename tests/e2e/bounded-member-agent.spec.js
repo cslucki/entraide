@@ -61,7 +61,7 @@ test.describe('Bounded Member Agent', () => {
         await page.fill('#problems_helped_raw', 'Stratégie de marque\nSEO technique');
 
         await page.locator('button:has-text("Continuer")').click();
-        await expect(page.locator('text=Ce que vous apportez').first()).toBeVisible();
+        await expect(page.locator('text=Ce que tu apportes').first()).toBeVisible();
 
         // Fill step 2
         await page.fill('#service_scope', 'Accompagnement sur mesure');
@@ -155,11 +155,11 @@ test.describe('Bounded Member Agent', () => {
         await expect(page.getByText('Agent IA de présentation')).toBeVisible();
 
         // Ask a question
-        const textarea = page.locator('textarea[placeholder*="Que souhaitez-vous savoir"]');
+        const textarea = page.locator('textarea[placeholder*="Que souhaites-tu savoir"]');
         await expect(textarea).toBeVisible();
         await textarea.fill('Quelles sont ses compétences ?');
 
-        await page.locator('button:has-text("Posez votre question")').click();
+        await page.locator('button:has-text("Pose ta question")').click();
 
         // Wait for response to appear
         await expect(page.getByText('Réponse')).toBeVisible({ timeout: 10000 });

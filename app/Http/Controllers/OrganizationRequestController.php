@@ -35,6 +35,6 @@ class OrganizationRequestController extends Controller
         OrganizationRequest::create($data);
 
         return redirect()->route('partenaires.index')
-            ->with('success', "Votre demande de partenariat « {$data['boucle_name']} » a bien été envoyée. Nous vous répondrons sous 48h.");
+            ->with('success', "Ta demande de partenariat « {$data['boucle_name']} » a bien été envoyée. Nous te répondrons sous 48h.");
     }
 }

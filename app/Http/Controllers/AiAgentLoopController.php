@@ -25,7 +25,7 @@ class AiAgentLoopController extends Controller
             return redirect()->guest(route('login'));
         }
 
-        abort_if($visitor->is($user), 403, 'Vous ne pouvez pas démarrer une conversation avec vous-même.');
+        abort_if($visitor->is($user), 403, 'Tu ne peux pas démarrer une conversation avec toi-même.');
 
         $profile = MemberAiProfile::query()
             ->published()

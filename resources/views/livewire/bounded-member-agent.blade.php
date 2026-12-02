@@ -90,7 +90,7 @@
             <div class="space-y-3">
                 <textarea wire:model="question" rows="3"
                     class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition resize-none"
-                    placeholder="Que souhaitez-vous savoir sur ce membre ? (compétences, aide proposée, limites, contact…)"></textarea>
+                    placeholder="Que souhaites-tu savoir sur ce membre ? (compétences, aide proposée, limites, contact…)"></textarea>
                 @error('question') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
 
                 <div class="flex items-center justify-end">
@@ -100,7 +100,7 @@
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                         </svg>
-                        Posez votre question
+                        Pose ta question
                     </button>
                 </div>
             </div>
