@@ -26,7 +26,8 @@ class TASK1930TutoiementEmailsEntraideTest extends TestCase
 
     private const SAUVEGARDE = 'system_email_templates_textes_avant_1930';
 
-    private const VOUVOIEMENT = '/\b(vous|votre|vos)\b/iu';
+    /** « vous / votre / vos », et les verbes en « -ez » (« allez », « copiez ») ; « chez » n'en est pas un. */
+    private const VOUVOIEMENT = '/\b(vous|votre|vos)\b|\b(?!chez\b)\p{L}+ez\b/iu';
 
     private function migration(): object
     {
@@ -98,7 +99,8 @@ class TASK1930TutoiementEmailsEntraideTest extends TestCase
         $this->assertSame($reprise['avant_subject'], $global()->subject);
         $this->assertSame($reprise['avant_content'], $global()->content_html);
         $this->assertSame('Texte écrit par l’organisation, avec vous', $personnalise->fresh()->subject);
-        $this->assertFalse(Schema::hasTable(self::SAUVEGARDE), 'vide, la table de sauvegarde disparaît');
+        $this->assertTrue(! Schema::hasTable(self::SAUVEGARDE) || DB::table(self::SAUVEGARDE)->where('famille', 'entraide_echanges')->doesntExist(),
+            'les lignes du lot 1 quittent la sauvegarde (la table disparaît quand elle est vide)');
     }
 
     public function test_un_texte_modifie_depuis_n_est_pas_restaure_par_down(): void

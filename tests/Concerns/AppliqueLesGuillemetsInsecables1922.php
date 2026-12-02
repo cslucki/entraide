@@ -21,6 +21,7 @@ trait AppliqueLesGuillemetsInsecables1922
     /** Les reprises de T1930, dans l'ordre où elles passent. */
     private const TUTOIEMENT_1930 = [
         'migrations/2026_12_02_140000_tutoyer_les_emails_entraide_et_echanges.php',
+        'migrations/2026_12_02_150000_tutoyer_les_emails_boucles_flux_blog.php',
     ];
 
     protected function apresGuillemets(string $texte, string $locale, bool $objet = false): string

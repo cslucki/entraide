@@ -15,6 +15,7 @@ use App\Support\Notifications\NotificationTargetResolver;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class TASK1884TodoAssignedEmailTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private Organization $org;
@@ -112,7 +114,7 @@ class TASK1884TodoAssignedEmailTest extends TestCase
         $fr = $rendu('fr');
         // TASK-1922 — l'objet dit qui confie la tâche (audit validé par Cyril) ;
         // le titre de l'article n'y figure plus, il reste dans le corps.
-        $this->assertSame('Paul D. vous confie une tâche : Relire l’intro', $fr['subject']);
+        $this->assertSame('Paul D. te confie une tâche : Relire l’intro', $fr['subject']);
         $this->assertStringContainsString('Bonjour Lina', $fr['body']);
         $this->assertStringContainsString('Paul', $fr['body']);
         $this->assertStringContainsString('Bien accueillir les nouveaux membres', $fr['body']);
@@ -161,8 +163,9 @@ class TASK1884TodoAssignedEmailTest extends TestCase
             $this->assertSame($reprise::transformer($gabarits[$langue]['html']), $etapes[$langue]['avant_content']);
 
             $ligne = SystemEmailTemplateSeeder::rowFor('blog_todo_assigned', $langue);
-            $this->assertSame($etapes[$langue]['apres_subject'], $ligne['subject']);
-            $this->assertSame($etapes[$langue]['apres_content'], $ligne['content_html']);
+            // TASK-1930 — puis le tutoiement (français seulement).
+            $this->assertSame($this->apresTutoiement1930($etapes[$langue]['apres_subject'], true), $ligne['subject']);
+            $this->assertSame($this->apresTutoiement1930($etapes[$langue]['apres_content']), $ligne['content_html']);
         }
     }
 }

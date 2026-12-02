@@ -434,8 +434,9 @@ class TASK1797MentionAllTest extends TestCase
             $this->membre->fresh(),
         );
 
-        // TASK-1922 — « s’adresse à vous » a remplacé « vous a mentionné ».
-        $this->assertStringContainsString('s’adresse à vous', $contenu['subject']);
+        // TASK-1922 — « s’adresse à vous » a remplacé « vous a mentionné » ;
+        // TASK-1930 — puis le tutoiement : « s’adresse à toi ».
+        $this->assertStringContainsString('s’adresse à toi', $contenu['subject']);
         $this->assertStringNotContainsString('toute la Boucle', $contenu['subject']);
     }
 

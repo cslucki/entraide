@@ -207,7 +207,7 @@ class TASK1922FamilleBouclesTest extends TestCase
         $avecNom = $mailer->compose($invitation('Camille Durand'), 'https://exemple.test/i', 'fr');
         $this->assertNull($avecNom['fallback_reason']);
         // L'invité ne connaît pas forcément l'invitant : son nom complet reste.
-        $this->assertSame("Cyril SLUCKI vous invite dans la Boucle «\u{00A0}Jardin partagé\u{00A0}»", $avecNom['subject']);
+        $this->assertSame("Cyril SLUCKI t’invite dans la Boucle «\u{00A0}Jardin partagé\u{00A0}»", $avecNom['subject']);
         $this->assertStringContainsString('<p>Bonjour Camille Durand,</p>', $avecNom['body']);
 
         $sansNom = $mailer->compose($invitation(null), 'https://exemple.test/i', 'fr');

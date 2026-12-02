@@ -138,7 +138,7 @@ class LoopInvitationMailerTest extends TestCase
         app(LoopInvitationMailer::class)->send($invitation);
 
         // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
-        $this->assertSame("Camille Durand vous invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
+        $this->assertSame("Camille Durand t’invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
     }
 
     public function test_the_body_carries_the_invitation_link(): void
@@ -199,9 +199,9 @@ class LoopInvitationMailerTest extends TestCase
         $html = $this->sentHtml();
 
         // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
-        $this->assertStringContainsString('<strong>Camille Durand</strong> vous invite à rejoindre la Boucle <strong>Boucle Entraide</strong>, sur Entraide Locale.', $html);
+        $this->assertStringContainsString('<strong>Camille Durand</strong> t’invite à rejoindre la Boucle <strong>Boucle Entraide</strong>, sur Entraide Locale.', $html);
         $this->assertStringContainsString('Voir l’invitation et rejoindre la Boucle', $html);
-        $this->assertSame("Camille Durand vous invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
+        $this->assertSame("Camille Durand t’invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
     }
 
     public function test_the_english_wording_is_used_when_the_locale_is_english(): void
