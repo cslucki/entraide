@@ -4,6 +4,7 @@ namespace App\Services\Dossiers;
 
 use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
+use Illuminate\Support\Str;
 
 /**
  * La recherche semantique des Dossiers (RAG) est-elle ouverte pour cette
@@ -60,12 +61,17 @@ class DossierSemanticSearchGate
             ->exists();
     }
 
-    /** La case de la page « IA par Organization ». */
+    /**
+     * La case de la page « IA par Organization ». `organization_id` est une
+     * colonne `uuid` : un identifiant qui n'en est pas un (« org-1 ») ne peut
+     * pas avoir ete ouvert en base, et PostgreSQL refuserait la requete
+     * (SQLite l'accepte, d'ou le rouge vu en CI seulement).
+     */
     private function enabledInDatabase(string $organizationId): bool
     {
         $organizationId = trim($organizationId);
 
-        return $organizationId !== '' && OrganizationAiSetting::query()
+        return Str::isUuid($organizationId) && OrganizationAiSetting::query()
             ->where('organization_id', $organizationId)
             ->where('semantic_search_enabled', true)
             ->exists();
