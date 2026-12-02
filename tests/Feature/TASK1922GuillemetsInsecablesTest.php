@@ -8,6 +8,7 @@ use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -17,6 +18,7 @@ use Tests\TestCase;
  */
 class TASK1922GuillemetsInsecablesTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_11_30_260000_espaces_insecables_guillemets_gabarits_email.php';
@@ -36,9 +38,10 @@ class TASK1922GuillemetsInsecablesTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/« | »/u', $definition['subject_fr'].$definition['content_html_fr'], $slug);
         }
 
+        // TASK-1930 — puis le tutoiement, quand il part exactement de ce texte.
         foreach ($migration::avant() as $slug => $avant) {
-            $this->assertSame($migration::objetApres($avant['subject']), $catalogue[$slug]['subject_fr'], $slug);
-            $this->assertSame($migration::corpsApres($avant['content_html']), $catalogue[$slug]['content_html_fr'], $slug);
+            $this->assertSame($this->apresTutoiement1930($migration::objetApres($avant['subject']), true), $catalogue[$slug]['subject_fr'], $slug);
+            $this->assertSame($this->apresTutoiement1930($migration::corpsApres($avant['content_html'])), $catalogue[$slug]['content_html_fr'], $slug);
         }
 
         // Base neuve : aucune ligne française n'a plus de guillemet à espace

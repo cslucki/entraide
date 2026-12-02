@@ -13,48 +13,48 @@
 
 return [
     'new_message' => [
-        'subject' => "{{ sender_short_name }} vous a écrit au sujet de «\u{00A0}{{ transaction_title }}\u{00A0}»",
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a écrit concernant l’entraide sur «&nbsp;{{ transaction_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+        'subject' => "{{ sender_short_name }} t’a écrit au sujet de «\u{00A0}{{ transaction_title }}\u{00A0}»",
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} t’a écrit concernant l’entraide sur «&nbsp;{{ transaction_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
     ],
     'private_message_received' => [
-        'subject' => '{{ sender_short_name }} vous a envoyé un message',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} vous a envoyé un message sur {{ organization_name }} :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+        'subject' => '{{ sender_short_name }} t’a envoyé un message',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} t’a envoyé un message sur {{ organization_name }} :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ message_preview }}</blockquote><p><a href="{{ message_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
     ],
     'entraide_evaluation_invite' => [
         'subject' => 'Un mot pour remercier {{ aidant_short_name }} ?',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Votre entraide avec {{ aidant_short_name }} est terminée. {{ points_sentence }}</p><p>Si vous le souhaitez, laissez-lui quelques mots : c’est une belle façon de reconnaître son aide, et cela lui fera plaisir.</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Remercier {{ aidant_first_name }}</a></p>',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Ton entraide avec {{ aidant_short_name }} est terminée. {{ points_sentence }}</p><p>Si tu le souhaites, laisse-lui quelques mots : c’est une belle façon de reconnaître son aide, et cela lui fera plaisir.</p><p><a href="{{ evaluation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Remercier {{ aidant_first_name }}</a></p>',
     ],
     'entraide_review_received' => [
-        'subject' => '{{ aide_short_name }} a partagé son ressenti sur votre aide',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur votre entraide «&nbsp;{{ transaction_title }}&nbsp;» :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour votre aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
+        'subject' => '{{ aide_short_name }} a partagé son ressenti sur ton aide',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur ton entraide «&nbsp;{{ transaction_title }}&nbsp;» :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour ton aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
     ],
     'entraide_comment_created' => [
-        'subject' => "{{ author_short_name }} a commenté votre {{ listing_type }} «\u{00A0}{{ listing_title }}\u{00A0}»",
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à votre {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : vous répondez si vous le souhaitez.</p>',
+        'subject' => "{{ author_short_name }} a commenté ta {{ listing_type }} «\u{00A0}{{ listing_title }}\u{00A0}»",
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à ta {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : tu réponds si tu le souhaites.</p>',
     ],
     'transaction_help_offered' => [
-        'subject' => '{{ sender_short_name }} propose de vous aider',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} a vu votre demande «&nbsp;{{ subject_title }}&nbsp;» et propose de vous aider ({{ points_label }}).</p><p>Prenez le temps d’en parler ensemble avant de donner votre réponse.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+        'subject' => '{{ sender_short_name }} propose de t’aider',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} a vu ta demande «&nbsp;{{ subject_title }}&nbsp;» et propose de t’aider ({{ points_label }}).</p><p>Prends le temps d’en parler ensemble avant de donner ta réponse.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
     ],
     'transaction_help_requested' => [
-        'subject' => '{{ sender_short_name }} aimerait profiter de votre aide',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} aimerait profiter de votre proposition «&nbsp;{{ subject_title }}&nbsp;» ({{ points_label }}).</p><p>Vous restez libre de votre réponse : un message suffit pour en parler.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
+        'subject' => '{{ sender_short_name }} aimerait profiter de ton aide',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} aimerait profiter de ta proposition «&nbsp;{{ subject_title }}&nbsp;» ({{ points_label }}).</p><p>Tu restes libre de ta réponse : un message suffit pour en parler.</p><p><a href="{{ exchange_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Répondre à {{ sender_first_name }}</a></p>',
     ],
     'entraide_accepted_helper' => [
-        'subject' => '{{ sender_short_name }} accepte votre aide',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté votre aide pour «&nbsp;{{ title }}&nbsp;». Merci pour votre générosité !</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
+        'subject' => '{{ sender_short_name }} accepte ton aide',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a accepté ton aide pour «&nbsp;{{ title }}&nbsp;». Merci pour ta générosité !</p><p>Il ne reste plus qu’à t’organiser avec {{ sender_first_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
     ],
     'entraide_accepted_helped' => [
-        'subject' => '{{ sender_short_name }} accepte de vous aider',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} accepte de vous aider pour «&nbsp;{{ title }}&nbsp;».</p><p>Il ne reste plus qu’à vous organiser ensemble.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
+        'subject' => '{{ sender_short_name }} accepte de t’aider',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Bonne nouvelle : {{ sender_short_name }} accepte de t’aider pour «&nbsp;{{ title }}&nbsp;».</p><p>Il ne reste plus qu’à t’organiser avec {{ sender_first_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Écrire à {{ sender_first_name }}</a></p>',
     ],
     'entraide_declined' => [
-        'subject' => "{{ sender_short_name }} vous a répondu pour «\u{00A0}{{ title }}\u{00A0}»",
+        'subject' => "{{ sender_short_name }} t’a répondu pour «\u{00A0}{{ title }}\u{00A0}»",
         'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} ne peut pas donner suite cette fois-ci pour «&nbsp;{{ title }}&nbsp;».</p><p>Merci d’avoir fait le premier pas : c’est comme ça que l’entraide commence.</p><p><a href="{{ explorer_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir les autres entraides</a></p>',
     ],
     'entraide_completed_thanks' => [
-        'subject' => 'Merci pour votre aide à {{ sender_short_name }}',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a indiqué que votre entraide «&nbsp;{{ title }}&nbsp;» est terminée. {{ points_received_sentence }}</p><p>Merci pour votre aide : c’est ce qui fait vivre {{ organization_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
+        'subject' => 'Merci pour ton aide à {{ sender_short_name }}',
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ sender_short_name }} a indiqué que ton entraide «&nbsp;{{ title }}&nbsp;» est terminée. {{ points_received_sentence }}</p><p>Merci pour ton aide : c’est ce qui fait vivre {{ organization_name }}.</p><p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
     ],
     'loop_event_created' => [
         'subject' => '{{ author_short_name }} propose : {{ event_title }}, {{ event_date }}',

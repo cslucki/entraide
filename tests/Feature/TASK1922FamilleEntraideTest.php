@@ -141,7 +141,7 @@ class TASK1922FamilleEntraideTest extends TestCase
         $mail = (new NewMessageReceived($transaction, $message))->toMail($destinataire);
         $html = (string) $mail->render();
 
-        $this->assertSame('Cyril S. vous a écrit au sujet de « Réparer un vélo »', $mail->subject);
+        $this->assertSame('Cyril S. t’a écrit au sujet de « Réparer un vélo »', $mail->subject);
         $this->assertStringContainsString('Bonjour Camille,', $html);
         $this->assertStringContainsString('Répondre à Cyril</a>', $html);
         $this->assertStringNotContainsString('SLUCKI', $html);
@@ -194,7 +194,7 @@ class TASK1922FamilleEntraideTest extends TestCase
         $this->assertSame('Un mot pour remercier Cyril S. ?', $message->getSubject());
         $corps = html_entity_decode((string) $message->getHtmlBody(), ENT_QUOTES);
         $this->assertStringContainsString('Bonjour Camille,', $corps);
-        $this->assertStringContainsString('Votre entraide avec Cyril S. est terminée. '.$phrase, $corps);
+        $this->assertStringContainsString('Ton entraide avec Cyril S. est terminée. '.$phrase, $corps);
         $this->assertStringContainsString('Remercier Cyril</a>', $corps);
         $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 points?/', $corps, 'jamais « 0 points »');
     }

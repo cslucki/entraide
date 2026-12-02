@@ -10,9 +10,19 @@ namespace Tests\Concerns;
  * avec des espaces ordinaires autour de « » ; le catalogue et une base neuve
  * portent, eux, les espaces insécables posées ensuite. Seul le français est
  * concerné.
+ *
+ * TASK-1930 — puis le tutoiement : quand une reprise de T1930 part
+ * EXACTEMENT de ce texte, le catalogue et une base neuve portent son texte
+ * d'arrivée. Les tests de T1922 continuent ainsi de vérifier toute la chaîne
+ * (T1922 → guillemets → tutoiement), comme T1923 l'a fait pour la newsletter.
  */
 trait AppliqueLesGuillemetsInsecables1922
 {
+    /** Les reprises de T1930, dans l'ordre où elles passent. */
+    private const TUTOIEMENT_1930 = [
+        'migrations/2026_12_02_140000_tutoyer_les_emails_entraide_et_echanges.php',
+    ];
+
     protected function apresGuillemets(string $texte, string $locale, bool $objet = false): string
     {
         if ($locale !== 'fr') {
@@ -21,6 +31,20 @@ trait AppliqueLesGuillemetsInsecables1922
 
         $reprise = require database_path('migrations/2026_11_30_260000_espaces_insecables_guillemets_gabarits_email.php');
 
-        return $objet ? $reprise::objetApres($texte) : $reprise::corpsApres($texte);
+        return $this->apresTutoiement1930($objet ? $reprise::objetApres($texte) : $reprise::corpsApres($texte), $objet);
+    }
+
+    protected function apresTutoiement1930(string $texte, bool $objet = false): string
+    {
+        foreach (self::TUTOIEMENT_1930 as $fichier) {
+            foreach ((require database_path($fichier))::reprises() as $reprise) {
+                if ($texte === $reprise[$objet ? 'avant_subject' : 'avant_content']) {
+                    $texte = $reprise[$objet ? 'apres_subject' : 'apres_content'];
+                    break;
+                }
+            }
+        }
+
+        return $texte;
     }
 }
