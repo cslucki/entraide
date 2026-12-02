@@ -57,7 +57,7 @@ return [
     // (dette consignee). On ne livre pas pour autant un nouveau controle
     // monolingue trois heures apres avoir rendu le Shell bilingue.
     'withdraw_button' => 'Retirer mon profil',
-    'withdraw_confirm' => 'Retirer votre profil ? Il ne sera plus propose aux autres membres. Vous pourrez le republier quand vous voudrez, sans rien ressaisir.',
+    'withdraw_confirm' => 'Retirer ton profil ? Il ne sera plus propose aux autres membres. Tu pourras le republier quand tu voudras, sans rien ressaisir.',
     'withdraw_done' => 'Profil retiré. Il n\'est plus proposé aux autres membres.',
     'republish_button' => 'Republier mon profil',
     'publish_refused_admin_disabled' => 'Ce profil a été désactivé par un administrateur : lui seul peut le republier.',
