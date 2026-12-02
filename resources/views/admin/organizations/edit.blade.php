@@ -45,6 +45,8 @@
             </div>
 
             <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs pt-3 border-t border-gray-100 dark:border-gray-700">
+                {{-- TASK-1929 : la page SuperAdmin qui rassemble toutes les fonctions IA de cette Organization. --}}
+                <a href="{{ route('admin.ai-config-organisation', $organization) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium" data-admin-org-ai-link="ai-config-organisation">{{ __('admin.ai_org_config.link') }}</a>
                 <a href="{{ route('organization.admin.ai', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-medium" data-admin-org-ai-link="ai">{{ __('ai.platform_configure') }}</a>
                 <a href="{{ route('organization.admin.ai-cockpit', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300" data-admin-org-ai-link="ai-cockpit">{{ __('navigation.org_admin_ai_cockpit') }}</a>
                 <a href="{{ route('organization.admin.ai-behavior', ['organization' => $organization->slug]) }}" class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300" data-admin-org-ai-link="ai-behavior">{{ __('navigation.org_admin_ai_behavior') }}</a>
@@ -57,48 +59,9 @@
             @csrf
             @method('PUT')
 
-            {{-- TASK-1563 — l'autorisation de reranker, pour CETTE Organization.
-                 Placee ici, dans le formulaire, juste sous le resume IA en
-                 lecture seule : c'est la qu'on la cherche. Le bloc au-dessus
-                 n'est pas un formulaire, et cette case doit etre soumise avec
-                 le reste.
-
-                 Le rerank ne s'allumera PAS pour autant si la plateforme est
-                 eteinte : les deux verrous sont en serie, et l'ecran le dit
-                 plutot que de laisser croire a une activation. --}}
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-3" data-admin-org-rerank-block>
-                <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">{{ __('admin.organization_rerank_title') }}</h2>
-
-                <label class="flex items-center gap-2 text-sm {{ $rerankCanBeEnabled ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500' }}">
-                    <input type="checkbox" name="rerank_enabled" value="1" @checked($rerankEnabled) @disabled(! $rerankCanBeEnabled) class="rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50" data-admin-org-rerank-toggle>
-                    {{ __('admin.organization_rerank_label') }}
-                </label>
-                <p class="text-xs text-gray-400 dark:text-gray-500 ml-6">{{ __('admin.organization_rerank_desc') }}</p>
-
-                {{-- TASK-1563 : sans configuration IA, cette Organization n'a
-                     aucun credential — elle ne rerankerait pas meme autorisee.
-                     On le DIT, plutot que d'accepter un clic sans effet. --}}
-                @unless($rerankCanBeEnabled)
-                    <p class="text-xs text-amber-700 dark:text-amber-300 ml-6" data-admin-org-rerank-no-ai-config>
-                        {{ __('admin.organization_rerank_requires_ai_config') }}
-                    </p>
-                @endunless
-
-                @unless($rerankPlatformEnabled)
-                    <p class="text-xs text-amber-700 dark:text-amber-300 ml-6" data-admin-org-rerank-platform-off>
-                        {{ __('admin.organization_rerank_platform_off') }}
-                    </p>
-                @endunless
-
-                @if($rerankLastChange)
-                    <p class="text-xs text-gray-400 dark:text-gray-500 ml-6">
-                        {{ __('admin.ai_rerank_last_change', [
-                            'author' => $rerankLastChange->author?->name ?? __('admin.ai_rerank_unknown_author'),
-                            'date' => $rerankLastChange->created_at->isoFormat('LLL'),
-                        ]) }}
-                    </p>
-                @endif
-            </div>
+            {{-- TASK-1929 correctif 2 (decision Q9) : la case « rerank » (TASK-1563)
+                 est sortie de la fiche. Elle se regle sur la page « IA par
+                 Organization » (lien dans le resume IA ci-dessus). --}}
 
             <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-4">
                 <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">Informations</h2>

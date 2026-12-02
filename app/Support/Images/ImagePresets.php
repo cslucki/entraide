@@ -62,6 +62,9 @@ final class ImagePresets
             'loop_cover', 'blog_cover' => 'cover_md',
             'service_image' => 'service_thumb',
             'blog_content' => 'content',
+            // TASK-1927
+            'feed_image' => 'cover_md',
+            'loop_message_image', 'message_image' => 'cover_sm',
             default => null,
         };
     }

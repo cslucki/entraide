@@ -2,12 +2,13 @@
 
 namespace App\Notifications;
 
-use App\Support\Email\HabillageOrganisation;
 use App\Models\Message;
 use App\Models\SystemEmailTemplate;
 use App\Models\Transaction;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -62,8 +63,14 @@ class NewMessageReceived extends Notification
             $emailer = app(EmailerService::class);
 
             $extraVars = [
-                'sender_first_name' => $prenom,
+                // TASK-1922 — le prenom avec repli « nom tel que saisi » : les
+                // nouveaux textes l'emploient SEUL (« Repondre a Cyril »).
+                'sender_first_name' => $this->prenomDeLExpediteur(),
                 'sender_name' => $nom,
+                // TASK-1922 — prénom du destinataire et « Prénom I. » de
+                // l'expéditeur, avec repli sur le nom tel que saisi.
+                'sender_short_name' => $this->nomCourtDeLExpediteur(),
+                'recipient_first_name' => $notifiable->publicFirstName(),
                 'recipient_name' => $notifiable->fullName,
                 'organization_name' => $this->transaction->organization?->name ?? '',
                 'message_preview' => $this->apercu(),
@@ -96,7 +103,7 @@ class NewMessageReceived extends Notification
         $template = $this->resolveTemplate('new_message', $notifiable);
 
         if ($template) {
-            [$prenom, $nom] = $this->nomDeLExpediteur();
+            [, $nom] = $this->nomDeLExpediteur();
             $service = $this->transaction->service;
             $transactionTitle = $service ? $service->title : ($this->transaction->serviceRequest?->title ?? 'Échange');
 
@@ -119,8 +126,11 @@ class NewMessageReceived extends Notification
                 // prenom. C'est la variable qui manquait. On l'ajoute sans
                 // toucher au texte du gabarit, que le seeder respecte deja
                 // (`firstOrCreate`).
-                'sender_first_name' => $prenom,
+                'sender_first_name' => $this->prenomDeLExpediteur(),
                 'sender_name' => $nom,
+                // TASK-1922 — voir `messagePrive()`.
+                'sender_short_name' => $this->nomCourtDeLExpediteur(),
+                'recipient_first_name' => $notifiable->publicFirstName(),
                 'transaction_title' => $transactionTitle,
                 'message_preview' => $this->apercu(),
                 'url' => $this->urlDeLaConversation(),
@@ -226,6 +236,25 @@ class NewMessageReceived extends Notification
     }
 
     /**
+     * TASK-1922 — le prénom de l'expéditeur pour un gabarit
+     * (`User::publicFirstName()` : sans prénom, le nom tel que saisi). Le
+     * repli Blade garde `nomDeLExpediteur()`, inchangé.
+     */
+    private function prenomDeLExpediteur(): string
+    {
+        return $this->message->sender?->publicFirstName() ?? $this->nomDeLExpediteur()[1];
+    }
+
+    /**
+     * TASK-1922 — « Prénom I. » de l'expéditeur (`User::publicShortName()`).
+     * Sans expéditeur, le même nom que `nomDeLExpediteur()`.
+     */
+    private function nomCourtDeLExpediteur(): string
+    {
+        return $this->message->sender?->publicShortName() ?? $this->nomDeLExpediteur()[1];
+    }
+
+    /**
      * Un sujet sans espace disgracieux.
      *
      * Le gabarit colle `{{ sender_first_name }} {{ sender_name }}` : un prenom
@@ -264,6 +293,9 @@ class NewMessageReceived extends Notification
      */
     private function resolveTemplate(string $slug, object $notifiable): ?SystemEmailTemplate
     {
-        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable);
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant la vue Blade.
+        return app(SystemEmailTemplateResolver::class)->resolveForNotifiable($slug, $notifiable)
+            ?? TexteParDefaut::pourNotifiable($slug, $notifiable);
     }
 }

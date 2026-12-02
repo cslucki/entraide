@@ -41,7 +41,7 @@
                         <td class="px-3 py-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 @unless($row->isCancelled())
-                                    <a href="{{ route('organization.admin.workshops.sessions.edit', [$organization, $workshop, $row]) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ __('workshops.edit') }}</a>
+                                    <x-admin.bouton-action icone="modifier" :href="route('organization.admin.workshops.sessions.edit', [$organization, $workshop, $row])">{{ __('workshops.edit') }}</x-admin.bouton-action>
                                     @if($row->isDraft())
                                         <form method="POST" action="{{ route('organization.admin.workshops.sessions.publish', [$organization, $workshop, $row]) }}">@csrf<button type="submit" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs hover:bg-emerald-700" data-session-publish="{{ $row->id }}">{{ __('workshops.session_publish') }}</button></form>
                                     @endif

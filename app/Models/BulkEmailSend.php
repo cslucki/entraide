@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Email\RelancesCiblees;
 use Database\Factories\BulkEmailSendFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -39,7 +40,13 @@ class BulkEmailSend extends Model
     /** TASK-1883 — newsletter : gabarit systeme rendu par destinataire, jamais via le formulaire generique. */
     public const CONTENT_SOURCE_NEWSLETTER = 'newsletter';
 
-    public const CONTENT_SOURCES = [self::CONTENT_SOURCE_CUSTOM, self::CONTENT_SOURCE_TEMPLATE, self::CONTENT_SOURCE_NEWSLETTER];
+    /**
+     * TASK-1925 R2 — relance ciblee (page « Relances ») : `member_filter` porte
+     * son public (`RelancesCiblees::MODELES`), `reminder_options` ses options.
+     */
+    public const CONTENT_SOURCE_RELANCE = 'reminder';
+
+    public const CONTENT_SOURCES = [self::CONTENT_SOURCE_CUSTOM, self::CONTENT_SOURCE_TEMPLATE, self::CONTENT_SOURCE_NEWSLETTER, self::CONTENT_SOURCE_RELANCE];
 
     public const CONTENT_FORMAT_PLAIN = 'plain';
 
@@ -58,6 +65,16 @@ class BulkEmailSend extends Model
     public const STATUSES = [self::STATUS_DRAFT, self::STATUS_SENDING, self::STATUS_COMPLETED];
 
     /**
+     * TASK-1923 — depuis quand une newsletter compte les nouveaux arrivants :
+     * la derniere newsletter partie vers l'organisation (7 jours s'il n'y en
+     * a pas eu), ou un nombre de jours fixe (arbitrage Cyril, 01/12).
+     */
+    public const NEWCOMER_SINCE_LAST_NEWSLETTER = 'last_newsletter';
+
+    /** @var list<string> */
+    public const NEWCOMER_SINCES = [self::NEWCOMER_SINCE_LAST_NEWSLETTER, '7', '14', '30'];
+
+    /**
      * Meme idiome que `EmailLog::booted()` — verifie ICI pour se comporter
      * identiquement sur SQLite et PostgreSQL (une colonne `string`, pas un
      * `enum`, n'est contrainte nativement que sur l'un des deux moteurs).
@@ -65,8 +82,14 @@ class BulkEmailSend extends Model
     protected static function booted(): void
     {
         $verifier = function (self $envoi): void {
-            if (! in_array($envoi->member_filter, self::MEMBER_FILTERS, true)) {
-                throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', self::MEMBER_FILTERS).'.');
+            // TASK-1925 R2 — une relance a SON public, jamais « tous » ; un envoi
+            // ordinaire garde les siens (`MEMBER_FILTERS`, ce que valide « Envoi
+            // emails ») : un public de relance n'y passe pas.
+            $publics = $envoi->content_source === self::CONTENT_SOURCE_RELANCE
+                ? array_keys(RelancesCiblees::MODELES)
+                : self::MEMBER_FILTERS;
+            if (! in_array($envoi->member_filter, $publics, true)) {
+                throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', $publics).'.');
             }
             if (! in_array($envoi->content_source, self::CONTENT_SOURCES, true)) {
                 throw new InvalidArgumentException("Unknown content_source [{$envoi->content_source}]. Allowed: ".implode(', ', self::CONTENT_SOURCES).'.');
@@ -76,6 +99,9 @@ class BulkEmailSend extends Model
             }
             if (! in_array($envoi->status, self::STATUSES, true)) {
                 throw new InvalidArgumentException("Unknown status [{$envoi->status}]. Allowed: ".implode(', ', self::STATUSES).'.');
+            }
+            if ($envoi->newcomer_since !== null && ! in_array((string) $envoi->newcomer_since, self::NEWCOMER_SINCES, true)) {
+                throw new InvalidArgumentException("Unknown newcomer_since [{$envoi->newcomer_since}]. Allowed: ".implode(', ', self::NEWCOMER_SINCES).'.');
             }
         };
 
@@ -101,6 +127,12 @@ class BulkEmailSend extends Model
         'offer_count',
         'blog_count',
         'event_count',
+        'newcomer_count',
+        'newcomer_since',
+        // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
+        'organization_template',
+        // TASK-1925 R2 — options d'une relance ciblee.
+        'reminder_options',
     ];
 
     // TASK-1803 — sans ce cast, le pilote de base de donnees peut rendre ces
@@ -114,6 +146,9 @@ class BulkEmailSend extends Model
         'offer_count' => 'integer',
         'blog_count' => 'integer',
         'event_count' => 'integer',
+        'newcomer_count' => 'integer',
+        'organization_template' => 'boolean',
+        'reminder_options' => 'array',
     ];
 
     public function recipients(): HasMany
@@ -137,6 +172,21 @@ class BulkEmailSend extends Model
         return $this->content_source === self::CONTENT_SOURCE_NEWSLETTER;
     }
 
+    /** TASK-1925 R2 — relance ciblee. */
+    public function estRelance(): bool
+    {
+        return $this->content_source === self::CONTENT_SOURCE_RELANCE;
+    }
+
+    /**
+     * TASK-1925 R2 — une option de la relance (`show_requests`, `show_offers`,
+     * `excluded_loop_ids`), avec sa valeur par defaut.
+     */
+    public function optionRelance(string $cle, mixed $defaut = null): mixed
+    {
+        return ($this->reminder_options ?? [])[$cle] ?? $defaut;
+    }
+
     /**
      * TASK-1891 (Cyril, 23/11) — l'objet tel que l'administrateur le relit :
      * `{{ organization_name }}` remplace par le VRAI nom (« sinon on ne
@@ -153,6 +203,23 @@ class BulkEmailSend extends Model
         $nom = $noms->isEmpty() ? 'nom de chaque organisation' : $noms->join(' / ');
 
         return (string) preg_replace('/\{\{\s*organization_name\s*\}\}/', $nom, (string) $this->subject);
+    }
+
+    /**
+     * TASK-1923 — les nouveaux arrivants de l'envoi, pour l'historique et le
+     * suivi : « 6 nouveaux arrivants, depuis la dernière newsletter ».
+     */
+    public function arrivantsLisibles(): string
+    {
+        $n = (int) $this->newcomer_count;
+        if ($n === 0) {
+            return 'aucun nouvel arrivant';
+        }
+
+        $periode = (string) ($this->newcomer_since ?: self::NEWCOMER_SINCE_LAST_NEWSLETTER);
+
+        return $n.' '.($n > 1 ? 'nouveaux arrivants' : 'nouvel arrivant').', '
+            .($periode === self::NEWCOMER_SINCE_LAST_NEWSLETTER ? 'depuis la dernière newsletter' : 'sur '.$periode.' jours');
     }
 
     public function template(): BelongsTo

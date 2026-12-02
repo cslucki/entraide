@@ -140,6 +140,17 @@ return [
     'org_admin_acquisition' => 'Parcours d\'acquisition',
     'org_admin_workshops' => 'Ateliers',
     'org_admin_crm_templates' => 'Modèles d\'email',
+    // TASK-1924 — section « Email » de l'admin d'organisation.
+    'org_admin_section_email' => 'Email',
+    'org_admin_messages_history' => 'Historique de tous les messages',
+    'org_admin_manage_messages_all' => 'Tous les messages de l’organisation : ChatLoop des Boucles, échanges d’entraide et messages privés.',
+    'org_admin_messages_tab_all' => 'Tous',
+    'org_admin_messages_tab_chatloop' => 'ChatLoop',
+    'org_admin_messages_tab_exchanges' => 'Échanges',
+    'org_admin_messages_tab_private' => 'Messages privés',
+    'org_admin_messages_kind_exchange' => 'Échange',
+    'org_admin_messages_kind_private' => 'Privé',
+    'org_admin_table_context' => 'Contexte',
     'org_admin_section_administration' => 'Administration',
 
     // LOT B — Services, Demandes, Transactions
@@ -218,6 +229,7 @@ return [
     'org_admin_loop_archived' => 'Boucle archivée avec succès.',
     'org_admin_loop_reactivated' => 'Boucle réactivée avec succès.',
     'org_admin_confirm_publish' => 'Publier cet article ?',
+    'org_admin_edit_post' => 'Modifier', // TASK-1926 C5
     'org_admin_publish_post' => 'Publier',
     'org_admin_post_published' => 'Article publié avec succès.',
     'org_admin_search_loop' => 'Rechercher une boucle...',

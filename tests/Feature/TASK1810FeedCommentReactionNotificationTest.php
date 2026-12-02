@@ -313,7 +313,8 @@ class TASK1810FeedCommentReactionNotificationTest extends TestCase
             'fr'
         );
 
-        $this->assertSame('Commentaire sur le flux', $compose['subject']);
+        // TASK-1922 — l'objet nomme la personne (« Prénom I. »).
+        $this->assertSame($this->commentateur->fresh()->publicShortName().' a réagi sur le Flux', $compose['subject']);
         $this->assertStringContainsString('Alex', $compose['body']);
         $this->assertStringContainsString(e($this->annonce->title), $compose['body']);
         $this->assertStringContainsString('Un commentaire bien rempli.', $compose['body']);

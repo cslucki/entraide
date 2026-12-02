@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,7 @@ use Tests\TestCase;
  */
 class TASK1131AiWriteSitesTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -74,6 +76,10 @@ class TASK1131AiWriteSitesTest extends TestCase
                 'usage' => ['input_tokens' => 10, 'output_tokens' => 20],
             ]),
         ]);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->organization);
     }
 
     private function assertTraced(AiInteraction|AdminAiInteraction $row, string $expectedProcess): void

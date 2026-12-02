@@ -7,11 +7,14 @@ use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\SystemEmailTemplate;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Transactions\TransactionProposalMailer;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTargetResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Lang;
 use Tests\TestCase;
 
 /**
@@ -306,7 +309,7 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
         // passe au vert pendant que la production envoie un titre generique.
         app()->forgetInstance('current_organization');
 
-        $rendu = app(\App\Services\Transactions\TransactionProposalMailer::class)->compose(
+        $rendu = app(TransactionProposalMailer::class)->compose(
             $transaction,
             $this->auteurDeLAnnonce,
             $this->repondant,
@@ -318,7 +321,9 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
             'Le courriel est tombe sur le repli : le gabarit administrable est introuvable ou desactive.');
 
         // Le gabarit est bien INTERPOLE, et pas rendu avec ses accolades.
-        $this->assertStringContainsString('Relire un dossier 1751', $rendu['subject']);
+        // TASK-1922 étape 3 — l'objet nomme la personne ; le titre de
+        // l'annonce est dans le corps.
+        $this->assertStringContainsString('Relire un dossier 1751', $rendu['body']);
         $this->assertStringNotContainsString('{{', $rendu['subject']);
         $this->assertStringNotContainsString('{{', $rendu['body']);
         $this->assertStringContainsString('https://exemple.test/echange', $rendu['body']);
@@ -329,7 +334,7 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
     {
         foreach (['fr', 'en'] as $locale) {
             $this->assertDatabaseHas('system_email_templates', [
-                'slug' => \App\Services\Transactions\TransactionProposalMailer::SLUG,
+                'slug' => TransactionProposalMailer::SLUG,
                 'locale' => $locale,
                 'organization_id' => null,
                 'enabled' => true,
@@ -347,11 +352,16 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
         $service = $this->service();
         $this->repondreAuService($service);
 
-        \App\Models\SystemEmailTemplate::query()
-            ->where('slug', \App\Services\Transactions\TransactionProposalMailer::SLUG)
+        // TASK-1922 étape 3 — le texte de la situation ET le texte commun.
+        SystemEmailTemplate::query()
+            ->whereIn('slug', [
+                TransactionProposalMailer::SLUG,
+                TransactionProposalMailer::SLUG_AIDE_PROPOSEE,
+                TransactionProposalMailer::SLUG_AIDE_DEMANDEE,
+            ])
             ->delete();
 
-        $rendu = app(\App\Services\Transactions\TransactionProposalMailer::class)->compose(
+        $rendu = app(TransactionProposalMailer::class)->compose(
             Transaction::withoutGlobalScopes()->firstOrFail(),
             $this->auteurDeLAnnonce,
             $this->repondant,
@@ -365,13 +375,15 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
     }
 
     /**
-     * Le texte du Push ne nomme NI la personne NI l'annonce.
+     * Le texte du Push nomme la PERSONNE, jamais l'annonce.
      *
-     * Il s'affiche sur un ecran VERROUILLE (CDC §6.4/6.5). La garde porte sur
-     * l'absence de variable d'interpolation : un texte qui en porterait une
-     * pourrait, demain, rendre un nom.
+     * TASK-1920 — la regle du CDC §6.4/6.5 (« ne nomme personne ») est
+     * remplacee par l'arbitrage de Cyril du 28/11 : le prenom apparait, AUCUN
+     * contenu. Le titre de l'annonce et le temps restent hors du Push, dans
+     * le texte nomme comme dans le repli generique ; le repli, lui, ne porte
+     * aucune variable (il sert quand l'acteur manque).
      */
-    public function test_le_texte_du_push_ne_nomme_personne(): void
+    public function test_le_texte_du_push_nomme_la_personne_jamais_l_annonce(): void
     {
         foreach (['fr', 'en'] as $locale) {
             app()->setLocale($locale);
@@ -380,8 +392,17 @@ class TASK1751TransactionProposalNotificationTest extends TestCase
                 $texte = __('notifications.'.$partie.'.transaction_proposal_created');
 
                 $this->assertStringNotContainsString(':', $texte,
-                    "Le {$partie} ({$locale}) porte une variable : il pourrait nommer quelqu'un sur un ecran verrouille.");
+                    "Le repli {$partie} ({$locale}) porte une variable : il servirait sans acteur.");
                 $this->assertStringNotContainsString('{{', $texte);
+            }
+
+            foreach (['transaction_proposal_created', 'transaction_proposal_created_service'] as $variante) {
+                foreach (['title', 'body'] as $partie) {
+                    $texte = (string) Lang::get('notifications.push_named.'.$variante.'.'.$partie);
+
+                    $this->assertStringNotContainsString(':titre', $texte, "{$variante}.{$partie} ({$locale}) nomme l'annonce.");
+                    $this->assertStringNotContainsString(':temps', $texte, "{$variante}.{$partie} ({$locale}) dit le temps.");
+                }
             }
         }
     }

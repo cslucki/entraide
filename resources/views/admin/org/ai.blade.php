@@ -39,13 +39,46 @@
             </p>
         </div>
 
+        {{-- TASK-1929 correctif 2 (decision Q3 revisee) : le socle, le mode de
+             cle et l'agent du profil se reglent sur la page SuperAdmin « IA par
+             Organization ». Ici, en lecture ; seule la cle propre de
+             l'Organization (`organization_managed`) reste modifiable. --}}
+        <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-3" data-ai-socle-readonly>
+            <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">{{ __('admin.ai_org_config.org_screen.title') }}</h3>
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.socle.state') }}</dt>
+                    <dd class="text-gray-900 dark:text-gray-100" data-ai-socle-enabled="{{ ($setting?->is_enabled ?? false) ? '1' : '0' }}">{{ ($setting?->is_enabled ?? false) ? __('admin.ai_org_config.socle.enabled') : __('admin.ai_org_config.socle.disabled') }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.socle.credential_mode') }}</dt>
+                    <dd class="text-gray-900 dark:text-gray-100" data-ai-credential-mode-current="{{ $credentialMode }}">{{ __('admin.ai_org_config.socle.credential_mode_'.$credentialMode) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.socle.provider') }}</dt>
+                    <dd class="font-mono text-gray-900 dark:text-gray-100">{{ $setting?->provider ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.socle.model') }}</dt>
+                    <dd class="break-all font-mono text-gray-900 dark:text-gray-100">{{ $setting?->model ?: '—' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.features.profile_agent.title') }}</dt>
+                    <dd class="text-gray-900 dark:text-gray-100" data-ai-profiles-enabled="{{ $organization->ai_profiles_enabled ? '1' : '0' }}">{{ $organization->ai_profiles_enabled ? __('admin.ai_org_config.socle.enabled') : __('admin.ai_org_config.socle.disabled') }}</dd>
+                </div>
+            </dl>
+            <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin.ai_org_config.org_screen.hint') }}</p>
+            @if($isSuperAdmin)
+                <a href="{{ route('admin.ai-config-organisation', $organization) }}" class="inline-flex text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400" data-ai-org-config-link>{{ __('admin.ai_org_config.org_screen.superadmin_link') }}</a>
+            @endif
+        </section>
+
         @if($canEditCredential)
             @include('admin.org._ai-credential-form', [
                 'organization' => $organization,
                 'setting' => $setting,
-                'providers' => $providers,
-                'defaultModel' => $defaultModel,
                 'hasKey' => $hasKey,
+                'keyOnly' => true,
                 'cancelUrl' => route('organization.admin.dashboard', $organization),
             ])
         @else
@@ -59,52 +92,6 @@
             </div>
         @endif
 
-        @if($isSuperAdmin)
-            {{-- TASK-1693 bug AS — « Agents profil IA », rapatrie depuis
-                 /admin/ai-config.
-                 Il se posait dans une liste de TOUTES les Organizations, loin
-                 de l'interrupteur IA, du credential et du budget qui vivent
-                 ici. L'autorite ne change pas : le reglage etait deja reserve
-                 au SuperAdmin puisqu'il vivait sur l'administration
-                 plateforme. La garde reelle est cote serveur
-                 (`updateAiProfiles()`) ; cette condition n'est qu'un
-                 confort. --}}
-            <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-4"
-                     data-ai-profiles-section data-ai-profiles-enabled="{{ $organization->ai_profiles_enabled ? '1' : '0' }}">
-                <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ __('admin.ai_profiles_section_title') }}</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('admin.ai_profile_toggle_desc') }}</p>
-                </div>
-
-                <form method="POST" action="{{ route('organization.admin.ai.profiles.update', $organization) }}" class="space-y-4" data-ai-profiles-form>
-                    @csrf
-                    @method('PUT')
-
-                    <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                        <input type="hidden" name="ai_profiles_enabled" value="0">
-                        <input type="checkbox" name="ai_profiles_enabled" value="1"
-                               @checked($organization->ai_profiles_enabled)
-                               data-ai-profiles-toggle
-                               class="rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500">
-                        {{ __('admin.ai_profile_toggle_label') }}
-                    </label>
-
-                    <div class="flex justify-end">
-                        <button type="submit"
-                                class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
-                            {{ __('admin.save') }}
-                        </button>
-                    </div>
-                </form>
-            </section>
-
-            {{-- TASK-1306 : qui gere ce credential — reserve au SuperAdmin, la
-                 vue ne fait qu'omettre le controle pour l'admin d'Organization ;
-                 la garde reelle est cote serveur (updateAiCredentialMode()). --}}
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-                @include('admin.org._ai-credential-mode-form', ['organization' => $organization, 'credentialMode' => $credentialMode])
-            </div>
-        @endif
 
         {{-- TASK-1229 : credit IA par utilisateur — override d'Organization.
              Trois notions distinctes : cout fournisseur, budget Organization

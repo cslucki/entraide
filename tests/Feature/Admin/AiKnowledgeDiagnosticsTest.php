@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
  */
 class AiKnowledgeDiagnosticsTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -49,6 +51,8 @@ class AiKnowledgeDiagnosticsTest extends TestCase
     public function test_inspecting_an_indexed_article_shows_its_stored_chunks(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
         $dossier = $this->dossier($organization, $admin, 'Dossier');
         $post = $this->article($organization, $dossier, $admin, 'Cadre du dialogue');
         $this->chunk($organization, $dossier, $post, 0, 'Premier extrait vraiment stocke.');
@@ -67,6 +71,8 @@ class AiKnowledgeDiagnosticsTest extends TestCase
     public function test_inspecting_an_unindexed_source_says_so_without_inventing_chunks(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
         $dossier = $this->dossier($organization, $admin, 'Dossier');
         $post = $this->article($organization, $dossier, $admin, 'Jamais indexe');
 
@@ -107,6 +113,8 @@ class AiKnowledgeDiagnosticsTest extends TestCase
     public function test_opening_the_page_and_inspecting_a_source_never_calls_a_provider(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
         $dossier = $this->dossier($organization, $admin, 'Dossier');
         $post = $this->article($organization, $dossier, $admin, 'Article');
         $this->chunk($organization, $dossier, $post, 0, 'Contenu.');

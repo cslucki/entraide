@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Models\Traits\HasOrganizationId;
 use App\Services\LoopMessageService;
+use App\Support\Images\ImageVariantResolver;
+use App\Support\Images\ImageVariantService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Storage;
 
 class FeedPost extends Model
 {
@@ -33,6 +34,24 @@ class FeedPost extends Model
                     ->whereNotNull('pinned_at')
                     ->where('id', '!=', $post->id)
                     ->update(['pinned_at' => null, 'pinned_by_id' => null]);
+            }
+        });
+
+        // TASK-1927 — les versions reduites (fichiers DERIVES) suivent l'image :
+        // un seul endroit pour l'image remplacee (edition) et pour les trois
+        // suppressions (deux par l'auteur, douces ; une par l'admin,
+        // definitive). L'original n'est jamais touche ici.
+        static::updated(function (FeedPost $post) {
+            $ancienne = $post->getOriginal('image_path');
+
+            if ($post->wasChanged('image_path') && is_string($ancienne) && $ancienne !== '') {
+                app(ImageVariantService::class)->forget($ancienne);
+            }
+        });
+
+        static::deleted(function (FeedPost $post) {
+            if (is_string($post->image_path) && $post->image_path !== '') {
+                app(ImageVariantService::class)->forget($post->image_path);
             }
         });
     }
@@ -214,9 +233,13 @@ class FeedPost extends Model
         return $this->pinned_at !== null;
     }
 
+    /**
+     * TASK-1927 — 960 px (`cover_md`) des qu'elle est prete, l'original sinon.
+     * La carte du Flux n'a pas d'agrandissement.
+     */
     public function imageUrl(): ?string
     {
-        return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+        return $this->image_path ? app(ImageVariantResolver::class)->url($this->image_path, 'cover_md') : null;
     }
 
     /**

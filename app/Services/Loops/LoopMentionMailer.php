@@ -176,6 +176,10 @@ final class LoopMentionMailer
                         'recipient_name' => $destinataire->publicDisplayName(),
                         'recipient_email' => $destinataire->email,
                         'author_name' => $acteur?->publicDisplayName() ?? '',
+                        // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                        'recipient_first_name' => $destinataire->publicFirstName(),
+                        'author_first_name' => $acteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                        'author_short_name' => $acteur?->publicShortName() ?? __('profile.deactivated_user'),
                         'organization_name' => $organization?->name ?? '',
                         'loop_name' => $boucle?->name ?? '',
                         'message_url' => $urlMessage,

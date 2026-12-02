@@ -16,6 +16,7 @@ use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Mockery;
@@ -81,7 +82,7 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
 
     // ── 1. Deux destinataires corrects, un job par destinataire ────────────
 
-    public function test_la_cloture_met_en_file_un_job_de_statut_par_destinataire(): void
+    public function test_la_cloture_met_en_file_le_seul_job_de_statut_de_l_aidant(): void
     {
         Queue::fake();
 
@@ -89,9 +90,10 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
 
         $this->actingAs($this->aide)->patch(route('transactions.complete', $entraide));
 
-        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 2);
-        Queue::assertPushed(fn (SendTransactionStatusChangedEmail $job): bool => $job->transactionId === (string) $entraide->id
-            && $job->recipientId === (string) $this->aide->id);
+        // TASK-1922 étape 3 — un seul job de statut, pour l'aidant (le merci) :
+        // l'aidé vient de clore, il ne reçoit plus d'email de statut.
+        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 1);
+        Queue::assertNotPushed(fn (SendTransactionStatusChangedEmail $job): bool => $job->recipientId === (string) $this->aide->id);
         Queue::assertPushed(fn (SendTransactionStatusChangedEmail $job): bool => $job->transactionId === (string) $entraide->id
             && $job->recipientId === (string) $this->aidant->id);
 
@@ -112,7 +114,7 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
         // d'atteindre les dispatches — aucun second job ne doit apparaitre.
         $this->actingAs($this->aide)->patch(route('transactions.complete', $entraide));
 
-        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 2);
+        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 1); // TASK-1922 : l'aidant seul
         Queue::assertPushed(SendEvaluationInviteEmail::class, 1);
     }
 
@@ -208,7 +210,7 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
         $this->actingAs($this->aide)->patch(route('transactions.complete', $discussion));
 
         Queue::assertNotPushed(SendEvaluationInviteEmail::class);
-        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 2);
+        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 1); // TASK-1922 : l'aidant seul
     }
 
     // ── 8. Le job de statut relit et restaure le contexte tenant ───────────
@@ -393,7 +395,7 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
         $entraide = $this->entraideAcceptee();
         $autreOrganization = Organization::factory()->create();
 
-        \Illuminate\Support\Facades\DB::table('transactions')
+        DB::table('transactions')
             ->where('id', $entraide->id)
             ->update(['organization_id' => $autreOrganization->id]);
 
@@ -449,7 +451,7 @@ class TASK1855TransactionClosureNotificationsAsyncTest extends TestCase
             'La seconde requete concurrente ne doit ecrire aucun second message systeme.'
         );
 
-        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 2);
+        Queue::assertPushed(SendTransactionStatusChangedEmail::class, 1); // TASK-1922 : l'aidant seul
         Queue::assertPushed(SendEvaluationInviteEmail::class, 1);
     }
 }

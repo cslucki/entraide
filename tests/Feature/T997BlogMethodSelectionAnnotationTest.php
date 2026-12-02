@@ -10,10 +10,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 class T997BlogMethodSelectionAnnotationTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use LazilyRefreshDatabase;
 
     private Organization $org;
@@ -59,6 +61,10 @@ class T997BlogMethodSelectionAnnotationTest extends TestCase
 
         app()['current_organization'] = $this->org;
         app()->setLocale('fr');
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->org);
     }
 
     public function test_method_selection_requires_auth(): void

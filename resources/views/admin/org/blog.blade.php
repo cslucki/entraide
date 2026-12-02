@@ -33,7 +33,10 @@
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($posts as $post)
-                <tr class="hover:bg-gray-50 dark:hover:bg-gray-750 {{ $post->trashed() ? 'opacity-50' : '' }}">
+                {{-- TASK-1926 C5 — `gray-750` n'existe pas dans Tailwind : en mode
+                     sombre, seul `hover:bg-gray-50` (presque blanc) s'appliquait
+                     sous un texte clair, illisible. --}}
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 {{ $post->trashed() ? 'opacity-50' : '' }}" data-blog-row>
                     <td class="px-4 py-3">
                         <p class="font-medium text-gray-900 dark:text-gray-100">{{ $post->title }}</p>
                         @if($post->slug)
@@ -42,7 +45,7 @@
                     </td>
                     <td class="px-4 py-3">
                         @if($post->user)
-                        <a href="{{ route('profile.show', $post->user->profileRouteKey()) }}" class="text-indigo-600 hover:underline text-xs">{{ $post->user->fullName }}</a>
+                        <a href="{{ route('profile.show', $post->user->profileRouteKey()) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline text-xs">{{ $post->user->fullName }}</a>
                         @else
                         <span class="text-xs text-gray-400">—</span>
                         @endif
@@ -57,7 +60,7 @@
                     </td>
                     <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">
                         @if($post->category)
-                        <span data-blog-category class="px-2 py-0.5 rounded-full text-xs text-white" style="background-color:{{ $post->category->color ?? '#6366f1' }}">
+                        <span data-blog-category class="px-2 py-0.5 rounded-full text-xs" style="background-color:{{ $post->category->color ?? '#6366f1' }}; color:{{ $post->category->couleurDuTexte() }}">
                             {{ $post->category->displayName('blog') }}
                         </span>
                         @else
@@ -69,6 +72,13 @@
                     </td>
                     <td class="px-4 py-3 text-xs text-gray-500">{{ $post->views_count ?? 0 }}</td>
                     <td class="px-4 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                        {{-- TASK-1926 C5 (demande Cyril, 01/12) — le proprietaire de
+                             l'Organization modifie tout l'article (couverture
+                             comprise) dans l'editeur de l'auteur. --}}
+                        @if(! $post->trashed() && $post->slug)
+                        <x-admin.bouton-action icone="modifier" data-blog-edit="{{ $post->id }}" :href="route('organization.blog.edit', ['organization' => $organization->slug, 'post' => $post->slug])">{{ __('navigation.org_admin_edit_post') }}</x-admin.bouton-action>
+                        @endif
                         @if($post->status === 'draft')
                         <form method="POST" action="{{ route('organization.admin.blog.publish', [$organization, $post]) }}" class="inline">
                             @csrf
@@ -79,6 +89,7 @@
                             </button>
                         </form>
                         @endif
+                        </div>
                     </td>
                 </tr>
                 @empty

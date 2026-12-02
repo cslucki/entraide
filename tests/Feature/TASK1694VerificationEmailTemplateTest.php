@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Notifications\VerifyEmailWithTemplate;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -135,7 +136,12 @@ class TASK1694VerificationEmailTemplateTest extends TestCase
         $message = (new VerifyEmailWithTemplate)->toMail($this->membre);
 
         $this->assertNotSame('', trim((string) $message->subject));
-        $this->assertNotSame('Confirmez votre adresse email', $message->subject);
+        // TASK-1922 étape 4 — le texte par défaut du gabarit passe avant le
+        // gabarit du framework, qui reste le dernier recours.
+        $this->assertSame(
+            trans('gabarits_email.confirmation-email-suite-inscription.subject', [], $message->locale ?? app()->getLocale()),
+            $message->subject,
+        );
     }
 
     /**
@@ -147,7 +153,7 @@ class TASK1694VerificationEmailTemplateTest extends TestCase
     public function test_the_signed_url_still_honours_the_configured_expiry(): void
     {
         $this->assertTrue(
-            is_subclass_of(VerifyEmailWithTemplate::class, \Illuminate\Auth\Notifications\VerifyEmail::class),
+            is_subclass_of(VerifyEmailWithTemplate::class, VerifyEmail::class),
             'recopier la construction de l\'url creerait une seconde verite sur la duree',
         );
 

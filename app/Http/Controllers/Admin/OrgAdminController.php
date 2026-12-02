@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Ai\SaveOrganizationAiSocle;
 use App\Ai\CapabilityRegistry;
 use App\Ai\Constitution;
 use App\Ai\Context\ContextBuilder;
@@ -24,6 +25,7 @@ use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\LoopJoinRequest;
 use App\Models\LoopMember;
+use App\Models\LoopMessage;
 use App\Models\Message;
 use App\Models\Organization;
 use App\Models\OrganizationAiConstitution;
@@ -79,6 +81,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -100,6 +104,11 @@ class OrgAdminController extends Controller
         // ne calcule rien. Les quatre compteurs d'origine y sont, inchanges.
         return view('admin.org.dashboard', [
             'organization' => $organization,
+            // TASK-1926 C4 (demande Cyril, 01/12) — « comme sur le dashboard
+            // superadmin, la card qui permet de valider les invitations aux
+            // boucles » : la MEME carte que sa page Boucles (TASK-1913 C5),
+            // bornee a CETTE Organization. Ses boutons reviennent ici (`back()`).
+            'demandesDAdhesion' => DemandesDAdhesionEnAttente::lister((string) $organization->id),
             // TASK-1916 C4 — les envois de demandes d'aide en attente dans ses Boucles.
             'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente((string) $organization->id, null, 5),
             'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente((string) $organization->id),
@@ -291,24 +300,75 @@ class OrgAdminController extends Controller
         ]);
     }
 
+    /**
+     * TASK-1924 L2 (demande Cyril, 01/12) — « Historique de tous les
+     * messages » de l'Organization, comme `/admin/messages` : onglets Tous /
+     * ChatLoop / Echanges / Messages prives. Lecture seule, et TOUJOURS
+     * bornee a `messages.organization_id` / `loop_messages.organization_id`
+     * de l'Organization de l'URL : aucun « toutes les organisations » ici.
+     */
     public function messages(Request $request, Organization $organization): View
     {
         $orgId = $organization->id;
-        $query = Message::where('organization_id', $orgId)->with(['sender', 'transaction']);
+        $filter = in_array($request->input('filter'), ['chatloop', 'exchanges', 'private', 'all'], true)
+            ? (string) $request->input('filter')
+            : 'all';
+        $recherche = $request->filled('search') ? (string) $request->input('search') : null;
+        $parPage = 25;
 
-        if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('body', 'like', '%'.$request->search.'%')
-                    ->orWhereHas('sender', fn ($u) => $u->where('name', 'like', '%'.$request->search.'%'));
-            });
-        }
+        $chercher = function ($query) use ($recherche) {
+            if ($recherche !== null) {
+                $query->where(function ($q) use ($recherche) {
+                    $q->where('body', 'like', '%'.$recherche.'%')
+                        ->orWhereHas('sender', fn ($u) => $u->where('name', 'like', '%'.$recherche.'%')
+                            ->orWhere('first_name', 'like', '%'.$recherche.'%'));
+                });
+            }
 
-        $messages = $query->latest('created_at')->paginate(25)->withQueryString();
+            return $query;
+        };
+        $boucles = fn () => $chercher(LoopMessage::query()->where('organization_id', $orgId))
+            ->with(['sender', 'loop:id,name']);
+        // La nature d'une conversation est lue sur sa transaction, avec le
+        // MEME predicat que l'ecran SuperAdmin (`directConversation()`).
+        $echanges = fn (string $nature) => $chercher(Message::query()->where('organization_id', $orgId))
+            ->whereHas('transaction', fn ($q) => $nature === 'private'
+                ? $q->directConversation()
+                : $q->whereNot(fn ($complement) => $complement->directConversation()))
+            ->with(['sender', 'transaction']);
+
+        $messages = match ($filter) {
+            'chatloop' => $boucles()->latest()->paginate($parPage)->withQueryString(),
+            'exchanges' => $echanges('exchanges')->latest()->paginate($parPage)->withQueryString(),
+            'private' => $echanges('private')->latest()->paginate($parPage)->withQueryString(),
+            default => $this->historiqueUnifie(
+                $boucles()->latest()->limit(500)->get()->each->setAttribute('message_type', 'chatloop'),
+                $chercher(Message::query()->where('organization_id', $orgId))->with(['sender', 'transaction'])->latest()->limit(500)->get()
+                    ->each(fn ($message) => $message->setAttribute('message_type', $message->transaction?->isDirectConversation() ? 'private' : 'exchange')),
+                $parPage,
+            ),
+        };
 
         return view('admin.org.messages', [
             'organization' => $organization,
             'messages' => $messages,
+            'filter' => $filter,
         ]);
+    }
+
+    /** TASK-1924 L2 — l'onglet « Tous » : les deux tables, du plus recent au plus ancien. */
+    private function historiqueUnifie(Collection $boucles, Collection $echanges, int $parPage): LengthAwarePaginator
+    {
+        $tous = $boucles->concat($echanges)->sortByDesc('created_at')->values();
+        $page = Paginator::resolveCurrentPage();
+
+        return (new LengthAwarePaginator(
+            $tous->forPage($page, $parPage)->values(),
+            $tous->count(),
+            $parPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()]
+        ))->withQueryString();
     }
 
     public function blog(Request $request, Organization $organization): View
@@ -1236,7 +1296,9 @@ class OrgAdminController extends Controller
     {
         $orgId = $organization->id;
         $referrals = Referral::where('organization_id', $orgId)
-            ->with(['referrer', 'referredUser'])
+            // TASK-1926 C6 — la relation s'appelle `referred` : `referredUser`
+            // n'existait pas et la page rendait une erreur 500.
+            ->with(['referrer', 'referred'])
             ->latest()
             ->paginate(25);
 
@@ -1434,16 +1496,13 @@ class OrgAdminController extends Controller
         return view('admin.org.ai', [
             'organization' => $organization,
             'setting' => $setting,
-            'providers' => ProviderResolver::ALLOWED_PROVIDERS,
             'monthlyCost' => $monthlyCost,
-            'defaultModel' => (string) (config('ai.default_model') ?: config('ai.openrouter.model', 'openai/gpt-4o-mini')),
-            // TASK-1306 : qui gere le credential — le SuperAdmin le voit et le
-            // modifie toujours ; l'admin d'Organization ne voit le formulaire
-            // que si cette Organization est passee en `organization_managed`.
+            // TASK-1306 / TASK-1929 : qui gere le credential. Le formulaire de
+            // cle n'apparait ici qu'en `organization_managed` (la propre cle de
+            // l'Organization) ; le reste se regle sur la page SuperAdmin.
             'credentialMode' => OrganizationAiSetting::effectiveCredentialMode($setting),
             'isSuperAdmin' => (bool) request()->user()?->is_admin,
-            'canEditCredential' => (bool) request()->user()?->is_admin
-                || OrganizationAiSetting::effectiveCredentialMode($setting) === OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
+            'canEditCredential' => OrganizationAiSetting::effectiveCredentialMode($setting) === OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION,
             // TASK-1229 : credit IA par utilisateur — reglage plateforme,
             // override d'Organization, politique effective, membres qui
             // approchent leur limite (des comptes et des noms de MEMBRES de
@@ -1536,116 +1595,29 @@ class OrgAdminController extends Controller
     }
 
     /**
-     * TASK-1306 : quand le credential est `platform_managed` (defaut), seul
-     * le SuperAdmin peut ecrire cette surface — protection SERVEUR, pas
-     * seulement l'absence du champ dans la vue. Une requete forgee par
-     * l'admin d'Organization est refusee AVANT toute validation.
+     * TASK-1929 correctif 2 (decision Q3 revisee) — l'ecran IA de
+     * l'Organization n'ecrit plus que SA PROPRE cle, et seulement quand le
+     * mode est `organization_managed`. Le socle (provider, modele, budget,
+     * interrupteur), le mode de cle et l'agent du profil se reglent sur la
+     * page SuperAdmin « IA par Organization ».
+     *
+     * Garde SERVEUR, pour tout le monde, SuperAdmin compris : en
+     * `platform_managed`, la cle se pose sur la page SuperAdmin. Une requete
+     * forgee qui porterait provider ou modele n'ecrit que la cle (les autres
+     * champs ne sont pas lus).
      */
-    public function updateAi(Request $request, Organization $organization): RedirectResponse
+    public function updateAi(Request $request, Organization $organization, SaveOrganizationAiSocle $socle): RedirectResponse
     {
         $existing = OrganizationAiSetting::query()->where('organization_id', $organization->id)->first();
 
-        if (! $request->user()->is_admin
-            && OrganizationAiSetting::effectiveCredentialMode($existing) === OrganizationAiSetting::CREDENTIAL_MODE_PLATFORM) {
+        if (OrganizationAiSetting::effectiveCredentialMode($existing) !== OrganizationAiSetting::CREDENTIAL_MODE_ORGANIZATION) {
             abort(403);
         }
 
-        $data = $request->validate([
-            'provider' => ['required', Rule::in(ProviderResolver::ALLOWED_PROVIDERS)],
-            'model' => ['required', 'string', 'max:150'],
-            'api_key' => ['nullable', 'string', 'max:500'],
-            'clear_api_key' => ['nullable', 'boolean'],
-            'monthly_budget_usd' => ['nullable', 'numeric', 'min:0', 'max:100000'],
-            'is_enabled' => ['nullable', 'boolean'],
-        ]);
-
-        $setting = OrganizationAiSetting::query()->firstOrNew(['organization_id' => $organization->id]);
-        $setting->provider = $data['provider'];
-        $setting->model = trim($data['model']);
-        $budget = $data['monthly_budget_usd'] ?? null;
-        $setting->monthly_budget_usd = $budget !== null && $budget !== '' ? (float) $budget : null;
-        $setting->is_enabled = $request->boolean('is_enabled');
-
-        // Le champ cle est ecrit-seul : vide = conserver, case cochee = effacer.
-        if ($request->boolean('clear_api_key')) {
-            $setting->api_key = null;
-            $setting->api_key_updated_at = null;
-        } elseif (trim((string) ($data['api_key'] ?? '')) !== '') {
-            $setting->api_key = trim($data['api_key']);
-            $setting->api_key_updated_at = now();
-        }
-
-        $setting->save();
+        $socle->saveKey($organization, $request->validate(SaveOrganizationAiSocle::keyRules()));
 
         return redirect()->route('organization.admin.ai', ['organization' => $organization->slug])
             ->with('success', __('admin.organization_ai_saved'));
-    }
-
-    /**
-     * TASK-1306 : qui gere le credential de cette Organization — reserve au
-     * SuperAdmin (`is_admin`) ; un admin d'Organization ne peut jamais se
-     * l'auto-attribuer, y compris par requete forgee. Cree la ligne avec des
-     * valeurs provider/modele de repli (colonnes NOT NULL) si aucune
-     * n'existe encore ; `is_enabled` reste false tant qu'aucun credential
-     * reel n'est pose.
-     */
-    public function updateAiCredentialMode(Request $request, Organization $organization): RedirectResponse
-    {
-        if (! $request->user()->is_admin) {
-            abort(403);
-        }
-
-        $data = $request->validate([
-            'credential_management_mode' => ['required', Rule::in(OrganizationAiSetting::CREDENTIAL_MODES)],
-        ]);
-
-        $setting = OrganizationAiSetting::query()->where('organization_id', $organization->id)->first();
-
-        if ($setting === null) {
-            $setting = new OrganizationAiSetting([
-                'organization_id' => $organization->id,
-                'provider' => 'openrouter',
-                'model' => (string) (config('ai.default_model') ?: config('ai.openrouter.model', 'openai/gpt-4o-mini')),
-                'is_enabled' => false,
-            ]);
-        }
-
-        $setting->credential_management_mode = $data['credential_management_mode'];
-        $setting->save();
-
-        return redirect()->route('organization.admin.ai', ['organization' => $organization->slug])
-            ->with('success', __('admin.organization_ai_credential_mode_saved'));
-    }
-
-    /**
-     * TASK-1693 bug AS — « Agents profil IA », rapatrie sur l'ecran de
-     * l'Organization.
-     *
-     * Ce reglage se posait depuis `/admin/ai-config`, l'administration
-     * PLATEFORME, dans une liste de toutes les Organizations — loin de
-     * l'interrupteur IA, du credential et du budget qui vivent ici. Tout ce
-     * qui concerne l'IA d'une Organization se regle desormais au meme endroit.
-     *
-     * L'AUTORITE NE CHANGE PAS : le reglage etait deja reserve au SuperAdmin
-     * puisqu'il vivait sur l'administration plateforme. La garde est donc
-     * explicite ici, cote SERVEUR — meme idiome que `updateAiCredentialMode()`
-     * (TASK-1306). La vue omet le controle pour l'admin d'Organization ; c'est
-     * un confort, jamais la protection.
-     */
-    public function updateAiProfiles(Request $request, Organization $organization): RedirectResponse
-    {
-        if (! $request->user()->is_admin) {
-            abort(403);
-        }
-
-        $data = $request->validate([
-            'ai_profiles_enabled' => ['required', 'boolean'],
-        ]);
-
-        $organization->update(['ai_profiles_enabled' => $data['ai_profiles_enabled']]);
-
-        return redirect()->route('organization.admin.ai', ['organization' => $organization->slug])
-            ->with('success', __('admin.ai_profile_toggle_saved'));
     }
 
     public function identity(Organization $organization): View

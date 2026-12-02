@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Http\Middleware\EnsureProfileComplete;
+use App\Jobs\ProcessImageVariants;
 use App\Models\FeedPost;
 use App\Models\Loop;
 use App\Models\User;
@@ -279,6 +280,9 @@ class CreateFeedPost extends Component
 
             return $post;
         });
+
+        // TASK-1927 — version reduite (carte du Flux), hors requete.
+        ProcessImageVariants::forUpload('feed_image', $post->image_path, $post->organization_id);
 
         if ($this->mode === 'publish') {
             $post->broadcastToAssociatedLoops($loopMessageService, $user);

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Jobs\ProcessImageVariants;
 use App\Models\FeedPost;
 use App\Services\UrlPreviewService;
 use App\Support\Feed\FeedMentions;
@@ -151,6 +152,12 @@ class EditFeedPost extends Component
             'scheduled_at' => $scheduledAtDb,
             'loop_message' => $this->loopMessage ?: null,
         ]);
+
+        // TASK-1927 — nouvelle image : sa version reduite, hors requete. Les
+        // variantes de l'ancienne sont retirees par `FeedPost::booted()`.
+        if ($this->image) {
+            ProcessImageVariants::forUpload('feed_image', $imagePath, $this->post->organization_id);
+        }
 
         // TASK-1880 — n'avertit que les personnes NOUVELLEMENT mentionnees
         // (identifiant d'evenement unique par annonce, cf. le job).

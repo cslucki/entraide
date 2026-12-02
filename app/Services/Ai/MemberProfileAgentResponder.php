@@ -16,6 +16,7 @@ use App\Support\Ai\AiPricingCatalog;
 use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\AiUsage;
+use App\Support\Ai\OrganizationAiSocle;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -91,6 +92,18 @@ class MemberProfileAgentResponder
         string $process,
         string $scenarioId = 'profile_agent_master',
     ): array {
+        // TASK-1929 correctif 3 (V1, Q7) — les deux reglages sont relus ICI,
+        // au moment de l'appel, pour les deux appelants : le chat visiteur
+        // deja ouvert et la reponse automatique en Boucle agent. Une page
+        // montee ou un job en file ne prolongent pas un reglage coupe depuis.
+        // Refus AVANT tout appel, y compris la reponse sans provider : la
+        // fonction est coupee, pas seulement son cout.
+        if (! $scope->organization->ai_profiles_enabled) {
+            throw AiRefusedException::featureDisabled();
+        }
+
+        OrganizationAiSocle::assertOn($scope->organization);
+
         $selection = $this->defaultProviderSelection();
 
         if ($selection === null) {

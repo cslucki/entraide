@@ -31,12 +31,12 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="{{ route('organization.admin.categories.edit', [$organization, $cat]) }}" class="text-xs text-indigo-600 hover:underline">@lang('navigation.org_admin_edit')</a>
+                    <x-admin.bouton-action icone="modifier" :href="route('organization.admin.categories.edit', [$organization, $cat])">@lang('navigation.org_admin_edit')</x-admin.bouton-action>
                     @if($cat->services_count === 0 && $cat->service_requests_count === 0)
                     <form method="POST" action="{{ route('organization.admin.categories.destroy', [$organization, $cat]) }}"
                           onsubmit="return confirm('Supprimer cette catégorie et ses compétences ?')">
                         @csrf @method('DELETE')
-                        <button class="text-xs text-red-500 hover:underline">@lang('navigation.org_admin_delete')</button>
+                        <x-admin.bouton-action variante="danger" icone="supprimer">@lang('navigation.org_admin_delete')</x-admin.bouton-action>
                     </form>
                     @endif
                 </div>

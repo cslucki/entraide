@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminAiConfigController;
 use App\Http\Controllers\Admin\AdminAiConstitutionController;
 use App\Http\Controllers\Admin\AdminAiInteractionController;
 use App\Http\Controllers\Admin\AdminAiMonetizationController;
+use App\Http\Controllers\Admin\AdminAiOrganizationConfigController;
 use App\Http\Controllers\Admin\AdminAiOrganizationsController;
 use App\Http\Controllers\Admin\AdminAiPromptController;
 use App\Http\Controllers\Admin\AdminAiQualityController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\AdminAiSupervisionController;
 use App\Http\Controllers\Admin\AdminAiTurnController;
 use App\Http\Controllers\Admin\AdminAiUsageController;
 use App\Http\Controllers\Admin\AdminAssignDataController;
+use App\Http\Controllers\Admin\AdminAssignLinksTypeController;
 use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminBlogTodoController;
 use App\Http\Controllers\Admin\AdminBugReportController;
@@ -49,6 +51,7 @@ use App\Http\Controllers\Admin\AdminOrganizationController;
 use App\Http\Controllers\Admin\AdminOrganizationRequestController;
 use App\Http\Controllers\Admin\AdminOutilsController;
 use App\Http\Controllers\Admin\AdminReferralController;
+use App\Http\Controllers\Admin\AdminRelancesController;
 use App\Http\Controllers\Admin\AdminRoadmapController;
 use App\Http\Controllers\Admin\AdminRootDestinationController;
 use App\Http\Controllers\Admin\AdminRssImportController;
@@ -58,6 +61,7 @@ use App\Http\Controllers\Admin\AdminScenarioPersonaController;
 use App\Http\Controllers\Admin\AdminShortcutController;
 use App\Http\Controllers\Admin\AdminSurveyController;
 use App\Http\Controllers\Admin\AdminSystemEmailTemplatesController;
+use App\Http\Controllers\Admin\AdminSystemNotificationTemplatesController;
 use App\Http\Controllers\Admin\AdminTagController;
 use App\Http\Controllers\Admin\AdminTestNotificationController;
 use App\Http\Controllers\Admin\AdminThemeController;
@@ -69,6 +73,10 @@ use App\Http\Controllers\Admin\OrgAcquisitionController;
 use App\Http\Controllers\Admin\OrgAdminController;
 use App\Http\Controllers\Admin\OrgCrmController;
 use App\Http\Controllers\Admin\OrgCrmTemplateController;
+use App\Http\Controllers\Admin\OrgEmailBulkSendingController;
+use App\Http\Controllers\Admin\OrgEmailLogsController;
+use App\Http\Controllers\Admin\OrgNewsletterController;
+use App\Http\Controllers\Admin\OrgRelancesController;
 use App\Http\Controllers\Admin\OrgWorkshopController;
 use App\Http\Controllers\Admin\OrgWorkshopRegistrantsController;
 use App\Http\Controllers\Admin\OrgWorkshopSessionController;
@@ -144,6 +152,7 @@ use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
+use App\Http\Controllers\RelanceSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\ReviewController;
@@ -159,6 +168,7 @@ use App\Http\Controllers\UserAiUsageController;
 use App\Http\Controllers\WorkshopInterestController;
 use App\Http\Controllers\WorkshopPageController;
 use App\Http\Controllers\WorkshopRegistrationController;
+use App\Http\Middleware\EnsureOrganizationAiSocle;
 use App\Http\Middleware\OrgAdminMiddleware;
 use App\Livewire\Admin\ImageOptimizer;
 use App\Livewire\Admin\QueueConsole;
@@ -173,6 +183,8 @@ use App\Livewire\MyFeedPosts;
 use App\Livewire\OrganizationFeed;
 use App\Livewire\ViewFeedPost;
 use App\Models\MemberAiProfile;
+use App\Support\Ai\AiFeature;
+use App\Support\Email\RelancesCiblees;
 use Illuminate\Foundation\Http\Middleware\HandlePrecognitiveRequests;
 use Illuminate\Support\Facades\Route;
 
@@ -210,6 +222,10 @@ Route::post('/locale/{locale}', [LocaleController::class, 'switch'])->name('loca
 Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
 Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
 Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+// TASK-1925 R3 — desinscription des relances ciblees, meme circuit (lien SIGNE, sans connexion).
+Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
 Route::get('/explorer', [ExplorerController::class, 'index'])->middleware(['auth', 'organization.member'])->name('explorer');
 Route::view('/about', 'about')->name('about');
 
@@ -550,6 +566,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
     // TASK-1883 — case « Newsletter hebdomadaire » des preferences.
     Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+    // TASK-1925 R3 — case « Relances » des preferences.
+    Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
     Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
     // TASK-1877 — « Notifications sur cet appareil », sur sa PROPRE page.
     // Declarees AVANT les routes `{notification}` par precaution d'ordre.
@@ -1165,6 +1183,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
     Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
     Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+    // TASK-1925 (demande Cyril, 01/12) — relances ciblees, page soeur de la newsletter.
+    Route::get('/relances', [AdminRelancesController::class, 'index'])->name('relances');
+    Route::post('/relances/apercu', [AdminRelancesController::class, 'preview'])->name('relances.preview');
+    // TASK-1925 R2 — envoi et suivi, sur le circuit de la newsletter.
+    Route::post('/relances', [AdminRelancesController::class, 'store'])->name('relances.store');
+    Route::get('/relances/{send}', [AdminRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+    Route::post('/relances/{send}/lot', [AdminRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+    Route::get('/relances/{send}/progression', [AdminRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
 
     // Email logs
     // TASK-1380 — supervision des notifications. Il COMPTE, il ne lit pas :
@@ -1221,6 +1247,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1809 (micro-sequence C) — apercu fidele : rendu REEL (theme +
     // interpolation de variables de demonstration), jamais un envoi.
     Route::post('/system-email-templates/{systemEmailTemplate}/preview', [AdminSystemEmailTemplatesController::class, 'preview'])->name('system-email-templates.preview');
+
+    // TASK-1921 — « Template notification système » : les textes des Push.
+    Route::get('/system-notification-templates', [AdminSystemNotificationTemplatesController::class, 'index'])->name('system-notification-templates');
+    Route::get('/system-notification-templates/view-all', [AdminSystemNotificationTemplatesController::class, 'viewAll'])->name('system-notification-templates.view-all');
+    Route::post('/system-notification-templates', [AdminSystemNotificationTemplatesController::class, 'store'])->name('system-notification-templates.store');
+    Route::get('/system-notification-templates/{systemNotificationTemplate}/edit', [AdminSystemNotificationTemplatesController::class, 'edit'])->name('system-notification-templates.edit');
+    Route::put('/system-notification-templates/{systemNotificationTemplate}', [AdminSystemNotificationTemplatesController::class, 'update'])->name('system-notification-templates.update');
 
     // IA Design Lab (test interne)
     Route::get('/ia-design-lab', [AdminIaDesignLabController::class, 'index'])->name('ia-design-lab');
@@ -1305,8 +1338,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/ai-config/shell', [AdminAiConfigController::class, 'updateShellConfig'])->name('ai-config.shell');
     // TASK-1429 (SW-1) : politique Shell Welcome par Organization (SuperAdmin).
     Route::post('/ai-config/guest-shell', [AdminAiConfigController::class, 'updateGuestShellConfig'])->name('ai-config.guest-shell');
-    // TASK-1500 : la configuration Shell Welcome par Organization a SA page (decision Cyril 10/09) ; le POST ci-dessus reste l'unique ecriture.
-    Route::get('/shell-welcome-config', [AdminAiConfigController::class, 'guestShellConfig'])->name('shell-welcome-config');
+    // TASK-1929 correctif 2 (decision Q10) : la page est supprimee, la
+    // politique Shell Welcome se regle sur « IA par Organization ». Le nom de
+    // route reste, en redirection permanente, pour les anciens liens.
+    Route::permanentRedirect('/shell-welcome-config', '/admin/ai-organizations')->name('shell-welcome-config');
 
     // Scenario packs (TASK-1240/TASK-1241) : un seul couple (pack, Organization)
     // a la fois, jamais d'action globale non bornee.
@@ -1325,6 +1360,22 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // TASK-1223 : cockpit IA/RAG plateforme — metadonnees par Organization,
     // jamais un contenu tenant ni une cle.
     Route::get('/ai-organizations', [AdminAiOrganizationsController::class, 'index'])->name('ai-organizations');
+    // TASK-1929 : « IA par Organization » — toutes les fonctions IA d'UNE
+    // Organization et leur etat calcule. Sans slug : selecteur (decision Q1).
+    Route::get('/ai-config-organisation/{organization?}', [AdminAiOrganizationConfigController::class, 'show'])->name('ai-config-organisation');
+    // TASK-1929 correctif 2 : les reglages SuperAdmin d'une Organization se
+    // posent ici (decisions Q3 revisee et Q9). Blog, assistant et Shell
+    // Welcome gardent leurs POST `ai-config.*`, appeles depuis cette page.
+    Route::put('/ai-config-organisation/{organization}/socle', [AdminAiOrganizationConfigController::class, 'updateSocle'])->name('ai-config-organisation.socle');
+    Route::put('/ai-config-organisation/{organization}/credential-mode', [AdminAiOrganizationConfigController::class, 'updateCredentialMode'])->name('ai-config-organisation.credential-mode');
+    Route::put('/ai-config-organisation/{organization}/profiles', [AdminAiOrganizationConfigController::class, 'updateProfiles'])->name('ai-config-organisation.profiles');
+    Route::put('/ai-config-organisation/{organization}/rerank', [AdminAiOrganizationConfigController::class, 'updateRerank'])->name('ai-config-organisation.rerank');
+    // TASK-1929 correctif 4 : un interrupteur par fonction de `AiFeature`.
+    Route::put('/ai-config-organisation/{organization}/features/{feature}', [AdminAiOrganizationConfigController::class, 'updateFeature'])
+        ->whereIn('feature', AiFeature::ALL)
+        ->name('ai-config-organisation.feature');
+    // TASK-1929 correctif 5 : la recherche semantique (RAG) passe en base.
+    Route::put('/ai-config-organisation/{organization}/semantic-search', [AdminAiOrganizationConfigController::class, 'updateSemanticSearch'])->name('ai-config-organisation.semantic-search');
     // TASK-1487 (AI Quality Q2) : la MEME lecture, agregee plateforme, avec un
     // filtre Organization. Aucune conversation, aucune cle, aucun secret.
     Route::get('/ai-quality', [AdminAiQualityController::class, 'index'])->name('ai-quality');
@@ -1470,6 +1521,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/outils/assign-data/{dataset}', [AdminAssignDataController::class, 'detail'])->name('outils.assign-data.detail');
     Route::post('/outils/assign-data/preview', [AdminAssignDataController::class, 'preview'])->name('outils.assign-data.preview');
     Route::post('/outils/assign-data/assign', [AdminAssignDataController::class, 'assign'])->name('outils.assign-data.assign');
+    // TASK-1928 — « Assigner liens URL » : le type des « Autres liens » des
+    // profils, toutes Organizations. L'apercu du lot est un GET : il n'ecrit
+    // rien, et un refus de validation a l'ecriture peut y revenir.
+    Route::get('/outils/assign-links-type', [AdminAssignLinksTypeController::class, 'index'])->name('outils.assign-links-type');
+    Route::post('/outils/assign-links-type/update', [AdminAssignLinksTypeController::class, 'update'])->name('outils.assign-links-type.update');
+    Route::get('/outils/assign-links-type/preview', [AdminAssignLinksTypeController::class, 'preview'])->name('outils.assign-links-type.preview');
+    Route::post('/outils/assign-links-type/apply', [AdminAssignLinksTypeController::class, 'apply'])->name('outils.assign-links-type.apply');
     // TASK-1740 — diagnostiquer le Push et s'envoyer une notification de test.
     //
     // Dans le groupe `admin`, donc reserve a l'administration. L'outil
@@ -1708,6 +1766,10 @@ Route::prefix('/org/{organization}')
         Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
         Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');
         Route::post('/newsletter/desinscription/{compte}/annuler', [NewsletterSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.undo');
+        // TASK-1925 R3 — desinscription des relances, scopee a l'organisation du membre.
+        Route::get('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'show'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe');
+        Route::post('/relances/desinscription/{compte}', [RelanceSubscriptionController::class, 'destroy'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.confirm');
+        Route::post('/relances/desinscription/{compte}/annuler', [RelanceSubscriptionController::class, 'resubscribe'])->withoutMiddleware(['auth', 'organization.member'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('relances.unsubscribe.undo');
         // TASK-1442 — SW-8a : la surface publique du Shell Welcome (lecture pure + premier geste). Distincte du Shell membre.
         Route::get('/shell', [GuestShellController::class, 'show'])->middleware('throttle:60,1')->name('shell.show');
         Route::post('/shell/message', [GuestShellController::class, 'message'])->middleware('throttle:30,1')->name('shell.message');
@@ -1986,6 +2048,8 @@ Route::prefix('/org/{organization}')
             Route::get('/notifications/preferences', [NotificationPreferenceController::class, 'edit'])->name('notifications.preferences.edit');
             Route::post('/notifications/preferences', [NotificationPreferenceController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.update');
             Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
+            // TASK-1925 R3 — case « Relances » des preferences.
+            Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
             Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
             // TASK-1877 — meme page « cet appareil », forme Organization.
             Route::get('/notifications/appareil', [NotificationDeviceController::class, 'edit'])->name('notifications.device.edit');
@@ -2456,6 +2520,39 @@ Route::prefix('/org/{organization}')
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/accept', [OrgAdminController::class, 'acceptLoopJoinRequest'])->name('loops.join-requests.accept');
                 Route::post('/loops/{loop}/join-requests/{joinRequest}/reject', [OrgAdminController::class, 'rejectLoopJoinRequest'])->name('loops.join-requests.reject');
                 Route::get('/messages', [OrgAdminController::class, 'messages'])->name('messages');
+                // TASK-1924 L3 — les emails envoyes de l'Organization. {emailLog}
+                // est resolu DANS l'Organization par le controller (404 ailleurs).
+                Route::get('/email-logs', [OrgEmailLogsController::class, 'index'])->name('email-logs');
+                Route::get('/email-logs/{emailLog}', [OrgEmailLogsController::class, 'show'])->name('email-logs.show');
+                // TASK-1924 L5 — la newsletter de l'Organization, avec SON modele.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/newsletter', [OrgNewsletterController::class, 'index'])->name('newsletter');
+                Route::post('/newsletter/apercu', [OrgNewsletterController::class, 'preview'])->name('newsletter.preview');
+                Route::post('/newsletter', [OrgNewsletterController::class, 'store'])->name('newsletter.store');
+                Route::post('/newsletter/modele', [OrgNewsletterController::class, 'createTemplate'])->name('newsletter.template.create');
+                Route::get('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'editTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.edit');
+                Route::put('/newsletter/modele/{locale}', [OrgNewsletterController::class, 'updateTemplate'])->whereIn('locale', OrgNewsletterController::LANGUES)->name('newsletter.template.update');
+                Route::get('/newsletter/{send}', [OrgNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
+                Route::post('/newsletter/{send}/lot', [OrgNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
+                Route::get('/newsletter/{send}/progression', [OrgNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
+                // TASK-1925 R4 — les relances de l'Organization, avec SES textes.
+                // {send} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/relances', [OrgRelancesController::class, 'index'])->name('relances');
+                Route::post('/relances/apercu', [OrgRelancesController::class, 'preview'])->name('relances.preview');
+                Route::post('/relances', [OrgRelancesController::class, 'store'])->name('relances.store');
+                Route::post('/relances/modele/{public}', [OrgRelancesController::class, 'createTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->name('relances.template.create');
+                Route::get('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'editTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.edit');
+                Route::put('/relances/modele/{public}/{locale}', [OrgRelancesController::class, 'updateTemplate'])->whereIn('public', array_keys(RelancesCiblees::MODELES))->whereIn('locale', OrgRelancesController::LANGUES)->name('relances.template.update');
+                Route::get('/relances/{send}', [OrgRelancesController::class, 'show'])->whereUuid('send')->name('relances.show');
+                Route::post('/relances/{send}/lot', [OrgRelancesController::class, 'batch'])->whereUuid('send')->name('relances.batch');
+                Route::get('/relances/{send}/progression', [OrgRelancesController::class, 'progress'])->whereUuid('send')->name('relances.progress');
+                // TASK-1924 L4 — « Envoi emails » de l'Organization, vers ses seuls
+                // membres. {bulkEmailSend} est resolu DANS l'Organization (404 ailleurs).
+                Route::get('/email-bulksending', [OrgEmailBulkSendingController::class, 'index'])->name('email-bulksending');
+                Route::post('/email-bulksending/preview', [OrgEmailBulkSendingController::class, 'preview'])->name('email-bulksending.preview');
+                Route::post('/email-bulksending', [OrgEmailBulkSendingController::class, 'store'])->name('email-bulksending.store');
+                Route::get('/email-bulksending/{bulkEmailSend}', [OrgEmailBulkSendingController::class, 'show'])->name('email-bulksending.show');
+                Route::post('/email-bulksending/{bulkEmailSend}/batch', [OrgEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');
@@ -2543,20 +2640,19 @@ Route::prefix('/org/{organization}')
                 Route::get('/identity', [OrgAdminController::class, 'identity'])->name('identity');
                 Route::post('/identity', [OrgAdminController::class, 'updateIdentity'])->name('identity.update');
 
-                // TASK-1212 : configuration IA du tenant (provider, modele, credential, budget)
-                Route::get('/ai', [OrgAdminController::class, 'ai'])->name('ai');
-                Route::put('/ai', [OrgAdminController::class, 'updateAi'])->name('ai.update');
-                // TASK-1229 : override d'Organization du credit IA par utilisateur
-                // (reglage plateforme / valeur propre / illimite), trace.
-                Route::put('/ai/user-credit', [OrgAdminController::class, 'updateAiUserCredit'])->name('ai.user-credit.update');
-                // TASK-1306 : qui gere le credential (plateforme / Organization).
-                // Reserve au SuperAdmin, protection serveur dans le controller —
-                // jamais seulement un masquage cote vue.
-                Route::put('/ai/credential-mode', [OrgAdminController::class, 'updateAiCredentialMode'])->name('ai.credential-mode.update');
-                // TASK-1693 bug AS : « Agents profil IA », rapatrie depuis
-                // /admin/ai-config. Reserve au SuperAdmin, garde dans le
-                // controller — jamais seulement un masquage cote vue.
-                Route::put('/ai/profiles', [OrgAdminController::class, 'updateAiProfiles'])->name('ai.profiles.update');
+                // TASK-1929 correctif 3 : les pages IA suivent le socle (404 a l'admin
+                // d'Organization quand il est coupe ; le SuperAdmin passe).
+                Route::middleware(EnsureOrganizationAiSocle::class)->group(function () {
+                    // TASK-1212 : configuration IA du tenant (provider, modele, credential, budget)
+                    Route::get('/ai', [OrgAdminController::class, 'ai'])->name('ai');
+                    Route::put('/ai', [OrgAdminController::class, 'updateAi'])->name('ai.update');
+                    // TASK-1229 : override d'Organization du credit IA par utilisateur
+                    // (reglage plateforme / valeur propre / illimite), trace.
+                    Route::put('/ai/user-credit', [OrgAdminController::class, 'updateAiUserCredit'])->name('ai.user-credit.update');
+                    // TASK-1929 correctif 2 : le mode de cle (TASK-1306) et l'agent
+                    // du profil (TASK-1693) se reglent sur la page SuperAdmin
+                    // « IA par Organization » (admin.ai-config-organisation.*).
+                });
 
                 // Design
                 Route::get('/homepage', [OrgAdminController::class, 'homepage'])->name('homepage');
@@ -2571,69 +2667,72 @@ Route::prefix('/org/{organization}')
                 Route::delete('/themes/{theme}', [OrgAdminController::class, 'themesDestroy'])->name('themes.destroy');
                 Route::post('/themes/{theme}/assign', [OrgAdminController::class, 'themesAssign'])->name('themes.assign');
 
-                // AI
-                // TASK-1223 : hub « IA & connaissances » — l'etat du systeme
-                // IA de l'Organization en une page, liens vers les consoles.
-                Route::get('/ai-cockpit', [OrgAdminController::class, 'aiCockpit'])->name('ai-cockpit');
-                // TASK-1227 : « Comportement IA » — Constitution (lecture
-                // seule), doctrine de l'Organization (versionnee), couverture
-                // du systeme nerveux, bac a sable reel « tester sans publier ».
-                // TASK-1481 — le PLAN de la gouvernance IA : une page READ ONLY
-                // qui nomme chaque autorite, son niveau, si cet Admin peut la
-                // changer, et l'ecran qui la gouverne. Aucune ecriture, aucune
-                // autorite nouvelle — un plan de situation.
-                Route::get('/ai-map', [OrgAdminController::class, 'aiMap'])->name('ai-map');
-                Route::get('/ai-behavior', [OrgAdminController::class, 'aiBehavior'])->name('ai-behavior');
-                Route::put('/ai-behavior/doctrine', [OrgAdminController::class, 'updateAiDoctrine'])->name('ai-behavior.doctrine.update');
-                Route::delete('/ai-behavior/doctrine', [OrgAdminController::class, 'withdrawAiDoctrine'])->name('ai-behavior.doctrine.withdraw');
-                // TASK-1348 — Constitution de CETTE Organization. L'Organization
-                // vient du route model binding : la cible reste explicite meme
-                // pour un Super Admin, qui ne peut ecrire que sur celle qu'il a
-                // ouverte.
-                Route::put('/ai-behavior/constitution', [OrgAdminController::class, 'updateAiConstitution'])->name('ai-behavior.constitution.update');
-                Route::delete('/ai-behavior/constitution', [OrgAdminController::class, 'withdrawAiConstitution'])->name('ai-behavior.constitution.withdraw');
-                // TASK-1349 — page DEDIEE a la Constitution de l'organisation.
-                // Elle partage l'autorite d'ecriture ci-dessus : seul l'ecran
-                // change, jamais la logique de versionnement.
-                Route::get('/constitution', [OrgAdminController::class, 'aiConstitution'])->name('constitution');
-                Route::put('/constitution/publication', [OrgAdminController::class, 'updateAiConstitutionPublication'])->name('constitution.publication');
-                Route::post('/ai-behavior/sandbox', [OrgAdminController::class, 'sandboxAiDoctrine'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-behavior.sandbox');
-                // TASK-1533 — AI Context Inspector V0 : voir la plomberie
-                // reelle pendant qu'elle fonctionne. Meme surface pour l'Admin
-                // Organization et le SuperAdmin (OrgAdminMiddleware), jamais un
-                // second ecran plateforme. Meme limiteur que le bac a sable :
-                // une question posee ici est un VRAI appel IA.
-                Route::get('/ai-context-inspector', [OrgAdminController::class, 'aiContextInspector'])->name('ai-context-inspector');
-                Route::post('/ai-context-inspector', [OrgAdminController::class, 'runAiContextInspector'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-context-inspector.run');
-                Route::get('/ai-supervision', [OrgAdminController::class, 'aiSupervision'])->name('ai-supervision');
-                Route::get('/member-ai-profiles', [OrgAdminController::class, 'memberAiProfiles'])->name('member-ai-profiles');
-                Route::get('/ai-interactions', [OrgAdminController::class, 'aiInteractions'])->name('ai-interactions');
-                // TASK-1217 : console RAG read-only — ce que l'IA connait des
-                // Dossiers de cette Organization, et si l'index est sain.
-                Route::get('/ai-knowledge', [OrgAdminController::class, 'aiKnowledge'])->name('ai-knowledge');
-                // TASK-1226 : fragment de rafraichissement de l'Observatoire
-                // (polling leger, read-only, meme middleware que la page).
-                Route::get('/ai-knowledge/live', [OrgAdminController::class, 'aiKnowledgeLive'])->middleware('throttle:120,1')->name('ai-knowledge.live');
-                // TASK-1307 : inspecter les extraits REELLEMENT indexes d'une
-                // source (metadonnees + contenu des chunks, jamais le vecteur
-                // embedding) — read-only, 0 appel provider.
-                Route::get('/ai-knowledge/sources/{type}/{source}', [OrgAdminController::class, 'aiKnowledgeSourceChunks'])
-                    ->whereIn('type', ['article', 'file'])
-                    ->name('ai-knowledge.source');
-                // TASK-1307 : recherche documentaire BRUTE (pgvector, sans
-                // generation LLM) depuis la console — diagnostic deterministe
-                // du retrieval reel, borne a un embedding de requete par appel.
-                Route::get('/ai-knowledge/search', [OrgAdminController::class, 'aiKnowledgeSearch'])
-                    ->middleware('throttle:20,1')
-                    ->name('ai-knowledge.search');
-                // TASK-1219 : console de consommation IA read-only — ce que la
-                // garde economique compte deja pour cette Organization.
-                Route::get('/ai-consumption', [OrgAdminController::class, 'aiConsumption'])->name('ai-consumption');
-                // TASK-1487 (AI Quality Q2) : « Qualite IA » — la console
-                // SŒUR de la consommation. L'une dit COMBIEN, l'autre dit si
-                // l'on SAIT que ca aide. Read-only, borne a cette
-                // Organization, jamais une conversation.
-                Route::get('/ai-quality', [OrgAdminController::class, 'aiQuality'])->name('ai-quality');
+                // TASK-1929 correctif 3 : meme garde que l'ecran « Intelligence artificielle ».
+                Route::middleware(EnsureOrganizationAiSocle::class)->group(function () {
+                    // AI
+                    // TASK-1223 : hub « IA & connaissances » — l'etat du systeme
+                    // IA de l'Organization en une page, liens vers les consoles.
+                    Route::get('/ai-cockpit', [OrgAdminController::class, 'aiCockpit'])->name('ai-cockpit');
+                    // TASK-1227 : « Comportement IA » — Constitution (lecture
+                    // seule), doctrine de l'Organization (versionnee), couverture
+                    // du systeme nerveux, bac a sable reel « tester sans publier ».
+                    // TASK-1481 — le PLAN de la gouvernance IA : une page READ ONLY
+                    // qui nomme chaque autorite, son niveau, si cet Admin peut la
+                    // changer, et l'ecran qui la gouverne. Aucune ecriture, aucune
+                    // autorite nouvelle — un plan de situation.
+                    Route::get('/ai-map', [OrgAdminController::class, 'aiMap'])->name('ai-map');
+                    Route::get('/ai-behavior', [OrgAdminController::class, 'aiBehavior'])->name('ai-behavior');
+                    Route::put('/ai-behavior/doctrine', [OrgAdminController::class, 'updateAiDoctrine'])->name('ai-behavior.doctrine.update');
+                    Route::delete('/ai-behavior/doctrine', [OrgAdminController::class, 'withdrawAiDoctrine'])->name('ai-behavior.doctrine.withdraw');
+                    // TASK-1348 — Constitution de CETTE Organization. L'Organization
+                    // vient du route model binding : la cible reste explicite meme
+                    // pour un Super Admin, qui ne peut ecrire que sur celle qu'il a
+                    // ouverte.
+                    Route::put('/ai-behavior/constitution', [OrgAdminController::class, 'updateAiConstitution'])->name('ai-behavior.constitution.update');
+                    Route::delete('/ai-behavior/constitution', [OrgAdminController::class, 'withdrawAiConstitution'])->name('ai-behavior.constitution.withdraw');
+                    // TASK-1349 — page DEDIEE a la Constitution de l'organisation.
+                    // Elle partage l'autorite d'ecriture ci-dessus : seul l'ecran
+                    // change, jamais la logique de versionnement.
+                    Route::get('/constitution', [OrgAdminController::class, 'aiConstitution'])->name('constitution');
+                    Route::put('/constitution/publication', [OrgAdminController::class, 'updateAiConstitutionPublication'])->name('constitution.publication');
+                    Route::post('/ai-behavior/sandbox', [OrgAdminController::class, 'sandboxAiDoctrine'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-behavior.sandbox');
+                    // TASK-1533 — AI Context Inspector V0 : voir la plomberie
+                    // reelle pendant qu'elle fonctionne. Meme surface pour l'Admin
+                    // Organization et le SuperAdmin (OrgAdminMiddleware), jamais un
+                    // second ecran plateforme. Meme limiteur que le bac a sable :
+                    // une question posee ici est un VRAI appel IA.
+                    Route::get('/ai-context-inspector', [OrgAdminController::class, 'aiContextInspector'])->name('ai-context-inspector');
+                    Route::post('/ai-context-inspector', [OrgAdminController::class, 'runAiContextInspector'])->middleware('throttle:ai-doctrine-sandbox')->name('ai-context-inspector.run');
+                    Route::get('/ai-supervision', [OrgAdminController::class, 'aiSupervision'])->name('ai-supervision');
+                    Route::get('/member-ai-profiles', [OrgAdminController::class, 'memberAiProfiles'])->name('member-ai-profiles');
+                    Route::get('/ai-interactions', [OrgAdminController::class, 'aiInteractions'])->name('ai-interactions');
+                    // TASK-1217 : console RAG read-only — ce que l'IA connait des
+                    // Dossiers de cette Organization, et si l'index est sain.
+                    Route::get('/ai-knowledge', [OrgAdminController::class, 'aiKnowledge'])->name('ai-knowledge');
+                    // TASK-1226 : fragment de rafraichissement de l'Observatoire
+                    // (polling leger, read-only, meme middleware que la page).
+                    Route::get('/ai-knowledge/live', [OrgAdminController::class, 'aiKnowledgeLive'])->middleware('throttle:120,1')->name('ai-knowledge.live');
+                    // TASK-1307 : inspecter les extraits REELLEMENT indexes d'une
+                    // source (metadonnees + contenu des chunks, jamais le vecteur
+                    // embedding) — read-only, 0 appel provider.
+                    Route::get('/ai-knowledge/sources/{type}/{source}', [OrgAdminController::class, 'aiKnowledgeSourceChunks'])
+                        ->whereIn('type', ['article', 'file'])
+                        ->name('ai-knowledge.source');
+                    // TASK-1307 : recherche documentaire BRUTE (pgvector, sans
+                    // generation LLM) depuis la console — diagnostic deterministe
+                    // du retrieval reel, borne a un embedding de requete par appel.
+                    Route::get('/ai-knowledge/search', [OrgAdminController::class, 'aiKnowledgeSearch'])
+                        ->middleware('throttle:20,1')
+                        ->name('ai-knowledge.search');
+                    // TASK-1219 : console de consommation IA read-only — ce que la
+                    // garde economique compte deja pour cette Organization.
+                    Route::get('/ai-consumption', [OrgAdminController::class, 'aiConsumption'])->name('ai-consumption');
+                    // TASK-1487 (AI Quality Q2) : « Qualite IA » — la console
+                    // SŒUR de la consommation. L'une dit COMBIEN, l'autre dit si
+                    // l'on SAIT que ca aide. Read-only, borne a cette
+                    // Organization, jamais une conversation.
+                    Route::get('/ai-quality', [OrgAdminController::class, 'aiQuality'])->name('ai-quality');
+                });
 
                 // Stats
                 Route::get('/stats/login-history', [OrgAdminController::class, 'loginHistory'])->name('stats.login-history');

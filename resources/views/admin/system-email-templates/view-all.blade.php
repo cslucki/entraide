@@ -83,6 +83,10 @@
                                 <span class="text-gray-500 dark:text-gray-400">{{ __('admin.system_email_view_all_subject') }} :</span>
                                 <span data-system-email-view-all-subject>{{ $item['subject'] }}</span>
                             </p>
+                            {{-- TASK-1922 — dans ces gabarits, les variables de base sont celles de l'auteur. --}}
+                            @if(in_array($gabarit->slug, \App\Services\EmailerService::GABARITS_OU_FIRST_NAME_DESIGNE_L_AUTEUR, true))
+                                <p class="mt-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-300" data-system-email-base-vars-author>{{ __('admin.system_email_base_vars_author') }}</p>
+                            @endif
                         </div>
                         <a href="{{ route('admin.system-email-templates.edit', $gabarit) }}"
                            class="shrink-0 text-sm text-indigo-600 hover:underline dark:text-indigo-400">

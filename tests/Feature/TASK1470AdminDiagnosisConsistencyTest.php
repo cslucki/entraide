@@ -131,9 +131,8 @@ class TASK1470AdminDiagnosisConsistencyTest extends TestCase
         $expected = GuestShellDiagnosis::fromStatusAndReasons(GuestShellState::MISCONFIGURED, ['platform_ceiling_unset']);
 
         $htmls = [
-            // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-            'ai-config' => $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent(),
-            'shell-welcome' => $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent(),
+            // TASK-1929 : le reglage Shell Welcome vit sur la page « IA par Organization ».
+            'ai-config' => $this->pageIaOrganization(),
             'org-consumption' => $this->actingAs($this->orgAdminA)
                 ->get(route('organization.admin.ai-consumption', ['organization' => $this->organizationA->slug]))
                 ->assertOk()->getContent(),
@@ -145,6 +144,21 @@ class TASK1470AdminDiagnosisConsistencyTest extends TestCase
             $this->assertStringContainsString(e((string) $expected['cause']), $html, $surface.' : cause');
             $this->assertStringContainsString(e((string) $expected['action']), $html, $surface.' : geste');
         }
+
+        // Le cockpit Shell Welcome ne porte plus le formulaire (decision Q9) :
+        // il nomme le MEME diagnostic, par sa cle et son libelle, et renvoie
+        // a la page ou se trouvent la cause et le geste.
+        $cockpit = $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-guest-shell-diag="platform_ceiling_unset"', $cockpit);
+        $this->assertStringContainsString(e((string) $expected['label']), $cockpit);
+    }
+
+    private function pageIaOrganization(): string
+    {
+        return $this->actingAs($this->superAdmin)
+            ->get(route('admin.ai-config-organisation', $this->organizationA))
+            ->assertOk()
+            ->getContent();
     }
 
     /** Un Shell eteint par choix se lit pareil partout : un etat, pas une panne. */
@@ -152,9 +166,10 @@ class TASK1470AdminDiagnosisConsistencyTest extends TestCase
     {
         $expected = GuestShellDiagnosis::fromStatusAndReasons(GuestShellState::DISABLED, ['disabled']);
 
-        foreach (['admin.shell-welcome-config', 'admin.guest-shell'] as $route) {
-            $html = $this->actingAs($this->superAdmin)->get(route($route))->assertOk()->getContent();
+        // B est l'Organization eteinte par choix.
+        $pageB = $this->actingAs($this->superAdmin)->get(route('admin.ai-config-organisation', $this->organizationB))->assertOk()->getContent();
 
+        foreach (['ai-config-organisation' => $pageB, 'guest-shell' => $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent()] as $route => $html) {
             $this->assertStringContainsString('data-guest-shell-diag="disabled"', $html, $route);
             $this->assertStringContainsString(e((string) $expected['label']), $html, $route);
         }
@@ -172,12 +187,14 @@ class TASK1470AdminDiagnosisConsistencyTest extends TestCase
         $setting->save();
         $expected = GuestShellDiagnosis::fromStatusAndReasons(GuestShellState::NO_CREDENTIAL, ['api_key_missing']);
 
-        foreach (['admin.shell-welcome-config', 'admin.guest-shell'] as $route) {
-            $html = $this->actingAs($this->superAdmin)->get(route($route))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
+        $this->assertStringContainsString('data-guest-shell-diag="api_key_missing"', $html);
+        $this->assertStringContainsString(e((string) $expected['action']), $html);
 
-            $this->assertStringContainsString('data-guest-shell-diag="api_key_missing"', $html, $route);
-            $this->assertStringContainsString(e((string) $expected['action']), $html, $route);
-        }
+        // Le cockpit nomme le meme diagnostic et renvoie a la page qui porte le geste.
+        $cockpit = $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-guest-shell-diag="api_key_missing"', $cockpit);
+        $this->assertStringContainsString(e((string) $expected['label']), $cockpit);
     }
 
     // =====================================================================
@@ -197,8 +214,8 @@ class TASK1470AdminDiagnosisConsistencyTest extends TestCase
         $setting->save();
 
         $htmls = [
-            // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-            'ai-config' => $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent(),
+            // TASK-1929 : le reglage Shell Welcome vit sur la page « IA par Organization ».
+            'ai-config' => $this->pageIaOrganization(),
             'shell-welcome' => $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent(),
             'org-consumption' => $this->actingAs($this->orgAdminA)
                 ->get(route('organization.admin.ai-consumption', ['organization' => $this->organizationA->slug]))

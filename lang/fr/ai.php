@@ -680,6 +680,9 @@ return [
     'offers_back' => 'Retour à mes usages IA',
     'offers_no_payment' => 'Page d\'information — aucun paiement, aucune saisie de carte.',
     'refusal_temporarily_unavailable' => 'L\'IA est temporairement indisponible pour cette Organization.',
+    // TASK-1929 correctif 3 — fonction coupee pour l'Organization, relue au moment de l'appel.
+    'refusal_feature_disabled' => 'Cette fonction IA est désactivée pour cette organisation.',
+    'refusal_socle_off' => 'L\'IA n\'est pas activée pour cette organisation.',
 
     // TASK-1819 — refus de DEBIT, le seul temporaire du lot (:seconds).
     'refusal_rate_limited' => '{0} Trop de demandes IA à la suite : réessayez dans un instant.|{1} Trop de demandes IA à la suite : réessayez dans :seconds seconde.|[2,*] Trop de demandes IA à la suite : réessayez dans :seconds secondes.',
@@ -859,7 +862,9 @@ return [
     // produit : elles sont desormais remplacees par celle-ci. Les
     // RuntimeException, elles, portent deja un message traduit destine au
     // membre (`shell_turn_in_progress`) et passent INCHANGEES.
-    'shell_unavailable_notice' => 'BouclePro IA n\'est pas disponible pour le moment. Si cela persiste, prévenez un administrateur de votre organisation.',
+    'shell_unavailable_notice' => 'BouclePro IA n\'est pas disponible pour le moment. Si cela persiste, préviens un administrateur de ton organisation.',
+    // TASK-1929 correctif 3 — assistant deja ouvert, coupe depuis (Organization ou page).
+    'shell_switched_off_notice' => 'BouclePro IA n\'est plus proposé ici. Recharge la page.',
     // TASK-1350 : « Organization » etait visible en francais. Le comportement
     // ne change pas — cette phrase reste l'indisponibilite EXPLICITE du cas ou
     // aucun prompt actif n'existe — seul le vocabulaire est corrige.

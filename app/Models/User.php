@@ -228,6 +228,8 @@ class User extends Authenticatable implements MustVerifyEmail
             'banned_at' => 'datetime',
             'login_blocked_at' => 'datetime',
             'newsletter_unsubscribed_at' => 'datetime',
+            // TASK-1925 R3 — desinscription des relances ciblees.
+            'reminders_unsubscribed_at' => 'datetime',
             // TASK-1716 — deliberement HORS `$fillable`, comme `approved_at`
             // (T1714) et `must_set_password` (T1659). Ce sont des drapeaux de
             // cycle de vie : seul `ProfileController::close()` les pose, et
@@ -409,6 +411,54 @@ class User extends Authenticatable implements MustVerifyEmail
     public function publicDisplayName(): string
     {
         return $this->isDeactivated() ? __('profile.deactivated_user') : $this->fullName;
+    }
+
+    /**
+     * TASK-1922 — le prénom d'une personne, tel qu'un email le dit.
+     *
+     * Le prénom tel que saisi. Sans prénom, le nom tel que saisi, sans le
+     * découper ni le convertir : un nom d'association ou un nom à l'envers
+     * resterait juste (décision Cyril, 30/11). Un compte désactivé ne révèle
+     * jamais son nom. Même règle que l'idiome des envois existants
+     * (`EvaluationInviteMailer`, `FeedCommentMailer`) : jamais une chaîne vide,
+     * sans quoi `EmailerService::interpolate()` laisserait le jeton brut.
+     */
+    public function publicFirstName(): string
+    {
+        if ($this->isDeactivated()) {
+            return __('profile.deactivated_user');
+        }
+
+        $prenom = trim((string) $this->first_name);
+        if ($prenom !== '') {
+            return $prenom;
+        }
+
+        $nom = trim((string) $this->name);
+
+        return $nom !== '' ? $nom : __('profile.deactivated_user');
+    }
+
+    /**
+     * TASK-1922 — « Prénom I. », pour nommer une personne à sa 1re mention
+     * dans un email (« Cyril S. vous a écrit »).
+     *
+     * L'initiale est la 1re lettre du nom, en majuscule : « Jean de La
+     * Fontaine » donne « Jean D. » (décision Cyril, 30/11). Sans prénom, c'est
+     * le nom tel que saisi, comme `publicFirstName()`. Sans nom, le prénom seul.
+     */
+    public function publicShortName(): string
+    {
+        $prenom = trim((string) $this->first_name);
+        if ($this->isDeactivated() || $prenom === '') {
+            return $this->publicFirstName();
+        }
+
+        if (preg_match('/\p{L}/u', (string) $this->name, $lettre) !== 1) {
+            return $prenom;
+        }
+
+        return $prenom.' '.mb_strtoupper($lettre[0]).'.';
     }
 
     public function publicAvatarUrl(): ?string

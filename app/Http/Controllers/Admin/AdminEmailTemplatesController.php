@@ -8,6 +8,7 @@ use App\Models\EmailTemplate;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\EmailerService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Bus;
@@ -190,11 +191,21 @@ class AdminEmailTemplatesController extends Controller
         };
     }
 
-    public function show(EmailTemplate $emailTemplate): View
+    public function show(Request $request, EmailTemplate $emailTemplate): View
     {
         $emailTemplate->load(['logs' => fn ($q) => $q->latest()->limit(10)]);
 
-        return view('admin.email-templates.show', compact('emailTemplate'));
+        // TASK-1926 (Cyril, 01/12) — l'email en WYSIWYG, avec les onglets de
+        // l'editeur : variables interpolees avec celles de l'administrateur,
+        // comme l'apercu de `preview()`.
+        $emailer = app(EmailerService::class);
+        $variables = $emailer->availableVariables($request->user());
+
+        return view('admin.email-templates.show', [
+            'emailTemplate' => $emailTemplate,
+            'apercuSujet' => $emailer->interpolateSubject((string) $emailTemplate->subject, $variables),
+            'apercuHtml' => $emailer->interpolate((string) $emailTemplate->content_html, $variables),
+        ]);
     }
 
     public function edit(EmailTemplate $emailTemplate): View
@@ -247,13 +258,28 @@ class AdminEmailTemplatesController extends Controller
             ->with('success', __('admin.emailer_deleted'));
     }
 
-    public function preview(Request $request): string
+    /**
+     * TASK-1923 C10 (demande Cyril, 01/12) — l'aperçu de l'éditeur : le modèle
+     * interpolé avec les variables de l'administrateur, exactement comme
+     * `EmailerService::sendFromTemplate()` le fait pour chaque destinataire.
+     * Il part sans habillage : `html` est à la fois le code simple et le HTML
+     * complet. N'envoie rien. (Jusqu'ici, ce point renvoyait le texte brut
+     * et aucun écran ne l'appelait.)
+     */
+    public function preview(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'content' => 'required|string',
+            'subject' => 'nullable|string|max:255',
         ]);
 
-        return $validated['content'];
+        $emailer = app(EmailerService::class);
+        $variables = $emailer->availableVariables($request->user());
+
+        return response()->json([
+            'subject' => $emailer->interpolateSubject((string) ($validated['subject'] ?? ''), $variables),
+            'html' => $emailer->interpolate($validated['content'], $variables),
+        ]);
     }
 
     public function sendForm(EmailTemplate $emailTemplate): View

@@ -51,12 +51,24 @@ class LoopEventPresenter
             'is_past' => $event->isPast(),
             'cancelled_at' => $event->cancelled_at,
             'author' => $event->creator?->publicDisplayName() ?? __('events.unknown_author'),
+            // TASK-1926 C3 (demande Cyril, 01/12) — l'avatar de l'organisateur et
+            // un lien vers son profil, dans l'agenda. Le lien n'est offert que
+            // la ou le profil s'ouvrirait (`ProfileController::show()`) : une
+            // personne de cette Organization, ni desactivee ni bannie.
+            'creator' => $event->creator,
+            'creator_has_profile' => $event->creator !== null
+                && ! $event->creator->isDeactivated()
+                && $event->creator->organization_id === $event->organization_id,
             'loop_id' => $event->loop_id,
             'loop_name' => $loop?->name,
             'counts' => $counts,
             'my_response' => $this->events->responseOf($user, $event),
             'can_respond' => $loop !== null && $this->events->canRespondTo($user, $event, $loop),
             'can_manage' => $loop !== null && $this->events->canManageEvent($user, $event, $loop),
+            // TASK-1926 C2 — le rythme d'une serie (`weekly`…), NULL pour une
+            // rencontre unique ; et le droit d'en faire une copie.
+            'recurrence' => $event->recurrence,
+            'can_duplicate' => $loop !== null && $this->events->canDuplicate($user, $event, $loop),
             'can_delete' => $loop !== null
                 && $this->events->canManageEvent($user, $event, $loop)
                 && $counts['going'] + $counts['maybe'] + $counts['not_going'] === 0,

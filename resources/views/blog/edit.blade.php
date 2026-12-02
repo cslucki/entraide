@@ -1155,8 +1155,10 @@
 
                 {{-- Questionner selection card --}}
                 {{-- TASK-1693 bug AF — la carte ne s'offre que si l'IA est
-                     utilisable pour cette Organization. --}}
-                @if($_aiGate->availableHere())
+                     utilisable pour cette Organization.
+                     TASK-1929 correctif 4 : et l'interrupteur « Explorateur du
+                     Blog », qui porte le choix de methode. --}}
+                @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::BLOG_EXPLORER))
                 <div
                     data-ai-selection-card
                     x-data="blogMethodSelectionCard({
@@ -1275,7 +1277,9 @@
                 ->where('organization_id', $post->organization_id)
                 ->exists();
         @endphp
-        @if($_aiGate->availableHere() || $_questionnementsExistants)
+        {{-- TASK-1929 correctif 4 : explorateur coupe, les questionnements
+             existants restent lisibles. --}}
+        @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::BLOG_EXPLORER) || $_questionnementsExistants)
         <div
             data-ai-explorer-notes
             x-data="blogExplorerCard({
@@ -1749,8 +1753,9 @@
     {{-- TASK-1693 bug AH — le panneau lui-meme suit l'interrupteur. Son
          declencheur a disparu de la barre d'outils, mais son balisage restait
          rendu : il porte encore le libelle « Questionner l'article » et tous
-         les reglages de methode. Une porte muree ne garde pas sa serrure. --}}
-    @if($_aiGate->availableHere())
+         les reglages de methode. Une porte muree ne garde pas sa serrure.
+         TASK-1929 correctif 4 : idem pour l'interrupteur de l'explorateur. --}}
+    @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::BLOG_EXPLORER))
     <div
         x-data="blogExplorerModal({
             chatUrl: @js($_blogRoute('explorer.chat', ['post' => $post])),

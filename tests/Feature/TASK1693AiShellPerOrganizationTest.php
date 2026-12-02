@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
 use App\Models\User;
+use App\Support\Ai\AiShellPageContext;
 use App\Support\Ai\AiSurfaceGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,11 @@ use Tests\TestCase;
  * explicitement : IA allumée, assistant coupé, les autres surfaces restent.
  *
  * Et ce n'est pas le « Shell Welcome », qui s'adresse aux VISITEURS.
+ *
+ * TASK-1929 correctif 2 (decision Q9) : le formulaire quitte le tableau de
+ * `/admin/ai-config` pour la page « IA par Organization », sous la fonction
+ * « assistant ». Meme ecriture (`admin.ai-config.shell`), memes validations ;
+ * seule la redirection ramene sur la page de l'Organization.
  */
 class TASK1693AiShellPerOrganizationTest extends TestCase
 {
@@ -179,9 +185,17 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
 
     // ── L'ecran de reglage ───────────────────────────────────────────────────
 
+    private function pageIaOrganization(): string
+    {
+        return $this->actingAs($this->superAdmin)
+            ->get(route('admin.ai-config-organisation', $this->organization))
+            ->assertOk()
+            ->getContent();
+    }
+
     public function test_the_checkbox_is_on_the_platform_ai_config(): void
     {
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
 
         $this->assertStringContainsString('data-ai-shell-form="'.$this->organization->slug.'"', $html);
         $this->assertStringContainsString('data-ai-shell-enabled="1"', $html);
@@ -192,24 +206,24 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
      *
      * Au bug AU je l'avais glissee dans le bloc « Agents profil IA » : elle
      * paraissait appartenir a ce reglage-la. La mesure porte donc sur
-     * l'ORDRE : la section de l'assistant commence APRES la fin du bloc des
-     * profils.
+     * l'ORDRE : TASK-1929, la case vit sous la fonction « assistant », apres
+     * le formulaire de l'agent du profil, qui reste sous la sienne.
      */
     public function test_the_checkbox_is_not_inside_the_profiles_block(): void
     {
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
 
-        $section = strpos($html, 'data-ai-shell-section');
-        $this->assertNotFalse($section, 'l\'assistant doit avoir sa propre section');
+        $section = strpos($html, 'data-ai-org-config-feature="shell"');
+        $this->assertNotFalse($section, 'l\'assistant doit avoir sa propre ligne');
 
-        $dernierProfil = strrpos($html, 'data-ai-config-row="profile:');
-        $this->assertNotFalse($dernierProfil);
+        $profils = strpos($html, 'data-ai-profiles-form');
+        $this->assertNotFalse($profils);
 
-        $this->assertGreaterThan($dernierProfil, $section,
-            'la section de l\'assistant ne doit pas vivre dans le bloc des profils');
+        $this->assertGreaterThan($profils, $section,
+            'la ligne de l\'assistant ne doit pas vivre dans le bloc des profils');
 
         $this->assertGreaterThan($section, strpos($html, 'data-ai-shell-form='),
-            'et la case vit DANS cette section');
+            'et la case vit DANS cette ligne');
     }
 
     /** La case dit l'etat REEL, pas le repli. */
@@ -217,7 +231,7 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
     {
         $this->eteindreLAssistant();
 
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
 
         $this->assertStringContainsString('data-ai-shell-enabled="0"', $html);
     }
@@ -325,11 +339,11 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
     {
         $this->refuser(['exchanges']);
 
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
 
-        $this->assertStringContainsString('data-ai-shell-table', $html);
+        $this->assertStringContainsString('data-ai-shell-form="'.$this->organization->slug.'"', $html);
 
-        foreach (array_keys(\App\Support\Ai\AiShellPageContext::SURFACE_ROUTES) as $surface) {
+        foreach (array_keys(AiShellPageContext::SURFACE_ROUTES) as $surface) {
             $this->assertStringContainsString(
                 'data-ai-shell-surface="'.$this->organization->slug.':'.$surface.'"',
                 $html,
@@ -358,11 +372,12 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
      */
     public function test_each_row_offers_a_select_all(): void
     {
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $html = $this->pageIaOrganization();
 
-        $lignes = substr_count($html, 'data-ai-shell-row=');
+        // TASK-1929 : une page par Organization, donc un formulaire.
+        $lignes = substr_count($html, 'data-ai-shell-form=');
 
-        $this->assertGreaterThan(0, $lignes);
+        $this->assertSame(1, $lignes);
         $this->assertSame($lignes, substr_count($html, 'data-ai-shell-select-all'));
         $this->assertSame($lignes, substr_count($html, 'data-ai-shell-select-none'));
 
@@ -372,7 +387,7 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
     /** Ecrire le tableau enregistre le COMPLEMENT des cases cochees. */
     public function test_writing_the_table_stores_the_refused_surfaces(): void
     {
-        $toutes = array_keys(\App\Support\Ai\AiShellPageContext::SURFACE_ROUTES);
+        $toutes = array_keys(AiShellPageContext::SURFACE_ROUTES);
         $allumees = array_values(array_diff($toutes, ['exchanges', 'blog']));
 
         $this->actingAs($this->superAdmin)
@@ -381,7 +396,7 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
                 'ai_shell_enabled' => '1',
                 'surfaces' => $allumees,
             ])
-            ->assertRedirect(route('admin.ai-config'));
+            ->assertRedirect(route('admin.ai-config-organisation', $this->organization).'#feature-shell');
 
         $refusees = $this->organization->fresh()->ai_shell_disabled_surfaces;
 
@@ -408,7 +423,7 @@ class TASK1693AiShellPerOrganizationTest extends TestCase
                 'organization_id' => $this->organization->id,
                 'ai_shell_enabled' => '0',
             ])
-            ->assertRedirect(route('admin.ai-config'))
+            ->assertRedirect(route('admin.ai-config-organisation', $this->organization).'#feature-shell')
             ->assertSessionHas('success');
 
         $this->assertFalse((bool) $this->organization->fresh()->ai_shell_enabled);

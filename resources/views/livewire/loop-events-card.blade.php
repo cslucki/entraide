@@ -75,6 +75,13 @@
                 {{ $editingId ? __('events.form_title_edit') : __('events.form_title_create') }}
             </p>
 
+            @if($duplicatingTitle)
+                {{-- TASK-1926 C2 — une copie : tout est repris, sauf la date. --}}
+                <p data-event-duplicate-notice class="mt-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-5 text-sky-900 dark:border-sky-800/60 dark:bg-sky-900/20 dark:text-sky-200">
+                    {{ __('events.duplicate_notice', ['title' => $duplicatingTitle]) }}
+                </p>
+            @endif
+
             @if($editingHasResponses)
                 {{-- On previent, on n'interdit pas : les reponses survivent a
                      tout changement, y compris de date. --}}
@@ -143,6 +150,32 @@
                            class="mt-1 w-full rounded-xl border-gray-300 bg-white text-sm text-gray-900 focus:border-sky-500 focus:ring-sky-500 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100">
                 </div>
             @endif
+
+            {{-- TASK-1926 C2 (demande Cyril, 01/12) — « definir une recurrence,
+                 exemple : chaque semaine, mois ». A la creation seulement : une
+                 date deja creee se modifie seule. --}}
+            @unless($editingId)
+                <div class="mt-3 grid gap-3 sm:grid-cols-2" data-event-recurrence>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400" for="ev-recurrence">{{ __('events.recurrence') }}</label>
+                        <select id="ev-recurrence" wire:model.live="recurrence"
+                                class="mt-1 w-full rounded-xl border-gray-300 bg-white text-sm text-gray-900 focus:border-sky-500 focus:ring-sky-500 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100">
+                            <option value="">{{ __('events.recurrence_none') }}</option>
+                            @foreach(\App\Models\LoopEvent::RECURRENCES as $rythme)
+                                <option value="{{ $rythme }}">{{ __('events.recurrence_'.$rythme) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @if($recurrence !== '')
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400" for="ev-recurrence-until">{{ __('events.recurrence_until') }}</label>
+                            <input id="ev-recurrence-until" type="date" wire:model="recurrenceUntil"
+                                   class="mt-1 w-full rounded-xl border-gray-300 bg-white text-sm text-gray-900 focus:border-sky-500 focus:ring-sky-500 dark:border-gray-600 dark:bg-gray-950 dark:text-gray-100">
+                        </div>
+                        <p class="text-[11px] text-gray-400 sm:col-span-2 dark:text-gray-500">{{ __('events.recurrence_hint') }}</p>
+                    @endif
+                </div>
+            @endunless
 
             {{-- Le fuseau est toujours visible : sans lui, « 19:00 » ne veut
                  rien dire. --}}

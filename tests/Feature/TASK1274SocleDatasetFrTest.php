@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -46,6 +47,7 @@ use Tests\TestCase;
 #[Group('ai')]
 class TASK1274SocleDatasetFrTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -105,6 +107,10 @@ class TASK1274SocleDatasetFrTest extends TestCase
             'scenario_packs.definitions' => [Test20260822DogfoodingPack::PACK_ID => Test20260822DogfoodingPack::class],
             Test20260822DogfoodingPack::SOURCE_CONFIG_KEY => $this->source,
         ]);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->organization);
     }
 
     protected function tearDown(): void

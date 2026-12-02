@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\SystemEmailTemplate;
+use App\Services\EmailerService;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\HelpDigestBlocks;
-use App\Services\EmailerService;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -256,7 +256,9 @@ class AdminSystemEmailTemplatesController extends Controller
      * Rendu REEL d'un gabarit (theme + variables de demonstration), partage par
      * l'apercu de l'editeur et la page « Tout voir ». N'envoie rien.
      *
-     * @return array{subject: string, html: string}
+     * TASK-1923 C10 — `simple` : le contenu avant l'habillage (« Code simple »).
+     *
+     * @return array{subject: string, html: string, simple: string}
      */
     private function rendre(SystemEmailTemplate $systemEmailTemplate, string $sujet, string $contenu, ?Organization $pour = null): array
     {
@@ -282,7 +284,7 @@ class AdminSystemEmailTemplatesController extends Controller
         ));
         $cles = array_values(array_unique(array_merge($cles, $clesOrganisation)));
 
-        $demo = $this->variablesDeDemonstration($cles, $locale);
+        $demo = $this->variablesDeDemonstration($cles, $locale, (string) $systemEmailTemplate->slug);
         foreach (['organization', 'organisation', 'organization_name'] as $cle) {
             if ($organisation !== null && array_key_exists($cle, $demo)) {
                 $demo[$cle] = (string) $organisation->name;
@@ -302,7 +304,7 @@ class AdminSystemEmailTemplatesController extends Controller
         $rendu = (string) app(Markdown::class)->render('emails.system-email', ['html' => $html]
             + HabillageOrganisation::pour($organisation, (string) $systemEmailTemplate->slug, $locale));
 
-        return ['subject' => $subject, 'html' => $rendu];
+        return ['subject' => $subject, 'html' => $rendu, 'simple' => $html];
     }
 
     /**
@@ -310,12 +312,27 @@ class AdminSystemEmailTemplatesController extends Controller
      * donnee reelle, jamais un envoi : c'est uniquement ce que `preview()`
      * interpole pour donner a voir un rendu credible.
      *
+     * TASK-1922 — des valeurs FIDELES a l'envoi reel (audit Cyril, 30/11,
+     * § 1.3) : l'apercu montrait « Alex Martin » la ou le membre recevait
+     * « SLUCKI », et « Exemple » pour toute variable inconnue. La personne qui
+     * recoit s'appelle Camille Durand ; l'autre personne (auteur, expediteur,
+     * demandeur, aidant…) Alex Martin.
+     *
      * @param  list<string>  $cles
      * @return array<string, string>
      */
-    private function variablesDeDemonstration(array $cles, string $locale): array
+    private function variablesDeDemonstration(array $cles, string $locale, string $slug = ''): array
     {
         $fr = $locale !== 'en';
+
+        $destinataire = $fr ? 'Camille Durand' : 'Jordan Smith';
+        $prenomDestinataire = $fr ? 'Camille' : 'Jordan';
+        $autre = 'Alex Martin';
+        $prenomAutre = 'Alex';
+        $nomCourtAutre = 'Alex M.';
+        $titreEntraide = $fr ? 'Aide pour un déménagement' : 'Help moving house';
+        $titreArticle = $fr ? 'Nos semis d’hiver' : 'Our winter seedlings';
+        $organisationVoisine = $fr ? 'Jardin solidaire' : 'Community Garden';
 
         $connues = [
             'app_name' => (string) config('app.name'),
@@ -324,22 +341,95 @@ class AdminSystemEmailTemplatesController extends Controller
             'organisation' => $fr ? 'Entraide du Quartier' : 'Neighbourhood Mutual Aid',
             'organization_slug' => 'entraide-du-quartier',
             'organisation_slug' => 'entraide-du-quartier',
-            'recipient_name' => $fr ? 'Camille Durand' : 'Jordan Smith',
-            'sender_name' => $fr ? 'Alex Martin' : 'Alex Martin',
-            'aidant_name' => $fr ? 'Alex Martin' : 'Alex Martin',
-            'aidant_first_name' => 'Alex',
-            'name' => $fr ? 'Camille Durand' : 'Jordan Smith',
-            'full_name' => $fr ? 'Camille Durand' : 'Jordan Smith',
-            'first_name' => $fr ? 'Camille' : 'Jordan',
-            'email' => 'camille.durand@example.com',
+            'recipient_name' => $destinataire,
+            'recipient_first_name' => $prenomDestinataire,
+            'recipient_email' => $fr ? 'camille.durand@example.com' : 'jordan.smith@example.com',
+            'sender_name' => $autre,
+            'sender_first_name' => $prenomAutre,
+            'sender_short_name' => $nomCourtAutre,
+            'author_name' => $autre,
+            'author_first_name' => $prenomAutre,
+            'author_short_name' => $nomCourtAutre,
+            'requester_name' => $autre,
+            'requester_first_name' => $prenomAutre,
+            'requester_short_name' => $nomCourtAutre,
+            'aidant_name' => $autre,
+            'aidant_first_name' => $prenomAutre,
+            'aidant_short_name' => $nomCourtAutre,
+            'aide_name' => $autre,
+            'aide_first_name' => $prenomAutre,
+            'aide_short_name' => $nomCourtAutre,
+            'name' => $destinataire,
+            'full_name' => $destinataire,
+            'first_name' => $prenomDestinataire,
+            'email' => $fr ? 'camille.durand@example.com' : 'jordan.smith@example.com',
             'city' => $fr ? 'Lyon' : 'London',
-            'loop_name' => $fr ? 'Entraide du quartier' : 'Neighbourhood Circle',
+            'loop_name' => $fr ? 'Jardin partagé' : 'Shared Garden',
+            'loop_names' => $fr ? 'Jardin partagé, Bricolage et Covoiturage' : 'Shared Garden, DIY and Car sharing',
+            'loops_count' => '3',
             'loop_tagline' => $fr ? 'Ensemble, on va plus loin' : 'Together we go further',
             'personal_message' => $fr ? 'Au plaisir de vous accueillir parmi nous !' : 'Looking forward to welcoming you!',
+            'sender_message' => $fr ? 'Je pense que cela va vous plaire.' : 'I think you will enjoy it.',
             'expires_at' => now()->addDays(7)->isoFormat('LL'),
             // TASK-1894 — l'objet par defaut de la newsletter (T1891) porte la date.
             'newsletter_date' => now('Europe/Paris')->format($fr ? 'd/m/y' : 'm/d/y'),
+            'report_date' => now('Europe/Paris')->format($fr ? 'd/m/Y H:i' : 'm/d/Y H:i'),
+            'title' => $titreEntraide,
+            'transaction_title' => $titreEntraide,
+            'subject_title' => $titreEntraide,
+            'listing_title' => $titreEntraide,
+            'listing_type' => $fr ? 'demande d’aide' : 'help request',
+            'status_label' => $fr ? 'Aide acceptée' : 'Help accepted',
+            'points' => '20',
+            'points_proposed' => '20',
+            'welcome_points' => '100',
+            'points_sentence' => $fr ? '20 points lui ont été transférés.' : '20 points have been sent to them.',
+            'request_title' => $fr ? 'Arroser les tomates pendant mes vacances' : 'Water the tomatoes while I’m away',
+            'recipient_greeting' => $fr ? 'Bonjour Camille,' : 'Hello Jordan,',
+            'welcome_points_sentence' => trans_choice('notifications.welcome_points_sentence', 100, [], $locale),
+            'points_label' => trans_choice('notifications.entraide_points_label', 20, [], $locale),
+            'points_received_sentence' => trans_choice('notifications.entraide_points_received_sentence', 20, [], $locale),
+            'rating_stars' => '★★★★★',
+            'rating_fraction' => '5/5',
+            'message_preview' => $fr ? 'Bonjour, je suis disponible demain après-midi.' : 'Hello, I am free tomorrow afternoon.',
+            'message_excerpt' => $fr ? 'Qui peut prêter une échelle samedi ?' : 'Who can lend a ladder on Saturday?',
+            'comment_excerpt' => $fr ? 'Je peux passer samedi matin si cela vous convient.' : 'I can drop by on Saturday morning if that suits you.',
+            'comment_text' => $fr ? 'Super, merci beaucoup !' : 'Great, thank you so much!',
+            'feed_context' => $fr ? 'Fête de quartier dimanche' : 'Street party on Sunday',
+            'post_message' => $fr ? 'Merci à toutes et à tous pour la fête de quartier !' : 'Thank you all for the street party!',
+            'post_title' => $titreArticle,
+            'post_title_short' => $titreArticle,
+            'article_title' => $titreArticle,
+            'todo_title' => $fr ? 'Relire l’introduction' : 'Proofread the introduction',
+            'todo_date' => now()->addDays(5)->locale($locale)->isoFormat('LL'),
+            'event_title' => $fr ? 'Pique-nique' : 'Picnic',
+            'event_date' => now()->addDays(6)->locale($locale)->isoFormat('dddd LL'),
+            'event_description' => $fr ? 'Un pique-nique au parc pour faire connaissance.' : 'A picnic in the park to get to know each other.',
+            'event_practical_info' => $fr ? 'Sur place : parc de la Tête d’Or' : 'In person: Hyde Park',
+            'source_organization' => $fr ? 'Entraide du Quartier' : 'Neighbourhood Mutual Aid',
+            'target_organization' => $organisationVoisine,
+            'other_organization' => $organisationVoisine,
+            'current_cost' => '52.30',
+            'budget_limit' => '50.00',
+            'scenario_id' => 'demo',
+            'referral_link' => '#apercu',
         ];
+
+        // L'envoi charge les variables de base (`first_name`, `name`…) de
+        // l'AUTEUR dans ces gabarits : l'apercu fait de meme.
+        if (in_array($slug, EmailerService::GABARITS_OU_FIRST_NAME_DESIGNE_L_AUTEUR, true)) {
+            $connues['first_name'] = $prenomAutre;
+            $connues['name'] = $autre;
+            $connues['full_name'] = $autre;
+            $connues['email'] = 'alex.martin@example.com';
+        }
+
+        // Les messages d'entraide et prives passent le NOM DE FAMILLE seul en
+        // `sender_name` (`NewMessageReceived::nomDeLExpediteur()`), d'ou
+        // « Nouveau message de SLUCKI » : l'apercu le montre tel quel.
+        if (in_array($slug, ['new_message', 'private_message_received'], true)) {
+            $connues['sender_name'] = 'MARTIN';
+        }
 
         $demo = [];
 

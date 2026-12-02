@@ -952,6 +952,8 @@
                             :reply-to="$msg->replyTo ? ['body' => $replyBody, 'sender_name' => $replySenderName] : null"
                             :image-path="$msg->imageUrl()"
                             :image-paths="$msg->imageUrls()"
+                            :image-original-path="$msg->originalImageUrl()"
+                            :image-original-paths="$msg->originalImageUrls()"
                             :url-preview="$msg->metadata['url_preview'] ?? null"
                         >
                             {!! $msg->body !!}
@@ -1124,6 +1126,12 @@
         // fichiers et la publication d'un message restent INCHANGES — ils
         // n'appellent aucun provider.
         $aiEnginesAvailable = ! $viewLoop->isAiAgent() && $this->organizationAiAvailable();
+        // TASK-1929 correctif 4 — chaque moteur suit l'interrupteur de SA
+        // fonction (`AiFeatureGate`, la meme autorite que le serveur) : IA →
+        // « IA dans les Boucles », Dossiers → « Interrogation des Dossiers ».
+        // IA + Dossiers demande les deux.
+        $iaEngineAvailable = $aiEnginesAvailable && $this->aiFeatureAllowed(\App\Support\Ai\AiFeature::LOOP_AI);
+        $dossiersEngineAvailable = $aiEnginesAvailable && $this->aiFeatureAllowed(\App\Support\Ai\AiFeature::DOSSIER_ASK);
         // TASK-1309 : les deux actions existantes sont desormais deux
         // INTERRUPTEURS qui se combinent — les quatre etats (aucun / IA /
         // Dossiers / IA + Dossiers) s'atteignent sans troisieme bouton.
@@ -1192,6 +1200,7 @@
         <div class="hidden flex-shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-3 pt-2 md:flex md:flex-wrap md:overflow-visible" x-data="{ askOpen: false, asking: false }"
              @bp-open-ask-ai.window="askOpen = true; $nextTick(() => $refs.askQuestion?.focus())">
             @if($aiEnginesAvailable)
+            @if($iaEngineAvailable)
             <button
                 type="button"
                 wire:click="toggleComposerEngine('ia')"
@@ -1205,7 +1214,9 @@
                 {{ __('loops.ask_ai_button') }}
                 @if($engineActive['ia'])<span aria-hidden="true">×</span>@endif
             </button>
+            @endif
 
+            @if($dossiersEngineAvailable)
             <button
                 type="button"
                 wire:click="toggleComposerEngine('dossiers')"
@@ -1220,6 +1231,7 @@
                 {{ __('loops.knowledge_button') }}
                 @if($engineActive['dossiers'])<span aria-hidden="true">×</span>@endif
             </button>
+            @endif
 
             {{-- TASK-1309 : l'etat combine se NOMME, pour qu'un membre voie
                  qu'il a atteint « IA + Dossiers » et ne croie pas avoir
@@ -1268,8 +1280,10 @@
                  l'Organization sur la BOUCLE des que `request()` ne la porte pas,
                  parce qu'une mise a jour Livewire est un POST sur
                  `/livewire/update` ou le helper global retomberait sur la route
-                 sans prefixe. Meme precaution que `aiRoute()`. --}}
-            @if($this->organizationAiAvailable())
+                 sans prefixe. Meme precaution que `aiRoute()`.
+                 TASK-1929 correctif 4 : clarification coupee pour l'Organization,
+                 meme lien direct que sans IA. --}}
+            @if($this->organizationAiAvailable() && $this->aiFeatureAllowed(\App\Support\Ai\AiFeature::CLARIFY))
             <button
                 type="button"
                 x-on:click="window.dispatchEvent(new CustomEvent('bp-open-help-request'))"
@@ -1464,6 +1478,7 @@
                                      la couleur seule (aria-pressed porte l'etat). --}}
                                 <div class="grid grid-cols-3 gap-1.5">
                                     @if($aiEnginesAvailable)
+                                    @if($iaEngineAvailable)
                                     <button type="button" wire:click="toggleComposerEngine('ia')"
                                         data-engine-toggle="ia"
                                         aria-pressed="{{ $engineActive['ia'] ? 'true' : 'false' }}"
@@ -1473,6 +1488,8 @@
                                         </span>
                                         <span class="text-[11px] font-medium leading-tight {{ $engineActive['ia'] ? 'text-violet-800 dark:text-violet-100' : 'text-gray-700 dark:text-gray-200' }}">{{ __('loops.ask_ai_button') }}</span>
                                     </button>
+                                    @endif
+                                    @if($dossiersEngineAvailable)
                                     <button type="button" wire:click="toggleComposerEngine('dossiers')"
                                         data-engine-toggle="dossiers"
                                         aria-pressed="{{ $engineActive['dossiers'] ? 'true' : 'false' }}"
@@ -1482,6 +1499,7 @@
                                         </span>
                                         <span class="text-[11px] font-medium leading-tight {{ $engineActive['dossiers'] ? 'text-sky-800 dark:text-sky-100' : 'text-gray-700 dark:text-gray-200' }}">{{ __('loops.knowledge_button') }}</span>
                                     </button>
+                                    @endif
 
                                     {{-- TASK-1619 — les 3 assistants IA, dans
                                          la grille de tuiles existante. Memes
@@ -1493,6 +1511,7 @@
                                         'modeActive' => $multiAiModeActive,
                                         'variant' => 'tiles',
                                     ])
+                                    @if($iaEngineAvailable && $dossiersEngineAvailable)
                                     <button type="button" wire:click="setComposerMode('ia_dossiers')" x-on:click="sheetOpen = false"
                                         data-hybrid-shortcut
                                         aria-pressed="{{ $composerMode === 'ia_dossiers' ? 'true' : 'false' }}"
@@ -1502,6 +1521,7 @@
                                         </span>
                                         <span class="text-[11px] font-medium leading-tight {{ $composerMode === 'ia_dossiers' ? 'text-indigo-800 dark:text-indigo-100' : 'text-gray-700 dark:text-gray-200' }}">{{ __('loops.hybrid_button') }}</span>
                                     </button>
+                                    @endif
                                     @endif
                                     {{-- TASK-1684 — « Qui peut m'aider ? » RETIRE de cette feuille.
                                          Il y etait en DOUBLE : la rangee de pastilles au-dessus du
@@ -1614,7 +1634,7 @@
                      jamais deux commandes pour un meme etat — c'est la lecon
                      de T1621, et elle vaut encore ici. --}}
                 @if($composerMode === 'normal')
-                    @if($aiEnginesAvailable)
+                    @if($iaEngineAvailable)
                     <button
                         type="button"
                         wire:click="toggleComposerEngine('ia')"

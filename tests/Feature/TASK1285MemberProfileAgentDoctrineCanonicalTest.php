@@ -18,7 +18,6 @@ use App\Models\MemberAiProfile;
 use App\Models\MemberAiProfileInteraction;
 use App\Models\Organization;
 use App\Models\OrganizationAiDoctrine;
-use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use App\Services\Ai\MemberProfileAgentResponder;
 use App\Services\Ai\SupervisionEconomicScope;
@@ -29,6 +28,7 @@ use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -59,6 +59,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1285MemberProfileAgentDoctrineCanonicalTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     /** Organization du PROFIL membre : le tenant de record. */
@@ -124,6 +125,10 @@ class TASK1285MemberProfileAgentDoctrineCanonicalTest extends TestCase
         ]);
 
         Http::preventStrayRequests();
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->tenant, $this->elsewhere);
     }
 
     // ------------------------------------------------------------------
@@ -412,8 +417,7 @@ class TASK1285MemberProfileAgentDoctrineCanonicalTest extends TestCase
 
         // Budget de l'Organization de record atteint : plafond minuscule +
         // une depense connue ce mois-ci (autre chemin).
-        OrganizationAiSetting::factory()->create([
-            'organization_id' => $this->tenant->id,
+        $this->reglerLeSocleIa($this->tenant->id, [
             'provider' => 'openrouter',
             'model' => 'router/catalogued',
             'api_key' => 'sk-tenant',

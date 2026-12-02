@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class TASK1504OrgDashboardMetricsTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $org;
@@ -38,6 +40,8 @@ class TASK1504OrgDashboardMetricsTest extends TestCase
         $this->org = Organization::factory()->create(['is_active' => true, 'is_public' => true, 'slug' => 'org-t1504']);
         $this->orgAdmin = User::factory()->create(['organization_id' => $this->org->id]);
         $this->org->update(['admin_id' => $this->orgAdmin->id]);
+        // TASK-1929 correctif 3 bis : les tuiles IA du tableau de bord suivent le socle.
+        $this->allumerLeSocleIa($this->org);
     }
 
     protected function tearDown(): void

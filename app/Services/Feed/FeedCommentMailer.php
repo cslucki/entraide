@@ -120,6 +120,9 @@ final class FeedCommentMailer
                     'recipient_name' => $destinataire->publicDisplayName(),
                     'recipient_email' => $destinataire->email,
                     'author_first_name' => $auteurPrenom,
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $destinataire->publicFirstName(),
+                    'author_short_name' => $acteur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     'feed_context' => $contexte,
                     'comment_url' => $url,

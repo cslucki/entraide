@@ -6,6 +6,7 @@ use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\EmailerService;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,13 +42,13 @@ final class GabaritEmail
      * @param  array<string, string>  $vars
      * @param  callable(): array{subject: string, html: string}  $repli
      * @param  SystemEmailTemplate|null  $templateResolu  TASK-1799 (A1) — quand
-     *                                    l'appelant a DEJA resolu la meme ligne
-     *                                    (meme slug, Organization, langue) pour
-     *                                    un autre rendu de ce meme destinataire
-     *                                    (ex. la copie expurgee de `email_logs`),
-     *                                    il la passe ici pour eviter de relire
-     *                                    deux fois une ligne identique. `null` ->
-     *                                    comportement inchange, resolution ici.
+     *                                                    l'appelant a DEJA resolu la meme ligne
+     *                                                    (meme slug, Organization, langue) pour
+     *                                                    un autre rendu de ce meme destinataire
+     *                                                    (ex. la copie expurgee de `email_logs`),
+     *                                                    il la passe ici pour eviter de relire
+     *                                                    deux fois une ligne identique. `null` ->
+     *                                                    comportement inchange, resolution ici.
      * @return array{subject: string, body: string, fallback_reason: string|null}
      */
     public function rendre(
@@ -82,15 +83,26 @@ final class GabaritEmail
         }
 
         if ($fallbackReason !== null) {
-            Log::warning($slug.' e-mail fell back to the Blade template', [
+            // TASK-1922 étape 4 — d'abord le TEXTE PAR DÉFAUT du gabarit (copie
+            // du catalogue dans `lang/*/gabarits_email.php`), rendu avec les
+            // mêmes variables : le repli dit ce que dirait le gabarit. Le repli
+            // propre à l'appelant ne sert plus qu'en dernier recours.
+            $parDefaut = TexteParDefaut::rendre($slug, $organizationId, $langue, $vars, $extraKeys);
+
+            Log::warning($slug.' e-mail fell back to '.($parDefaut !== null ? 'its default text' : 'the Blade template'), [
                 'reason' => $fallbackReason,
                 'organization_id' => $organizationId,
                 'locale' => $langue,
             ]);
 
-            $secours = $repli();
-            $subject = $secours['subject'];
-            $html = $secours['html'];
+            if ($parDefaut !== null) {
+                $subject = $parDefaut['subject'];
+                $html = $parDefaut['html'];
+            } else {
+                $secours = $repli();
+                $subject = $secours['subject'];
+                $html = $secours['html'];
+            }
         }
 
         return ['subject' => $subject, 'body' => $html, 'fallback_reason' => $fallbackReason];

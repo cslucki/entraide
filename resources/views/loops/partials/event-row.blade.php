@@ -41,6 +41,9 @@
     $interactive = $interactive ?? true;
     $showLoopName = $showLoopName ?? false;
     $canPublishOrg = $canPublishOrg ?? false;
+    // TASK-1926 C3 — le slug de l'Organization ou l'agenda lie l'organisateur
+    // a son profil (avec son avatar). Absent : « Par X » en texte, comme avant.
+    $authorProfileOrganization = $authorProfileOrganization ?? null;
     $hasWhere = (bool) ($event['location'] || $event['meeting_url']);
     $isGoing = $event['my_response'] === \App\Models\LoopEventResponse::GOING;
     $isInterested = $event['my_response'] === \App\Models\LoopEventResponse::MAYBE;
@@ -74,13 +77,21 @@
                  jamais sous sa largeur de contenu, et c'est la tuile ENTIERE qui
                  passerait a la ligne plutot que son texte. --}}
             <div class="min-w-0 flex-1 rounded-2xl bg-gray-50 p-3 dark:bg-gray-800/60">
-                @if($event['is_cancelled'] || $event['is_organization_wide'])
+                @if($event['is_cancelled'] || $event['is_organization_wide'] || ($event['recurrence'] ?? null))
                     <span class="mb-1 flex flex-wrap items-center gap-1">
                         @if($event['is_cancelled'])
                             <span class="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300">{{ __('events.status_cancelled') }}</span>
                         @endif
                         @if($event['is_organization_wide'])
                             <span class="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">{{ __('events.scope_organization') }}</span>
+                        @endif
+                        {{-- TASK-1926 C2 — une date d'une serie dit son rythme. --}}
+                        @if($event['recurrence'] ?? null)
+                            <span data-event-recurrence-badge="{{ $event['recurrence'] }}"
+                                  class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                                <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+                                {{ __('events.recurrence_'.$event['recurrence']) }}
+                            </span>
                         @endif
                     </span>
                 @endif
@@ -100,7 +111,26 @@
                         <span>{{ __('events.from_loop', ['name' => $event['loop_name']]) }}</span>
                         <span>·</span>
                     @endif
-                    <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                    @if($authorProfileOrganization)
+                        {{-- TASK-1926 C3 (demande Cyril, 01/12) — l'avatar de
+                             l'organisateur, et son nom vers son profil quand
+                             ce profil s'ouvre. --}}
+                        @if($event['creator_has_profile'] ?? false)
+                            <a href="{{ route('organization.profile.show', ['organization' => $authorProfileOrganization, 'user' => $event['creator']->profileRouteKey()]) }}"
+                               data-event-author-link
+                               class="inline-flex items-center gap-1 font-medium text-gray-600 hover:text-sky-700 hover:underline dark:text-gray-300 dark:hover:text-sky-300">
+                                <x-user-avatar :user="$event['creator']" size="xs" />
+                                <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                            </a>
+                        @else
+                            <span class="inline-flex items-center gap-1" data-event-author>
+                                <x-user-avatar :user="$event['creator'] ?? null" size="xs" />
+                                <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                            </span>
+                        @endif
+                    @else
+                        <span>{{ __('events.by', ['name' => $event['author']]) }}</span>
+                    @endif
                     @if($event['is_cancelled'] && $event['cancelled_at'])
                         <span>·</span>
                         <span>{{ __('events.cancelled_notice', ['date' => $event['cancelled_at']->isoFormat('LL')]) }}</span>
@@ -317,13 +347,27 @@
             </div>
         </div>
 
-        @if($event['can_manage'] && ! $event['is_cancelled'])
+        {{-- TASK-1926 C2 — « Dupliquer » ne demande que le droit de creer
+             dans la Boucle : il vaut aussi pour une rencontre passee ou
+             annulee, et pour celle d'un autre membre. --}}
+        @php($peutPiloter = $event['can_manage'] && ! $event['is_cancelled'])
+        @if($peutPiloter || ($event['can_duplicate'] ?? false))
             <div class="mt-2.5 flex flex-wrap gap-1.5">
+                @if($peutPiloter)
                 <button type="button" wire:click="openEditForm('{{ $event['id'] }}')"
                         class="rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800">
                     {{ __('events.edit') }}
                 </button>
+                @endif
 
+                @if($event['can_duplicate'] ?? false)
+                    <button type="button" wire:click="openDuplicateForm('{{ $event['id'] }}')" data-event-duplicate="{{ $event['id'] }}"
+                            class="rounded-xl border border-sky-300 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300 dark:hover:bg-sky-900/30">
+                        {{ __('events.duplicate') }}
+                    </button>
+                @endif
+
+                @if($peutPiloter)
                 @if($canPublishOrg)
                     @php($target = $event['is_organization_wide']
                         ? \App\Models\LoopEvent::VISIBILITY_LOOP
@@ -344,6 +388,7 @@
                             class="rounded-xl border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/30">
                         {{ __('events.delete') }}
                     </button>
+                @endif
                 @endif
             </div>
         @endif

@@ -123,6 +123,11 @@ final class ReviewReceivedMailer
                     'recipient_email' => $aidant->email,
                     'aide_name' => $aide->publicDisplayName(),
                     'aide_first_name' => $aidePrenom,
+                    // TASK-1922 — le titre de l'entraide evaluee (service ou demande).
+                    'transaction_title' => (string) ($transaction?->subject ?? ''),
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $aidant->publicFirstName(),
+                    'aide_short_name' => $aide->publicShortName(),
                     'rating_stars' => $etoiles,
                     'rating_fraction' => "{$note}/5",
                     'comment_text' => $commentaire,

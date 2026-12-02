@@ -46,12 +46,15 @@ use Throwable;
  * relus ici, jamais supposes — exactement comme le fait le livreur email
  * avant tout courriel.
  *
- * ## La charge utile ne dit RIEN de prive
+ * ## La charge utile ne dit AUCUN contenu
  *
- * CDC 6.4 : titre generique, aucune donnee privee, aucun nom de personne ni
- * de Boucle confidentielle. Un Push s'affiche sur un ecran VERROUILLE, donc
- * devant n'importe qui. Le detail se lit APRES le clic, sur une page que le
- * serveur re-autorise.
+ * TASK-1920 — la regle du CDC 6.4 (« aucun nom de personne ni de Boucle
+ * confidentielle ») est remplacee par l'arbitrage de Cyril du 28/11, facon
+ * WhatsApp : le PRENOM de l'acteur et le NOM de la Boucle (meme privee)
+ * apparaissent ; aucun extrait, aucun titre, aucun nom de fichier. Masquer
+ * l'apercu sur l'ecran verrouille reste le role du systeme (Android, iOS).
+ * Le detail se lit APRES le clic, sur une page que le serveur re-autorise.
+ * Voir {@see NotificationPushText}.
  */
 class NotificationWebPushDeliverer
 {
@@ -630,35 +633,26 @@ class NotificationWebPushDeliverer
     }
 
     /**
-     * La charge utile, volontairement PAUVRE.
+     * La charge utile.
      *
-     * CDC 6.4 : un Push s'affiche sur un ecran verrouille, devant n'importe
-     * qui. Le titre vient du catalogue, l'URL est une route same-origin que le
-     * serveur re-autorisera au clic, et rien d'autre ne voyage. Aucun nom de
-     * personne, aucun extrait de message.
+     * TASK-1920 — la doctrine du CDC notifications §6.4 (« aucun nom de
+     * personne, aucun extrait, pas de nom de Boucle privee ») est REMPLACEE
+     * par l'arbitrage de Cyril du 28/11 : le PRENOM de l'acteur et le NOM de
+     * la Boucle (meme privee) apparaissent, AUCUN contenu (extrait, titre, nom
+     * de fichier). Le texte est construit par {@see NotificationPushText}, qui
+     * retombe sur le texte generique des qu'une information manque.
      *
-     * TASK-1744 — le corps peut nommer une Boucle PUBLIQUE, et seulement elle.
-     * Le CDC ecrit « pas de nom de Boucle PRIVEE » (6.2) et « aucun nom de
-     * Boucle CONFIDENTIELLE » (6.4) : la distinction est dans le texte, elle
-     * n'est pas inventee ici. Une Boucle publique est deja lisible par
-     * n'importe qui sans etre connecte — son nom sur un ecran verrouille
-     * n'apprend rien que la personne ne pourrait voir en ouvrant le site.
+     * Le reste ne change pas : l'URL est une route same-origin que le serveur
+     * re-autorisera au clic, et rien d'autre ne voyage.
      */
     private function chargeUtile(MemberNotification $notification, string $cible): string
     {
         $cle = (string) $notification->notification_key;
-        $titre = 'notifications.push_title.'.str_replace('.', '_', $cle);
-        $corps = 'notifications.push_body.'.str_replace('.', '_', $cle);
+        $texte = app(NotificationPushText::class)->pour($notification);
 
         return (string) json_encode([
-            'title' => \Illuminate\Support\Facades\Lang::has($titre) ? __($titre) : __('notifications.push_title_fallback'),
-
-            // Le nom d'une Boucle publique vaut mieux que n'importe quelle
-            // phrase : c'est l'information que la personne cherche. A defaut,
-            // une phrase propre a l'evenement, et « Touchez pour voir » en
-            // dernier recours seulement.
-            'body' => $this->nomDeBouclePublique($notification)
-                ?? (\Illuminate\Support\Facades\Lang::has($corps) ? __($corps) : __('notifications.push_body_generic')),
+            'title' => $texte['title'],
+            'body' => $texte['body'],
 
             // TASK-1744 — un CHEMIN, jamais une URL absolue.
             //
@@ -724,60 +718,6 @@ class NotificationWebPushDeliverer
         }
 
         return $chemin === '' ? '/' : $chemin;
-    }
-
-    /**
-     * Le nom de la Boucle concernee, UNIQUEMENT si elle est publique.
-     *
-     * Rend `null` des que le moindre doute existe — Boucle privee, objet
-     * d'un autre type, ligne introuvable, tenant qui ne correspond pas. Le
-     * silence est le repli sur : on ne nomme jamais « au cas ou ».
-     *
-     * Les requetes sont ecrites hors Eloquent et bornees A LA MAIN par
-     * `organization_id`, pour la meme raison qu'en T1720 : ce code tourne
-     * dans un WORKER, ou `BelongsToOrganizationScope` appliquerait son
-     * fail-closed et rendrait la Boucle introuvable EN SILENCE.
-     */
-    private function nomDeBouclePublique(MemberNotification $notification): ?string
-    {
-        $objetId = $notification->object_id;
-
-        if ($objetId === null) {
-            return null;
-        }
-
-        $boucleId = match ($notification->object_type) {
-            NotificationCatalogue::OBJECT_LOOP => $objetId,
-            NotificationCatalogue::OBJECT_LOOP_INVITATION => DB::table('loop_invitations')->where('id', $objetId)->value('loop_id'),
-            NotificationCatalogue::OBJECT_LOOP_JOIN_REQUEST => DB::table('loop_join_requests')->where('id', $objetId)->value('loop_id'),
-            // TASK-1772 — sans cette ligne, le Push d'une mention perdrait le
-            // nom de la Boucle PUBLIQUE : le corps retomberait sur son texte
-            // generique, alors qu'il a le droit de nommer une Boucle publique.
-            // `DB::table` et non Eloquent : aucun scope global ne doit
-            // intervenir, ce code tourne sous worker.
-            NotificationCatalogue::OBJECT_LOOP_MESSAGE => DB::table('loop_messages')->where('id', $objetId)->value('loop_id'),
-
-            // Un article co-ecrit est le plus souvent un BROUILLON : son titre
-            // n'a rien a faire sur un ecran verrouille.
-            default => null,
-        };
-
-        if ($boucleId === null) {
-            return null;
-        }
-
-        $boucle = DB::table('loops')
-            ->where('id', $boucleId)
-            ->where('organization_id', $notification->organization_id)
-            ->first(['name', 'visibility']);
-
-        if ($boucle === null || $boucle->visibility !== 'public') {
-            return null;
-        }
-
-        $nom = trim((string) $boucle->name);
-
-        return $nom === '' ? null : $nom;
     }
 
     /**

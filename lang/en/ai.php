@@ -678,6 +678,9 @@ return [
     'offers_back' => 'Back to my AI usage',
     'offers_no_payment' => 'Information page — no payment, no card entry.',
     'refusal_temporarily_unavailable' => 'AI is temporarily unavailable for this Organization.',
+    // TASK-1929 correctif 3 — feature turned off for the Organization, read again at call time.
+    'refusal_feature_disabled' => 'This AI feature is turned off for this organization.',
+    'refusal_socle_off' => 'AI is not turned on for this organization.',
 
     // TASK-1819 — rate-limit refusal, the only temporary one of the set (:seconds).
     'refusal_rate_limited' => '{0} Too many AI requests in a row: please try again in a moment.|{1} Too many AI requests in a row: please try again in :seconds second.|[2,*] Too many AI requests in a row: please try again in :seconds seconds.',
@@ -823,6 +826,8 @@ return [
     // Organization UUID): never shown to a member any more. RuntimeException
     // messages are already translated and user-facing: unchanged.
     'shell_unavailable_notice' => 'BouclePro AI is not available right now. If this persists, let an administrator of your organization know.',
+    // TASK-1929 correctif 3 — assistant already open, switched off since (Organization or page).
+    'shell_switched_off_notice' => 'BouclePro AI is no longer offered here. Reload the page.',
     // TASK-1350: behaviour unchanged — this stays the EXPLICIT unavailability
     // of the « no active prompt » case. Only the wording is normalised.
     // TASK-1557 / W3F-min — user-facing projection of the boundary states.

@@ -68,7 +68,7 @@ class LoopInvitationMailerTest extends TestCase
         // monde ou aucun gabarit n'existait, et chacun cree celui dont il a
         // besoin — plusieurs mesurent justement le REPLI Blade. Ils doivent
         // donc creer l'absence qu'ils supposent, au lieu d'en heriter.
-        \App\Models\SystemEmailTemplate::query()->delete();
+        SystemEmailTemplate::query()->delete();
     }
 
     private function invitationFor(string $email, ?string $name = null, ?string $message = null): LoopInvitation
@@ -137,10 +137,8 @@ class LoopInvitationMailerTest extends TestCase
         $invitation = $this->invitationFor('nouvelle@exemple.fr');
         app(LoopInvitationMailer::class)->send($invitation);
 
-        $this->assertSame(
-            __('loops.invitation_mail_subject', ['loop' => 'Boucle Entraide']),
-            $this->sentSubject(),
-        );
+        // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
+        $this->assertSame("Camille Durand vous invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
     }
 
     public function test_the_body_carries_the_invitation_link(): void
@@ -200,13 +198,10 @@ class LoopInvitationMailerTest extends TestCase
 
         $html = $this->sentHtml();
 
-        $this->assertStringContainsString(
-            __('loops.invitation_mail_heading', ['sender' => 'Camille Durand', 'loop' => 'Boucle Entraide']),
-            $html,
-        );
-        $this->assertStringContainsString(e(__('loops.invitation_mail_cta')), $html);
-
-        $this->assertSame('Invitation à rejoindre la Boucle Boucle Entraide', $this->sentSubject());
+        // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
+        $this->assertStringContainsString('<strong>Camille Durand</strong> vous invite à rejoindre la Boucle <strong>Boucle Entraide</strong>, sur Entraide Locale.', $html);
+        $this->assertStringContainsString('Voir l’invitation et rejoindre la Boucle', $html);
+        $this->assertSame("Camille Durand vous invite dans la Boucle «\u{00A0}Boucle Entraide\u{00A0}»", $this->sentSubject());
     }
 
     public function test_the_english_wording_is_used_when_the_locale_is_english(): void
@@ -219,12 +214,10 @@ class LoopInvitationMailerTest extends TestCase
 
         $html = $this->sentHtml();
 
-        $this->assertStringContainsString(
-            __('loops.invitation_mail_heading', ['sender' => 'Camille Durand', 'loop' => 'Boucle Entraide']),
-            $html,
-        );
-        $this->assertStringContainsString(e(__('loops.invitation_mail_cta')), $html);
-        $this->assertSame('Invitation to join the Boucle Entraide Loop', $this->sentSubject());
+        // TASK-1922 étape 4 — sans gabarit, le texte par défaut du gabarit.
+        $this->assertStringContainsString('<strong>Camille Durand</strong> invites you to join the <strong>Boucle Entraide</strong> Loop on Entraide Locale.', $html);
+        $this->assertStringContainsString('View the invitation and join the Loop', $html);
+        $this->assertSame('Camille Durand invites you to the “Boucle Entraide” Loop', $this->sentSubject());
     }
 
     // ── Le gabarit choisi, et le repli ──────────────────────────────────────

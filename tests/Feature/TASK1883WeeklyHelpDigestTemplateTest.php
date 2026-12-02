@@ -24,9 +24,10 @@ class TASK1883WeeklyHelpDigestTemplateTest extends TestCase
 
             $this->assertSame($catalogue['subject'], $ligne->subject);
             $this->assertSame($catalogue['content_html'], $ligne->content_html);
-            $this->assertStringContainsString('{demande_aide;3}', $ligne->content_html);
-            $this->assertStringContainsString('{proposition_aide;3}', $ligne->content_html);
-            $this->assertStringContainsString('{billets_blog;3}', $ligne->content_html);
+            // TASK-1923 C8 — chaque bloc porte son titre : `{demande_aide;3;…}`.
+            $this->assertStringContainsString('{demande_aide;3;', $ligne->content_html);
+            $this->assertStringContainsString('{proposition_aide;3;', $ligne->content_html);
+            $this->assertStringContainsString('{billets_blog;3;', $ligne->content_html);
             $this->assertStringContainsString('{{ unsubscribe_url }}', $ligne->content_html);
         }
     }

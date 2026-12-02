@@ -60,6 +60,10 @@ final class LoopJoinRequestsGroupedMailer
                     'recipient_name' => $membre->publicDisplayName(),
                     'recipient_email' => $membre->email,
                     'sender_name' => $decideur?->fullName ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $membre->publicFirstName(),
+                    'sender_first_name' => $decideur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $decideur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => (string) $organization->name,
                     'loop_names' => $liste,
                     'loops_count' => (string) $noms->count(),

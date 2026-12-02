@@ -146,10 +146,8 @@ class TASK1694EmailOrganizationVariablesTest extends TestCase
         $emailer = app(EmailerService::class);
         $vars = $emailer->availableVariables($this->membre);
 
-        $this->assertStringContainsString(
-            $this->organization->name,
-            $emailer->interpolateSubject((string) $gabarit->subject, $vars),
-        );
+        // TASK-1922 — l'objet validé par Cyril est « Bienvenue, Camille ! » :
+        // l'Organization est nommée dans la première phrase du corps.
         $this->assertStringContainsString(
             e($this->organization->name),
             $emailer->interpolate((string) $gabarit->content_html, $vars, ['url']),

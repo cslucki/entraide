@@ -249,6 +249,9 @@ class TASK1489OrgRouteGuestBoundaryTest extends TestCase
         'organization.newsletter.unsubscribe' => 'Desinscription de la newsletter (TASK-1891, decision Cyril 23/11 : lien scope a l\'organisation, sans connexion ni saisie d\'email). Frontiere = signature d\'URL (`signed`, 403 sinon) + compte appartenant a CETTE organisation (404 sinon) + throttle 30/min ; GET n\'ecrit rien, le POST confirme.',
         'organization.newsletter.unsubscribe.confirm' => 'Confirmation de la desinscription (POST signe, meme frontiere que `organization.newsletter.unsubscribe`).',
         'organization.newsletter.unsubscribe.undo' => 'Annulation d\'un clic malheureux (POST signe, meme frontiere que `organization.newsletter.unsubscribe`).',
+        'organization.relances.unsubscribe' => 'Desinscription des relances ciblees (TASK-1925 R3, decision Cyril 01/12 : « deux desinscriptions », distincte de la newsletter). Meme frontiere que `organization.newsletter.unsubscribe` : signature d\'URL (`signed`, 403 sinon) + compte appartenant a CETTE organisation (404 sinon) + throttle 30/min ; GET n\'ecrit rien, le POST confirme.',
+        'organization.relances.unsubscribe.confirm' => 'Confirmation de la desinscription des relances (POST signe, meme frontiere que `organization.relances.unsubscribe`).',
+        'organization.relances.unsubscribe.undo' => 'Annulation d\'un clic malheureux (POST signe, meme frontiere que `organization.relances.unsubscribe`).',
     ];
 
     /**

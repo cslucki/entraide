@@ -74,6 +74,8 @@
                             // ou modele existant.
                             // TASK-1883 — newsletter des demandes et propositions d'aide.
                             ['route' => 'admin.newsletter', 'label' => 'Newsletter', 'icon' => 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z'],
+                            // TASK-1925 (demande Cyril, 01/12) — relances ciblees, sous la newsletter.
+                            ['route' => 'admin.relances', 'label' => __('relances.nav'), 'icon' => 'M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99'],
                             ['route' => 'admin.email-bulksending', 'label' => __('admin.emailer_bulksending'), 'icon' => 'M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5'],
                             // TASK-1788 correctif 11 (demande Cyril) — le cockpit a
                             // quitte l'Emailer pour la section « Notifications »,
@@ -200,6 +202,8 @@
                             ['route' => 'admin.outils.notifications', 'label' => __('admin.notif_inspector_title'), 'icon' => 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
                             ['route' => 'admin.outils.my-push-devices', 'label' => __('admin.all_push_devices_nav_label'), 'icon' => 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'],
                             ['route' => 'admin.notifications', 'label' => __('admin.notifications_admin_nav'), 'icon' => 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'],
+                            // TASK-1921 — les TEXTES des Push, comme « Template email système » pour les emails.
+                            ['route' => 'admin.system-notification-templates', 'label' => __('admin.system_notification_nav'), 'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'],
                         ];
 
                         $orgItems = [
@@ -235,6 +239,8 @@
                             // TASK-1882 — clonage d'un compte vers une autre Organization.
                             ['route' => 'admin.outils.clonage-de-comptes', 'label' => 'Clonage de comptes', 'icon' => 'M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z'],
                             ['route' => 'admin.outils.assign-data', 'label' => __('admin.assign_data.nav_label'), 'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
+                            // TASK-1928 — le type des « Autres liens » des profils.
+                            ['route' => 'admin.outils.assign-links-type', 'label' => __('admin.assign_links_type.nav_label'), 'icon' => 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'],
                             ['route' => 'admin.outils.fix-categories', 'label' => 'Fix catégories', 'icon' => 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15'],
                             // TASK-1630 — diagnostic et purge des arborescences legacy.
                             ['route' => 'admin.outils.dossiers', 'label' => __('admin.dossiers_cleanup.nav_label'), 'icon' => 'M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z'],
@@ -306,9 +312,12 @@
                         // TASK-1270/TASK-1305 : point d'entree transverse — chaque Organization,
                         // y compris `main`, avec un lien vers sa surface canonique.
                         $iaItems[] = ['route' => 'admin.ai-organizations', 'label' => 'Organizations & IA', 'icon' => 'M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z'];
+                        // TASK-1929 : « IA par Organization » — toutes les fonctions IA d'UNE
+                        // Organization, juste apres la liste transverse (cahier §3.1).
+                        $iaItems[] = ['route' => 'admin.ai-config-organisation', 'label' => __('admin.ai_org_config.nav_label'), 'icon' => 'M4 6h16M4 12h10M4 18h7M17 15l2 2 4-4'];
                         $iaItems[] = ['route' => 'admin.ai-config', 'label' => __('admin.ai_config_title'), 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z'];
-                        // TASK-1500 : la configuration Shell Welcome par Organization, page dediee (icone a coordonnees entieres, cf. T1450/T1228).
-                        $iaItems[] = ['route' => 'admin.shell-welcome-config', 'label' => __('admin.guest_shell_config_nav'), 'icon' => 'M8 10h1M12 10h1M16 10h1M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-3 3-3-3z'];
+                        // TASK-1929 correctif 2 (decision Q10) : « Config. Shell Welcome » est
+                        // retiree ; la politique se regle sur « IA par Organization ».
                         $iaItems[] = ['route' => 'admin.usage-references', 'label' => __('admin.usage_reference_nav'), 'icon' => 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253'];
                         $iaItems[] = ['route' => 'admin.shortcuts', 'label' => __('admin.shortcut_nav'), 'icon' => 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1'];
                         // TASK-1229 : credit IA par utilisateur (plateforme).

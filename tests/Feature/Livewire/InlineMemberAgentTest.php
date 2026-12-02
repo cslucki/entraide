@@ -9,10 +9,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 class InlineMemberAgentTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $org;
@@ -30,6 +32,10 @@ class InlineMemberAgentTest extends TestCase
         $this->visitor = User::factory()->create(['organization_id' => $this->org->id]);
 
         app()->instance('current_organization', $this->org);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->org);
     }
 
     public function test_chat_hidden_when_no_profile(): void

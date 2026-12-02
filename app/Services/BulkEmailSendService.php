@@ -11,7 +11,9 @@ use App\Models\EmailTemplate;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Email\HelpDigestBlocks;
+use App\Support\Email\RelancesCiblees;
 use App\Support\Email\SystemEmailTemplateResolver;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Bus;
@@ -49,6 +51,9 @@ class BulkEmailSendService
 
     /** Blocs memorises le temps d'une instance (un job). */
     private ?HelpDigestBlocks $blocs = null;
+
+    /** @var array<string, CarbonInterface> TASK-1923 — par (envoi, organisation). */
+    private array $debutsArrivants = [];
 
     public function __construct(private readonly EmailerService $emailer) {}
 
@@ -285,7 +290,8 @@ class BulkEmailSendService
 
         // TASK-1883 — une newsletter peut viser plusieurs organisations : le
         // tenant est celui du DESTINATAIRE, jamais celui de l'envoi.
-        $contexte = $send->estNewsletter()
+        // TASK-1925 R2 — une relance aussi.
+        $contexte = $send->estNewsletter() || $send->estRelance()
             ? User::query()->whereKey($recipient->user_id)->value('organization_id')
             : $send->organization_id;
 
@@ -306,6 +312,15 @@ class BulkEmailSendService
             // TASK-1883 — desabonne entre-temps, ou plus rien a montrer pour son
             // organisation : rien n'est envoye, la ligne est marquee `skipped`.
             if ($send->estNewsletter() && $this->newsletterPour($user, $send) === null) {
+                $recipient->update(['status' => BulkEmailSendRecipient::STATUS_SKIPPED]);
+                $this->maybeComplete($send);
+
+                return;
+            }
+
+            // TASK-1925 R2 — l'etape faite entre-temps (ou bloque, ou plus de
+            // Boucle a rejoindre) : on ne relance pas, la ligne est `skipped`.
+            if ($send->estRelance() && $this->relancePour($user, $send) === null) {
                 $recipient->update(['status' => BulkEmailSendRecipient::STATUS_SKIPPED]);
                 $this->maybeComplete($send);
 
@@ -516,7 +531,10 @@ class BulkEmailSendService
      * (`$organizationIds` vide = toutes), comptes actifs abonnes, et seulement
      * dans les organisations qui ont quelque chose a montrer.
      *
-     * @param  array{organization_ids: list<string>, subject: ?string, demand_count: int, offer_count: int, blog_count?: int, event_count?: int}  $data
+     * TASK-1923 — `newcomer_count` / `newcomer_since` : les nouveaux arrivants
+     * (0 par defaut : aucun ; depuis la derniere newsletter par defaut).
+     *
+     * @param  array{organization_ids: list<string>, subject: ?string, demand_count: int, offer_count: int, blog_count?: int, event_count?: int, newcomer_count?: int, newcomer_since?: string}  $data
      */
     public function createNewsletterSend(array $data, User $admin): BulkEmailSend
     {
@@ -533,6 +551,10 @@ class BulkEmailSendService
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
                 'event_count' => (int) ($data['event_count'] ?? 0),
+                'newcomer_count' => (int) ($data['newcomer_count'] ?? 0),
+                'newcomer_since' => $data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER,
+                // TASK-1924 L5 — envoyee depuis l'admin d'une organisation : son modele.
+                'organization_template' => (bool) ($data['organization_template'] ?? false),
                 'status' => BulkEmailSend::STATUS_DRAFT,
                 'total_recipients' => 0,
                 'sent_count' => 0,
@@ -542,7 +564,7 @@ class BulkEmailSendService
 
             $send->organizations()->sync($ids);
 
-            $userIds = $this->newsletterRecipients($ids, (int) $data['demand_count'], (int) $data['offer_count'], (int) ($data['blog_count'] ?? 0), (int) ($data['event_count'] ?? 0))->pluck('id');
+            $userIds = $this->newsletterRecipients($ids, (int) $data['demand_count'], (int) $data['offer_count'], (int) ($data['blog_count'] ?? 0), (int) ($data['event_count'] ?? 0), (int) $send->newcomer_count, $send)->pluck('id');
 
             $now = now();
             foreach ($userIds->chunk(500) as $lot) {
@@ -569,20 +591,32 @@ class BulkEmailSendService
      * Destinataires d'une newsletter : comptes actifs, abonnes, des
      * organisations visees qui ont au moins une demande ou proposition.
      *
+     * TASK-1923 — des nouveaux arrivants suffisent. `$send` porte la periode
+     * (null : depuis la derniere newsletter). Le seul arrivant d'une
+     * organisation sans autre nouvelle reste dans la liste : son email est
+     * ecarte au traitement (`newsletterPour()` rend null, ligne `skipped`).
+     *
      * @param  list<string>  $organizationIds  vide = toutes
      */
-    public function newsletterRecipients(array $organizationIds, int $demandCount, int $offerCount, int $blogCount = 0, int $eventCount = 0): Builder
+    public function newsletterRecipients(array $organizationIds, int $demandCount, int $offerCount, int $blogCount = 0, int $eventCount = 0, int $newcomerCount = 0, ?BulkEmailSend $send = null): Builder
     {
         $blocs = new HelpDigestBlocks;
+        $send ??= new BulkEmailSend;
         $avecContenu = Organization::query()
             ->when($organizationIds !== [], fn ($q) => $q->whereIn('id', $organizationIds))
             ->get()
-            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount))
+            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
             ->pluck('id')
             ->all();
 
+        // TASK-1923 C5 (cahier Newsletter-relances, §5.3 ; arbitrage Cyril,
+        // 01/12) — `eligibleForLoop()` plutot que `activeAccount()` : en plus
+        // des bannis, ni email non verifie, ni compte en attente de
+        // validation. La MEME definition que les nouveaux arrivants
+        // (`HelpDigestBlocks`) : la newsletter ne parle qu'a ceux qu'elle
+        // presenterait. Jumeau, 01/12 : 0 abonne sur 84 n'est concerne.
         return User::query()
-            ->activeAccount()
+            ->eligibleForLoop()
             ->whereNull('newsletter_unsubscribed_at')
             // TASK-1881 — un membre bloque a la connexion ne pourrait ouvrir aucun lien.
             ->whereNull('login_blocked_at')
@@ -591,12 +625,80 @@ class BulkEmailSendService
     }
 
     /**
+     * TASK-1883 — l'etat d'une newsletter pour son ecran de progression.
+     * TASK-1924 L5 : deplace ici depuis `AdminNewsletterController`, partage
+     * avec l'admin d'organisation.
+     *
+     * @return array<string, int|bool>
+     */
+    public function progressionNewsletter(BulkEmailSend $send): array
+    {
+        $parStatut = $send->recipients()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $n = fn (string $statut) => (int) ($parStatut[$statut] ?? 0);
+
+        $etat = [
+            'total' => (int) $send->total_recipients,
+            'pending' => $n(BulkEmailSendRecipient::STATUS_PENDING),
+            'queued' => $n(BulkEmailSendRecipient::STATUS_QUEUED) + $n(BulkEmailSendRecipient::STATUS_PROCESSING),
+            'sent' => $n(BulkEmailSendRecipient::STATUS_SENT),
+            'failed' => $n(BulkEmailSendRecipient::STATUS_FAILED),
+            'ambiguous' => $n(BulkEmailSendRecipient::STATUS_AMBIGUOUS),
+            'skipped' => $n(BulkEmailSendRecipient::STATUS_SKIPPED),
+        ];
+        $etat['done'] = $etat['pending'] === 0 && $etat['queued'] === 0;
+
+        return $etat;
+    }
+
+    /**
+     * TASK-1923 — debut de la periode des nouveaux arrivants, pour CET envoi
+     * et CETTE organisation (arbitrage Cyril, 01/12).
+     *
+     * Tout est compte depuis la creation de l'envoi, jamais depuis l'instant
+     * du traitement : le premier et le dernier lot d'un meme envoi montrent la
+     * meme periode. Un apercu (envoi pas encore cree) compte depuis
+     * maintenant.
+     *
+     *  - `7` / `14` / `30` : autant de jours avant l'envoi ;
+     *  - `last_newsletter` : la creation de la derniere newsletter ANTERIEURE
+     *    qui a ete envoyee a au moins un membre de l'organisation (une ligne
+     *    `sent`). Une newsletter qui visait d'autres organisations, ou que
+     *    personne de celle-ci n'a recue, ne compte pas. Aucune : 7 jours.
+     */
+    public function arrivesDepuis(BulkEmailSend $send, Organization $org): CarbonInterface
+    {
+        $reference = $send->created_at ?? now();
+        $reglage = (string) ($send->newcomer_since ?: BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
+
+        if ($reglage !== BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER) {
+            return $reference->copy()->subDays((int) $reglage);
+        }
+
+        $cle = ($send->exists ? $send->getKey() : 'apercu').'|'.$org->getKey().'|'.$reference->getTimestamp();
+
+        return $this->debutsArrivants[$cle] ??= BulkEmailSend::query()
+            ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            ->when($send->exists, fn ($q) => $q->whereKeyNot($send->getKey()))
+            ->where('created_at', '<', $reference)
+            ->whereIn('id', BulkEmailSendRecipient::query()
+                ->select('bulk_email_send_id')
+                ->where('status', BulkEmailSendRecipient::STATUS_SENT)
+                ->whereIn('user_id', User::query()->select('id')->where('organization_id', $org->getKey())))
+            ->latest('created_at')
+            ->first(['id', 'created_at'])
+            ?->created_at
+            ?? $reference->copy()->subDays(HelpDigestBlocks::ARRIVANTS_JOURS_PAR_DEFAUT);
+    }
+
+    /**
      * Le courriel de newsletter de CE destinataire, ou null s'il ne faut rien
      * envoyer (desabonne, organisation sans contenu, gabarit absent).
      * `$apercu` : rendu meme sans contenu, lien de desinscription inerte.
      *
-     * Gabarit GLOBAL seulement : une organisation ne surcharge pas le texte
-     * envoye a toutes. Langue du membre ; blocs developpes AVANT
+     * Gabarit GLOBAL pour une newsletter du SuperAdmin : une organisation ne
+     * surcharge pas le texte envoye a toutes. TASK-1924 L5 — une newsletter
+     * envoyee depuis l'admin d'une organisation (`organization_template`)
+     * prend le modele de CETTE organisation s'il est actif, le global sinon. Langue du membre ; blocs developpes AVANT
      * l'interpolation ; habillage `emails.system-email`, comme l'apercu.
      *
      * @return array{subject: string, body: string, unsubscribe_url: string}|null
@@ -613,14 +715,22 @@ class BulkEmailSendService
         $propositions = (int) ($send->offer_count ?? 3);
         $billets = (int) ($send->blog_count ?? 0);
         $evenements = (int) ($send->event_count ?? 0);
+        // TASK-1923 — le destinataire ne se voit pas parmi les arrivants ; s'il
+        // en est le seul et qu'il n'y a rien d'autre, il n'a rien a lire.
+        $arrivants = (int) ($send->newcomer_count ?? 0);
+        $depuis = $arrivants > 0 ? $this->arrivesDepuis($send, $org) : null;
         $this->blocs ??= new HelpDigestBlocks;
 
-        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements)) {
+        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
             return null;
         }
 
         $langue = in_array($user->preferred_locale, ['fr', 'en'], true) ? $user->preferred_locale : 'fr';
-        $gabarit = app(SystemEmailTemplateResolver::class)->resolve($send->system_template_slug ?: self::NEWSLETTER_SLUG, null, $langue);
+        $gabarit = app(SystemEmailTemplateResolver::class)->resolve(
+            $send->system_template_slug ?: self::NEWSLETTER_SLUG,
+            $send->organization_template ? $send->organization_id : null,
+            $langue,
+        );
 
         if ($gabarit === null) {
             Log::warning('[TASK-1883] gabarit global de newsletter introuvable : rien envoye.', ['locale' => $langue]);
@@ -634,6 +744,8 @@ class BulkEmailSendService
         $desinscription = NewsletterSubscriptionController::urlDesinscription($user);
         $vars = $this->emailer->availableVariables($user) + [
             'recipient_name' => $user->publicDisplayName(),
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $user->publicFirstName(),
             'organization_name' => (string) $org->name,
             'explorer_url' => $org->is_default ? route('explorer') : route('organization.explorer', ['organization' => $org->slug]),
             'unsubscribe_url' => $desinscription,
@@ -641,9 +753,9 @@ class BulkEmailSendService
             // TASK-1891 (Cyril, 23/11) — « [OFSH] - newsletter du 21/11/26 ».
             'newsletter_date' => now('Europe/Paris')->format($langue === 'en' ? 'm/d/y' : 'd/m/y'),
         ];
-        $cles = ['recipient_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
+        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
 
-        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements);
+        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user);
         $html = $this->emailer->interpolate($html, $vars, $cles);
 
         return [
@@ -657,12 +769,103 @@ class BulkEmailSendService
                 'marqueUrl' => $vars['explorer_url'],
             ] + \App\Support\Email\HabillageOrganisation::pour($org, 'weekly_help_digest', $langue)),
             'unsubscribe_url' => $desinscription,
+            // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
+            'simple' => $html,
         ];
+    }
+
+    /**
+     * TASK-1925 R2 — cree une relance ciblee et FIGE ses destinataires, comme
+     * la newsletter. Les options sont gardees avec l'envoi : chaque lot envoie
+     * le meme email. Aucun destinataire : l'envoi est cree termine, pour la
+     * trace.
+     *
+     * @param  array{public: string, organization_ids?: list<string>, show_requests?: bool, show_offers?: bool, excluded_loop_ids?: list<string>, organization_template?: bool}  $data
+     */
+    public function createRelanceSend(array $data, User $admin): BulkEmailSend
+    {
+        return DB::transaction(function () use ($data, $admin) {
+            $ids = array_values(array_unique($data['organization_ids'] ?? []));
+            $exclues = array_values(array_unique($data['excluded_loop_ids'] ?? []));
+            $public = $data['public'];
+
+            $send = BulkEmailSend::create([
+                'organization_id' => count($ids) === 1 ? $ids[0] : null,
+                'member_filter' => $public,
+                'content_source' => BulkEmailSend::CONTENT_SOURCE_RELANCE,
+                'system_template_slug' => RelancesCiblees::modele($public),
+                'organization_template' => (bool) ($data['organization_template'] ?? false),
+                'reminder_options' => [
+                    'show_requests' => (bool) ($data['show_requests'] ?? false),
+                    'show_offers' => (bool) ($data['show_offers'] ?? false),
+                    'excluded_loop_ids' => $public === RelancesCiblees::SANS_BOUCLE ? $exclues : [],
+                ],
+                'status' => BulkEmailSend::STATUS_DRAFT,
+                'total_recipients' => 0,
+                'sent_count' => 0,
+                'failed_count' => 0,
+                'created_by' => $admin->id,
+            ]);
+
+            $send->organizations()->sync($ids);
+
+            $userIds = app(RelancesCiblees::class)
+                ->destinataires($ids, $public, $send->optionRelance('excluded_loop_ids', []))
+                ->pluck('users.id');
+
+            $now = now();
+            foreach ($userIds->chunk(500) as $lot) {
+                BulkEmailSendRecipient::query()->insert($lot->map(fn (string $userId) => [
+                    'id' => (string) Str::orderedUuid(),
+                    'bulk_email_send_id' => $send->id,
+                    'user_id' => $userId,
+                    'status' => BulkEmailSendRecipient::STATUS_PENDING,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->all());
+            }
+
+            $send->update([
+                'total_recipients' => $userIds->count(),
+                'status' => $userIds->isEmpty() ? BulkEmailSend::STATUS_COMPLETED : BulkEmailSend::STATUS_SENDING,
+            ]);
+
+            return $send->fresh();
+        });
+    }
+
+    /**
+     * TASK-1925 R2 — la relance de CE destinataire, ou null s'il n'en a plus
+     * besoin (`RelancesCiblees::aEncoreBesoin()`). Modele de l'organisation
+     * de l'envoi s'il vient de son admin (R4), global sinon.
+     *
+     * @return array{subject: string, body: string, simple: string, unsubscribe_url: string}|null
+     */
+    public function relancePour(User $user, BulkEmailSend $send): ?array
+    {
+        $relances = app(RelancesCiblees::class);
+        $public = (string) $send->member_filter;
+        $exclues = (array) $send->optionRelance('excluded_loop_ids', []);
+
+        if (! $relances->aEncoreBesoin($user, $public, $exclues)) {
+            return null;
+        }
+
+        return $relances->pour(
+            $user,
+            $public,
+            $send->organization_template ? $send->organization_id : null,
+            (bool) $send->optionRelance('show_requests', false),
+            (bool) $send->optionRelance('show_offers', false),
+            $exclues,
+        );
     }
 
     private function sendOne(User $user, BulkEmailSend $send, ?User $sender): ?EmailLog
     {
         $newsletter = $send->estNewsletter() ? $this->newsletterPour($user, $send) : null;
+        // TASK-1925 R2 — une relance suit le meme chemin que la newsletter.
+        $newsletter ??= $send->estRelance() ? $this->relancePour($user, $send) : null;
 
         if ($newsletter !== null) {
             ['subject' => $subject, 'body' => $body] = $newsletter;
@@ -687,7 +890,8 @@ class BulkEmailSendService
                     if ($sender) {
                         $message->replyTo($sender->email, $sender->fullName);
                     }
-                    if ($newsletter !== null) {
+                    // Un lien reel seulement (TASK-1925 : `#` tant que la relance n'a pas le sien).
+                    if ($newsletter !== null && str_starts_with((string) $newsletter['unsubscribe_url'], 'http')) {
                         $message->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$newsletter['unsubscribe_url'].'>');
                     }
                 });
@@ -740,7 +944,14 @@ class BulkEmailSendService
                 'error_message' => $error,
                 'body_html' => $body,
                 'body_hash' => hash('sha256', $body),
-                'data' => $newsletter !== null ? [
+                'data' => $send->estRelance() ? [
+                    // TASK-1925 R2 — relance ciblee : son public et son modele.
+                    'source' => 'relance',
+                    'sender_id' => $sender?->id,
+                    'bulk_email_send_id' => $send->id,
+                    'template_slug' => $send->system_template_slug,
+                    'public' => $send->member_filter,
+                ] : ($newsletter !== null ? [
                     'source' => 'newsletter',
                     'sender_id' => $sender?->id,
                     'bulk_email_send_id' => $send->id,
@@ -759,7 +970,7 @@ class BulkEmailSendService
                     'template_slug' => $send->content_source === BulkEmailSend::CONTENT_SOURCE_TEMPLATE
                         ? $send->template?->slug
                         : null,
-                ],
+                ]),
             ]));
         } catch (Throwable $e) {
             report($e);

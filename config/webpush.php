@@ -95,4 +95,20 @@ return [
      */
     'egress_allowed' => (bool) env('WEB_PUSH_EGRESS_ALLOWED', false),
 
+    /*
+     * TASK-1921 — les comptes REELS admis a recevoir une notification de TEST
+     * (outil « Tester une notification Push », lien « Tester sur un appareil »
+     * de « Template notification système »).
+     *
+     * Les comptes de recette en `.test` le sont toujours (`PushTestPolicy`).
+     * Cette liste, separee par des virgules, ajoute des adresses precises :
+     * typiquement celle du SuperAdmin, pour tester en production sur son
+     * propre telephone. `PushTestPolicy` la lisait deja, mais la cle n'etait
+     * declaree nulle part : la liste restait toujours vide.
+     *
+     * VIDE par defaut. L'appareil doit en plus avoir ete abonne sur CET
+     * environnement : un abonnement copie d'une autre base reste hors d'atteinte.
+     */
+    'test_recipients' => (string) env('WEB_PUSH_TEST_RECIPIENTS', ''),
+
 ];

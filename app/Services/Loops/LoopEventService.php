@@ -63,6 +63,54 @@ class LoopEventService
             && $this->permissions->can($user, $loop, 'events.publish_organization');
     }
 
+    /**
+     * TASK-1926 C2 (demande Cyril, 01/12) — dupliquer, c'est CREER une
+     * nouvelle rencontre a partir d'une autre. Il faut donc le droit de creer
+     * dans sa Boucle (et d'en etre membre actif, comme `create()` l'exige), et
+     * celui de voir l'original. Etre l'auteur de l'original n'est pas requis.
+     */
+    public function canDuplicate(User $user, LoopEvent $event, Loop $loop): bool
+    {
+        return $this->canCreate($user, $loop)
+            && $this->isActiveMember($user, $loop)
+            && $this->canViewEvent($user, $event, $loop);
+    }
+
+    /**
+     * Le brouillon d'une copie : tout de l'original, sauf la date.
+     *
+     * La copie tombe le meme jour de la semaine, a la meme heure, la premiere
+     * semaine a venir (une semaine apres l'original s'il est encore a venir).
+     * Les heures sont ecrites dans le fuseau DE L'EVENEMENT, comme a la
+     * modification : une rencontre a Chicago reste a Chicago.
+     *
+     * @return array{title: string, description: string, format: string, timezone: string, starts_at: string, ends_at: string, duration_minutes: ?int, location: string, meeting_url: string, visibility: string}
+     */
+    public function duplicationDraft(LoopEvent $event): array
+    {
+        $debut = $event->startsAtLocal()->toImmutable();
+        $maintenant = CarbonImmutable::now($event->timezone);
+
+        do {
+            $debut = $debut->addWeek();
+        } while ($debut->lessThanOrEqualTo($maintenant));
+
+        $duree = $event->ends_at !== null ? (int) $event->starts_at->diffInMinutes($event->ends_at) : null;
+
+        return [
+            'title' => $event->title,
+            'description' => (string) $event->description,
+            'format' => $event->format,
+            'timezone' => $event->timezone,
+            'starts_at' => $debut->format('Y-m-d\TH:i'),
+            'ends_at' => $duree !== null ? $debut->addMinutes($duree)->format('Y-m-d\TH:i') : '',
+            'duration_minutes' => $duree,
+            'location' => (string) $event->location,
+            'meeting_url' => (string) $event->meeting_url,
+            'visibility' => $event->visibility,
+        ];
+    }
+
     /** Piloter *cet* Evenement : son auteur, ou qui gere tous ceux de la Boucle. */
     public function canManageEvent(User $user, LoopEvent $event, Loop $loop): bool
     {
@@ -183,13 +231,26 @@ class LoopEventService
         $this->assert($this->isActiveMember($user, $loop), 'events.error_not_member');
 
         $clean = $this->validated($data, $user, $loop);
+        $serie = $this->occurrences($clean, $data);
 
-        $evenement = DB::transaction(fn () => LoopEvent::create($clean + [
-            'organization_id' => $loop->organization_id,
-            'loop_id' => $loop->id,
-            'created_by' => $user->id,
-            'status' => LoopEvent::STATUS_SCHEDULED,
-        ]));
+        // TASK-1926 C2 — une serie, ce sont N vrais evenements, crees ensemble
+        // ou pas du tout. Le premier est la rencontre saisie ; les suivants
+        // reprennent tout, sauf la date.
+        $evenement = DB::transaction(function () use ($clean, $serie, $loop, $user) {
+            $seriesId = count($serie['dates']) > 1 ? (string) Str::uuid() : null;
+
+            return collect($serie['dates'])->map(fn (array $dates) => LoopEvent::create([
+                'starts_at' => $dates[0],
+                'ends_at' => $dates[1],
+            ] + $clean + [
+                'organization_id' => $loop->organization_id,
+                'loop_id' => $loop->id,
+                'created_by' => $user->id,
+                'status' => LoopEvent::STATUS_SCHEDULED,
+                'series_id' => $seriesId,
+                'recurrence' => $seriesId !== null ? $serie['recurrence'] : null,
+            ]))->first();
+        });
 
         // TASK-1752 — UN seul site pour DEUX ecrans.
         //
@@ -202,6 +263,9 @@ class LoopEventService
         // L'audience SUIT celle de l'Evenement : il porte deja la distinction
         // `organization` / `loop`, et `canPublishToOrganization()` a deja
         // garanti qu'une Boucle privee ne remonte jamais.
+        //
+        // TASK-1926 C2 — une serie s'annonce UNE fois, par sa premiere date :
+        // dix rencontres hebdomadaires ne valent pas dix lignes de Flux.
         rescue(fn () => app(FeedEventEmitter::class)->emettre(
             FeedEventCatalogue::EVENEMENT_CREE,
             $evenement,
@@ -688,6 +752,69 @@ class LoopEventService
             'meeting_url' => $meetingUrl,
             'visibility' => $visibility,
         ];
+    }
+
+    /**
+     * TASK-1926 C2 (demande Cyril, 01/12) — les dates d'une serie.
+     *
+     * Sans recurrence : la seule rencontre saisie. Avec : la premiere, puis la
+     * meme heure LOCALE chaque semaine, toutes les deux semaines ou chaque mois
+     * (meme quantieme, ramene au dernier jour d'un mois plus court), jusqu'au
+     * jour « jusqu'au » inclus. Calculer dans le fuseau de l'evenement, et non
+     * en UTC, garde 19 h a 19 h de part et d'autre d'un changement d'heure. La
+     * duree, elle, est reprise telle quelle.
+     *
+     * @param  array<string, mixed>  $clean  deja passe par validated()
+     * @param  array<string, mixed>  $data
+     * @return array{dates: list<array{0: CarbonImmutable, 1: ?CarbonImmutable}>, recurrence: ?string}
+     *
+     * @throws EventException
+     */
+    private function occurrences(array $clean, array $data): array
+    {
+        $premiere = [$clean['starts_at'], $clean['ends_at']];
+        $recurrence = trim((string) ($data['recurrence'] ?? ''));
+
+        if ($recurrence === '') {
+            return ['dates' => [$premiere], 'recurrence' => null];
+        }
+
+        $this->assert(in_array($recurrence, LoopEvent::RECURRENCES, true), 'events.error_recurrence');
+
+        $debutLocal = $clean['starts_at']->setTimezone($clean['timezone']);
+
+        try {
+            $jusqua = CarbonImmutable::createFromFormat('!Y-m-d', trim((string) ($data['recurrence_until'] ?? '')), $clean['timezone'])->endOfDay();
+        } catch (\Throwable) {
+            $jusqua = null;
+        }
+
+        $this->assert($jusqua instanceof CarbonImmutable, 'events.error_recurrence_until_required');
+        $this->assert($jusqua->greaterThanOrEqualTo($debutLocal), 'events.error_recurrence_until_before_start');
+        $this->assert(
+            $jusqua->lessThanOrEqualTo($debutLocal->addMonthsNoOverflow(LoopEvent::RECURRENCE_MAX_MONTHS)->endOfDay()),
+            'events.error_recurrence_until_too_far',
+        );
+
+        $duree = $clean['ends_at'] !== null ? (int) $clean['starts_at']->diffInMinutes($clean['ends_at']) : null;
+        $dates = [];
+
+        for ($rang = 0; ; $rang++) {
+            $local = match ($recurrence) {
+                LoopEvent::RECURRENCE_WEEKLY => $debutLocal->addWeeks($rang),
+                LoopEvent::RECURRENCE_BIWEEKLY => $debutLocal->addWeeks(2 * $rang),
+                LoopEvent::RECURRENCE_MONTHLY => $debutLocal->addMonthsNoOverflow($rang),
+            };
+
+            if ($local->greaterThan($jusqua)) {
+                break;
+            }
+
+            $debut = $local->utc();
+            $dates[] = [$debut, $duree !== null ? $debut->addMinutes($duree) : null];
+        }
+
+        return ['dates' => $dates, 'recurrence' => $recurrence];
     }
 
     /**

@@ -6,6 +6,8 @@ use App\Models\Dossier;
 use App\Models\Organization;
 use App\Services\Dossiers\DossierInsightsService;
 use App\Support\Ai\AiExecutionPath;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -61,6 +63,10 @@ class DossierAnswerController extends Controller
         try {
             // TASK-1568 / V0-G — la page Dossier NOMME son chemin (C15) : le
             // moteur est partage avec trois branches du Shell.
+            // TASK-1929 correctif 4 — fonction coupee : refus code, avant
+            // l'embedding de la question.
+            AiFeatureGate::assertAllows($organization, AiFeature::DOSSIER_ASK);
+
             $answer = $insights->answer(
                 $organization,
                 $dossier,

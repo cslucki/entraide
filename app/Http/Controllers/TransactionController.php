@@ -321,13 +321,19 @@ class TransactionController extends Controller
         // cloture peut survenir avant l'execution du job (voir son
         // docblock) ; sans cette garde, l'email dirait « accepte » pour
         // un echange deja termine.
+        //
+        // TASK-1922 constat A — l'email part a celui qui a PROPOSE
+        // (`proposerId()`), jamais a celui qui vient de decider. Sur une
+        // demande d'aide, c'est l'aide (`buyer_id`) qui decide : envoyer a
+        // `buyer_id` lui annoncait sa propre decision, et l'aidant n'etait
+        // pas prevenu.
         rescue(
-            fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $transaction->id, (string) $transaction->buyer_id, 'accepted')),
+            fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $transaction->id, $transaction->proposerId(), 'accepted')),
             fn (\Throwable $e) => Log::error('Email notification failed after successful business action', [
                 'event' => 'transaction_approved',
                 'transaction_id' => $transaction->id,
                 'organization_id' => $transaction->organization_id,
-                'notifiable_id' => $transaction->buyer_id,
+                'notifiable_id' => $transaction->proposerId(),
                 'exception_class' => $e::class,
             ]),
             false,
@@ -353,13 +359,15 @@ class TransactionController extends Controller
         // `expectedStatus: 'refused'` protege contre un statut perime si
         // ce job s'executait apres un changement d'etat ulterieur (peu
         // probable pour un refus, mais jamais presume).
+        //
+        // TASK-1922 constat A — a celui qui a propose, comme `approve()`.
         rescue(
-            fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $transaction->id, (string) $transaction->buyer_id, 'refused')),
+            fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $transaction->id, $transaction->proposerId(), 'refused')),
             fn (\Throwable $e) => Log::error('Email notification failed after successful business action', [
                 'event' => 'transaction_refused',
                 'transaction_id' => $transaction->id,
                 'organization_id' => $transaction->organization_id,
-                'notifiable_id' => $transaction->buyer_id,
+                'notifiable_id' => $transaction->proposerId(),
                 'exception_class' => $e::class,
             ]),
             false,
@@ -637,17 +645,11 @@ class TransactionController extends Controller
         // dont le `__destruct()` fait le vrai envoi a la file : retourne
         // depuis la fermeture `rescue()`, sa destruction serait DIFFEREE
         // hors du `try/catch` — piege deja rencontre et corrige en TASK-1854.
-        rescue(
-            fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $fresh->id, (string) $fresh->buyer_id)),
-            fn (\Throwable $e) => Log::error('Email notification failed after successful business action', [
-                'event' => 'entraide_confirmed_buyer_notification',
-                'transaction_id' => $fresh->id,
-                'organization_id' => $fresh->organization_id,
-                'notifiable_id' => $fresh->buyer_id,
-                'exception_class' => $e::class,
-            ]),
-            false,
-        );
+        //
+        // TASK-1922 étape 3 — l'aidé ne reçoit plus d'email de statut : c'est
+        // lui qui vient de clore. S'il n'a pas laissé d'évaluation,
+        // l'invitation à remercier suffit (un email au lieu de deux). Seul
+        // l'aidant est prévenu, par le merci (`entraide_completed_thanks`).
         rescue(
             fn () => Bus::dispatch(new SendTransactionStatusChangedEmail((string) $fresh->id, (string) $fresh->seller_id)),
             fn (\Throwable $e) => Log::error('Email notification failed after successful business action', [

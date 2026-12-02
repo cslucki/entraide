@@ -64,6 +64,46 @@ class EmailerService
         'organisation_slug' => 'organization_slug',
     ];
 
+    /**
+     * TASK-1922 — les gabarits où `{{ first_name }}`, `{{ name }}`,
+     * `{{ full_name }}` et `{{ email }}` désignent l'AUTEUR, pas le
+     * destinataire.
+     *
+     * Leur envoi charge `availableVariables()` de la personne qui agit :
+     * `GabaritEmail::rendre(sender: …)` pour les 14 premiers, et les trois
+     * invitations, qui chargent celles de l'invitant. « Bonjour
+     * {{ first_name }}, » y saluerait donc l'auteur. Pour saluer le
+     * destinataire : `{{ recipient_first_name }}`.
+     *
+     * Lue par l'administration (aperçu fidèle et mise en garde dans
+     * l'éditeur), jamais par un envoi. À tenir à jour quand un envoi change de
+     * `sender`.
+     *
+     * @var list<string>
+     */
+    public const GABARITS_OU_FIRST_NAME_DESIGNE_L_AUTEUR = [
+        'transaction_proposal_created',
+        // TASK-1922 étape 3 — même envoi (`GabaritEmail`, auteur en `sender`).
+        'transaction_help_offered',
+        'transaction_help_requested',
+        'entraide_comment_created',
+        'loop_help_request_created',
+        'loop_join_request_created',
+        'loop_member_added',
+        'loop_join_request_accepted',
+        'loop_mention_created',
+        'loop_mention_all_created',
+        'loop_event_created',
+        'feed_post_comment_created',
+        'feed_post_mention_created',
+        'blog_comment_created',
+        'blog_todo_assigned',
+        'blog_co_author_added',
+        'loop_invitation',
+        'organization_invitation',
+        'referral_invitation',
+    ];
+
     public function availableVariables(User $user): array
     {
         return [

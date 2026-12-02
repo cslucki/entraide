@@ -10,9 +10,9 @@ use App\Models\OrganizationGuestShellPolicy;
 use App\Services\Ai\AiRerankSettings;
 use App\Services\Ai\SupervisionProviderResolver;
 use App\Services\GuestShell\GuestShellPolicyService;
+use App\Support\Ai\AiShellPageContext;
 use App\Support\GuestShell\GuestShellDisplayMode;
 use Illuminate\Http\RedirectResponse;
-use App\Support\Ai\AiShellPageContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -30,15 +30,11 @@ class AdminAiConfigController extends Controller
         $defaultProvider = config('ai.default_provider', $this->resolver->defaultProvider());
         $defaultModel = config('ai.default_model', '');
 
-        // TASK-1693 bug AU — `ai_shell_enabled` doit etre SELECTIONNEE : sans
-        // elle la case lirait le repli `?? true` et afficherait « active » sur
-        // une Organization ou l'assistant est eteint.
-        $organizations = Organization::orderBy('name')->get(['id', 'name', 'slug', 'ai_profiles_enabled', 'ai_shell_enabled', 'ai_shell_disabled_surfaces']);
-        $blogConfigs = [];
-
-        foreach ($organizations as $org) {
-            $blogConfigs[$org->id] = BlogAiConfig::forOrganization($org->id);
-        }
+        // TASK-1929 correctif 2 (decision Q9) : cette page ne porte plus que
+        // les reglages PLATEFORME. Les blocs par Organization (Blog, agent du
+        // profil, assistant) sont sur « IA par Organization » ; il reste ici
+        // un renvoi par Organization.
+        $organizations = Organization::orderBy('name')->get(['id', 'name', 'slug']);
 
         $clarificationEnabled = AiConfig::get('clarification_enabled', false);
 
@@ -49,39 +45,11 @@ class AdminAiConfigController extends Controller
             'currentProviderConfig' => $defaultProvider ? $this->resolver->providerConfig($defaultProvider) : null,
             'isProduction' => app()->isProduction(),
             'organizations' => $organizations,
-            'blogConfigs' => $blogConfigs,
             'clarificationEnabled' => $clarificationEnabled,
             // TASK-1563 : l'arret d'urgence du rerank documentaire. Lu par le
             // service, qui fait primer la base sur le defaut d'environnement.
             'rerankEnabled' => $this->rerankSettings->platformEnabled(),
             'rerankLastChange' => $this->rerankSettings->lastChange(null),
-        ]);
-    }
-
-    /**
-     * TASK-1500 — la page de configuration Shell Welcome par Organization.
-     *
-     * La section vivait dans /admin/ai-config, quatrieme bloc d'une page deja
-     * longue. Decision Cyril (10/09/2026) : une page a elle, dans « IA », vers
-     * laquelle /admin/ai-organizations pointe depuis sa colonne Actions.
-     * L'etat de chaque politique est CALCULE ici, jamais persiste (TASK-1429).
-     */
-    public function guestShellConfig(): View
-    {
-        // Modeles COMPLETS : `state()` lit la locale, l'activation, la visibilite…
-        // Une selection de colonnes avait rendu chaque diagnostic faux (mesure :
-        // « platform_ceiling_unset » et « api_key_missing » disparus des tests).
-        $organizations = Organization::orderBy('name')->get();
-
-        $guestShellStates = [];
-        $guestShell = app(GuestShellPolicyService::class);
-        foreach ($organizations as $organization) {
-            $guestShellStates[$organization->id] = $guestShell->state($organization);
-        }
-
-        return view('admin.shell-welcome-config.index', [
-            'organizations' => $organizations,
-            'guestShellStates' => $guestShellStates,
         ]);
     }
 
@@ -132,8 +100,10 @@ class AdminAiConfigController extends Controller
             'correct_limit' => 'required|integer|min:1|max:100',
         ]);
 
-        $config = BlogAiConfig::updateOrCreate(
-            ['organization_id' => $validated['organization_id']],
+        $organization = Organization::findOrFail($validated['organization_id']);
+
+        BlogAiConfig::updateOrCreate(
+            ['organization_id' => $organization->id],
             [
                 'generate_enabled' => $validated['generate_enabled'] ?? false,
                 'correct_enabled' => $validated['correct_enabled'] ?? false,
@@ -142,7 +112,8 @@ class AdminAiConfigController extends Controller
             ],
         );
 
-        return redirect()->route('admin.ai-config')
+        // TASK-1929 correctif 2 : le formulaire vit sur « IA par Organization ».
+        return redirect()->to(route('admin.ai-config-organisation', $organization).'#feature-blog_generate')
             ->with('success', __('blog.ai_config_updated'));
     }
 
@@ -180,12 +151,14 @@ class AdminAiConfigController extends Controller
         $allumees = (array) ($validated['surfaces'] ?? []);
         $refusees = array_values(array_diff(array_keys(AiShellPageContext::SURFACE_ROUTES), $allumees));
 
-        Organization::findOrFail($validated['organization_id'])->update([
+        $organization = Organization::findOrFail($validated['organization_id']);
+        $organization->update([
             'ai_shell_enabled' => $validated['ai_shell_enabled'],
             'ai_shell_disabled_surfaces' => $refusees,
         ]);
 
-        return redirect()->route('admin.ai-config')
+        // TASK-1929 correctif 2 : le formulaire vit sur « IA par Organization ».
+        return redirect()->to(route('admin.ai-config-organisation', $organization).'#feature-shell')
             ->with('success', __('admin.ai_shell_toggle_saved'));
     }
 
@@ -214,13 +187,14 @@ class AdminAiConfigController extends Controller
             'guest_monthly_budget_usd' => $validated['guest_monthly_budget_usd'] ?? null,
         ]);
 
-        // TASK-1500 : le formulaire vit sur deux pages. On revient a celle
-        // d'origine si elle est INTERNE (meme verification que LocaleController),
-        // sinon a /admin/ai-config comme avant.
+        // TASK-1500 : on revient a la page d'origine si elle est INTERNE (meme
+        // verification que LocaleController). TASK-1929 correctif 2 : le
+        // formulaire ne vit plus que sur « IA par Organization », qui sert de
+        // repli.
         $redirectTo = $request->string('redirect_to')->toString();
         $target = ($redirectTo === url('/') || str_starts_with($redirectTo, url('/').'/'))
             ? $redirectTo
-            : route('admin.shell-welcome-config');
+            : route('admin.ai-config-organisation', $organization).'#guest-shell-'.$organization->slug;
 
         return redirect()->to($target)
             ->with('success', __('admin.guest_shell_saved', ['name' => $organization->name]));

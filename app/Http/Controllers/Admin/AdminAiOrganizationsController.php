@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Ai\ProviderResolver;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
@@ -44,10 +43,8 @@ class AdminAiOrganizationsController extends Controller
 
         $organizations = Organization::query()->orderBy('name')->get(['id', 'name', 'slug']);
 
-        // TASK-1306 : instances completes (jamais serialisees telles quelles —
-        // `$hidden` protege `api_key` de tout toArray()/toJson(), et cette vue
-        // ne l'affiche jamais) pour le formulaire inline reutilisant EXACTEMENT
-        // OrgAdminController::updateAi() (aucune deuxieme autorite de credential).
+        // Instances completes, jamais serialisees telles quelles (`$hidden`
+        // protege `api_key`). TASK-1929 : ce cockpit est en lecture seule.
         $aiSettingModels = OrganizationAiSetting::query()->get()->keyBy('organization_id');
 
         $settings = $aiSettingModels
@@ -94,11 +91,6 @@ class AdminAiOrganizationsController extends Controller
             'to' => $to,
             'organizations' => $organizations,
             'settings' => $settings,
-            // TASK-1306 : formulaire inline « Configurer » — memes props que
-            // /org/{slug}/admin/ai, une instance par Organization (jamais l'api_key).
-            'aiSettingModels' => $aiSettingModels,
-            'providers' => ProviderResolver::ALLOWED_PROVIDERS,
-            'defaultModel' => (string) (config('ai.default_model') ?: config('ai.openrouter.model', 'openai/gpt-4o-mini')),
             'economics' => $economics['organizations'],
             'unattributed' => $economics['unattributed'],
             'deleted' => $deleted,

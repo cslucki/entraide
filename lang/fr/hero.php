@@ -18,6 +18,7 @@ return [
     'tript_3' => 'Progressez.',
 
     'cta_primary' => 'Rejoindre la boucle',
+    'local_login' => 'Connexion (local)',
     'cta_secondary' => 'Lancer une boucle',
     'cta_demo' => 'Voir une démo',
 

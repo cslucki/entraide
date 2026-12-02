@@ -20,6 +20,8 @@ use App\Services\Dossiers\DerivedChunkEligibility;
 use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiUsage;
 use DomainException;
 
@@ -79,6 +81,12 @@ final class LoopClaimCompiler
 
         if (! $organization instanceof Organization) {
             return $vide('organization_absente');
+        }
+
+        // TASK-1929 correctif 4 — « Memoire de Boucle » coupee pour cette
+        // Organization : rien n'est compile, aucun appel.
+        if (! AiFeatureGate::allows($organization, AiFeature::LOOP_MEMORY)) {
+            return $vide('fonction_coupee');
         }
 
         $messages = $this->sourceMessages($loop);

@@ -5,7 +5,10 @@ namespace App\Notifications;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\EmailerService;
+use App\Services\Users\AccountLinkEmailProof;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -15,7 +18,7 @@ use Illuminate\Notifications\Notification;
  * ## Ce que cet email EST : la preuve elle-meme
  *
  * Il part vers l'adresse que les deux comptes partagent, et son URL contient
- * le jeton a usage unique ({@see \App\Services\Users\AccountLinkEmailProof}).
+ * le jeton a usage unique ({@see AccountLinkEmailProof}).
  * Cliquer ne suffit pas : le lien ouvre une page qui exige la session du
  * compte SOURCE et un POST — le GET ne consomme rien, pour survivre aux
  * scanners de boite qui prechargent les liens.
@@ -55,6 +58,8 @@ class AccountLinkConfirmationRequested extends Notification
             'url' => $url,
             'source_organization' => $notifiable->organization?->name ?? '',
             'target_organization' => $this->cible->organization?->name ?? '',
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
         ];
 
         $template = $this->resolveTemplate($notifiable);
@@ -77,15 +82,17 @@ class AccountLinkConfirmationRequested extends Notification
             ->subject($emailer->interpolateSubject($template->subject, $vars, array_keys($extra)))
             ->markdown('emails.system-email', [
                 'html' => $emailer->interpolate($template->content_html, $vars, array_keys($extra)),
-            ] + \App\Support\Email\HabillageOrganisation::pour($notifiable->organization ?? null, 'liaison-comptes-confirmation', $template->locale));
+            ] + HabillageOrganisation::pour($notifiable->organization ?? null, 'liaison-comptes-confirmation', $template->locale));
     }
 
     private function resolveTemplate(object $notifiable): ?SystemEmailTemplate
     {
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant l'ancien repli.
         return app(SystemEmailTemplateResolver::class)->resolve(
             self::SLUG,
             null,
             $notifiable->preferred_locale ?? null,
-        );
+        ) ?? TexteParDefaut::gabarit(self::SLUG, null, $notifiable->preferred_locale ?? null);
     }
 }

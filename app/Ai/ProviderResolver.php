@@ -60,6 +60,24 @@ final class ProviderResolver
      * Providers offerts aux Organizations : ceux dont l'application porte une
      * configuration SDK (`ai.providers.*`).
      */
+    /**
+     * TASK-1929 — les causes d'indisponibilite que `unavailabilityReason()`
+     * nomme. Socle coupe (`is_enabled` faux) et socle jamais configure restent
+     * distincts : le SuperAdmin ne les corrige pas de la meme facon.
+     */
+    public const UNAVAILABLE_NOT_CONFIGURED = 'not_configured';
+
+    public const UNAVAILABLE_DISABLED = 'disabled';
+
+    public const UNAVAILABLE_PROVIDER_NOT_ALLOWED = 'provider_not_allowed';
+
+    public const UNAVAILABLE_PROVIDER_NOT_CONFIGURED = 'provider_not_configured';
+
+    public const UNAVAILABLE_NO_CREDENTIAL = 'no_credential';
+
+    /** TASK-1929 — rerank autorise, mais la plateforme n'a ni URL ni modele de rerank. */
+    public const RERANK_PLATFORM_CONFIG_MISSING = 'platform_config_missing';
+
     public const ALLOWED_PROVIDERS = ['openrouter', 'openai', 'ollama'];
 
     public function __construct(private readonly CapabilityRegistry $capabilities) {}
@@ -124,6 +142,18 @@ final class ProviderResolver
     }
 
     /**
+     * TASK-1929 — la RAISON pour laquelle `isAvailableFor()` rend `false`, en
+     * code stable (constantes `UNAVAILABLE_*`), ou null quand l'Organization a
+     * un provider. Meme `tenantConfiguration()`, donc meme liste de conditions
+     * que `resolve()` : la page SuperAdmin « IA par Organization » NOMME la
+     * cause sans recopier une seule regle (une seconde autorite divergerait).
+     */
+    public function unavailabilityReason(string $organizationId): ?string
+    {
+        return $this->tenantConfiguration($organizationId)['reason'];
+    }
+
+    /**
      * La configuration IA EFFECTIVE d'une Organization — ou la RAISON du refus.
      *
      * TASK-1685 : extrait tel quel du corps de `resolve()`, sans qu'un predicat
@@ -137,12 +167,16 @@ final class ProviderResolver
      * `key` vaut null pour un driver keyless (ollama local) : c'est une absence
      * LEGITIME, pas un refus.
      *
-     * @return array{failure: string, provider: null, model: null, base: null, key: null}|array{failure: null, provider: string, model: string, base: array<string, mixed>, key: ?string}
+     * `reason` (TASK-1929) : le meme refus en code stable (`UNAVAILABLE_*`),
+     * lu par `unavailabilityReason()`. Il ne change aucun predicat.
+     *
+     * @return array{failure: string, reason: string, provider: null, model: null, base: null, key: null}|array{failure: null, reason: null, provider: string, model: string, base: array<string, mixed>, key: ?string}
      */
     private function tenantConfiguration(string $organizationId): array
     {
-        $refuse = static fn (string $message): array => [
+        $refuse = static fn (string $message, string $reason): array => [
             'failure' => $message,
+            'reason' => $reason,
             'provider' => null,
             'model' => null,
             'base' => null,
@@ -154,39 +188,42 @@ final class ProviderResolver
             ->first();
 
         if ($setting === null || ! $setting->isUsable()) {
-            return $refuse("AI is not configured for Organization [{$organizationId}]: no enabled provider/model.");
+            return $refuse(
+                "AI is not configured for Organization [{$organizationId}]: no enabled provider/model.",
+                $setting !== null && ! $setting->is_enabled ? self::UNAVAILABLE_DISABLED : self::UNAVAILABLE_NOT_CONFIGURED,
+            );
         }
 
         $provider = trim((string) $setting->provider);
         $model = trim((string) $setting->model);
 
         if (! in_array($provider, self::ALLOWED_PROVIDERS, true)) {
-            return $refuse("AI provider [{$provider}] is not available to Organizations.");
+            return $refuse("AI provider [{$provider}] is not available to Organizations.", self::UNAVAILABLE_PROVIDER_NOT_ALLOWED);
         }
 
         $base = config('ai.providers.'.$provider);
 
         if (! is_array($base) || $base === []) {
-            return $refuse("AI provider [{$provider}] has no [ai.providers.{$provider}] configuration.");
+            return $refuse("AI provider [{$provider}] has no [ai.providers.{$provider}] configuration.", self::UNAVAILABLE_PROVIDER_NOT_CONFIGURED);
         }
 
         $driver = is_string($base['driver'] ?? null) ? trim($base['driver']) : '';
 
         if ($driver === '') {
-            return $refuse("AI provider [{$provider}] has no driver configured.");
+            return $refuse("AI provider [{$provider}] has no driver configured.", self::UNAVAILABLE_PROVIDER_NOT_CONFIGURED);
         }
 
         if (in_array($driver, self::KEYLESS_DRIVERS, true)) {
-            return ['failure' => null, 'provider' => $provider, 'model' => $model, 'base' => $base, 'key' => null];
+            return ['failure' => null, 'reason' => null, 'provider' => $provider, 'model' => $model, 'base' => $base, 'key' => null];
         }
 
         $key = trim((string) $setting->api_key);
 
         if ($key === '') {
-            return $refuse("AI provider [{$provider}] has no credential configured for Organization [{$organizationId}].");
+            return $refuse("AI provider [{$provider}] has no credential configured for Organization [{$organizationId}].", self::UNAVAILABLE_NO_CREDENTIAL);
         }
 
-        return ['failure' => null, 'provider' => $provider, 'model' => $model, 'base' => $base, 'key' => $key];
+        return ['failure' => null, 'reason' => null, 'provider' => $provider, 'model' => $model, 'base' => $base, 'key' => $key];
     }
 
     /**
@@ -267,45 +304,13 @@ final class ProviderResolver
      */
     public function resolveRerankingInstance(string $organizationId, ?string &$reason = null): ?string
     {
-        $reason = null;
+        ['reason' => $reason, 'key' => $key] = $this->rerankingCredential($organizationId);
 
-        // TASK-1562 : ce n'est plus l'environnement qui decide seul, c'est la
-        // porte — drapeau maitre PUIS allowlist par Organization. Le defaut
-        // reste ferme : sans allowlist, personne ne reranke.
-        if (! app(DossierRerankGate::class)->isEnabledFor($organizationId)) {
-            $reason = DossierRerankOutcome::REASON_GATE_CLOSED;
-
+        if ($reason !== null) {
             return null;
         }
 
-        $setting = OrganizationAiSetting::query()
-            ->where('organization_id', $organizationId)
-            ->first();
-
-        if ($setting === null || ! $setting->isUsable()) {
-            $reason = DossierRerankOutcome::REASON_ORGANIZATION_SETTING_MISSING_OR_UNUSABLE;
-
-            return null;
-        }
-
-        // Seule la famille OpenRouter route un rerank Cohere avec la cle du
-        // tenant. Aucun repli plateforme, aucune substitution de famille.
-        if (trim((string) $setting->provider) !== 'openrouter') {
-            $reason = DossierRerankOutcome::REASON_NO_CREDENTIAL;
-
-            return null;
-        }
-
-        $key = trim((string) $setting->api_key);
-
-        if ($key === '') {
-            $reason = DossierRerankOutcome::REASON_NO_CREDENTIAL;
-
-            return null;
-        }
-
-        $url = trim((string) config('ai.knowledge.rerank.url', ''));
-        $model = trim((string) config('ai.knowledge.rerank.model', ''));
+        [$url, $model] = $this->rerankingEndpoint();
 
         if ($url === '' || $model === '') {
             throw new DomainException('AI reranking is enabled but has no [ai.knowledge.rerank.url] / [ai.knowledge.rerank.model] configuration.');
@@ -320,6 +325,75 @@ final class ProviderResolver
         ], $key);
 
         return $instance;
+    }
+
+    /**
+     * TASK-1929 — le MEME verdict que `resolveRerankingInstance()`, en lecture
+     * pure : aucune instance SDK enregistree, aucune configuration d'execution
+     * touchee, aucune exception. Rend la raison `DossierRerankOutcome::REASON_*`
+     * du refus, `RERANK_PLATFORM_CONFIG_MISSING` quand seule la configuration
+     * plateforme (URL, modele) manque, ou null quand cette Organization
+     * rerankerait. Pour un ecran, jamais pour un appel.
+     */
+    public function rerankingUnavailabilityReason(string $organizationId): ?string
+    {
+        $reason = $this->rerankingCredential($organizationId)['reason'];
+
+        if ($reason !== null) {
+            return $reason;
+        }
+
+        [$url, $model] = $this->rerankingEndpoint();
+
+        return $url === '' || $model === '' ? self::RERANK_PLATFORM_CONFIG_MISSING : null;
+    }
+
+    /**
+     * TASK-1929 — les quatre conditions du rerank, extraites telles quelles de
+     * `resolveRerankingInstance()` pour que la resolution et la lecture pure
+     * consultent la MEME liste (T1565 : une seule decision).
+     *
+     * @return array{reason: string, key: null}|array{reason: null, key: string}
+     */
+    private function rerankingCredential(string $organizationId): array
+    {
+        // TASK-1562 : ce n'est plus l'environnement qui decide seul, c'est la
+        // porte — drapeau maitre PUIS allowlist par Organization. Le defaut
+        // reste ferme : sans allowlist, personne ne reranke.
+        if (! app(DossierRerankGate::class)->isEnabledFor($organizationId)) {
+            return ['reason' => DossierRerankOutcome::REASON_GATE_CLOSED, 'key' => null];
+        }
+
+        $setting = OrganizationAiSetting::query()
+            ->where('organization_id', $organizationId)
+            ->first();
+
+        if ($setting === null || ! $setting->isUsable()) {
+            return ['reason' => DossierRerankOutcome::REASON_ORGANIZATION_SETTING_MISSING_OR_UNUSABLE, 'key' => null];
+        }
+
+        // Seule la famille OpenRouter route un rerank Cohere avec la cle du
+        // tenant. Aucun repli plateforme, aucune substitution de famille.
+        if (trim((string) $setting->provider) !== 'openrouter') {
+            return ['reason' => DossierRerankOutcome::REASON_NO_CREDENTIAL, 'key' => null];
+        }
+
+        $key = trim((string) $setting->api_key);
+
+        if ($key === '') {
+            return ['reason' => DossierRerankOutcome::REASON_NO_CREDENTIAL, 'key' => null];
+        }
+
+        return ['reason' => null, 'key' => $key];
+    }
+
+    /** @return array{0: string, 1: string} URL et modele de rerank de la plateforme (chaines vides si absents). */
+    private function rerankingEndpoint(): array
+    {
+        return [
+            trim((string) config('ai.knowledge.rerank.url', '')),
+            trim((string) config('ai.knowledge.rerank.model', '')),
+        ];
     }
 
     /**

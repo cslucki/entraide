@@ -9,6 +9,7 @@ use App\Models\PlatformAiConstitution;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -47,6 +48,7 @@ use Tests\TestCase;
  */
 class TASK1349MyceliumPublicGovernanceTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private User $superAdmin;
@@ -74,6 +76,8 @@ class TASK1349MyceliumPublicGovernanceTest extends TestCase
         $this->organizationB = Organization::factory()->create(['is_active' => true, 'slug' => 'myc-b', 'name' => 'Mycelium B']);
         $this->adminB = User::factory()->create(['organization_id' => $this->organizationB->id]);
         $this->organizationB->update(['admin_id' => $this->adminB->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->organizationA, $this->organizationB);
 
         $this->memberA = User::factory()->create(['organization_id' => $this->organizationA->id]);
         $this->memberB = User::factory()->create(['organization_id' => $this->organizationB->id]);

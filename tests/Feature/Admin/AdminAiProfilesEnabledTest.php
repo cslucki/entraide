@@ -21,11 +21,12 @@ class AdminAiProfilesEnabledTest extends TestCase
         $admin = User::factory()->create(['is_admin' => true]);
         $org = Organization::factory()->create(['is_active' => true, 'ai_profiles_enabled' => true]);
 
-        // TASK-1693 bug AS — le reglage se pose desormais sur l'ecran IA de
-        // l'Organization. La garantie de ce test est INCHANGEE — un SuperAdmin
-        // peut basculer `ai_profiles_enabled` — seule l'adresse a bouge.
+        // TASK-1693 bug AS puis TASK-1929 correctif 2 — le reglage se pose sur
+        // la page « IA par Organization ». La garantie de ce test est
+        // INCHANGEE — un SuperAdmin peut basculer `ai_profiles_enabled` —
+        // seule l'adresse a bouge.
         $this->actingAs($admin)
-            ->put(route('organization.admin.ai.profiles.update', ['organization' => $org->slug]), [
+            ->put(route('admin.ai-config-organisation.profiles', $org), [
                 'ai_profiles_enabled' => '0',
             ])->assertRedirect();
 

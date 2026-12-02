@@ -5,7 +5,9 @@ namespace App\Notifications;
 use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\EmailerService;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -35,6 +37,8 @@ class AccountLinkEstablished extends Notification
         $extra = [
             'url' => route('account.links'),
             'other_organization' => $this->autreCompte->organization?->name ?? '',
+            // TASK-1922 — le prénom du destinataire (repli : nom tel que saisi).
+            'recipient_first_name' => $notifiable->publicFirstName(),
         ];
 
         $template = $this->resolveTemplate($notifiable);
@@ -55,15 +59,17 @@ class AccountLinkEstablished extends Notification
             ->subject($emailer->interpolateSubject($template->subject, $vars, array_keys($extra)))
             ->markdown('emails.system-email', [
                 'html' => $emailer->interpolate($template->content_html, $vars, array_keys($extra)),
-            ] + \App\Support\Email\HabillageOrganisation::pour($notifiable->organization ?? null, 'liaison-comptes-creee', $template->locale));
+            ] + HabillageOrganisation::pour($notifiable->organization ?? null, 'liaison-comptes-creee', $template->locale));
     }
 
     private function resolveTemplate(object $notifiable): ?SystemEmailTemplate
     {
+        // TASK-1922 étape 4 — sans gabarit en base, le texte par défaut du
+        // catalogue (`lang/*/gabarits_email.php`), avant l'ancien repli.
         return app(SystemEmailTemplateResolver::class)->resolve(
             self::SLUG,
             null,
             $notifiable->preferred_locale ?? null,
-        );
+        ) ?? TexteParDefaut::gabarit(self::SLUG, null, $notifiable->preferred_locale ?? null);
     }
 }

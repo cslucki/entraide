@@ -33,6 +33,8 @@ return [
     'country_label' => 'Pays',
     'country_placeholder' => 'Sélectionnez votre pays',
     'password_label' => 'Mot de passe',
+    'password_show' => 'Afficher le mot de passe',
+    'password_hide' => 'Masquer le mot de passe',
     'password_placeholder' => '8 caractères minimum',
     'password_confirm_label' => 'Confirmer le mot de passe',
     'has_account' => 'Déjà un compte ?',

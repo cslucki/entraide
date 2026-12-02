@@ -16,6 +16,7 @@ use App\Services\LoopInvitationService;
 use App\Services\Push\PushSubscriptionStore;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationDeliveryStatus;
+use App\Support\Notifications\NotificationPushText;
 use App\Support\Notifications\NotificationWebPushDeliverer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -418,18 +419,39 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
         }
     }
 
-    public function test_aucun_titre_de_push_ne_nomme_une_boucle_ni_une_personne(): void
+    public function test_le_titre_GENERIQUE_de_repli_ne_porte_aucune_variable(): void
     {
-        // CDC 6.4 : la charge utile reste vraie devant n'importe qui. Les
-        // titres sont des chaines FIXES, sans aucun parametre : un
-        // `:nom` ou `:boucle` y ouvrirait la porte a une fuite sur un ecran
-        // verrouille. Le libelle du Centre, lui, nomme la Boucle depuis
-        // T1725 — et c'est precisement la difference.
+        // TASK-1920 — la regle du CDC 6.4 (« aucun nom ») est remplacee par
+        // l'arbitrage de Cyril du 28/11 : le Push nomme le prenom et la
+        // Boucle, via `push_named`. Le titre `push_title` reste le REPLI,
+        // utilise quand l'acteur manque : il doit donc rester une chaine
+        // FIXE, sans aucun parametre — un `:prenom` vide y produirait un
+        // titre casse.
         foreach (self::CLES_POUSSEES as $cle) {
             $chemin = 'notifications.push_title.'.str_replace('.', '_', $cle);
 
             foreach (['fr', 'en'] as $locale) {
                 $this->assertStringNotContainsString(':', __($chemin, [], $locale));
+            }
+        }
+    }
+
+    public function test_le_texte_NOMME_ne_porte_que_le_prenom_et_la_boucle(): void
+    {
+        // TASK-1920 — regle 3 de l'arbitrage : AUCUN contenu. Les seules
+        // variables d'un texte de Push sont `:prenom`, `:loop` et `:count`.
+        foreach (self::CLES_POUSSEES as $cle) {
+            $chemin = 'notifications.push_named.'.str_replace('.', '_', $cle);
+
+            foreach (['fr', 'en'] as $locale) {
+                $this->assertTrue(Lang::has($chemin.'.title', $locale), "[{$locale}] texte nomme manquant pour [{$cle}].");
+
+                foreach (['title', 'body'] as $partie) {
+                    preg_match_all('/:([a-z_]+)/', (string) Lang::get($chemin.'.'.$partie, [], $locale), $variables);
+
+                    $this->assertSame([], array_diff($variables[1], NotificationPushText::VARIABLES_PERMISES),
+                        "[{$locale}] [{$cle}] {$partie} porte une variable de CONTENU.");
+                }
             }
         }
     }
@@ -728,33 +750,43 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
         $this->assertNotSame('/', $url, 'et elle doit mener quelque part de précis');
     }
 
-    public function test_le_corps_nomme_une_boucle_PUBLIQUE(): void
+    public function test_l_invitation_nomme_l_expediteur_et_la_boucle_PUBLIQUE(): void
     {
-        // CDC 6.2 écrit « pas de nom de Boucle PRIVÉE », et 6.4 « aucun nom
-        // de Boucle CONFIDENTIELLE ». La distinction est dans le texte : une
-        // Boucle publique est déjà lisible sans être connecté, son nom
-        // n'apprend rien à qui regarde l'écran verrouillé.
-        //
-        // Et c'est l'information que la personne cherche : « Vous avez
-        // rejoint une Boucle / Touchez pour voir » ne disait pas laquelle.
+        // TASK-1920 — arbitrage de Cyril du 28/11, facon WhatsApp : le titre
+        // dit QUI invite et DANS QUELLE Boucle. C'est l'information que la
+        // personne cherche : « Une invitation vous attend » ne disait ni
+        // l'un ni l'autre.
+        $this->expediteur->forceFill(['first_name' => 'Patrick'])->save();
         $this->loop->forceFill(['visibility' => 'public', 'name' => 'Entraide publique T1744'])->save();
 
-        $this->assertSame('Entraide publique T1744', $this->chargeUtilePour($this->inviter())['body']);
+        $charge = $this->chargeUtilePour($this->inviter());
+
+        $this->assertSame('Patrick vous invite dans « Entraide publique T1744 »', $charge['title']);
+        $this->assertSame(__('notifications.push_named.loop_invitation.body'), $charge['body']);
     }
 
-    public function test_le_corps_ne_nomme_JAMAIS_une_boucle_privee(): void
+    public function test_une_boucle_PRIVEE_est_nommee_comme_un_groupe_jamais_son_contenu(): void
     {
-        // La garde qui compte. Un nom de Boucle privée sur un écran
-        // verrouillé est exactement ce que le CDC interdit.
+        // TASK-1920 — la garde a change de sens. Le CDC 6.2/6.4 interdisait
+        // le nom d'une Boucle privee ; l'arbitrage du 28/11 l'autorise, comme
+        // le nom d'un groupe WhatsApp. Masquer l'apercu sur l'ecran verrouille
+        // reste le role d'Android et d'iOS. Ce qui ne voyage JAMAIS : le
+        // nom de famille, un extrait, un titre.
+        $this->expediteur->forceFill(['first_name' => 'Patrick', 'name' => 'Nomdefamille'])->save();
         $this->loop->forceFill(['visibility' => 'private', 'name' => 'Boucle Très Confidentielle'])->save();
 
         $charge = $this->chargeUtilePour($this->inviter());
 
-        $this->assertStringNotContainsString('Confidentielle', json_encode($charge, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('Patrick vous invite dans « Boucle Très Confidentielle »', $charge['title']);
+        $this->assertStringNotContainsString('Nomdefamille', json_encode($charge, JSON_UNESCAPED_UNICODE));
 
-        // Et le repli n'est pas le générique vide : chaque clé a sa phrase.
-        $this->assertSame(__('notifications.push_body.loop_invitation'), $charge['body']);
-        $this->assertNotSame(__('notifications.push_body_generic'), $charge['body']);
+        // Sans expediteur nommable, le repli generique revient — avec le nom
+        // de la Boucle en corps, privee comprise.
+        $this->expediteur->forceFill(['banned_at' => now()])->save();
+        $repli = $this->chargeUtilePour(MemberNotification::query()->latest('created_at')->value('id'));
+
+        $this->assertSame(__('notifications.push_title.loop_invitation'), $repli['title']);
+        $this->assertSame('Boucle Très Confidentielle', $repli['body']);
     }
 
     public function test_deux_faits_DISTINCTS_ne_se_remplacent_pas_a_l_ecran(): void

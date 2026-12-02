@@ -23,6 +23,10 @@
     // TASK-1910 C2 — 2 a 4 images d'un meme message (URL publiques). Vide ou
     // une seule : l'affichage habituel par `imagePath`.
     'imagePaths' => [],
+    // TASK-1927 — l'ORIGINAL que l'agrandissement ouvre, quand la vignette
+    // affiche une version reduite. Absent : l'agrandissement ouvre la vignette.
+    'imageOriginalPath' => null,
+    'imageOriginalPaths' => [],
     // TASK-1704 — une piece jointe qui n'est pas une image. Tableau
     // {name, size, mime, downloadUrl, previewUrl}, ou null. Les URL sont
     // calculees cote appelant : cette bulle sert aussi les ChatLoops, qui ne
@@ -963,14 +967,17 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
         </div>
         @endif
 
-        @php $_images = array_values(array_filter((array) $imagePaths)); @endphp
+        @php
+            $_images = array_values(array_filter((array) $imagePaths));
+            $_originaux = array_values(array_filter((array) $imageOriginalPaths));
+        @endphp
         @if(count($_images) > 1)
         {{-- TASK-1910 C2 — grille facon WhatsApp : 2 cote a cote, 3 = une
              grande + deux petites, 4 = 2x2. Chaque image s'ouvre seule. --}}
         <div class="mb-1.5 grid w-full max-w-[260px] grid-cols-2 gap-0.5 overflow-hidden rounded-lg" data-bubble-images="{{ count($_images) }}">
             @foreach($_images as $_i => $_url)
             <button type="button"
-                    x-on:click="$dispatch('open-image', { url: @js($_url) })"
+                    x-on:click="$dispatch('open-image', { url: @js($_originaux[$_i] ?? $_url) })"
                     class="{{ count($_images) === 3 && $_i === 0 ? 'row-span-2' : '' }} block overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     aria-label="{{ __('messages.image_alt') }} {{ $_i + 1 }}/{{ count($_images) }}">
                 <img src="{{ $_url }}" alt="{{ __('messages.image_alt') }}" loading="lazy"
@@ -980,7 +987,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
         </div>
         @elseif($imagePath)
         <button
-            x-on:click="$dispatch('open-image', { url: '{{ $imagePath }}' })"
+            x-on:click="$dispatch('open-image', { url: @js($imageOriginalPath ?: $imagePath) })"
             class="block mb-1.5 w-full max-w-[200px] rounded-lg overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
             <img src="{{ $imagePath }}" alt="{{ __('messages.image_alt') }}" class="w-full h-auto object-cover rounded-lg hover:opacity-90 transition">

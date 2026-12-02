@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\EmailerService;
 use App\Services\LoopInvitationService;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -187,6 +188,10 @@ class LoopInvitationMailer
                     'recipient_name' => $membre->publicDisplayName(),
                     'recipient_email' => $membre->email,
                     'sender_name' => $acteur?->fullName ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $membre->publicFirstName(),
+                    'sender_first_name' => $acteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $acteur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     'loop_name' => $loop->name ?? '',
                     'loop_tagline' => $loop->tagline ?? '',
@@ -266,6 +271,10 @@ class LoopInvitationMailer
                     'recipient_name' => $demandeur->publicDisplayName(),
                     'recipient_email' => $demandeur->email,
                     'sender_name' => $decideur?->fullName ?? '',
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $demandeur->publicFirstName(),
+                    'sender_first_name' => $decideur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'sender_short_name' => $decideur?->publicShortName() ?? __('profile.deactivated_user'),
                     'organization_name' => $organization?->name ?? '',
                     'loop_name' => $loop->name ?? '',
                     'loop_tagline' => $loop->tagline ?? '',
@@ -337,6 +346,10 @@ class LoopInvitationMailer
                     // peut etre desactive entre la demande et l'envoi, et cette
                     // methode sait le dire.
                     'requester_name' => $demandeur?->publicDisplayName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $proprietaire->publicFirstName(),
+                    'requester_first_name' => $demandeur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'requester_short_name' => $demandeur?->publicShortName() ?? __('profile.deactivated_user'),
                     'request_url' => $url,
                     'app_name' => config('app.name'),
                 ],
@@ -370,6 +383,7 @@ class LoopInvitationMailer
         ?User $auteur = null,
         ?string $urlOverride = null,
         ?string $locale = null,
+        string $titreDemande = '',
     ): array {
         $langue = $locale ?: app()->getLocale();
         $langueOrigine = app()->getLocale();
@@ -396,6 +410,12 @@ class LoopInvitationMailer
                     // L'auteur peut avoir ete desactive entre la publication
                     // et l'envoi — meme garde que `composeForJoinRequestCreated()`.
                     'requester_name' => $auteur?->publicDisplayName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — prénoms (repli : nom tel que saisi) et « Prénom I. ».
+                    'recipient_first_name' => $destinataire->publicFirstName(),
+                    'requester_first_name' => $auteur?->publicFirstName() ?? __('profile.deactivated_user'),
+                    'requester_short_name' => $auteur?->publicShortName() ?? __('profile.deactivated_user'),
+                    // TASK-1922 — le titre de la demande, pour dire ce qui est demandé.
+                    'request_title' => $titreDemande,
                     'request_url' => $url,
                     'app_name' => config('app.name'),
                 ],
@@ -478,12 +498,17 @@ class LoopInvitationMailer
         $extraKeys = [
             'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
             'loop_name', 'loop_tagline', 'personal_message', 'invitation_url',
-            'expires_at', 'app_name',
+            'expires_at', 'app_name', 'recipient_greeting',
         ];
         $vars = array_merge(
             $sender ? $emailer->availableVariables($sender) : [],
             [
                 'recipient_name' => $invitation->recipient_name ?: $invitation->recipient_email,
+                // TASK-1922 — « Bonjour Camille, » quand un nom est saisi, sinon
+                // « Bonjour, » : jamais l'adresse email dans le salut.
+                'recipient_greeting' => filled(trim((string) $invitation->recipient_name))
+                    ? __('notifications.greeting_named', ['name' => trim((string) $invitation->recipient_name)])
+                    : __('notifications.greeting_anonymous'),
                 'recipient_email' => $invitation->recipient_email,
                 'sender_name' => $sender?->fullName ?? '',
                 'organization_name' => $organization?->name ?? '',
@@ -512,7 +537,23 @@ class LoopInvitationMailer
             $fallbackReason = $resolver->diagnoseAbsence('loop_invitation', $invitation->organization_id);
         }
 
-        if ($fallbackReason !== null) {
+        // TASK-1922 étape 4 — d'abord le texte par défaut du gabarit (copie du
+        // catalogue), rendu avec les mêmes variables ; la vue Blade ensuite.
+        $parDefaut = $fallbackReason !== null
+            ? TexteParDefaut::rendre('loop_invitation', $invitation->organization_id, $langue, $vars, $extraKeys)
+            : null;
+
+        if ($parDefaut !== null) {
+            Log::warning('loop_invitation e-mail fell back to its default text', [
+                'reason' => $fallbackReason,
+                'invitation_id' => $invitation->id,
+                'organization_id' => $invitation->organization_id,
+                'locale' => $langue,
+            ]);
+
+            $subject = $parDefaut['subject'];
+            $html = $parDefaut['html'];
+        } elseif ($fallbackReason !== null) {
             Log::warning('loop_invitation e-mail fell back to the Blade template', [
                 'reason' => $fallbackReason,
                 'invitation_id' => $invitation->id,

@@ -211,12 +211,12 @@ class TASK1500GuestShellRailOptionTest extends TestCase
 
     public function test_the_admin_select_offers_the_three_modes_in_both_languages(): void
     {
-        $this->organization(GuestShellDisplayMode::SHELL_FIRST_RAIL);
+        $organization = $this->organization(GuestShellDisplayMode::SHELL_FIRST_RAIL);
         $superAdmin = User::factory()->complete()->create(['is_admin' => true]);
 
         foreach (['fr', 'en'] as $locale) {
-            // TASK-1500 : le select vit sur la page dediee de configuration.
-            $html = $this->actingAs($superAdmin)->withSession(['locale' => $locale])->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+            // TASK-1929 : le select vit sur la page « IA par Organization ».
+            $html = $this->actingAs($superAdmin)->withSession(['locale' => $locale])->get(route('admin.ai-config-organisation', $organization))->assertOk()->getContent();
 
             foreach (GuestShellDisplayMode::MODES as $mode) {
                 $label = trans('admin.guest_shell_display_mode_'.$mode, [], $locale);
@@ -247,9 +247,10 @@ class TASK1500GuestShellRailOptionTest extends TestCase
         $this->assertGreaterThan($pos(route('admin.tags')), $pos(route('admin.workshops')), 'Ateliers doit suivre Tags dans Echanges');
         $this->assertLessThan($pos(route('admin.ai-organizations')), $pos(route('admin.workshops')), 'Ateliers ne doit plus etre dans IA');
 
-        // TASK-1500 : la page de configuration Shell Welcome est dans « IA », juste apres les reglages plateforme.
-        $this->assertGreaterThan($pos(route('admin.ai-config')), $pos(route('admin.shell-welcome-config')), 'Config. Shell Welcome doit suivre Reglages IA plateforme');
-        $this->assertGreaterThan($pos(route('admin.ai-organizations')), $pos(route('admin.shell-welcome-config')), 'Config. Shell Welcome doit etre dans IA');
+        // TASK-1929 correctif 2 (decision Q10) : « Config. Shell Welcome » quitte le
+        // rail ; « IA par Organization », qui la remplace, suit « Organizations & IA ».
+        $this->assertStringNotContainsString('href="'.route('admin.shell-welcome-config').'"', $html, 'Config. Shell Welcome ne doit plus etre dans le rail');
+        $this->assertGreaterThan($pos(route('admin.ai-organizations')), $pos('href="'.route('admin.ai-config-organisation').'"'), 'IA par Organization doit etre dans IA');
 
         $this->assertStringContainsString('Stats, Logs et compta', $html, 'la section Stats n\'est pas renommee');
         $stats = $pos('Stats, Logs et compta');

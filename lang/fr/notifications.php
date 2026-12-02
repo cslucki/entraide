@@ -86,14 +86,13 @@ return [
 
     // TASK-1740 — les textes qui partent sur un ecran VERROUILLE.
     //
-    // CDC 6.4 : aucun nom de personne, aucun extrait, aucun nom de Boucle
-    // CONFIDENTIELLE. Ils doivent rester vrais devant n'importe qui — le
-    // detail se lit APRES le clic, sur une page que le serveur re-autorise.
-    //
-    // TASK-1744 nuance comme le CDC lui-meme nuance : le nom d'une Boucle
-    // PUBLIQUE a le droit de voyager (6.2 ecrit « pas de nom de Boucle
-    // PRIVEE »), et le livreur est le seul a en decider — voir
-    // `nomDeBouclePublique()`.
+    // TASK-1920 — la regle du CDC 6.4 (« aucun nom de personne, aucun
+    // extrait, aucun nom de Boucle confidentielle ») est REMPLACEE par
+    // l'arbitrage de Cyril du 28/11 : le PRENOM de l'acteur et le NOM de la
+    // Boucle (meme privee) apparaissent, AUCUN contenu. Ces textes nommes
+    // vivent dans `push_named` ; `push_title` et `push_body` ci-dessous
+    // restent GENERIQUES : ils servent de repli quand l'acteur est absent ou
+    // desactive. Le livreur en decide — voir `NotificationPushText`.
     'push_title_fallback' => 'BouclePro',
     'push_body_generic' => 'Touchez pour voir.',
     /*
@@ -103,9 +102,10 @@ return [
      * deja. Il reste le dernier recours, pour une cle qui n'aurait
      * pas sa phrase.
      *
-     * Ces phrases ne servent QUE lorsque la Boucle n'est pas
-     * publique : quand elle l'est, le livreur met son NOM a la
-     * place, qui est ce que la personne cherche.
+     * TASK-1920 — ces phrases ne servent plus que de REPLI, quand le
+     * texte nomme (`push_named`) ne peut pas etre rempli ; et meme
+     * alors, si la Boucle est connue (publique ou privee), le livreur
+     * met son NOM a la place, qui est ce que la personne cherche.
      */
     'push_body' => [
         'loop_poll_created' => 'Ouvrez BouclePro pour voter.',
@@ -161,10 +161,8 @@ return [
         'loop_journal_entry_created' => 'Une nouvelle entrée dans le Journal',
         // TASK-1879
         'loop_watch_item_created' => 'Une nouvelle veille dans votre Boucle',
-        // TASK-1772 — ni le nom de la personne, ni celui de la Boucle :
-        // ce texte s'affiche sur un ecran VERROUILLE. Le corps sera
-        // complete du nom de la Boucle si elle est PUBLIQUE, par
-        // `nomDeBouclePublique()`, et seulement dans ce cas.
+        // TASK-1772 — texte GENERIQUE (repli de `push_named`, TASK-1920) :
+        // le corps porte le nom de la Boucle quand elle est connue.
         'loop_mention_created' => 'On vous a mentionné',
         'loop_invitation' => 'Une invitation vous attend',
 
@@ -199,6 +197,52 @@ return [
         // l'item, sur un ecran verrouille.
         'feed_post_comment_created' => 'Nouveau commentaire sur le Flux',
         'feed_post_mention_created' => 'On vous a identifié sur le Flux',
+    ],
+
+    /*
+     * TASK-1920 — les Push facon WhatsApp (arbitrage de Cyril, 28/11).
+     *
+     * Pour une Boucle, le titre dit « Prenom · Boucle » et le corps dit
+     * l'action, comme un groupe WhatsApp. Seules variables permises :
+     * `:prenom`, `:loop` et `:count` (`NotificationPushText::
+     * VARIABLES_PERMISES`, garde de test) — JAMAIS un titre, un extrait ou
+     * un nom de fichier. Une variante absente ou une variable introuvable
+     * fait retomber le Push sur `push_title` / `push_body`.
+     */
+    'push_named' => [
+        'conversation_private_received' => ['title' => ':prenom', 'body' => 'Nouveau message'],
+        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => 'Vous a mentionné'],
+        // TASK-1797 — mention collective : personne n'a ete appele nommement.
+        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'A mentionné tous les membres'],
+        'loop_invitation' => ['title' => ':prenom vous invite dans « :loop »', 'body' => 'Touchez pour répondre.'],
+        'loop_member_added' => ['title' => ':prenom vous a ajouté à « :loop »', 'body' => 'Vous pouvez maintenant y participer.'],
+        'loop_join_request_accepted' => ['title' => 'Bienvenue dans « :loop »', 'body' => ':prenom a accepté votre demande.'],
+        // Reponse a une DEMANDE : la personne offre son aide.
+        'transaction_proposal_created' => ['title' => ':prenom peut vous aider', 'body' => 'Touchez pour voir sa proposition.'],
+        // Reponse a une PROPOSITION : la personne sollicite la votre.
+        'transaction_proposal_created_service' => ['title' => ':prenom répond à votre proposition d’aide', 'body' => 'Touchez pour voir sa demande.'],
+        'entraide_comment_created_request' => ['title' => ':prenom a commenté votre demande d’aide', 'body' => 'Touchez pour lire.'],
+        'entraide_comment_created_service' => ['title' => ':prenom a commenté votre proposition d’aide', 'body' => 'Touchez pour lire.'],
+        'blog_comment_created' => ['title' => ':prenom a commenté votre article', 'body' => 'Touchez pour lire.'],
+        'blog_co_author_added' => ['title' => ':prenom vous invite à co-écrire un article', 'body' => 'Touchez pour commencer.'],
+        // Canal Push ferme pour cette cle a ce jour : le texte est pret.
+        'blog_todo_assigned' => ['title' => ':prenom vous confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
+        'feed_post_comment_created' => ['title' => ':prenom a commenté votre publication', 'body' => 'Touchez pour lire.'],
+        'feed_post_mention_created' => ['title' => ':prenom vous a identifié dans le Flux', 'body' => 'Touchez pour voir.'],
+        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide'],
+        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement'],
+        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage'],
+        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Publie un article'],
+        // Un NOMBRE est permis, jamais un nom de fichier.
+        'loop_dossier_file_uploaded' => [
+            'title' => ':prenom · :loop',
+            'body' => 'A déposé des fichiers',
+            'body_count' => '{1} A déposé un fichier|[2,*] A déposé :count fichiers',
+        ],
+        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Ajoute une action'],
+        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action'],
+        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal'],
+        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille'],
     ],
 
     'keys' => [
@@ -562,5 +606,19 @@ return [
     'loop_event_email_description_empty' => '(pas de description)',
     'loop_event_email_practical_online' => 'En ligne — lien de connexion : :url',
     'loop_event_email_practical_hybrid' => 'Hybride — sur place : :location, ou en ligne : :url',
+    // TASK-1922 — `points_sentence` de `entraide_evaluation_invite` : les
+    // points transférés, ou « coup de main offert » à 0 point (décision Q7).
+    'entraide_points_sentence' => '{1} :count point lui a été transféré.|[2,*] :count points lui ont été transférés.',
+    'entraide_points_sentence_offert' => 'C’était un coup de main offert.',
+    // TASK-1922 — salut des invitations extérieures (calculé par le code).
+    'greeting_named' => 'Bonjour :name,',
+    'greeting_anonymous' => 'Bonjour,',
+    // TASK-1922 — email de bienvenue : les points réellement crédités.
+    'welcome_points_sentence' => '{0} Pour bien démarrer, découvrez les demandes et les propositions d’aide de votre communauté.|{1} Pour bien démarrer, :count point de bienvenue vous attend : il vous permet de demander un premier coup de main.|[2,*] Pour bien démarrer, :count points de bienvenue vous attendent : ils vous permettent de demander un premier coup de main.',
+    // TASK-1922 étape 3 — proposition d'entraide et merci à l'aidant.
+    'entraide_points_label' => '{1} :count point|[2,*] :count points',
+    'entraide_points_label_offert' => 'coup de main offert',
+    'entraide_points_received_sentence' => '{1} :count point vous a été transféré.|[2,*] :count points vous ont été transférés.',
+    'entraide_points_received_sentence_offert' => 'C’était un coup de main offert.',
     'loop_event_email_practical_in_person' => 'Sur place : :location',
 ];

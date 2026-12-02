@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\LoopMessageCreated;
+use App\Jobs\ProcessImageVariants;
 use App\Models\BlogPost;
 use App\Models\DossierFile;
 use App\Models\Loop;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Feed\FeedEventRenderer;
+use App\Support\Images\ImageVariantService;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmitter;
 use App\Support\Notifications\NotificationPreferenceResolver;
@@ -25,6 +27,7 @@ use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Ramsey\Uuid\Uuid;
 
 class LoopMessageService
@@ -66,6 +69,13 @@ class LoopMessageService
                     'metadata' => $metadata,
                     'organization_id' => $loop->organization_id,
                 ]);
+
+                // TASK-1927 — version reduite de chaque image (bulle), HORS
+                // requete : mise en file apres commit, sans effet sous `sync`
+                // (PROD). Couvre aussi les copies d'un transfert.
+                foreach ($message->imagePaths() as $chemin) {
+                    ProcessImageVariants::forUpload('loop_message_image', $chemin, $loop->organization_id);
+                }
 
                 if ($mentions !== []) {
                     $this->notifierLesMentions($loop, $sender, $message, $mentions);
@@ -499,7 +509,7 @@ class LoopMessageService
         $body = match ($eventKind) {
             'cancelled' => __('events.chat_cancelled', ['title' => $event->title]),
             'updated' => __('events.chat_updated', ['title' => $event->title]),
-            default => $this->bodyPourNouvelEvenement($event, $date),
+            default => $this->bodyPourNouvelEvenement($event, $date).$this->mentionDeSerie($event),
         };
 
         return DB::transaction(function () use ($loop, $sender, $event, $eventKind, $body, $reporte) {
@@ -587,6 +597,29 @@ class LoopMessageService
             'title' => $event->title,
             'date' => $date,
             'date_fin' => $event->endsAtLocal()->isoFormat('D MMM YYYY, HH:mm'),
+        ]);
+    }
+
+    /**
+     * TASK-1926 C2 — une serie s'annonce une fois, par sa premiere date : le
+     * message dit donc son rythme et sa derniere date (« — chaque semaine,
+     * jusqu'au 2 mars 2027. »). Rien pour une rencontre unique.
+     */
+    private function mentionDeSerie(LoopEvent $event): string
+    {
+        if ($event->series_id === null || $event->recurrence === null) {
+            return '';
+        }
+
+        $derniere = LoopEvent::where('series_id', $event->series_id)->orderByDesc('starts_at')->first();
+
+        if ($derniere === null) {
+            return '';
+        }
+
+        return ' '.__('events.chat_series', [
+            'rythme' => Str::lcfirst(__('events.recurrence_'.$event->recurrence)),
+            'date' => $derniere->startsAtLocal()->isoFormat('D MMM YYYY'),
         ]);
     }
 
@@ -1173,12 +1206,21 @@ class LoopMessageService
             throw new \RuntimeException('Message cannot be deleted.');
         }
 
+        // TASK-1927 — relevees AVANT : un message supprime n'a plus d'images.
+        $images = $message->imagePaths();
+
         $message->forceFill([
             'deleted_at' => now(),
             'deleted_by' => $user->id,
             'pinned_at' => null,
             'pinned_by_id' => null,
         ])->save();
+
+        // Le message n'est plus affiche : ses versions reduites (fichiers
+        // DERIVES) s'en vont. L'original reste, comme avant cette TASK.
+        foreach ($images as $chemin) {
+            app(ImageVariantService::class)->forget($chemin);
+        }
 
         $loop->touch();
     }

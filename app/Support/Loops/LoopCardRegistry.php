@@ -4,6 +4,10 @@ namespace App\Support\Loops;
 
 use App\Models\Loop;
 use App\Models\User;
+use App\Services\Loops\LoopCardCompositionService;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiSurfaceGate;
+use Illuminate\Support\Collection;
 
 /**
  * The single declaration of what a Card is.
@@ -387,9 +391,9 @@ class LoopCardRegistry
      *
      * Read-only: nothing here writes to loop_cards.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    public function workspaceCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    public function workspaceCardsFor(Loop $loop, User $user): Collection
     {
         // **Plus de plafond ici.** Le `take(gridSlots())` d'avant TASK-1124
         // masquait purement et simplement la 4e Card active : active en base,
@@ -423,11 +427,11 @@ class LoopCardRegistry
     /**
      * Les outils **mis en avant** que cette personne voit, dans l'ordre choisi.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    public function primaryWorkspaceCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    public function primaryWorkspaceCardsFor(Loop $loop, User $user): Collection
     {
-        $principaux = app(\App\Services\Loops\LoopCardCompositionService::class)->primaryKeysFor($loop);
+        $principaux = app(LoopCardCompositionService::class)->primaryKeysFor($loop);
         $visibles = $this->workspaceCardsFor($loop, $user)->keyBy('key');
 
         return collect($principaux)
@@ -439,11 +443,11 @@ class LoopCardRegistry
     /**
      * Les autres outils actifs — accessibles, jamais masques.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    public function secondaryWorkspaceCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    public function secondaryWorkspaceCardsFor(Loop $loop, User $user): Collection
     {
-        $principaux = app(\App\Services\Loops\LoopCardCompositionService::class)->primaryKeysFor($loop);
+        $principaux = app(LoopCardCompositionService::class)->primaryKeysFor($loop);
 
         return $this->workspaceCardsFor($loop, $user)
             ->reject(fn (array $card) => in_array($card['key'], $principaux, true))
@@ -456,9 +460,9 @@ class LoopCardRegistry
      * Memes filtres que la grille — composition, renderer, permission de lecture
      * — mais sans plafond : le cadre n'est pas un emplacement qu'on se dispute.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    public function frameCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    public function frameCardsFor(Loop $loop, User $user): Collection
     {
         return $this->visibleCardsFor($loop, $user)
             ->filter(fn (array $card) => $this->placementOf($card['key']) === self::PLACEMENT_FRAME)
@@ -468,9 +472,9 @@ class LoopCardRegistry
     /**
      * Les Cards qui vivent dans les actions IA de ChatLoop.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    public function chatActionCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    public function chatActionCardsFor(Loop $loop, User $user): Collection
     {
         return $this->visibleCardsFor($loop, $user)
             ->filter(fn (array $card) => $this->placementOf($card['key']) === self::PLACEMENT_CHAT_ACTION)
@@ -483,9 +487,9 @@ class LoopCardRegistry
      *
      * Read-only : rien n'ecrit dans loop_cards.
      *
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
-    private function visibleCardsFor(Loop $loop, User $user): \Illuminate\Support\Collection
+    private function visibleCardsFor(Loop $loop, User $user): Collection
     {
         $loop->loadMissing('cards');
 
@@ -506,8 +510,10 @@ class LoopCardRegistry
         // Le critere est la CATEGORIE declaree au catalogue, pas une liste de
         // clefs ecrite a la main : une Card IA ajoutee demain sera gardee sans
         // qu'on y pense.
-        $iaUtilisable = app(\App\Support\Ai\AiSurfaceGate::class)
-            ->availableFor($loop->organization_id);
+        // TASK-1929 correctif 4 : la seule Card IA (le resume) releve de
+        // « IA dans les Boucles » ; coupee pour l'Organization, elle part.
+        $iaUtilisable = app(AiSurfaceGate::class)
+            ->featureAvailableFor($loop->organization_id, AiFeature::LOOP_AI);
 
         return collect(app(LoopTypeRegistry::class)->activeCardsFor($loop))
             ->filter(fn ($key) => $this->isRenderable($key))

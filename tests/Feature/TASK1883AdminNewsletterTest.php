@@ -52,7 +52,9 @@ class TASK1883AdminNewsletterTest extends TestCase
             ->assertOk()
             ->assertSee(route('admin.newsletter'), false)
             ->assertSee('data-admin-newsletter-form', false)
-            ->assertSee('data-admin-newsletter-tab-code', false)
+            // TASK-1923 C10 — Aperçu / Code simple / HTML complet.
+            ->assertSee('data-email-tab="simple"', false)
+            ->assertSee('data-email-tab="full"', false)
             ->assertSee('data-admin-newsletter-blog-count', false);
     }
 

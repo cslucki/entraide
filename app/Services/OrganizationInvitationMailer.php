@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\EmailLog;
 use App\Models\OrganizationInvitation;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Email\TexteParDefaut;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -85,12 +87,21 @@ class OrganizationInvitationMailer
         $emailer = app(EmailerService::class);
         $extraKeys = [
             'recipient_name', 'recipient_email', 'sender_name', 'organization_name',
-            'invitation_url', 'expires_at', 'app_name',
+            'invitation_url', 'expires_at', 'app_name', 'recipient_first_name',
+            'recipient_greeting',
         ];
         $vars = array_merge(
             $sender ? $emailer->availableVariables($sender) : [],
             [
                 'recipient_name' => $invitation->recipientFullName(),
+                // TASK-1922 — le prénom saisi par l'invitant, vide s'il n'en a
+                // pas saisi (une invitation extérieure n'a pas de compte).
+                'recipient_first_name' => trim((string) $invitation->recipient_first_name),
+                // TASK-1922 — le prénom saisi, sinon le nom saisi (tel quel),
+                // sinon « Bonjour, » : jamais « Bonjour , » ni l'adresse.
+                'recipient_greeting' => ($nomSaisi = trim((string) $invitation->recipient_first_name) ?: trim((string) $invitation->recipient_name)) !== ''
+                    ? __('notifications.greeting_named', ['name' => $nomSaisi], $locale)
+                    : __('notifications.greeting_anonymous', [], $locale),
                 'recipient_email' => $invitation->recipient_email,
                 'sender_name' => $sender?->fullName ?? '',
                 'organization_name' => $organization?->name ?? '',
@@ -122,7 +133,23 @@ class OrganizationInvitationMailer
             );
         }
 
-        if ($fallbackReason !== null) {
+        // TASK-1922 étape 4 — d'abord le texte par défaut du gabarit (copie du
+        // catalogue), rendu avec les mêmes variables ; la vue Blade ensuite.
+        $parDefaut = $fallbackReason !== null
+            ? TexteParDefaut::rendre('organization_invitation', $invitation->organization_id, $locale, $vars, $extraKeys, OrganizationInvitation::DEFAULT_LOCALE)
+            : null;
+
+        if ($parDefaut !== null) {
+            Log::warning('organization_invitation e-mail fell back to its default text', [
+                'reason' => $fallbackReason,
+                'invitation_id' => $invitation->id,
+                'organization_id' => $invitation->organization_id,
+                'locale' => $locale,
+            ]);
+
+            $subject = $parDefaut['subject'];
+            $html = $parDefaut['html'];
+        } elseif ($fallbackReason !== null) {
             Log::warning('organization_invitation e-mail fell back to the Blade template', [
                 'reason' => $fallbackReason,
                 'invitation_id' => $invitation->id,
@@ -154,12 +181,14 @@ class OrganizationInvitationMailer
             'invitation_id' => $invitation->id,
             'organization_id' => $invitation->organization_id,
             'recipient_email' => $invitation->recipient_email,
+            // Valeurs historiques : `blade_fallback` = le gabarit en base n'a
+            // pas servi (TASK-1922 étape 4 : le texte par défaut, puis la vue).
             'template_used' => $fallbackReason === null ? 'system_email_template' : 'blade_fallback',
             'fallback_reason' => $fallbackReason,
         ];
 
         // TASK-1894 — habille au nom de l'organisation qui invite.
-        $html = \App\Support\Email\HabillageOrganisation::envelopper($html, $organization, 'organization_invitation', $locale);
+        $html = HabillageOrganisation::envelopper($html, $organization, 'organization_invitation', $locale);
 
         try {
             Mail::html($html, function ($message) use ($invitation, $subject) {
