@@ -338,7 +338,7 @@ class TASK1659OrganizationInvitationTest extends TestCase
 
         $invitation = OrganizationInvitation::where('recipient_email', 'defaut@example.test')->firstOrFail();
         $this->assertSame('fr', $invitation->locale);
-        $this->assertStringContainsString('vous invite à rejoindre', $this->sentHtml());
+        $this->assertStringContainsString('t’invite à rejoindre', $this->sentHtml());
     }
 
     public function test_invitation_email_prefers_an_enabled_system_template_in_the_chosen_locale(): void

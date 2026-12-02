@@ -22,6 +22,7 @@ trait AppliqueLesGuillemetsInsecables1922
     private const TUTOIEMENT_1930 = [
         'migrations/2026_12_02_140000_tutoyer_les_emails_entraide_et_echanges.php',
         'migrations/2026_12_02_150000_tutoyer_les_emails_boucles_flux_blog.php',
+        'migrations/2026_12_02_160000_tutoyer_les_emails_compte_invitations_newsletter.php',
     ];
 
     protected function apresGuillemets(string $texte, string $locale, bool $objet = false): string

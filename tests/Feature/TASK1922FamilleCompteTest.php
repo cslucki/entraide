@@ -90,13 +90,13 @@ class TASK1922FamilleCompteTest extends TestCase
         $sansPoint = (new WelcomeNotification)->toMail($membre);
         $this->assertSame('Bienvenue, Camille !', $sansPoint->subject);
         $html = html_entity_decode((string) $sansPoint->render(), ENT_QUOTES);
-        $this->assertStringContainsString('découvrez les demandes et les propositions d’aide', $html);
+        $this->assertStringContainsString('découvre les demandes et les propositions d’aide', $html);
         $this->assertDoesNotMatchRegularExpression('/(?<!\d)0 points?/', $html);
         $this->assertStringNotContainsString('DURAND', $html);
 
         PointLedger::query()->create(['user_id' => $membre->id, 'organization_id' => $this->org->id, 'delta' => 100, 'reason' => 'welcome_bonus']);
         $html = html_entity_decode((string) (new WelcomeNotification)->toMail($membre)->render(), ENT_QUOTES);
-        $this->assertStringContainsString('100 points de bienvenue vous attendent', $html);
+        $this->assertStringContainsString('100 points de bienvenue t’attendent', $html);
     }
 
     public function test_l_invitation_dans_l_organisation_salue_par_le_nom_saisi_dans_sa_langue(): void
@@ -115,7 +115,7 @@ class TASK1922FamilleCompteTest extends TestCase
         };
 
         $fr = $envoyer('Camille', 'DURAND', 'fr');
-        $this->assertSame('Cyril SLUCKI vous invite à rejoindre Entraide du Quartier', $fr->getSubject());
+        $this->assertSame('Cyril SLUCKI t’invite à rejoindre Entraide du Quartier', $fr->getSubject());
         $this->assertStringContainsString('<p>Bonjour Camille,</p>', (string) $fr->getHtmlBody());
 
         // Sans prénom : le nom tel que saisi ; sans rien : « Bonjour, » seul.

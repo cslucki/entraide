@@ -147,12 +147,12 @@ return [
     'myorg_wrong_account_body' => 'Ce lien doit être ouvert depuis le compte avec lequel la demande a été faite. Reconnectez-vous avec ce compte, puis cliquez de nouveau sur le lien de l\'email.',
     'myorg_linked_flash' => 'Vos comptes sont liés. Vous pouvez maintenant passer d\'une organisation à l\'autre en un clic, et retirer cet accès à tout moment depuis vos réglages.',
     // Replis si le gabarit d'email venait a manquer (jamais un email vide).
-    'myorg_mail_confirm_subject' => 'Confirmez la liaison de vos deux comptes',
-    'myorg_mail_confirm_line' => 'Vous avez demandé à passer de :source à :target. Si c\'est bien vous, confirmez : vous pourrez ensuite passer de l\'une à l\'autre en un clic.',
+    'myorg_mail_confirm_subject' => 'Confirme la liaison de tes deux comptes',
+    'myorg_mail_confirm_line' => 'Tu as demandé à passer de :source à :target. Si c\'est bien toi, confirme : tu pourras ensuite passer de l\'une à l\'autre en un clic.',
     'myorg_mail_confirm_action' => 'Confirmer et continuer',
-    'myorg_mail_confirm_ignore' => 'Ce n\'était pas vous ? Ignorez ce message : rien ne sera lié.',
-    'myorg_mail_linked_subject' => 'Vos comptes sont maintenant liés',
-    'myorg_mail_linked_line' => 'Votre compte et votre compte de :other sont maintenant liés. Vous pouvez révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte.',
+    'myorg_mail_confirm_ignore' => 'Ce n\'était pas toi ? Ignore ce message : rien ne sera lié.',
+    'myorg_mail_linked_subject' => 'Tes comptes sont maintenant liés',
+    'myorg_mail_linked_line' => 'Ton compte et ton compte de :other sont maintenant liés. Tu peux révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte.',
     'myorg_mail_linked_action' => 'Gérer mes comptes liés',
     // TASK-1749 — le sélecteur d'Organization de la porte d'une Organization.
     //
@@ -183,11 +183,11 @@ return [
     // TASK-1881 — membre non autorise a se connecter a cette Organization.
     'organization_closed' => ':organization est fermé, merci de choisir une autre organisation.',
     // TASK-1894 — email « mot de passe oublié » au nom de l'organisation.
-    'reset_mail_subject' => 'Réinitialisation de votre mot de passe',
+    'reset_mail_subject' => 'Réinitialisation de ton mot de passe',
     'reset_mail_hello' => 'Bonjour :name,',
-    'reset_mail_intro' => 'Vous recevez cet email parce qu’une demande de réinitialisation du mot de passe a été faite pour votre compte.',
+    'reset_mail_intro' => 'Tu reçois cet email parce qu’une demande de réinitialisation du mot de passe a été faite pour ton compte.',
     'reset_mail_button' => 'Choisir un nouveau mot de passe',
     'reset_mail_expire' => 'Ce lien est valable :count minutes.',
-    'reset_mail_ignore' => 'Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.',
-    'reset_mail_fallback' => 'Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :',
+    'reset_mail_ignore' => 'Si tu n’es pas à l’origine de cette demande, ignore ce message : ton mot de passe reste inchangé.',
+    'reset_mail_fallback' => 'Si le bouton ne fonctionne pas, copie cette adresse dans ton navigateur :',
 ];

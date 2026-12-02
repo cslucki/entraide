@@ -16,7 +16,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'confirmation-email-suite-inscription' => [
             'name_fr' => 'Confirmation email suite inscription',
             'name_en' => 'Email confirmation after signup',
-            'subject_fr' => 'Confirmez votre adresse email',
+            'subject_fr' => 'Confirme ton adresse email',
             'subject_en' => 'Confirm your email address',
             // TASK-1707 L1 + F5 — les accents, et l'URL EN CLAIR.
             //
@@ -27,12 +27,12 @@ class SystemEmailTemplateSeeder extends Seeder
             // ne pouvait pas valider son compte. L'URL ecrite en toutes lettres
             // survit au deshabillage des balises.
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Il ne reste qu\'une étape : confirmer votre adresse email.</p>
+<p>Il ne reste qu\'une étape : confirmer ton adresse email.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirmer mon adresse</a></p>
-<p>Si le lien ci-dessus ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ url }}</p>
-<p>Ce lien est valable <strong>24 heures</strong>. Passé ce délai, vous pourrez en demander un nouveau depuis la page d\'attente.</p>
-<p>Si vous n\'êtes pas à l\'origine de cette inscription, vous pouvez ignorer ce message.</p>
-<p>Pour recevoir nos prochains messages, vérifiez que les emails envoyés par «&nbsp;relai-smtp.net&nbsp;» n\'arrivent pas dans vos indésirables (spam).</p>',
+<p>Si le lien ci-dessus ne fonctionne pas, copie cette adresse dans ton navigateur :<br>{{ url }}</p>
+<p>Ce lien est valable <strong>24 heures</strong>. Passé ce délai, tu pourras en demander un nouveau depuis la page d\'attente.</p>
+<p>Si tu n\'es pas à l\'origine de cette inscription, tu peux ignorer ce message.</p>
+<p>Pour recevoir nos prochains messages, vérifie que les emails envoyés par «&nbsp;relai-smtp.net&nbsp;» n\'arrivent pas dans tes indésirables (spam).</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
 <p>One last step: confirm your email address.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirm my address</a></p>
@@ -48,7 +48,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'name_en' => 'Points granted after signup',
             'subject_fr' => 'Bienvenue, {{ recipient_first_name }} !',
             'subject_en' => 'Welcome, {{ recipient_first_name }}!',
-            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Nous sommes heureux de vous accueillir sur {{ organization }}. {{ welcome_points_sentence }}</p>
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>Nous sommes heureux de t’accueillir sur {{ organization }}. {{ welcome_points_sentence }}</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Découvrir les entraides</a></p>
 ',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>We are happy to welcome you to {{ organization }}. {{ welcome_points_sentence }}</p>
@@ -172,10 +172,10 @@ class SystemEmailTemplateSeeder extends Seeder
         'referral_invitation' => [
             'name_fr' => 'Invitation parrainage',
             'name_en' => 'Referral invitation',
-            'subject_fr' => '{{ sender_name }} vous invite à rejoindre {{ organization }}',
+            'subject_fr' => '{{ sender_name }} t’invite à rejoindre {{ organization }}',
             'subject_en' => '{{ sender_name }} invites you to join {{ organization }}',
             'content_html_fr' => '<p>{{ recipient_greeting }}</p>
-<p><strong>{{ sender_name }}</strong> vous invite à rejoindre <strong>{{ organization }}</strong> et vous a laissé ce message :</p>
+<p><strong>{{ sender_name }}</strong> t’invite à rejoindre <strong>{{ organization }}</strong> et t’a laissé ce message :</p>
 <blockquote>{{ sender_message }}</blockquote>
 <p><a href="{{ referral_link }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Rejoindre {{ organization }}</a></p>
 ',
@@ -628,7 +628,7 @@ class SystemEmailTemplateSeeder extends Seeder
         'organization_invitation' => [
             'name_fr' => 'Invitation directe a une Organization',
             'name_en' => 'Direct Organization invitation',
-            'subject_fr' => '{{ sender_name }} vous invite à rejoindre {{ organization_name }}',
+            'subject_fr' => '{{ sender_name }} t’invite à rejoindre {{ organization_name }}',
             'subject_en' => '{{ sender_name }} invites you to join {{ organization_name }}',
             // Styles INLINE a dessein : les clients de messagerie ignorent
             // une balise <style>. Ce gabarit a d'abord ete seme en HTML nu, et
@@ -636,7 +636,7 @@ class SystemEmailTemplateSeeder extends Seeder
             // partis sans mise en forme — regression vue par Cyril le 01/10.
             // La forme reprend donc celle du repli `emails/organization-invitation`.
             'content_html_fr' => '<p>{{ recipient_greeting }}</p>
-<p><strong>{{ sender_name }}</strong> vous invite à rejoindre <strong>{{ organization_name }}</strong>, un espace d’entraide où chacun peut demander ou proposer un coup de main.</p>
+<p><strong>{{ sender_name }}</strong> t’invite à rejoindre <strong>{{ organization_name }}</strong>, un espace d’entraide où chacun peut demander ou proposer un coup de main.</p>
 <p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Rejoindre {{ organization_name }}</a></p>
 <p>Ce lien expire le {{ expires_at }}.</p>
 ',
@@ -654,15 +654,15 @@ class SystemEmailTemplateSeeder extends Seeder
         'liaison-comptes-confirmation' => [
             'name_fr' => 'Liaison de comptes — confirmation',
             'name_en' => 'Account link — confirmation',
-            'subject_fr' => 'Confirmez la liaison de vos deux comptes',
+            'subject_fr' => 'Confirme la liaison de tes deux comptes',
             'subject_en' => 'Confirm linking your two accounts',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Vous avez demandé à passer de <strong>{{ source_organization }}</strong> à <strong>{{ target_organization }}</strong>.</p>
-<p>Si c\'est bien vous, confirmez : vous pourrez ensuite passer de l\'une à l\'autre en un clic, sans mot de passe.</p>
+<p>Tu as demandé à passer de <strong>{{ source_organization }}</strong> à <strong>{{ target_organization }}</strong>.</p>
+<p>Si c\'est bien toi, confirme : tu pourras ensuite passer de l\'une à l\'autre en un clic, sans mot de passe.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirmer et continuer</a></p>
-<p>Si le lien ci-dessus ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ url }}</p>
+<p>Si le lien ci-dessus ne fonctionne pas, copie cette adresse dans ton navigateur :<br>{{ url }}</p>
 <p>Ce lien est valable <strong>15 minutes</strong> et ne peut servir qu\'une fois.</p>
-<p>Ce n\'était pas vous ? Ignorez ce message : rien ne sera lié.</p>',
+<p>Ce n\'était pas toi ? Ignore ce message : rien ne sera lié.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
 <p>You asked to switch from <strong>{{ source_organization }}</strong> to <strong>{{ target_organization }}</strong>.</p>
 <p>If this was you, confirm it: you will then be able to switch between them in one click, without a password.</p>
@@ -675,14 +675,14 @@ class SystemEmailTemplateSeeder extends Seeder
         'liaison-comptes-creee' => [
             'name_fr' => 'Liaison de comptes — avis de création',
             'name_en' => 'Account link — created notice',
-            'subject_fr' => 'Vos comptes sont maintenant liés',
+            'subject_fr' => 'Tes comptes sont maintenant liés',
             'subject_en' => 'Your accounts are now linked',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Votre compte et votre compte de <strong>{{ other_organization }}</strong> sont maintenant liés : vous pouvez passer de l\'un à l\'autre en un clic, depuis le menu de votre avatar.</p>
+<p>Ton compte et ton compte de <strong>{{ other_organization }}</strong> sont maintenant liés : tu peux passer de l\'un à l\'autre en un clic, depuis le menu de ton avatar.</p>
 <p>Les données des deux organisations restent séparées.</p>
-<p>Vous pouvez révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte :</p>
+<p>Tu peux révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte :</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Gérer mes comptes liés</a></p>
-<p>Si vous n\'êtes pas à l\'origine de cette liaison, révoquez-la et changez votre mot de passe.</p>',
+<p>Si tu n\'es pas à l\'origine de cette liaison, révoque-la et change ton mot de passe.</p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
 <p>Your account and your <strong>{{ other_organization }}</strong> account are now linked: you can switch between them in one click from your avatar menu.</p>
 <p>Data from both organizations remains separate.</p>
@@ -712,7 +712,7 @@ class SystemEmailTemplateSeeder extends Seeder
 {proposition_aide;3;Ils proposent leur aide}
 {billets_blog;3;À lire sur le blog}
 <hr style="margin:24px 0;border:0;border-top:1px solid #eee">
-<p style="font-size:12px;color:#777">Vous recevez cette lettre parce que vous êtes membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
+<p style="font-size:12px;color:#777">Tu reçois cette lettre parce que tu es membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
 <p>Here are the latest help requests and offers from <strong>{{ organization_name }}</strong>. A helping hand, however small, often makes the difference.</p>
 {evenements;3;Agenda}

@@ -270,14 +270,14 @@ return [
     // `emails/transaction_status.blade.php` et le renommer n'apporterait rien
     // de visible. Les VALEURS, elles, quittent le lexique marchand.
     'email_exchange' => [
-        'title' => 'Mise à jour de votre entraide',
+        'title' => 'Mise à jour de ton entraide',
         'greeting' => 'Bonjour :prenom,',
-        'intro' => 'Le statut de votre entraide a changé : **:statut**.',
+        'intro' => 'Le statut de ton entraide a changé : **:statut**.',
         'label_exchange' => 'Entraide',
         'label_time' => 'Temps partagé',
         'cta' => 'Voir la conversation',
         'untitled' => 'Entraide',
-        'subject' => 'Mise à jour de votre entraide — :statut',
+        'subject' => 'Mise à jour de ton entraide — :statut',
     ],
 
     // TASK-1772 (recette Cyril, 06/11) — l'apercu d'annuaire au clic sur

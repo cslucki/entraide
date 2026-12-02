@@ -118,51 +118,51 @@ return [
     ],
     'affectation-points-suite-inscription' => [
         'subject' => 'Bienvenue, {{ recipient_first_name }} !',
-        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Nous sommes heureux de vous accueillir sur {{ organization }}. {{ welcome_points_sentence }}</p>
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>Nous sommes heureux de t’accueillir sur {{ organization }}. {{ welcome_points_sentence }}</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Découvrir les entraides</a></p>
 ',
     ],
     'confirmation-email-suite-inscription' => [
-        'subject' => 'Confirmez votre adresse email',
+        'subject' => 'Confirme ton adresse email',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Il ne reste qu\'une étape : confirmer votre adresse email.</p>
+<p>Il ne reste qu\'une étape : confirmer ton adresse email.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirmer mon adresse</a></p>
-<p>Si le lien ci-dessus ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ url }}</p>
-<p>Ce lien est valable <strong>24 heures</strong>. Passé ce délai, vous pourrez en demander un nouveau depuis la page d\'attente.</p>
-<p>Si vous n\'êtes pas à l\'origine de cette inscription, vous pouvez ignorer ce message.</p>
-<p>Pour recevoir nos prochains messages, vérifiez que les emails envoyés par «&nbsp;relai-smtp.net&nbsp;» n\'arrivent pas dans vos indésirables (spam).</p>',
+<p>Si le lien ci-dessus ne fonctionne pas, copie cette adresse dans ton navigateur :<br>{{ url }}</p>
+<p>Ce lien est valable <strong>24 heures</strong>. Passé ce délai, tu pourras en demander un nouveau depuis la page d\'attente.</p>
+<p>Si tu n\'es pas à l\'origine de cette inscription, tu peux ignorer ce message.</p>
+<p>Pour recevoir nos prochains messages, vérifie que les emails envoyés par «&nbsp;relai-smtp.net&nbsp;» n\'arrivent pas dans tes indésirables (spam).</p>',
     ],
     'liaison-comptes-confirmation' => [
-        'subject' => 'Confirmez la liaison de vos deux comptes',
+        'subject' => 'Confirme la liaison de tes deux comptes',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Vous avez demandé à passer de <strong>{{ source_organization }}</strong> à <strong>{{ target_organization }}</strong>.</p>
-<p>Si c\'est bien vous, confirmez : vous pourrez ensuite passer de l\'une à l\'autre en un clic, sans mot de passe.</p>
+<p>Tu as demandé à passer de <strong>{{ source_organization }}</strong> à <strong>{{ target_organization }}</strong>.</p>
+<p>Si c\'est bien toi, confirme : tu pourras ensuite passer de l\'une à l\'autre en un clic, sans mot de passe.</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Confirmer et continuer</a></p>
-<p>Si le lien ci-dessus ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>{{ url }}</p>
+<p>Si le lien ci-dessus ne fonctionne pas, copie cette adresse dans ton navigateur :<br>{{ url }}</p>
 <p>Ce lien est valable <strong>15 minutes</strong> et ne peut servir qu\'une fois.</p>
-<p>Ce n\'était pas vous ? Ignorez ce message : rien ne sera lié.</p>',
+<p>Ce n\'était pas toi ? Ignore ce message : rien ne sera lié.</p>',
     ],
     'liaison-comptes-creee' => [
-        'subject' => 'Vos comptes sont maintenant liés',
+        'subject' => 'Tes comptes sont maintenant liés',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Votre compte et votre compte de <strong>{{ other_organization }}</strong> sont maintenant liés : vous pouvez passer de l\'un à l\'autre en un clic, depuis le menu de votre avatar.</p>
+<p>Ton compte et ton compte de <strong>{{ other_organization }}</strong> sont maintenant liés : tu peux passer de l\'un à l\'autre en un clic, depuis le menu de ton avatar.</p>
 <p>Les données des deux organisations restent séparées.</p>
-<p>Vous pouvez révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte :</p>
+<p>Tu peux révoquer ce lien à tout moment, depuis l\'un ou l\'autre compte :</p>
 <p><a href="{{ url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Gérer mes comptes liés</a></p>
-<p>Si vous n\'êtes pas à l\'origine de cette liaison, révoquez-la et changez votre mot de passe.</p>',
+<p>Si tu n\'es pas à l\'origine de cette liaison, révoque-la et change ton mot de passe.</p>',
     ],
     'organization_invitation' => [
-        'subject' => '{{ sender_name }} vous invite à rejoindre {{ organization_name }}',
+        'subject' => '{{ sender_name }} t’invite à rejoindre {{ organization_name }}',
         'body' => '<p>{{ recipient_greeting }}</p>
-<p><strong>{{ sender_name }}</strong> vous invite à rejoindre <strong>{{ organization_name }}</strong>, un espace d’entraide où chacun peut demander ou proposer un coup de main.</p>
+<p><strong>{{ sender_name }}</strong> t’invite à rejoindre <strong>{{ organization_name }}</strong>, un espace d’entraide où chacun peut demander ou proposer un coup de main.</p>
 <p><a href="{{ invitation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Rejoindre {{ organization_name }}</a></p>
 <p>Ce lien expire le {{ expires_at }}.</p>
 ',
     ],
     'referral_invitation' => [
-        'subject' => '{{ sender_name }} vous invite à rejoindre {{ organization }}',
+        'subject' => '{{ sender_name }} t’invite à rejoindre {{ organization }}',
         'body' => '<p>{{ recipient_greeting }}</p>
-<p><strong>{{ sender_name }}</strong> vous invite à rejoindre <strong>{{ organization }}</strong> et vous a laissé ce message :</p>
+<p><strong>{{ sender_name }}</strong> t’invite à rejoindre <strong>{{ organization }}</strong> et t’a laissé ce message :</p>
 <blockquote>{{ sender_message }}</blockquote>
 <p><a href="{{ referral_link }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Rejoindre {{ organization }}</a></p>
 ',

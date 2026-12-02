@@ -1153,7 +1153,7 @@ class AdminController extends Controller
                 'user_id' => $user->id,
                 'organization_id' => $user->organization_id,
                 'to_email' => $user->email,
-                'subject' => 'Réinitialisation de votre mot de passe',
+                'subject' => 'Réinitialisation de ton mot de passe',
                 'status' => 'sent',
                 'data' => [
                     'source' => 'admin-password-reset',
