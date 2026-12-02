@@ -20,7 +20,7 @@ return [
     'updated' => 'Version du 25 novembre 2026',
     'intro' => 'Ces normes s’appliquent à BouclePro, plateforme d’entraide éditée par l’Association AMT : le site bouclepro.com, les espaces des organisations qui l’utilisent et l’application Android BouclePro.',
     'report_title' => 'Signaler un contenu ou un comportement',
-    'report_text' => 'Écrivez au contact désigné pour la sécurité des enfants :',
+    'report_text' => 'Écris au contact désigné pour la sécurité des enfants :',
     'contact_email' => 'cslucki@gmail.com',
     'contact_link' => 'Écrire à cslucki@gmail.com',
 
@@ -58,16 +58,16 @@ return [
             'id' => 'signaler',
             'title' => 'Comment nous signaler un problème',
             'paragraphs' => [
-                'Si vous constatez un contenu ou un comportement contraire à ces normes, signalez-le-nous sans attendre :',
+                'Si tu constates un contenu ou un comportement contraire à ces normes, signale-le-nous sans attendre :',
             ],
             'items' => [
-                'par email, au contact désigné : cslucki@gmail.com. Ce moyen couvre tous les contenus de BouclePro. Indiquez si possible l’adresse de la page, le nom du compte concerné et la date ;',
-                'avec le formulaire « Signalement », accessible depuis le pied de page et le menu de BouclePro une fois connecté : choisissez la catégorie « Sécurité des enfants ». Ces signalements sont lus par la seule équipe de modération de la plateforme et traités en priorité ;',
+                'par email, au contact désigné : cslucki@gmail.com. Ce moyen couvre tous les contenus de BouclePro. Indique si possible l’adresse de la page, le nom du compte concerné et la date ;',
+                'avec le formulaire « Signalement », accessible depuis le pied de page et le menu de BouclePro une fois connecté : choisis la catégorie « Sécurité des enfants ». Ces signalements sont lus par la seule équipe de modération de la plateforme et traités en priorité ;',
                 'avec le lien « Signaler » présent sur les profils, les offres et les demandes d’aide.',
             ],
             'after' => [
-                'Le lien « Signaler » n’existe pas encore sur les autres contenus (Flux, messages de Boucle, messages privés, articles) : pour ceux-ci, utilisez le formulaire « Signalement » en décrivant où se trouve le contenu, ou écrivez-nous par email.',
-                'Ne nous envoyez jamais de copie d’une image ou d’une vidéo illicite : décrivez-la et indiquez où elle se trouve.',
+                'Le lien « Signaler » n’existe pas encore sur les autres contenus (Flux, messages de Boucle, messages privés, articles) : pour ceux-ci, utilise le formulaire « Signalement » en décrivant où se trouve le contenu, ou écris-nous par email.',
+                'Ne nous envoie jamais de copie d’une image ou d’une vidéo illicite : décris-la et indique où elle se trouve.',
             ],
             'link' => 'contact',
         ],
@@ -91,10 +91,10 @@ return [
             'id' => 'urgence',
             'title' => 'En cas de danger immédiat',
             'items' => [
-                'un enfant est en danger immédiat : appelez le 17 (police) ou le 112 (numéro d’urgence européen) ;',
+                'un enfant est en danger immédiat : appelle le 17 (police) ou le 112 (numéro d’urgence européen) ;',
                 'enfance en danger : 119, numéro gratuit, joignable 24 h/24 ;',
                 'signaler un contenu illicite en ligne aux autorités françaises : internet-signalement.gouv.fr (PHAROS) ;',
-                'hors de France : contactez la police locale ou l’autorité nationale compétente, par exemple la CyberTipline du NCMEC aux États-Unis (report.cybertip.org).',
+                'hors de France : contacte la police locale ou l’autorité nationale compétente, par exemple la CyberTipline du NCMEC aux États-Unis (report.cybertip.org).',
             ],
         ],
         [

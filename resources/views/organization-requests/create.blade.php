@@ -10,7 +10,7 @@
             </div>
             <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Devenir partenaire</h1>
             <p class="text-gray-500 dark:text-gray-400 max-w-md mx-auto">
-                Présentez votre réseau, association ou collectif professionnel. Nous vous accompagnons pour créer un espace BouclePro adapté.
+                Présente ton réseau, association ou collectif professionnel. Nous t'accompagnons pour créer un espace BouclePro adapté.
             </p>
         </div>
 
@@ -21,7 +21,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Nom de votre organisation <span class="text-red-500">*</span>
+                    Nom de ton organisation <span class="text-red-500">*</span>
                 </label>
                 <input type="text" name="boucle_name" value="{{ old('boucle_name') }}" required
                        placeholder="Ex : BNI Lyon Est, Réseau artisans 06, Startup Nation…"
@@ -33,7 +33,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Décrivez votre projet <span class="text-red-500">*</span>
+                    Décris ton projet <span class="text-red-500">*</span>
                 </label>
                 <textarea name="description" rows="4" required
                           placeholder="Qui sont les membres ? Quel type de services seront échangés ? Quelle est la taille envisagée ?"
@@ -45,7 +45,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Contexte de votre projet
+                    Contexte de ton projet
                     <span class="text-gray-400 font-normal">(facultatif)</span>
                 </label>
                 <input type="text" name="context" value="{{ old('context') }}"
@@ -82,7 +82,7 @@
             <div class="grid sm:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Votre nom <span class="text-red-500">*</span>
+                        Ton nom <span class="text-red-500">*</span>
                     </label>
                     <input type="text" name="contact_name" required
                            value="{{ old('contact_name', auth()->user()?->full_name) }}"
@@ -93,7 +93,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                        Votre email <span class="text-red-500">*</span>
+                        Ton email <span class="text-red-500">*</span>
                     </label>
                     <input type="email" name="contact_email" required
                            value="{{ old('contact_email', auth()->user()?->email) }}"
@@ -109,7 +109,7 @@
                 <svg class="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <p>Nous étudions chaque demande et vous répondons sous 48h. La création d'une boucle est gratuite.</p>
+                <p>Nous étudions chaque demande et te répondons sous 48h. La création d'une boucle est gratuite.</p>
             </div>
 
             <div class="flex gap-3 justify-end">

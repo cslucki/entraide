@@ -15,6 +15,7 @@ use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -24,6 +25,7 @@ use Tests\TestCase;
  */
 class TASK1923SectionsNewsletterTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private const MIGRATION = 'migrations/2026_12_01_090200_sections_de_la_newsletter_titres_et_liens.php';
@@ -134,8 +136,9 @@ class TASK1923SectionsNewsletterTest extends TestCase
                 ->where('slug', 'weekly_help_digest')->where('locale', $locale)->firstOrFail();
 
             $this->assertSame($c3[$locale]['apres'], $reprise['avant'], $locale.' : C8 part du texte de C3');
-            $this->assertSame($reprise['apres'], $catalogue['content_html_'.$locale], $locale);
-            $this->assertSame($reprise['apres'], $ligne->content_html, $locale);
+            // TASK-1930 — puis le tutoiement de la phrase de désinscription (FR).
+            $this->assertSame($this->apresTutoiement1930($reprise['apres']), $catalogue['content_html_'.$locale], $locale);
+            $this->assertSame($this->apresTutoiement1930($reprise['apres']), $ligne->content_html, $locale);
             $this->assertStringNotContainsString('<h2', $reprise['apres'], $locale.' : plus de titre hors bloc');
             $this->assertStringNotContainsString('explorer_url', $reprise['apres'], $locale.' : plus de bouton global');
             $this->assertStringContainsString('{evenements;3;Agenda}', $reprise['apres'], $locale);

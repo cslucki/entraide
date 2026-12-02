@@ -866,7 +866,7 @@ function registerBlogEditor() {
 
             editor = createEditor(editorEl, {
                 content: this.content,
-                placeholder: 'Rédigez votre article…',
+                placeholder: 'Rédige ton article…',
                 fileUrl: (id) => this.fileShowTemplate ? this.fileShowTemplate.replace('00000000-0000-0000-0000-000000000000', id) : '',
                 fileLabels: { pdf: this.fileMessages.pdf, audio: this.fileMessages.audio, open: this.fileMessages.open },
                 onUpdate: (html) => {
@@ -7805,7 +7805,7 @@ function registerBlogExplorerModal() {
             };
 
             dc.introMessage = {
-                text: this.i18n.introMessage || 'Bonjour ! Je suis votre Explorer. Posez-moi des questions sur votre article.',
+                text: this.i18n.introMessage || 'Bonjour ! Je suis ton Explorer. Pose-moi des questions sur ton article.',
             };
 
             dc.onMessage = () => {
@@ -7862,7 +7862,7 @@ function registerBlogExplorerModal() {
                     },
                 },
                 placeholder: {
-                    text: this.i18n.chatPlaceholder || 'Posez votre question sur l\'article…',
+                    text: this.i18n.chatPlaceholder || 'Pose ta question sur l\'article…',
                     style: { color: muted },
                 },
             };
@@ -7987,13 +7987,13 @@ function registerBlogExplorerModal() {
             return `
 <div class="bp-fb" data-interaction-id="${this.feedbackEscape(interactionId)}" data-verdict="">
   <div class="bp-fb-row">
-    <span class="bp-fb-q">${t('feedbackQuestion', 'Cette intervention vous a-t-elle aidé ?')}</span>
+    <span class="bp-fb-q">${t('feedbackQuestion', 'Cette intervention t’a-t-elle aidé ?')}</span>
     <button type="button" class="bp-fb-btn bp-fb-verdict" data-verdict="helpful" aria-pressed="false">${t('feedbackHelpful', 'Utile')}</button>
     <button type="button" class="bp-fb-btn bp-fb-verdict" data-verdict="improve" aria-pressed="false">${t('feedbackImprove', 'À améliorer')}</button>
     <span class="bp-fb-status" aria-live="polite"></span>
   </div>
   <div class="bp-fb-form" hidden>
-    <span class="bp-fb-hint">${t('feedbackDetailsHint', 'Facultatif : dites-nous en plus.')}</span>
+    <span class="bp-fb-hint">${t('feedbackDetailsHint', 'Facultatif : dis-nous en plus.')}</span>
     <label>
       <span class="bp-fb-label">${t('feedbackCommentLabel', 'Pourquoi ? Que faudrait-il améliorer ?')}</span>
       <textarea class="bp-fb-input bp-fb-comment" rows="2" maxlength="2000" placeholder="${t('feedbackCommentPlaceholder', '')}"></textarea>
@@ -8094,7 +8094,7 @@ function registerBlogExplorerModal() {
                 this.feedbackSetStatus(
                     root,
                     withDetails
-                        ? (this.i18n.feedbackDetailsSaved || 'Merci, vos précisions sont enregistrées.')
+                        ? (this.i18n.feedbackDetailsSaved || 'Merci, tes précisions sont enregistrées.')
                         : (this.i18n.feedbackSaved || 'Merci, c’est noté.'),
                     'ok',
                 );

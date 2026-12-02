@@ -3,7 +3,7 @@
 // TASK-1450 — Workshop domain foundation : l'ecran OrgAdmin minimal + la page publique.
 return [
     'title' => 'Ateliers',
-    'hint' => 'Un atelier est une proposition publique de votre organisation : un titre, une promesse, une description, un format, une durée. Brouillon = invisible ; publié = page publique ; retiré = de nouveau invisible. Les sessions et les inscriptions viennent ensuite.',
+    'hint' => 'Un atelier est une proposition publique de ton organisation : un titre, une promesse, une description, un format, une durée. Brouillon = invisible ; publié = page publique ; retiré = de nouveau invisible. Les sessions et les inscriptions viennent ensuite.',
     'new' => 'Nouvel atelier',
     'create_title' => 'Nouvel atelier (brouillon)',
     'edit_title' => 'Atelier — :title',
@@ -100,27 +100,27 @@ return [
     'public_session_date_format' => 'l j F Y, H\hi',
     // TASK-1463 — bloc « Ateliers » de l'accueil public.
     'home_block_title' => 'Ateliers ouverts',
-    'home_block_hint' => 'Les prochaines sessions publiées. Choisissez la vôtre sur la page de l\'atelier ; un compte vérifié confirme la place.',
+    'home_block_hint' => 'Les prochaines sessions publiées. Choisis la tienne sur la page de l\'atelier ; un compte vérifié confirme la place.',
     // TASK-1611 — duree compacte du HERO (« 45 min »), a cote de `public_duration` qui reste la forme longue de la page atelier.
     // TASK-1611 — date en toutes lettres du HERO, sans l'heure (elle a sa propre ligne).
     'hero_date_format' => 'l j F Y',
     'hero_duration' => ':minutes min',
     'public_session_time_format' => 'H\hi',
     'public_session_capacity' => ':count places (indicatif)',
-    'public_guest_register_hint' => 'Pour confirmer votre participation, créez un compte : après la vérification de votre email, vous reviendrez ici confirmer votre place.',
+    'public_guest_register_hint' => 'Pour confirmer ta participation, crée un compte : après la vérification de ton email, tu reviendras ici confirmer ta place.',
     // TASK-1452 (B4-B) — interet Guest.
     'public_interest_select' => 'Je choisis cette session',
     'public_interest_selected' => 'Session choisie',
     'public_interest_withdraw' => 'Retirer mon choix',
-    'public_interest_flash' => 'Votre choix est noté. Ce n\'est pas encore une inscription.',
+    'public_interest_flash' => 'Ton choix est noté. Ce n\'est pas encore une inscription.',
     'public_interest_account' => 'Créer un compte',
     // TASK-1453 — inscription membre.
     'public_register' => 'Confirmer ma participation',
     'public_registered' => 'Participation confirmée',
     'public_registration_cancel' => 'Annuler ma participation',
-    'public_guest_choice' => 'Votre choix',
-    'public_verify_first' => 'Vérifiez votre adresse email pour confirmer votre participation.',
+    'public_guest_choice' => 'Ton choix',
+    'public_verify_first' => 'Vérifie ton adresse email pour confirmer ta participation.',
     'public_verify_link' => 'Renvoyer le lien',
-    'public_registration_flash' => 'Votre participation est confirmée.',
-    'public_registration_full' => 'Cette session est complète : votre participation n\'a pas pu être confirmée.',
+    'public_registration_flash' => 'Ta participation est confirmée.',
+    'public_registration_full' => 'Cette session est complète : ta participation n\'a pas pu être confirmée.',
 ];

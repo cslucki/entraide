@@ -83,7 +83,7 @@ class TASK1694VerificationEmailTemplateTest extends TestCase
 
         $message = (new VerifyEmailWithTemplate)->toMail($this->membre);
 
-        $this->assertSame('Confirmez votre adresse email', $message->subject);
+        $this->assertSame('Confirme ton adresse email', $message->subject);
     }
 
     /** Et l'anglais rend son propre sujet. */
@@ -118,7 +118,7 @@ class TASK1694VerificationEmailTemplateTest extends TestCase
         app()->setLocale('fr');
 
         $this->assertSame(
-            'Confirmez votre adresse email',
+            'Confirme ton adresse email',
             (new VerifyEmailWithTemplate)->toMail($this->membre)->subject,
         );
     }

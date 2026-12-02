@@ -17,7 +17,7 @@ class PasswordResetLinkLogTest extends TestCase
 
         $this->assertDatabaseHas('email_logs', [
             'to_email' => $user->email,
-            'subject' => 'Réinitialisation de votre mot de passe',
+            'subject' => 'Réinitialisation de ton mot de passe',
             'status' => 'sent',
             'user_id' => $user->id,
             'template_id' => null,

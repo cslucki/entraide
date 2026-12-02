@@ -126,7 +126,7 @@ class ReferralEmailInvitationTest extends TestCase
             'to_email' => 'friend@example.com',
             'status' => 'sent',
             // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
-            'subject' => 'Alice Martin vous invite à rejoindre '.$this->org->name,
+            'subject' => 'Alice Martin t’invite à rejoindre '.$this->org->name,
         ]);
     }
 
@@ -184,7 +184,7 @@ class ReferralEmailInvitationTest extends TestCase
             'to_email' => 'friend@example.com',
             'status' => 'sent',
             // TASK-1922 étape 4 — le repli est le texte par défaut du gabarit.
-            'subject' => 'Alice Martin vous invite à rejoindre '.$this->org->name,
+            'subject' => 'Alice Martin t’invite à rejoindre '.$this->org->name,
         ]);
     }
 

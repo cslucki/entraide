@@ -3,7 +3,7 @@
         <div class="grid md:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
             <div>
                 <span class="inline-block text-xs font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400 mb-3">Partenaires</span>
-                <h1 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">Faites grandir votre réseau avec BouclePro</h1>
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">Fais grandir ton réseau avec BouclePro</h1>
                 <p class="text-gray-600 dark:text-gray-400 leading-relaxed mb-8">
                     BouclePro accompagne les réseaux professionnels, associations et collectifs qui veulent faciliter l'échange de services entre leurs membres.
                 </p>

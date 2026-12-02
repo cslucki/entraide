@@ -64,7 +64,7 @@ class TransactionController extends Controller
         }
 
         if ($buyer->id === $seller->id) {
-            return response()->json(['message' => 'Impossible de créer une transaction avec vous-même.'], 422);
+            return response()->json(['message' => 'Impossible de créer une transaction avec toi-même.'], 422);
         }
 
         if ($buyer->points_balance < $data['points_proposed']) {
@@ -79,7 +79,7 @@ class TransactionController extends Controller
         }
 
         if ($existingQuery->exists()) {
-            return response()->json(['message' => 'Vous avez déjà une transaction en cours pour cette annonce.'], 422);
+            return response()->json(['message' => 'Tu as déjà une transaction en cours pour cette annonce.'], 422);
         }
 
         $transaction = Transaction::create([

@@ -130,9 +130,9 @@ class TASK1805PwaEnvironmentNameTest extends TestCase
         $this->withHeader('User-Agent', self::UA_TELEPHONE)
             ->withHeader('Accept-Language', 'fr-FR,fr;q=0.9')
             ->get('/about')
-            ->assertSee('BouclePro s’installe sur votre téléphone', false)
+            ->assertSee('BouclePro s’installe sur ton téléphone', false)
             ->assertSee('Installer l&#039;application BouclePro', false)
-            ->assertDontSee('BoucleDev s’installe sur votre téléphone', false)
+            ->assertDontSee('BoucleDev s’installe sur ton téléphone', false)
             ->assertDontSee('Installer l&#039;application BoucleDev', false);
     }
 
@@ -143,9 +143,9 @@ class TASK1805PwaEnvironmentNameTest extends TestCase
         $this->withHeader('User-Agent', self::UA_TELEPHONE)
             ->withHeader('Accept-Language', 'fr-FR,fr;q=0.9')
             ->get('/about')
-            ->assertSee('BoucleDev s’installe sur votre téléphone', false)
+            ->assertSee('BoucleDev s’installe sur ton téléphone', false)
             ->assertSee('Installer l&#039;application BoucleDev', false)
-            ->assertDontSee('BouclePro s’installe sur votre téléphone', false)
+            ->assertDontSee('BouclePro s’installe sur ton téléphone', false)
             ->assertDontSee('Installer l&#039;application BouclePro', false);
     }
 

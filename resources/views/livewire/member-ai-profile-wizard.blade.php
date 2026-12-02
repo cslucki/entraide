@@ -54,7 +54,7 @@
         <div class="space-y-6">
             <div>
                 <label for="member_profile_summary" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    Présentez-vous en quelques mots
+                    Présente-toi en quelques mots
                     <span class="text-red-400">*</span>
                 </label>
                 <textarea id="member_profile_summary" wire:model="member_profile_summary" rows="4"
@@ -66,7 +66,7 @@
 
             <div>
                     <span class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                        À qui vous adressez-vous ?
+                        À qui t'adresses-tu ?
                         <span class="text-red-400">*</span>
                     </span>
                 <div class="flex flex-wrap gap-2">
@@ -81,7 +81,7 @@
                     @endforeach
                 </div>
                 <div class="mt-3">
-                    <input type="text" wire:model.live.debounce.300ms="target_audience_other" placeholder="Autre (précisez)"
+                    <input type="text" wire:model.live.debounce.300ms="target_audience_other" placeholder="Autre (précise)"
                         class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition">
                 </div>
                 @error('target_audience') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
@@ -89,7 +89,7 @@
 
             <div>
                 <label for="problems_helped_raw" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    Quels types de problèmes aidez-vous à résoudre ?
+                    Quels types de problèmes aides-tu à résoudre ?
                     <span class="text-red-400">*</span>
                 </label>
                 <textarea id="problems_helped_raw" wire:model="problems_helped_raw" rows="4"
@@ -105,7 +105,7 @@
         <div class="space-y-6">
             <div>
                 <label for="service_scope" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    Dans quel cadre proposez-vous votre aide ?
+                    Dans quel cadre proposes-tu ton aide ?
                     <span class="text-red-400">*</span>
                 </label>
                 <textarea id="service_scope" wire:model="service_scope" rows="3"
@@ -117,13 +117,13 @@
 
             <div>
                 <label for="skillsInput" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    Quelles sont vos compétences clés ?
+                    Quelles sont tes compétences clés ?
                     <span class="text-red-400">*</span>
                 </label>
                 <input id="skillsInput" type="text" wire:model="skillsInput"
                     class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition"
                     placeholder="Marketing digital, SEO, Rédaction web, Stratégie de marque...">
-                <p class="text-xs text-gray-400 mt-1">Séparez les compétences par des virgules (max 10)</p>
+                <p class="text-xs text-gray-400 mt-1">Sépare les compétences par des virgules (max 10)</p>
                 @error('skillsInput') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
@@ -141,7 +141,7 @@
 
             <div>
                     <span class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                        Sous quelle forme proposez-vous votre aide ?
+                        Sous quelle forme proposes-tu ton aide ?
                         <span class="text-red-400">*</span>
                     </span>
                 <div class="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@
         <div class="space-y-6">
             <div>
                     <span class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                        Quelles sont vos limites ?
+                        Quelles sont tes limites ?
                         <span class="text-red-400">*</span>
                     </span>
                 <div class="flex flex-wrap gap-2">
@@ -179,7 +179,7 @@
 
             <div>
                 <label for="preferred_contact_action" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Comment souhaitez-vous qu'on vous contacte ?
+                    Comment souhaites-tu qu'on te contacte ?
                     <span class="text-red-400">*</span>
                 </label>
                 <div class="space-y-2">
@@ -197,7 +197,7 @@
 
             <div>
                 <label for="tone" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                    Quel ton souhaitez-vous pour votre profil ?
+                    Quel ton souhaites-tu pour ton profil ?
                     <span class="text-red-400">*</span>
                 </label>
                 <div class="space-y-2">
@@ -222,7 +222,7 @@
                     Exemples de demandes pertinentes
                     <span class="text-red-400">*</span>
                 </span>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Donnez des exemples de demandes qui correspondent bien à votre offre.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Donne des exemples de demandes qui correspondent bien à ton offre.</p>
                 <div class="space-y-2 mb-3">
                     @foreach($good_request_examples as $idx => $example)
                     <div class="flex items-start gap-2 p-3 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-800">
@@ -253,7 +253,7 @@
                 <span class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
                     Exemples de demandes NON pertinentes
                 </span>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Donnez des contre-exemples pour clarifier votre périmètre.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Donne des contre-exemples pour clarifier ton périmètre.</p>
                 <div class="space-y-2 mb-3">
                     @foreach($bad_request_examples as $idx => $example)
                     <div class="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-200 dark:border-red-800">
@@ -287,8 +287,8 @@
                 <div class="w-16 h-16 mx-auto mb-4 bg-indigo-100 dark:bg-indigo-900/40 rounded-full flex items-center justify-center">
                     <svg class="w-8 h-8 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">Votre profil est presque prêt</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Vérifiez vos réponses avant de publier.</p>
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100">Ton profil est presque prêt</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Vérifie tes réponses avant de publier.</p>
             </div>
 
             <div class="space-y-4">
@@ -416,12 +416,12 @@
             @if($profile && $profile->status === 'pending_validation')
             <div class="text-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800">
                 <p class="text-sm text-amber-700 dark:text-amber-300 font-medium">En attente de validation</p>
-                <p class="text-xs text-amber-600 dark:text-amber-400 mt-1">Un administrateur doit valider votre profil avant publication.</p>
+                <p class="text-xs text-amber-600 dark:text-amber-400 mt-1">Un administrateur doit valider ton profil avant publication.</p>
             </div>
             @elseif($profile && $profile->status === 'published')
             <div class="text-center p-4 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-800">
                 <p class="text-sm text-green-700 dark:text-green-300 font-medium">Profil publié ✓</p>
-                <p class="text-xs text-green-600 dark:text-green-400 mt-1">Votre profil IA est visible sur la plateforme.</p>
+                <p class="text-xs text-green-600 dark:text-green-400 mt-1">Ton profil IA est visible sur la plateforme.</p>
                 {{-- TASK-1366 : on entrait seul, on ne sortait pas seul. La seule
                      route de retrait etait reservee aux administrateurs. Sur une
                      fonction qui porte du consentement, « j'ai publie, je veux

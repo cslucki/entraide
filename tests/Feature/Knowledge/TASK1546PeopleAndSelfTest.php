@@ -462,7 +462,7 @@ class TASK1546PeopleAndSelfTest extends TestCase
 
         $this->assertTrue($tour->metadata['self']['assessable'] ?? false);
         $this->assertFalse($tour->metadata['self']['fits'] ?? true);
-        $this->assertStringContainsString('Rien de ce que votre profil publie declare', $tour->content);
+        $this->assertStringContainsString('Rien de ce que ton profil publie declare', $tour->content);
         $this->assertStringContainsString('disponibilite', $tour->content,
             'les limites de la mesure se disent, elles ne se devinent pas');
     }

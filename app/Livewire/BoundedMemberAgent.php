@@ -63,7 +63,7 @@ class BoundedMemberAgent extends Component
         }
 
         if (trim($this->question) === '') {
-            $this->error = 'Veuillez poser une question.';
+            $this->error = 'Pose une question.';
 
             return;
         }
@@ -132,7 +132,7 @@ class BoundedMemberAgent extends Component
         $matchedFields = array_unique($matchedFields);
 
         if (empty($matchedFields)) {
-            $response = 'Ceci dépasse mon périmètre de présentation. Je peux uniquement vous renseigner sur les informations que le membre a partagées dans son profil IA.';
+            $response = 'Ceci dépasse mon périmètre de présentation. Je peux uniquement te renseigner sur les informations que le membre a partagées dans son profil IA.';
 
             return ['response' => $response, 'fields' => []];
         }
@@ -195,7 +195,7 @@ class BoundedMemberAgent extends Component
         }
 
         if (empty($parts)) {
-            $response = "Je n'ai pas trouvé d'information correspondant à votre question dans le profil publié de ce membre.";
+            $response = "Je n'ai pas trouvé d'information correspondant à ta question dans le profil publié de ce membre.";
 
             return ['response' => $response, 'fields' => $matchedFields];
         }

@@ -216,7 +216,7 @@ class FakeAIProvider implements AiProvider
                 'message_draft' => null,
                 'fallback' => [
                     'needed' => true,
-                    'reason' => 'La phrase semble contenir des données sensibles. Veuillez retirer toute information personnelle avant de publier.',
+                    'reason' => 'La phrase semble contenir des données sensibles. Retire toute information personnelle avant de publier.',
                     'questions' => [],
                 ],
                 'human_validation' => ['required' => true, 'primary_label' => 'Modifier la phrase', 'secondary_label' => 'Revenir en arrière'],

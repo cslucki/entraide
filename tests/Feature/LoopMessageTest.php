@@ -308,7 +308,7 @@ class LoopMessageTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee($this->loop->name);
-        $response->assertSee('Écrivez un message');
+        $response->assertSee('Écris un message');
     }
 
     // -------------------------------------------------------------------------

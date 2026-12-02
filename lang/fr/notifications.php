@@ -3,7 +3,7 @@
 return [
     // Le Centre
     'title' => 'Mes notifications',
-    'subtitle' => 'Ce que BouclePro a voulu vous signaler.',
+    'subtitle' => 'Ce que BouclePro a voulu te signaler.',
 
     // Les filtres
     'filter_all' => 'Toutes',
@@ -19,7 +19,7 @@ return [
     // la seconde « rien ICI, mais ailleurs oui ». Les confondre laisserait
     // croire a une boite vide alors qu'elle ne l'est pas.
     'empty_title' => 'Aucune notification',
-    'empty_body' => 'Vous serez prévenu ici quand quelque chose vous concernera.',
+    'empty_body' => 'Tu seras prévenu ici quand quelque chose te concernera.',
     'filter_empty_title' => 'Tout est lu',
     'filter_empty_body' => 'Aucune notification non lue pour le moment.',
 
@@ -31,9 +31,9 @@ return [
     // Les libelles par cle du catalogue. Les points de la cle deviennent des
     // tirets bas : `loop.invitation` -> `keys.loop_invitation`.
     'preferences_title' => 'Réglages des notifications',
-    'preferences_subtitle' => 'Choisissez ce que BouclePro vous envoie.',
+    'preferences_subtitle' => 'Choisis ce que BouclePro t\'envoie.',
     'preferences_save' => 'Enregistrer',
-    'preferences_saved' => 'Vos réglages ont été enregistrés.',
+    'preferences_saved' => 'Tes réglages ont été enregistrés.',
     'preferences_mandatory' => 'Toujours active',
 
     /*
@@ -48,30 +48,30 @@ return [
     'intentions' => [
         'sollicitation_directe' => [
             'title' => 'Quand on me sollicite',
-            'hint' => 'Ce qui vous est adressé personnellement et attend une réponse de votre part.',
+            'hint' => 'Ce qui t\'est adressé personnellement et attend une réponse de ta part.',
         ],
         'changements' => [
             'title' => 'Invitations et changements',
-            'hint' => 'Ce qui vous concerne sans rien exiger : on vous tient au courant.',
+            'hint' => 'Ce qui te concerne sans rien exiger : on te tient au courant.',
         ],
         'sollicitation_pertinente' => [
             'title' => 'Sollicitations pertinentes',
             // TASK-1747 — elargi : la section n'est plus seulement celle du
             // matching a venir, elle porte des maintenant les demandes
             // publiees dans les Boucles dont on est membre.
-            'hint' => 'Les demandes auxquelles vous pourriez répondre : celles de vos Boucles, et celles qui correspondent à ce que vous savez faire.',
+            'hint' => 'Les demandes auxquelles tu pourrais répondre : celles de tes Boucles, et celles qui correspondent à ce que tu sais faire.',
         ],
     ],
-    'preferences_mandatory_hint' => 'Cette notification vous est adressée personnellement et appelle une réponse : elle ne peut pas être désactivée.',
+    'preferences_mandatory_hint' => 'Cette notification t\'est adressée personnellement et appelle une réponse : elle ne peut pas être désactivée.',
 
     // TASK-1775 (CDC B1) — les reglages COLLECTIFS, Boucle par Boucle. Place
     // AVANT le reste de l'ecran : c'est la premiere decision, « de quelle
     // Boucle je veux entendre parler ».
     'loops' => [
         'title' => 'Mes Boucles',
-        'hint' => "Les demandes d'aide publiées dans vos Boucles se règlent Boucle par Boucle.",
+        'hint' => 'Les demandes d\'aide publiées dans tes Boucles se règlent Boucle par Boucle.',
         'master_label' => 'Recevoir les notifications',
-        'empty_message' => "Vous n'avez pas encore rejoint de Boucle. Rejoignez-en une pour participer aux entraides et recevoir les demandes d'aide.",
+        'empty_message' => 'Tu n\'as pas encore rejoint de Boucle. Rejoins-en une pour participer aux entraides et recevoir les demandes d\'aide.',
         'join_cta' => 'Rejoindre une boucle',
     ],
     'preferences_link' => 'Réglages',
@@ -247,9 +247,9 @@ return [
 
     'keys' => [
         // TASK-1916 C4 — envoi d'une demande d'aide dans une Boucle, soumis a validation.
-        'loop_help_request_relay_pending' => 'Une demande d’aide attend votre validation pour votre Boucle',
-        'loop_help_request_relay_approved' => 'Votre demande d’aide a été envoyée dans la Boucle',
-        'loop_help_request_relay_rejected' => 'Votre demande d’aide n’a pas été envoyée dans la Boucle',
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend ta validation pour ta Boucle',
+        'loop_help_request_relay_approved' => 'Ta demande d’aide a été envoyée dans la Boucle',
+        'loop_help_request_relay_rejected' => 'Ta demande d’aide n’a pas été envoyée dans la Boucle',
         'loop_poll_created' => 'Un nouveau sondage a été posé',
         'loop_article_published' => 'Un nouvel article a été publié',
         'loop_dossier_file_uploaded' => 'Des fichiers ont été déposés',
@@ -258,16 +258,16 @@ return [
         'loop_journal_entry_created' => 'Une entrée a été écrite dans le Journal',
         // TASK-1879
         'loop_watch_item_created' => 'Une nouvelle veille a été partagée',
-        'loop_mention_created' => 'On vous a mentionné dans une Boucle',
+        'loop_mention_created' => 'On t’a mentionné dans une Boucle',
         // TASK-1761 — la DEMANDE, cote proprietaire. Ses deux voisines
         // portent la DECISION et vont au demandeur.
-        'loop_join_request_created' => 'Quelqu’un demande à rejoindre votre Boucle',
+        'loop_join_request_created' => 'Quelqu’un demande à rejoindre ta Boucle',
         // TASK-1702
-        'blog_co_author_added' => 'On vous a ajouté comme co-auteur d’un article',
-        'blog_todo_assigned' => 'Une tâche d’article vous est confiée',
+        'blog_co_author_added' => 'On t’a ajouté comme co-auteur d’un article',
+        'blog_todo_assigned' => 'Une tâche d’article t’est confiée',
 
         // TASK-1697
-        'blog_comment_created' => 'Un nouveau commentaire sur votre article',
+        'blog_comment_created' => 'Un nouveau commentaire sur ton article',
 
         // TASK-1786 — le libelle que le CDC §6 demande pour « Reglages des
         // notifications », et qui sert aussi de repli dans le Centre quand
@@ -282,14 +282,14 @@ return [
         // TASK-1751 — le libellé ne dit pas « service » ou « demande » :
         // une seule clé sert les deux sens de l'échange, et le fait vu du
         // destinataire est le même — on répond à SON annonce.
-        'transaction_proposal_created' => 'Quelqu’un répond à votre demande ou proposition d’aide',
+        'transaction_proposal_created' => 'Quelqu’un répond à ta demande ou proposition d’aide',
         // TASK-1885 C5 — libelle du reglage demande par Cyril.
         'conversation_private_received' => 'Recevoir un message privé',
 
         // TASK-1381 — deux libellés, parce que ce sont deux faits. Le membre
         // doit savoir ce qui lui est arrivé sans avoir à ouvrir quoi que ce soit.
-        'loop_join_request_accepted' => 'Votre demande d’adhésion a été acceptée',
-        'loop_join_request_rejected' => 'Votre demande d’adhésion n’a pas été retenue',
+        'loop_join_request_accepted' => 'Ta demande d’adhésion a été acceptée',
+        'loop_join_request_rejected' => 'Ta demande d’adhésion n’a pas été retenue',
 
         // TASK-1802 (demande Cyril) — un nouvel évènement proposé dans une Boucle.
         'loop_event_created' => 'Un nouvel évènement a été proposé',
@@ -323,9 +323,9 @@ return [
      */
     'keys_named' => [
         // TASK-1916 C4 — nommees UNIQUEMENT ici (Centre authentifie).
-        'loop_help_request_relay_pending' => 'Une demande d’aide attend votre validation pour la Boucle « :loop »',
-        'loop_help_request_relay_approved' => 'Votre demande d’aide a été envoyée dans la Boucle « :loop »',
-        'loop_help_request_relay_rejected' => 'Votre demande d’aide n’a pas été retenue pour la Boucle « :loop »',
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend ta validation pour la Boucle « :loop »',
+        'loop_help_request_relay_approved' => 'Ta demande d’aide a été envoyée dans la Boucle « :loop »',
+        'loop_help_request_relay_rejected' => 'Ta demande d’aide n’a pas été retenue pour la Boucle « :loop »',
         'loop_poll_created' => 'Un nouveau sondage a été posé dans la Boucle « :loop »',
         'loop_article_published' => 'Un nouvel article a été publié dans la Boucle « :loop »',
         'loop_dossier_file_uploaded' => 'Des fichiers ont été déposés dans la Boucle « :loop »',
@@ -337,7 +337,7 @@ return [
         // TASK-1772 — nommee UNIQUEMENT ici : le Centre est derriere
         // l'authentification. `push_title` et le sujet d'email restent
         // generiques (ecran verrouille, apercu de boite mail).
-        'loop_mention_created' => '« :prenom » vous a mentionné dans la Boucle « :loop »',
+        'loop_mention_created' => '« :prenom » t’a mentionné dans la Boucle « :loop »',
         // TASK-1797 — cle DISTINCTE, et non une reecriture de celle du
         // dessus : une mention collective ne vous a pas nommement appele,
         // le dire ainsi serait une interpellation nominative abusive. Meme
@@ -350,16 +350,16 @@ return [
         // generiques (ecran verrouille, apercu de boite mail).
         'transaction_proposal_created' => ':prenom répond à « :titre » — :temps',
         // TASK-1885 C5 — nomme UNIQUEMENT ici (Centre authentifie).
-        'conversation_private_received' => ':prenom vous a envoyé un message privé',
+        'conversation_private_received' => ':prenom t’a envoyé un message privé',
         // TASK-1786 — nommee UNIQUEMENT ici, meme doctrine que ses voisines : le
         // Centre est derriere l'authentification. C'est le texte du CDC §7, et
         // `:type` porte « proposition d'entraide » ou « demande d'aide », resolu
         // par le controleur — ce qui permet a UNE cle de servir les deux.
-        'entraide_comment_created' => ':prenom a commenté votre :type « :titre »',
+        'entraide_comment_created' => ':prenom a commenté ta :type « :titre »',
         'loop_invitation' => 'Invitation à rejoindre la Boucle « :loop »',
         'loop_member_added' => 'Ajout à la Boucle « :loop »',
-        'loop_join_request_accepted' => 'Votre demande d’adhésion à « :loop » a été acceptée',
-        'loop_join_request_rejected' => 'Votre demande d’adhésion à « :loop » n’a pas été retenue',
+        'loop_join_request_accepted' => 'Ta demande d’adhésion à « :loop » a été acceptée',
+        'loop_join_request_rejected' => 'Ta demande d’adhésion à « :loop » n’a pas été retenue',
 
         // TASK-1775 (CDC C4) — nommee UNIQUEMENT ici, meme doctrine que ses
         // voisines : le Centre est derriere l'authentification, `push_title`
@@ -426,7 +426,7 @@ return [
         // regle que les reprs ci-dessus.
         'entraide_evaluation_invite' => [
             'subject' => 'Un petit retour sur l’aide reçue ?',
-            'body' => '<p>Bonjour,</p><p>Votre entraide avec :aidant est terminée.</p><p>Vous pouvez lui laisser une évaluation.</p><p><a href=":url">Laisser une évaluation</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Merci de faire vivre l’entraide sur BouclePro.</p>',
+            'body' => '<p>Bonjour,</p><p>Ton entraide avec :aidant est terminée.</p><p>Tu peux lui laisser une évaluation.</p><p><a href=":url">Laisser une évaluation</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Merci de faire vivre l’entraide sur BouclePro.</p>',
         ],
 
         // TASK-1809 §4 — REPLI. Le gabarit qui fait foi est l'administrable
@@ -440,18 +440,18 @@ return [
         ],
 
         'entraide_review_received' => [
-            'subject' => ':aide vous a laissé une évaluation !',
-            'body' => '<p>Bonjour,</p><p>:aide vous a laissé une évaluation pour votre entraide.</p><p style="font-size:20px;letter-spacing:2px">:etoiles <span style="font-size:14px;color:#777">(:note)</span></p><p>:commentaire</p><p>Merci de faire vivre l’entraide sur BouclePro.</p>',
+            'subject' => ':aide t’a laissé une évaluation !',
+            'body' => '<p>Bonjour,</p><p>:aide t’a laissé une évaluation pour ton entraide.</p><p style="font-size:20px;letter-spacing:2px">:etoiles <span style="font-size:14px;color:#777">(:note)</span></p><p>:commentaire</p><p>Merci de faire vivre l’entraide sur BouclePro.</p>',
         ],
 
         'entraide_comment_created' => [
-            'subject' => 'Un membre a commenté votre entraide',
-            'body' => '<p>Bonjour,</p><p>Un membre a laissé un commentaire sur votre entraide.</p><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Un commentaire n’engage rien : ni entraide engagée, ni acceptation d’aide, ni temps promis.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'subject' => 'Un membre a commenté ton entraide',
+            'body' => '<p>Bonjour,</p><p>Un membre a laissé un commentaire sur ton entraide.</p><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Un commentaire n’engage rien : ni entraide engagée, ni acceptation d’aide, ni temps promis.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
 
         'blog_comment_created' => [
-            'subject' => 'On a commenté votre article',
-            'body' => '<p>Bonjour,</p><p>Une personne a laissé un commentaire sur votre article <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le commentaire</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Rien ne presse : le commentaire vous attend, vous y répondrez quand vous voudrez.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'subject' => 'On a commenté ton article',
+            'body' => '<p>Bonjour,</p><p>Une personne a laissé un commentaire sur ton article <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : le commentaire t’attend, tu y répondras quand tu voudras.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
 
         // TASK-1810 — repli, meme doctrine : `:prenom` (le prénom du
@@ -460,7 +460,7 @@ return [
         // une adresse en dur.
         'feed_post_comment_created' => [
             'subject' => 'Commentaire sur le flux',
-            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> vient de commenter le flux à propos d’un sujet qui vous concerne : <strong>:contexte</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Voir dans le Flux</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Rien ne presse : vous n’avez pas besoin de vous connecter pour en prendre connaissance.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> vient de commenter le flux à propos d’un sujet qui te concerne : <strong>:contexte</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Voir dans le Flux</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : tu n’as pas besoin de te connecter pour en prendre connaissance.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         // TASK-1880 — repli du gabarit `feed_post_mention_created` : `:prenom`,
         // `:message`, `:url` et `:reglages` restent des JETONS.
@@ -469,24 +469,24 @@ return [
         // TASK-1884 #7 — repli du gabarit `blog_todo_assigned` (jetons :tache, :titre_court, :titre, :prenom, :date, :url, :reglages).
         'blog_todo_assigned' => [
             'subject' => ':tache sur « :titre_court »',
-            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> vous a confié une tâche sur l’article <strong>:titre</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:tache</blockquote><p>Tâche saisie le :date.</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a confié une tâche sur l’article <strong>:titre</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:tache</blockquote><p>Tâche saisie le :date.</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         'blog_co_author_added' => [
-            'subject' => ':prenom vous a nommé co-auteur d’un article',
-            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> vous a nommé co-auteur d’un article : <strong>:titre</strong>.</p><p>Voici le lien de cet article :</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'subject' => ':prenom t’a nommé co-auteur d’un article',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a nommé co-auteur d’un article : <strong>:titre</strong>.</p><p>Voici le lien de cet article :</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         'feed_post_mention_created' => [
-            'subject' => ':prenom vous a identifié sur le Flux',
-            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> vous a identifié dans une annonce du Flux :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:message</blockquote><p><a href=":url">Voir l’annonce dans le Flux</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'subject' => ':prenom t’a identifié sur le Flux',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a identifié dans une annonce du Flux :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:message</blockquote><p><a href=":url">Voir l’annonce dans le Flux</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         'loop_mention_created' => [
-            'subject' => 'On vous a mentionné dans une Boucle',
+            'subject' => 'On t’a mentionné dans une Boucle',
             // TASK-1772 (recette 06/11) — `:extrait` porte le message, et
             // `:reglages` le lien de desabonnement. Les DEUX restent des
             // jetons : une adresse en dur ici echapperait a l'expurgation du
             // livreur et finirait telle quelle dans `email_logs` (garde
             // `TASK1379…::test_every_email_body_uses_the_url_placeholder`).
-            'body' => '<p>Bonjour,</p><p>Une personne vous a mentionné dans un message d’une Boucle.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le message</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Rien ne presse : le message vous attend, vous le lirez quand vous voudrez.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'body' => '<p>Bonjour,</p><p>Une personne t’a mentionné dans un message d’une Boucle.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le message</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : le message t’attend, tu le liras quand tu voudras.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         // TASK-1797 — REPLI de la mention COLLECTIVE. Sert uniquement si le
         // gabarit administrable `loop_mention_all_created` est absent ou
@@ -495,14 +495,14 @@ return [
         // nommement appele.
         'loop_mention_all_created' => [
             'subject' => 'On a mentionné tous les membres d’une Boucle',
-            'body' => '<p>Bonjour,</p><p>Une personne a mentionné tous les membres d’une Boucle dont vous faites partie.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le message</a></p><p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p><p>Rien ne presse : le message vous attend, vous le lirez quand vous voudrez.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+            'body' => '<p>Bonjour,</p><p>Une personne a mentionné tous les membres d’une Boucle dont tu fais partie.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le message</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : le message t’attend, tu le liras quand tu voudras.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         'loop_join_request_created' => [
-            'subject' => 'Quelqu’un demande à rejoindre votre Boucle',
+            'subject' => 'Quelqu’un demande à rejoindre ta Boucle',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Une personne demande à rejoindre une Boucle dont vous êtes responsable.</p>'
+                .'<p>Une personne demande à rejoindre une Boucle dont tu es responsable.</p>'
                 .'<p><a href=":url">Voir la demande</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L’équipe BouclePro</p>',
         ],
         // TASK-1751 — REPLI. Le rendu passe normalement par le gabarit
@@ -513,35 +513,35 @@ return [
         // Jamais employe en pratique : l'email part par `SendNewMessageReceivedEmail`
         // (gabarit `private_message_received`), le canal n'etant pas planifie.
         'conversation_private_received' => [
-            'subject' => 'Vous avez reçu un message privé',
+            'subject' => 'Tu as reçu un message privé',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Un membre vous a envoyé un message privé sur BouclePro.</p>'
+                .'<p>Un membre t’a envoyé un message privé sur BouclePro.</p>'
                 .'<p><a href=":url">Lire la conversation</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L’équipe BouclePro</p>',
         ],
         'transaction_proposal_created' => [
-            'subject' => 'Quelqu’un répond à votre demande ou proposition d’aide',
+            'subject' => 'Quelqu’un répond à ta demande ou proposition d’aide',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Quelqu’un vient de répondre à une demande ou une proposition d’aide que vous avez publiée sur BouclePro.</p>'
+                .'<p>Quelqu’un vient de répondre à une demande ou une proposition d’aide que tu as publiée sur BouclePro.</p>'
                 .'<p><a href=":url">Voir l’entraide</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L’équipe BouclePro</p>',
         ],
         'loop_invitation' => [
-            'subject' => 'Vous êtes invité à rejoindre une boucle',
+            'subject' => 'On t’invite à rejoindre une boucle',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Vous êtes invité à rejoindre une boucle sur BouclePro.</p>'
+                .'<p>On t’invite à rejoindre une boucle sur BouclePro.</p>'
                 .'<p><a href=":url">Voir l\'invitation</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L\'équipe BouclePro</p>',
         ],
         'loop_member_added' => [
-            'subject' => 'Vous avez été ajouté à une Boucle',
+            'subject' => 'On t’a ajouté à une Boucle',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Vous avez été ajouté à une Boucle sur BouclePro. Vous en êtes désormais membre.</p>'
+                .'<p>On t’a ajouté à une Boucle sur BouclePro. Tu en es désormais membre.</p>'
                 .'<p><a href=":url">Ouvrir la Boucle</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L\'équipe BouclePro</p>',
         ],
         // TASK-1725 — dernier recours pour la demande d'adhesion ACCEPTEE.
@@ -555,11 +555,11 @@ return [
         // plus. Le contrat de coherence TASK-1379 l'exige pour toute cle
         // portant le canal EMAIL.
         'loop_join_request_accepted' => [
-            'subject' => 'Votre demande pour rejoindre une Boucle a été acceptée',
+            'subject' => 'Ta demande pour rejoindre une Boucle a été acceptée',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Votre demande pour rejoindre une Boucle sur BouclePro a été acceptée. Vous en êtes désormais membre.</p>'
+                .'<p>Ta demande pour rejoindre une Boucle sur BouclePro a été acceptée. Tu en es désormais membre.</p>'
                 .'<p><a href=":url">Ouvrir la Boucle</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L\'équipe BouclePro</p>',
         ],
 
@@ -571,9 +571,9 @@ return [
         'loop_help_request_created' => [
             'subject' => 'Une demande d’aide a été publiée dans une Boucle',
             'body' => '<p>Bonjour,</p>'
-                .'<p>Une demande d’aide a été publiée dans une Boucle dont vous êtes membre.</p>'
+                .'<p>Une demande d’aide a été publiée dans une Boucle dont tu es membre.</p>'
                 .'<p><a href=":url">Ouvrir la Boucle</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L\'équipe BouclePro</p>',
         ],
 
@@ -592,9 +592,9 @@ return [
                 .'<p>:infos</p>'
                 .'<p>:description</p>'
                 .'<p><a href=":url">Ouvrir la Boucle</a></p>'
-                .'<p>Si le lien ne fonctionne pas, copiez cette adresse dans votre navigateur :<br>:url</p>'
+                .'<p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p>'
                 .'<p>À bientôt,<br>L\'équipe BouclePro</p>'
-                .'<hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, allez dans <a href=":reglages">Réglages des notifications</a>.</p>',
+                .'<hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
     ],
 
@@ -614,11 +614,11 @@ return [
     'greeting_named' => 'Bonjour :name,',
     'greeting_anonymous' => 'Bonjour,',
     // TASK-1922 — email de bienvenue : les points réellement crédités.
-    'welcome_points_sentence' => '{0} Pour bien démarrer, découvrez les demandes et les propositions d’aide de votre communauté.|{1} Pour bien démarrer, :count point de bienvenue vous attend : il vous permet de demander un premier coup de main.|[2,*] Pour bien démarrer, :count points de bienvenue vous attendent : ils vous permettent de demander un premier coup de main.',
+    'welcome_points_sentence' => '{0} Pour bien démarrer, découvre les demandes et les propositions d’aide de ta communauté.|{1} Pour bien démarrer, :count point de bienvenue t’attend : il te permet de demander un premier coup de main.|[2,*] Pour bien démarrer, :count points de bienvenue t’attendent : ils te permettent de demander un premier coup de main.',
     // TASK-1922 étape 3 — proposition d'entraide et merci à l'aidant.
     'entraide_points_label' => '{1} :count point|[2,*] :count points',
     'entraide_points_label_offert' => 'coup de main offert',
-    'entraide_points_received_sentence' => '{1} :count point vous a été transféré.|[2,*] :count points vous ont été transférés.',
+    'entraide_points_received_sentence' => '{1} :count point t’a été transféré.|[2,*] :count points t’ont été transférés.',
     'entraide_points_received_sentence_offert' => 'C’était un coup de main offert.',
     'loop_event_email_practical_in_person' => 'Sur place : :location',
 ];

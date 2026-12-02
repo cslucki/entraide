@@ -140,7 +140,7 @@ class TASK1922Etape4TextesParDefautTest extends TestCase
 
         $mail = (new TransactionStatusChanged($entraide->fresh()))->toMail($this->aidant);
 
-        $this->assertSame("Camille D. vous a répondu pour «\u{00A0}Réparer un vélo\u{00A0}»", $mail->subject);
+        $this->assertSame("Camille D. t’a répondu pour «\u{00A0}Réparer un vélo\u{00A0}»", $mail->subject);
         $this->assertStringContainsString('/org/org-1922d/explorer', (string) $mail->render());
     }
 

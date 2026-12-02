@@ -52,7 +52,7 @@
                 </div>
                 <h4 class="text-xs font-bold" style="color: {{ $text }};">Qui peut m'aider ?</h4>
                 <p class="text-[10px] mt-0.5 leading-tight" style="color: {{ $muted }};">
-                    Décrivez votre besoin et trouvez des experts disponibles.
+                    Décris ton besoin et trouve des experts disponibles.
                 </p>
                 <div class="flex flex-wrap gap-1 mt-2">
                     <span class="rounded px-1.5 py-0.5 text-[8px] font-semibold"
@@ -88,8 +88,8 @@
             <div class="space-y-2">
                 <div class="rounded-xl p-3 shadow-sm" style="background-color: {{ $cardWelcome }};">
                     <p class="text-[8px] font-bold text-black">Interface sobre</p>
-                    <p class="mt-1 text-xs font-bold text-black">Que voulez-vous faire ?</p>
-                    <p class="mt-0.5 text-[9px] leading-snug text-black">Entrez dans une boucle ou trouvez un échange.</p>
+                    <p class="mt-1 text-xs font-bold text-black">Que veux-tu faire ?</p>
+                    <p class="mt-0.5 text-[9px] leading-snug text-black">Entre dans une boucle ou trouve un échange.</p>
                     <div class="flex gap-1.5 mt-2">
                         <span class="rounded-full bg-black/10 px-2 py-0.5 text-[8px] font-semibold text-black">Créer</span>
                         <span class="rounded-full border border-black/20 px-2 py-0.5 text-[8px] font-semibold text-black">Découvrir</span>
@@ -118,7 +118,7 @@
         <div class="flex items-center gap-2 rounded-lg px-3 py-2 text-[9px] font-medium"
              style="background-color: {{ $warning }}; color: {{ $text }};">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-            <span>Votre abonnement expire bientôt.</span>
+            <span>Ton abonnement expire bientôt.</span>
         </div>
     </div>
     <div class="flex items-center justify-around px-3 py-1.5"

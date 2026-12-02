@@ -720,7 +720,7 @@ class ServiceOfferMasterAiTest extends TestCase
             ]);
 
         $response->assertStatus(422);
-        $this->assertStringContainsString('Décrivez au moins', $response->json('error'));
+        $this->assertStringContainsString('Décris au moins', $response->json('error'));
     }
 
     public function test_intention_required_message_in_english(): void

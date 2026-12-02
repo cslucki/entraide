@@ -193,7 +193,7 @@ class AuthController extends Controller
         }
 
         if ($user->banned_at !== null) {
-            return response()->json(['message' => 'Votre compte est suspendu.'], 403);
+            return response()->json(['message' => 'Ton compte est suspendu.'], 403);
         }
 
         $token = $user->createToken('api')->plainTextToken;

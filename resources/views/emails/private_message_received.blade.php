@@ -12,7 +12,7 @@
 
 Bonjour {{ $user->fullName }},
 
-Vous avez reçu un message privé de **{{ $message->sender?->fullName ?? 'Système' }}**@if($organizationName !== '') sur {{ $organizationName }}@endif.
+Tu as reçu un message privé de **{{ $message->sender?->fullName ?? 'Système' }}**@if($organizationName !== '') sur {{ $organizationName }}@endif.
 
 @component('mail::panel')
 {{ Str::limit(strip_tags($message->body ?? ''), 300) }}
@@ -22,5 +22,5 @@ Vous avez reçu un message privé de **{{ $message->sender?->fullName ?? 'Systè
 Lire le message et répondre
 @endcomponent
 
-_Vous recevez cet email car ce message vous est adressé._
+_Tu reçois cet email car ce message t’est adressé._
 @endcomponent

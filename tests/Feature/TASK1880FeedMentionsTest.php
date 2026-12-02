@@ -247,7 +247,7 @@ class TASK1880FeedMentionsTest extends TestCase
 
         $reel = app(FeedMentionMailer::class)->compose($post, $alice, $this->auteur, 'https://exemple.test/a', 'fr');
         // TASK-1922 — 1re mention en « Prénom I. ».
-        $this->assertSame($this->auteur->publicShortName().' vous a identifié sur le Flux', $reel['subject']);
+        $this->assertSame($this->auteur->publicShortName().' t’a identifié sur le Flux', $reel['subject']);
         $this->assertStringContainsString('Fin du message.', $reel['body']);
         $this->assertStringContainsString(e(trim($long)), $reel['body']);
 

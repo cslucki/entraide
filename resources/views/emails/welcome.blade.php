@@ -17,7 +17,7 @@
 @component('mail::message')
 # Bienvenue sur {{ $_organisation }}, {{ $user->fullName }} !
 
-Votre compte a bien été créé. Vous avez reçu **100 points de bienvenue** pour démarrer vos premiers échanges.
+Ton compte a bien été créé. Tu as reçu **100 points de bienvenue** pour démarrer tes premiers échanges.
 
 @component('mail::button', ['url' => route('explorer'), 'color' => 'primary'])
 Découvrir les services
@@ -25,9 +25,9 @@ Découvrir les services
 
 **Que faire maintenant ?**
 
-- Publiez votre premier service pour gagner des points
-- Parcourez les offres disponibles dans l'explorateur
-- Complétez votre profil (bio, localisation, avatar)
+- Publie ton premier service pour gagner des points
+- Parcours les offres disponibles dans l'explorateur
+- Complète ton profil (bio, localisation, avatar)
 
 À très bientôt sur {{ $_organisation }} !
 @endcomponent

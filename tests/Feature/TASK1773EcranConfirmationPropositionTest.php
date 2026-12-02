@@ -81,7 +81,7 @@ class TASK1773EcranConfirmationPropositionTest extends TestCase
             ->assertOk()
             ->assertSee('Proposition d\'entraide publiée !')
             ->assertSee('Merci de contribuer à l\'entraide sur BouclePro.')
-            ->assertSee('Mettez en avant vos compétences')
+            ->assertSee('Mets en avant tes compétences')
             ->assertSee('Proposer une autre proposition d\'entraide')
             // TASK-1773 (recette Cyril) — le titre de la proposition est
             // RETIRE : il coutait une ligne et poussait le bouton hors du
@@ -111,7 +111,7 @@ class TASK1773EcranConfirmationPropositionTest extends TestCase
         $this->assertLessThan(
             strpos($html, 'service_created_more_title') !== false
                 ? strpos($html, 'service_created_more_title')
-                : strpos($html, 'Mettez en avant vos'),
+                : strpos($html, 'Mets en avant tes'),
             strpos($html, 'data-service-created-again'),
             'le bouton doit venir AVANT le bloc d\'explication',
         );

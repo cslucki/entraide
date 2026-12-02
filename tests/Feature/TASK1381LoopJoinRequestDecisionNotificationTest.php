@@ -463,8 +463,8 @@ class TASK1381LoopJoinRequestDecisionNotificationTest extends TestCase
         // vient du modele, pas d'un fichier de langue.
         $attendus = [
             'fr' => [
-                'Votre demande d’adhésion à « '.$loop->name.' » a été acceptée',
-                'Votre demande d’adhésion à « '.$loop->name.' » n’a pas été retenue',
+                'Ta demande d’adhésion à « '.$loop->name.' » a été acceptée',
+                'Ta demande d’adhésion à « '.$loop->name.' » n’a pas été retenue',
             ],
             'en' => [
                 'Your request to join '.$loop->name.' was accepted',

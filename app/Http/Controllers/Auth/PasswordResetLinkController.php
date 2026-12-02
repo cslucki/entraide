@@ -100,7 +100,7 @@ class PasswordResetLinkController extends Controller
                     'user_id' => $compte->id,
                     'organization_id' => $compte->organization_id,
                     'to_email' => $compte->email,
-                    'subject' => 'Réinitialisation de votre mot de passe',
+                    'subject' => 'Réinitialisation de ton mot de passe',
                     'status' => 'sent',
                     'data' => [
                         'source' => 'public-password-reset',

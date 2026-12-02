@@ -21,7 +21,7 @@ class DossierSemanticSearchInterfaceTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Rechercher dans ce Dossier');
-        $response->assertSee('Posez une question sur les articles et documents de ce Dossier.');
+        $response->assertSee('Pose une question sur les articles et documents de ce Dossier.');
         $response->assertSee('dossierSemanticArticleSearch', false);
         $response->assertSee('x-model="query"', false);
         $response->assertSee('minlength="2"', false);
@@ -83,7 +83,7 @@ class DossierSemanticSearchInterfaceTest extends TestCase
         // TASK-1267 volet A : le wording ne parle plus des seuls articles.
         $response->assertDontSee('dans les articles du dossier');
         $response->assertDontSee('dans les articles de ce dossier');
-        $response->assertSee('La recherche est temporairement indisponible. Réessayez dans quelques instants.');
+        $response->assertSee('La recherche est temporairement indisponible. Réessaie dans quelques instants.');
         $response->assertSee('Lire l’article');
         $response->assertSee('Ouvrir le document');
         // TASK-1315 : l'assertion portait sur la page ENTIERE. Depuis que le

@@ -9,7 +9,7 @@
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
 
             @if($q === '')
-            <p class="text-gray-500 dark:text-gray-400 text-center py-16">Saisissez un terme pour lancer la recherche.</p>
+            <p class="text-gray-500 dark:text-gray-400 text-center py-16">Saisis un terme pour lancer la recherche.</p>
             @elseif($services->isEmpty() && $requests->isEmpty() && $users->isEmpty() && $posts->isEmpty())
             <p class="text-gray-500 dark:text-gray-400 text-center py-16">Aucun résultat pour « {{ $q }} ».</p>
             @else

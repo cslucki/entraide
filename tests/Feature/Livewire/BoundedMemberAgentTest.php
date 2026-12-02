@@ -128,7 +128,7 @@ class BoundedMemberAgentTest extends TestCase
             'member_profile_summary' => 'Consultant',
         ]);
 
-        $outOfScopeMessage = 'Ceci dépasse mon périmètre de présentation. Je peux uniquement vous renseigner sur les informations que le membre a partagées dans son profil IA.';
+        $outOfScopeMessage = 'Ceci dépasse mon périmètre de présentation. Je peux uniquement te renseigner sur les informations que le membre a partagées dans son profil IA.';
 
         Livewire::actingAs($this->visitor)
             ->test(BoundedMemberAgent::class, ['user' => $this->member])

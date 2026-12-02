@@ -9,7 +9,7 @@
             </div>
             <div>
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Agent IA de profil</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Posez une question sur ce membre</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Pose une question sur ce membre</p>
             </div>
         </div>
 

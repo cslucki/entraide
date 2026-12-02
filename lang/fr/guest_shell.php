@@ -3,8 +3,8 @@
 // TASK-1435 — SW-5 : libelles du contexte public du Shell Welcome.
 return [
     // TASK-1437 — SW-7 : repli local (jamais un second appel) et instruction de langue.
-    'fallback_unavailable' => 'La réponse est temporairement indisponible. Vous pouvez réessayer dans un instant.',
-    'fallback_empty' => 'Je n\'ai pas de réponse à proposer pour l\'instant. Pouvez-vous reformuler ?',
+    'fallback_unavailable' => 'La réponse est temporairement indisponible. Tu peux réessayer dans un instant.',
+    'fallback_empty' => 'Je n\'ai pas de réponse à proposer pour l\'instant. Peux-tu reformuler ?',
     // TASK-1707 — cette chaine n'est PAS un libelle : elle est envoyee au
     // modele. Les capitales sans accents (« DEJA ENGAGEE ») sont l'emphase
     // choisie par son auteur, et ma passe d'accents du lot L1 l'avait rendue
@@ -36,25 +36,25 @@ return [
         'open_unavailable' => 'BouclePro IA — indisponible',
         'title' => 'Assistant de :name',
         'close' => 'Fermer',
-        'welcome' => 'Bonjour ! Je suis l\'assistant public de :name. Posez votre question : je réponds à partir des informations publiques, sans créer de compte.',
-        'placeholder' => 'Votre question…',
+        'welcome' => 'Bonjour ! Je suis l\'assistant public de :name. Pose ta question : je réponds à partir des informations publiques, sans créer de compte.',
+        'placeholder' => 'Ta question…',
         'send' => 'Envoyer',
         'sending' => 'Réponse en cours…',
-        'privacy' => 'Échange public sans compte. Ne partagez pas de données personnelles.',
+        'privacy' => 'Échange public sans compte. Ne partage pas de données personnelles.',
         // TASK-1467 (CDC 21h-23h §2.5) : l'etat degrade a TOUJOURS une cause
         // technique — `displayPayload()` ne le pose que si l'Organization a
         // active le Shell et que la politique n'est pas prete. Proposer un
         // compte comme remede serait donc un mensonge : creer un compte ne
         // pose pas un plafond plateforme et ne configure pas une cle. On dit
         // ce qui est vrai, et on rend la page — qui, elle, reste entiere.
-        'degraded_text' => 'L\'assistant de :name est momentanément indisponible. Vous pouvez continuer à explorer :name et ses ateliers.',
-        'network_error' => 'La connexion a échoué. Réessayez dans un instant.',
-        'failed' => 'La réponse n\'a pas pu être produite. Vous pouvez réessayer.',
-        'refused_generic' => 'Votre message n\'a pas pu être traité pour le moment.',
-        'refused_max_messages_reached' => 'Cette conversation a atteint sa limite de messages. Créez un compte pour continuer.',
-        'refused_visitor_monthly_quota_reached' => 'Vous avez atteint le nombre de messages possibles ce mois-ci. Créez un compte pour continuer.',
+        'degraded_text' => 'L\'assistant de :name est momentanément indisponible. Tu peux continuer à explorer :name et ses ateliers.',
+        'network_error' => 'La connexion a échoué. Réessaie dans un instant.',
+        'failed' => 'La réponse n\'a pas pu être produite. Tu peux réessayer.',
+        'refused_generic' => 'Ton message n\'a pas pu être traité pour le moment.',
+        'refused_max_messages_reached' => 'Cette conversation a atteint sa limite de messages. Crée un compte pour continuer.',
+        'refused_visitor_monthly_quota_reached' => 'Tu as atteint le nombre de messages possibles ce mois-ci. Crée un compte pour continuer.',
         'refused_rate_limited' => 'Un instant : trop de messages en peu de temps.',
-        'refused_input_out_of_bounds' => 'Votre message est vide ou trop long.',
+        'refused_input_out_of_bounds' => 'Ton message est vide ou trop long.',
         'remaining' => ':count message(s) restant(s)',
         'limit_reached' => 'Limite de la conversation atteinte.',
         'first_after' => 'Voir la page de :name ↓',

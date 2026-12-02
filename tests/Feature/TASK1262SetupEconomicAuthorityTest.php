@@ -154,7 +154,7 @@ class TASK1262SetupEconomicAuthorityTest extends TestCase
         Livewire::test(MemberAiProfileConversationalSetup::class)
             ->call('start')
             ->assertSet('economicRefused', false)
-            ->assertSet('error', 'Impossible de démarrer la conversation. Vérifiez la configuration IA.')
+            ->assertSet('error', 'Impossible de démarrer la conversation. Vérifie la configuration IA.')
             ->assertSet('errorCode', null)
             ->assertSee(__('ai.setup_restart'))
             ->assertSee('bg-red-50', false)
@@ -219,7 +219,7 @@ class TASK1262SetupEconomicAuthorityTest extends TestCase
         Livewire::test(MemberAiProfileConversationalSetup::class)
             ->call('start')
             ->assertSet('economicRefused', false)
-            ->assertSet('error', 'Impossible de démarrer la conversation. Vérifiez la configuration IA.');
+            ->assertSet('error', 'Impossible de démarrer la conversation. Vérifie la configuration IA.');
 
         $this->assertSame(AiProviderInvocation::STATUS_SUCCESS, AiProviderInvocation::query()->firstOrFail()->status);
         $this->assertDatabaseMissing('admin_ai_interactions', ['status' => 'failed']);
