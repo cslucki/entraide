@@ -108,7 +108,7 @@ class T07411RoutesTenantSafetyTest extends TestCase
         $response = $this->actingAs($this->user)->get('/loops');
         $response->assertOk();
         $response->assertSee('Nouvelle');
-        $response->assertSee('Créer votre première boucle');
+        $response->assertSee('Créer ta première boucle');
     }
 
     public function test_loops_index_returns_404_for_user_without_organization_no_cta(): void

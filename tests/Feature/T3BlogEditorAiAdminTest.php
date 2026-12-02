@@ -248,7 +248,7 @@ class T3BlogEditorAiAdminTest extends TestCase
         $this->actingAs($this->user)
             ->post(route('blog.ai-generate'), [])
             ->assertStatus(422)
-            ->assertJson(['error' => 'Ajoutez un titre et un résumé avant de générer l\'article.']);
+            ->assertJson(['error' => 'Ajoute un titre et un résumé avant de générer l\'article.']);
     }
 
     public function test_ai_generate_without_post_id_uses_title_and_summary(): void
