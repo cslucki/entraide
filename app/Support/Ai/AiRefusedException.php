@@ -11,12 +11,17 @@ use RuntimeException;
  *
  *   CODE_USER_CREDIT_EXHAUSTED        -> le credit IA du mois de l'utilisateur
  *   CODE_ORGANIZATION_BUDGET_REACHED  -> le budget IA de l'Organization
- *   CODE_NOT_CONFIGURED               -> aucun credential pour l'Organization
+ *   CODE_NOT_CONFIGURED               -> aucun credential pour l'Organization, ou
+ *                                        (TASK-1929) son socle IA est coupe : meme
+ *                                        code, texte propre (`socleOff()`)
  *   CODE_UNAVAILABLE                  -> autre indisponibilite (quota d'inconnus…)
  *   CODE_AUTHENTICATION_REQUIRED      -> TASK-1252 : aucune identite pour porter le
  *                                        credit (visiteur anonyme du chat de profil) —
  *                                        la plateforme ne paie pas un appel anonyme
  *                                        en silence ; refus V1 assume, AVANT tout appel
+ *   CODE_FEATURE_DISABLED             -> TASK-1929 : la fonction est coupee pour cette
+ *                                        Organization par son propre reglage (ex.
+ *                                        agent du profil), relu au moment de l'appel
  *
  * Herite de RuntimeException : les appelants historiques qui attrapent
  * RuntimeException continuent de fonctionner ; ceux qui veulent le code
@@ -33,6 +38,13 @@ class AiRefusedException extends RuntimeException
     public const CODE_UNAVAILABLE = 'ai_unavailable';
 
     public const CODE_AUTHENTICATION_REQUIRED = 'authentication_required';
+
+    /**
+     * TASK-1929 correctif 3 — la fonction est coupee ICI par son reglage
+     * d'Organization. Distinct de `CODE_NOT_CONFIGURED` (le socle) : le
+     * SuperAdmin ne le corrige pas au meme endroit.
+     */
+    public const CODE_FEATURE_DISABLED = 'ai_feature_disabled';
 
     /**
      * TASK-1819 — trop d'appels cette minute. Seul refus TEMPORAIRE du lot :
@@ -123,5 +135,21 @@ class AiRefusedException extends RuntimeException
     public static function notConfigured(?\Throwable $previous = null): self
     {
         return new self(self::CODE_NOT_CONFIGURED, __('loops.ai_not_configured_for_organization'), $previous);
+    }
+
+    /**
+     * TASK-1929 correctif 3 bis — socle coupe. Le code reste
+     * `CODE_NOT_CONFIGURED` (les appelants le connaissent) ; le texte ne
+     * renvoie pas vers la cle, faux pour une Organization geree par la
+     * plateforme.
+     */
+    public static function socleOff(?\Throwable $previous = null): self
+    {
+        return new self(self::CODE_NOT_CONFIGURED, __('ai.refusal_socle_off'), $previous);
+    }
+
+    public static function featureDisabled(?\Throwable $previous = null): self
+    {
+        return new self(self::CODE_FEATURE_DISABLED, __('ai.refusal_feature_disabled'), $previous);
     }
 }

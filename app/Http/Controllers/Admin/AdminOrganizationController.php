@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProcessImageVariants;
 use App\Models\Country;
 use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
-use App\Jobs\ProcessImageVariants;
-use App\Support\Images\ImageVariantService;
 use App\Rules\UniqueEmailInOrganization;
-use App\Services\Ai\AiRerankSettings;
+use App\Support\Images\ImageVariantService;
 use App\Support\ScenarioManager\SandboxGuard;
 use App\Support\Tenancy\UserWriteLock;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +128,7 @@ class AdminOrganizationController extends Controller
     }
 
     /** Les comptes de CETTE Organization, hors portee de tenant (contexte superadmin). */
-    private function membresDe(Organization $organization): \Illuminate\Database\Eloquent\Builder
+    private function membresDe(Organization $organization): Builder
     {
         return User::query()
             ->withoutGlobalScope(BelongsToOrganizationScope::class)
@@ -158,19 +158,12 @@ class AdminOrganizationController extends Controller
             ->where('organization_id', $organization->id)
             ->first(['provider', 'model', 'monthly_budget_usd', 'is_enabled']);
 
-        // TASK-1563 : l'autorisation de reranker de CETTE Organization, l'etat
-        // du verrou plateforme, et si elle peut seulement etre autorisee — pour
-        // que l'ecran puisse expliquer un « non » plutot que de le laisser muet.
-        $rerankSettings = app(AiRerankSettings::class);
-
+        // TASK-1929 correctif 2 : l'autorisation de reranker (TASK-1563) se
+        // regle sur la page « IA par Organization » ; la fiche n'en garde que
+        // le resume IA et le lien.
         return view('admin.organizations.edit', compact(
             'organization', 'admins', 'loops', 'countries', 'priorityCountryCodes', 'aiSetting'
-        ) + [
-            'rerankEnabled' => $rerankSettings->organizationEnabled((string) $organization->id),
-            'rerankPlatformEnabled' => $rerankSettings->platformEnabled(),
-            'rerankCanBeEnabled' => $rerankSettings->canBeEnabledFor($organization),
-            'rerankLastChange' => $rerankSettings->lastChange($organization),
-        ]);
+        ));
     }
 
     public function update(Request $request, Organization $organization): RedirectResponse
@@ -221,8 +214,6 @@ class AdminOrganizationController extends Controller
             'welcome_points' => 'required|integer|min:0|max:10000',
             'service_points_min' => 'nullable|integer|min:0|max:100000',
             'service_points_max' => 'nullable|integer|min:0|max:100000',
-            // TASK-1563 : l'autorisation de reranker de cette Organization.
-            'rerank_enabled' => 'nullable|boolean',
             'is_public' => 'nullable|boolean',
             // TASK-1787 — la regle manquait ICI : elle n'etait posee que dans
             // `store()`. `validate()` ne rend que les cles VALIDEES, donc la
@@ -334,26 +325,12 @@ class AdminOrganizationController extends Controller
 
         $this->handleLogoUpload($request, $organization);
 
-        // TASK-1563 — l'autorisation de reranker ne vit PAS sur `organizations`
-        // mais sur `organization_ai_settings`. Elle est donc retiree de `$data`
-        // AVANT la mise a jour du modele : la laisser passer ferait ecrire une
-        // colonne qui n'existe pas.
-        //
-        // Elle passe par le service, jamais par une ecriture en ligne : c'est
-        // lui qui TRACE qui a bascule l'interrupteur. Un reglage qui decide si
-        // un tenant paie un provider ne doit pas pouvoir changer sans
-        // signature.
-        //
-        // Et si l'Organization n'a AUCUNE configuration IA, le service refuse
-        // sans rien ecrire — il ne fabrique pas une configuration IA pour y
-        // loger un drapeau. La case est deja desactivee a l'ecran ; ce refus
-        // cote service est ce qui tient face a une requete forgee.
-        $rerankEnabled = (bool) ($data['rerank_enabled'] ?? false);
-        unset($data['rerank_enabled']);
-
+        // TASK-1929 correctif 2 (decision Q9) : l'autorisation de reranker
+        // (TASK-1563) ne se pose plus ici mais sur la page SuperAdmin « IA par
+        // Organization », toujours par `AiRerankSettings` (trace). Le champ
+        // n'est plus valide, donc plus lu : un formulaire de fiche ne peut
+        // plus l'eteindre par omission.
         $organization->update($data);
-
-        app(AiRerankSettings::class)->updateOrganization($organization, $rerankEnabled, $request->user());
 
         $this->syncPriorityCountries($data['priority_country_codes'] ?? [], $organization);
 

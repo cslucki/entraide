@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,8 @@ use Tests\TestCase;
  */
 class TASK1280NetworkIsolationGuardTest extends TestCase
 {
+    use AllumeLeSocleIa;
+
     public function test_unfaked_provider_request_throws_before_reaching_network(): void
     {
         $this->expectException(StrayRequestException::class);
@@ -86,6 +89,9 @@ class TASK1280NetworkIsolationGuardTest extends TestCase
         ]);
 
         $organization = Organization::factory()->create(['is_active' => true]);
+        // TASK-1929 correctif 4 bis — socle allume (interrupteur seul, sans
+        // cle) : sinon le refus du socle tombe avant l'appel que ce test rejoue.
+        $this->allumerLeSocleIa($organization);
         $user = User::factory()->create([
             'organization_id' => $organization->id,
             'is_admin' => false,

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -49,6 +50,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1291EconomicTenantConvergenceTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $defaultOrganization;
@@ -137,6 +139,10 @@ class TASK1291EconomicTenantConvergenceTest extends TestCase
         $this->userWithoutOrganization = $this->completeUserOf(null);
 
         $this->seed(AiPromptSeeder::class);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->defaultOrganization, $this->organizationA, $this->organizationB);
     }
 
     private function completeUserOf(?string $organizationId): User

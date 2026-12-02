@@ -44,6 +44,15 @@ use Tests\TestCase;
  * L'EDITION. Replier une section est sans interet si l'on perd la capacite de
  * regler une politique — les 28 formulaires doivent rester, avec leurs actions
  * et leurs champs.
+ *
+ * ## TASK-1929 correctif 2 : la mesure suit les nouvelles adresses
+ *
+ * La page `shell-welcome-config` est supprimee (decision Q10) et les blocs
+ * par Organization quittent `/admin/ai-config` (decision Q9). Le RESUME vit
+ * desormais sur le cockpit Shell Welcome (`/admin/shell-welcome`) ; les
+ * formulaires, toujours repliables, sur la page « IA par Organization ». Les
+ * garanties restent : un resume tire des diagnostics, des blocs qui se
+ * replient sauf celui qui demande une action, aucun reglage perdu.
  */
 class TASK1474AiConfigPremiumTest extends TestCase
 {
@@ -51,11 +60,13 @@ class TASK1474AiConfigPremiumTest extends TestCase
 
     private User $superAdmin;
 
+    private Organization $organization;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $organization = Organization::factory()->create([
+        $this->organization = Organization::factory()->create([
             'is_active' => true,
             'is_public' => true,
             'slug' => 'org-premium',
@@ -63,19 +74,19 @@ class TASK1474AiConfigPremiumTest extends TestCase
         ]);
 
         OrganizationAiSetting::factory()->create([
-            'organization_id' => $organization->id,
+            'organization_id' => $this->organization->id,
             'provider' => 'openai',
             'model' => 'gpt-4o-mini',
             'api_key' => 'sk-task1474',
         ]);
 
         OrganizationGuestShellPolicy::query()->updateOrCreate(
-            ['organization_id' => $organization->id],
+            ['organization_id' => $this->organization->id],
             ['enabled' => true],
         );
 
         $this->superAdmin = User::factory()->complete()->create([
-            'organization_id' => $organization->id,
+            'organization_id' => $this->organization->id,
             'is_admin' => true,
             'preferred_locale' => 'fr',
         ]);
@@ -86,8 +97,16 @@ class TASK1474AiConfigPremiumTest extends TestCase
         Http::fake();
     }
 
+    private function pageOrganization(?Organization $organization = null): string
+    {
+        return $this->actingAs($this->superAdmin)
+            ->get(route('admin.ai-config-organisation', $organization ?? $this->organization))
+            ->assertOk()
+            ->getContent();
+    }
+
     // =====================================================================
-    // A. Le resume de tete
+    // A. Le resume de tete (cockpit Shell Welcome)
     // =====================================================================
 
     public function test_the_summary_counts_the_diagnoses_the_authority_already_produces(): void
@@ -96,8 +115,8 @@ class TASK1474AiConfigPremiumTest extends TestCase
         $off = Organization::factory()->create(['is_active' => true, 'is_public' => true, 'slug' => 'org-premium-off']);
         OrganizationGuestShellPolicy::query()->updateOrCreate(['organization_id' => $off->id], ['enabled' => false]);
 
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        // TASK-1929 : le resume vit sur le cockpit Shell Welcome.
+        $html = $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent();
 
         // Le CONTENEUR, pas ses enfants : `data-guest-shell-summary` est un
         // prefixe de `data-guest-shell-summary-item`, et une assertion sur la
@@ -121,27 +140,24 @@ class TASK1474AiConfigPremiumTest extends TestCase
     {
         config(['ai.guest_shell.platform_monthly_ceiling_usd' => 12.5]);
 
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        $html = $this->actingAs($this->superAdmin)->get(route('admin.guest-shell'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-guest-shell-summary-value="set"', $html);
         $this->assertStringNotContainsString('data-guest-shell-summary-value="unset"', $html);
     }
 
     // =====================================================================
-    // B. Chaque Organization se replie — sauf celle qui demande une action
+    // B. Chaque reglage se replie — sauf celui qui demande une action
     // =====================================================================
 
     public function test_every_per_organization_block_folds(): void
     {
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
-        // TASK-1500 : la section Shell Welcome a sa page ; les deux autres restent ici.
-        $shell = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        $html = $this->pageOrganization();
 
-        // Les trois sections qui empilaient un bloc par Organization.
-        $this->assertMatchesRegularExpression('/<details[^>]*data-guest-shell-row=/', $shell, 'Shell Welcome');
-        $this->assertMatchesRegularExpression('/<details[^>]*data-ai-config-row="blog:/', $html, 'Blog');
-        $this->assertMatchesRegularExpression('/<details[^>]*data-ai-config-row="profile:/', $html, 'Agents profil');
+        $this->assertMatchesRegularExpression('/<details[^>]*data-guest-shell-row=/', $html, 'Shell Welcome');
+        $this->assertMatchesRegularExpression('/<details[^>]*data-ai-org-config-edit="blog_generate"/', $html, 'Blog');
+        $this->assertMatchesRegularExpression('/<details[^>]*data-ai-org-config-edit="profile_agent"/', $html, 'Agents profil');
+        $this->assertMatchesRegularExpression('/<details[^>]*data-ai-org-config-edit="socle"/', $html, 'Socle');
     }
 
     /**
@@ -153,30 +169,28 @@ class TASK1474AiConfigPremiumTest extends TestCase
         $off = Organization::factory()->create(['is_active' => true, 'is_public' => true, 'slug' => 'org-premium-off']);
         OrganizationGuestShellPolicy::query()->updateOrCreate(['organization_id' => $off->id], ['enabled' => false]);
 
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        foreach ([$this->organization, $off] as $organization) {
+            $html = $this->pageOrganization($organization);
 
-        preg_match_all('/<details[^>]*data-guest-shell-row="([a-z0-9-]+)"([^>]*)>/', $html, $rows, PREG_SET_ORDER);
-        $this->assertCount(2, $rows);
+            preg_match_all('/<details[^>]*data-guest-shell-row="([a-z0-9-]+)"([^>]*)>/', $html, $rows, PREG_SET_ORDER);
+            $this->assertCount(1, $rows, $organization->slug);
 
-        foreach ($rows as $row) {
-            $isOpen = str_contains($row[2], 'open');
-            $expected = $row[1] === 'org-premium';
+            $isOpen = str_contains($rows[0][2], 'open');
+            $expected = $rows[0][1] === 'org-premium';
 
-            $this->assertSame($expected, $isOpen, "[{$row[1]}] : ouverture attendue = ".var_export($expected, true));
+            $this->assertSame($expected, $isOpen, "[{$rows[0][1]}] : ouverture attendue = ".var_export($expected, true));
         }
     }
 
     /** La ligne repliee dit deja l'essentiel : diagnostic, provider, mode, cout. */
     public function test_the_folded_line_already_says_what_matters(): void
     {
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        $html = $this->pageOrganization();
 
-        $this->assertSame(1, preg_match('/<summary[^>]*>(.*?)<\/summary>/s', $html, $summary));
+        $this->assertSame(1, preg_match('/<details[^>]*data-guest-shell-row="org-premium"[^>]*>\s*<summary[^>]*>(.*?)<\/summary>/s', $html, $summary));
 
         foreach (['data-guest-shell-diag=', 'data-guest-shell-summary-provider', 'data-guest-shell-summary-mode', 'data-guest-shell-summary-cost'] as $needle) {
-            $this->assertStringContainsString($needle, $html, $needle.' doit etre lisible sans deplier');
+            $this->assertStringContainsString($needle, $summary[1], $needle.' doit etre lisible sans deplier');
         }
     }
 
@@ -185,41 +199,45 @@ class TASK1474AiConfigPremiumTest extends TestCase
     // =====================================================================
 
     /**
-     * Replier une section est sans interet si l'on perd le reglage. Les trois
+     * Replier une section est sans interet si l'on perd le reglage. Les
      * formulaires par Organization restent, avec leurs actions et leurs champs.
      */
     public function test_editing_is_untouched(): void
     {
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
-        // TASK-1500 : le formulaire Shell Welcome vit sur sa page ; blog et profils restent ici.
-        $shell = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        $html = $this->pageOrganization();
 
-        $this->assertStringContainsString('action="'.route('admin.ai-config.guest-shell').'"', $shell, 'admin.ai-config.guest-shell');
+        $this->assertStringContainsString('action="'.route('admin.ai-config.guest-shell').'"', $html, 'admin.ai-config.guest-shell');
         $this->assertStringContainsString('action="'.route('admin.ai-config.blog').'"', $html, 'admin.ai-config.blog');
-
-        // TASK-1693 bug AS — « Agents profil IA » n'a plus de FORMULAIRE ici :
-        // il se regle sur l'ecran IA de l'Organization, et cette page n'en
-        // porte qu'un RENVOI. Deux formulaires ecrivant la meme colonne
-        // finissent par diverger.
-        $this->assertStringNotContainsString('action="'.route('admin.ai-config').'/profile"', $html);
-        $this->assertStringContainsString('data-ai-profiles-pointer', $html,
-            'la page garde un chemin vers le reglage, et sa vue d\'ensemble');
+        $this->assertStringContainsString('action="'.route('admin.ai-config-organisation.profiles', $this->organization).'"', $html, 'agent du profil');
 
         foreach (['name="enabled"', 'name="display_mode"', 'name="max_messages"', 'name="retention_days"', 'name="guest_monthly_budget_usd"', 'name="organization_id"'] as $field) {
-            $this->assertStringContainsString($field, $shell, $field.' : le reglage doit rester possible');
+            $this->assertStringContainsString($field, $html, $field.' : le reglage doit rester possible');
         }
+
+        // `/admin/ai-config` ne porte plus de formulaire par Organization :
+        // un renvoi par Organization. Deux formulaires ecrivant la meme
+        // colonne finissent par diverger.
+        $platform = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('action="'.route('admin.ai-config.blog').'"', $platform);
+        $this->assertStringNotContainsString('action="'.route('admin.ai-config.guest-shell').'"', $platform);
+        $this->assertStringContainsString('data-ai-config-organization-link="org-premium"', $platform,
+            'la page garde un chemin vers le reglage');
     }
 
     /** Et le formulaire vit DANS le bloc replie, pas a cote — sinon il serait toujours deplie. */
     public function test_each_form_lives_inside_its_folding_block(): void
     {
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        $html = $this->pageOrganization();
 
         $this->assertSame(
             1,
             preg_match('/<details[^>]*data-guest-shell-row="org-premium"[^>]*>.*?<form[^>]*action="'.preg_quote(route('admin.ai-config.guest-shell'), '/').'"/s', $html),
             'le formulaire de reglage est bien a l\'interieur du bloc repliable',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/<details[^>]*data-ai-org-config-edit="blog_generate"[^>]*>.*?<form[^>]*action="'.preg_quote(route('admin.ai-config.blog'), '/').'"/s', $html),
+            'le formulaire Blog est a l\'interieur de son bloc repliable',
         );
     }
 
@@ -229,21 +247,25 @@ class TASK1474AiConfigPremiumTest extends TestCase
 
     /**
      * Le resume compte des diagnostics ; il ne recalcule ni budget, ni cout, ni
-     * etat. Si un jour quelqu'un ecrit une seconde regle economique dans cette
-     * vue, ce test ne le verra pas — mais la revue, si : c'est pourquoi la vue
-     * ne doit contenir aucun appel a une autorite economique.
+     * etat. Si un jour quelqu'un ecrit une seconde regle economique dans ces
+     * vues, ce test ne le verra pas — mais la revue, si : c'est pourquoi les
+     * vues ne doivent contenir aucun appel a une autorite economique.
      */
     public function test_the_view_does_not_reach_for_an_economic_authority(): void
     {
-        $view = (string) file_get_contents(resource_path('views/admin/shell-welcome-config/index.blade.php'));
+        foreach ([
+            'views/admin/guest-shell/index.blade.php',
+            'views/admin/partials/guest-shell-policy-row.blade.php',
+        ] as $path) {
+            $view = (string) file_get_contents(resource_path($path));
 
-        foreach (['AiEconomicGuard', 'ProviderResolver', 'AiProviderInvocation::'] as $forbidden) {
-            $this->assertStringNotContainsString($forbidden, $view, $forbidden.' n\'a rien a faire dans cette vue');
+            foreach (['AiEconomicGuard', 'ProviderResolver', 'AiProviderInvocation::'] as $forbidden) {
+                $this->assertStringNotContainsString($forbidden, $view, $forbidden.' n\'a rien a faire dans '.$path);
+            }
+
+            // Le diagnostic, lui, est bien la seule source des libelles d'etat.
+            $this->assertStringContainsString('GuestShellDiagnosis::for(', $view, $path);
+            $this->assertStringNotContainsString('guest_shell_state_', $view, 'plus aucun libelle d\'etat hors du diagnostic : '.$path);
         }
-
-        // Le diagnostic, lui, est bien la seule source des libelles d'etat :
-        // la vue l'appelle, et n'appelle rien d'autre pour qualifier un etat.
-        $this->assertStringContainsString('GuestShellDiagnosis::for(', $view);
-        $this->assertStringNotContainsString('guest_shell_state_', $view, 'plus aucun libelle d\'etat hors du diagnostic');
     }
 }

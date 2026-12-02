@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,7 @@ use Tests\TestCase;
  */
 class TASK1438GuestShellObservabilityTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $orgA;
@@ -67,6 +69,8 @@ class TASK1438GuestShellObservabilityTest extends TestCase
 
         app(GuestShellPolicyService::class)->update($this->orgA, ['enabled' => true, 'max_messages' => 10]);
         OrganizationAiSetting::create(['organization_id' => $this->orgA->id, 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => 'sk-test', 'is_enabled' => true]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->orgB);
         // B : politique fermee, aucune configuration IA.
 
         $conversations = app(GuestConversationService::class);

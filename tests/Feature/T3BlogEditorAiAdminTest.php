@@ -11,10 +11,13 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 class T3BlogEditorAiAdminTest extends TestCase
 {
+    use AllumeLeSocleIa;
+
     private Organization $organization;
 
     private User $admin;
@@ -81,6 +84,10 @@ class T3BlogEditorAiAdminTest extends TestCase
             'content' => '<p>'.str_repeat('Contenu de test. ', 10).'</p>',
             'status' => 'draft',
         ]);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->organization);
     }
 
     // ─────────────────────────────────────────────────────────────

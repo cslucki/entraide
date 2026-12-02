@@ -26,6 +26,7 @@ use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\EmbeddingsResponse;
 use RuntimeException;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,7 @@ use Tests\TestCase;
  */
 class TASK1226KnowledgeObservatoryTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -185,6 +187,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_a_child_whose_parent_is_out_of_reach_is_private_and_never_openable(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
         $parent = $this->dossier($organization, $admin, 'Racine commune', Dossier::VISIBILITY_ORGANIZATION);
         $child = $this->childDossier($organization, $parent, 'Enfant');
         $file = $this->file($organization, $child, $admin, 'orphelin.txt', 'text/plain');
@@ -322,6 +325,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_the_page_presents_the_observatory_with_its_live_container(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
 
         $response = $this->actingAs($admin)->get($this->pageUrl($organization));
 
@@ -339,6 +343,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     {
         [$orgA, $adminA] = $this->organizationWithAdmin();
         [$orgB, $adminB] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($orgA, $orgB);
         $memberA = User::factory()->create(['organization_id' => $orgA->id]);
 
         $dossierA = $this->dossier($orgA, $adminA, 'Dossier A', Dossier::VISIBILITY_ORGANIZATION);
@@ -451,6 +456,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_the_live_fragment_reflects_a_source_that_becomes_indexed(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
         $dossier = $this->dossier($organization, $admin, 'Dossier', Dossier::VISIBILITY_ORGANIZATION);
         $file = $this->file($organization, $dossier, $admin, 'roger.md', 'text/markdown');
 
@@ -472,6 +478,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_the_open_link_in_the_live_fragment_follows_dossier_policy_only(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
         $someone = User::factory()->create(['organization_id' => $organization->id]);
         $private = $this->dossier($organization, $someone, 'Privé de quelqu’un', Dossier::VISIBILITY_PRIVATE);
         $shared = $this->dossier($organization, $someone, 'Commun', Dossier::VISIBILITY_ORGANIZATION);
@@ -494,6 +501,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_no_pending_failed_or_stale_state_is_ever_fabricated(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
         $dossier = $this->dossier($organization, $admin, 'Dossier', Dossier::VISIBILITY_ORGANIZATION);
         $indexed = $this->file($organization, $dossier, $admin, 'indexe.txt', 'text/plain');
         $this->file($organization, $dossier, $admin, 'jamais.txt', 'text/plain');
@@ -521,6 +529,7 @@ class TASK1226KnowledgeObservatoryTest extends TestCase
     public function test_the_query_count_of_the_live_fragment_does_not_grow_with_the_number_of_sources(): void
     {
         [$organization, $admin] = $this->organizationWithAdmin();
+        $this->allumerLeSocleIa($organization);
         $loop = $this->loop($organization, $admin, 'ARIA');
         $dossiers = [
             $this->loopDossier($organization, $loop, 'ARIA — Docs'),

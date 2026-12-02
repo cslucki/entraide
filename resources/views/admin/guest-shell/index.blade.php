@@ -12,7 +12,7 @@
             <label class="block"><span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ __('ai.consumption_console_from') }}</span><input type="date" name="from" value="{{ $filters->from->format('Y-m-d') }}" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"></label>
             <label class="block"><span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ __('ai.consumption_console_to') }}</span><input type="date" name="to" value="{{ $filters->to->subSecond()->format('Y-m-d') }}" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"></label>
             <button type="submit" class="px-4 py-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">{{ __('ai.consumption_console_filter') }}</button>
-            <a href="{{ route('admin.ai-config') }}" class="px-3 py-1.5 text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('admin.guest_shell_observability_policies') }}</a>
+            <a href="#guest-shell-settings" class="px-3 py-1.5 text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('admin.guest_shell_observability_policies') }}</a>
         </form>
     </div>
 
@@ -80,9 +80,11 @@
         </table>
     </div>
 
-    {{-- TASK-1500 — regler depuis le cockpit. Le MEME partial que
-         /admin/ai-config, le MEME endpoint ; `redirect_to` ramene ici. --}}
-    <section class="mt-8" data-guest-shell-settings>
+    {{-- TASK-1500 — regler depuis le cockpit. TASK-1929 correctif 2 : le
+         reglage vit sur « IA par Organization » ; ce cockpit garde le RESUME
+         (repris de la page `shell-welcome-config`, supprimee) et un renvoi par
+         Organization. --}}
+    <section id="guest-shell-settings" class="mt-8 scroll-mt-24" data-guest-shell-settings>
         <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
                 <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ __('admin.guest_shell_config') }}</h2>
@@ -92,10 +94,54 @@
         @if(session('success'))
             <div class="mb-3 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-200" data-guest-shell-saved>{{ session('success') }}</div>
         @endif
-        <div class="space-y-2">
-            @foreach($organizations as $row)
-                @include('admin.partials.guest-shell-policy-row', ['org' => $row['organization'], 'state' => $guestShellStates[$row['organization']->id], 'redirectTo' => url()->full()])
+        {{-- TASK-1929 correctif 2 (decision Q9) : un seul formulaire par reglage.
+             La politique Shell Welcome se regle sur « IA par Organization » ;
+             ce cockpit garde la lecture et renvoie a la page de chaque
+             Organization. --}}
+        @php
+            // TASK-1474 : le RESUME. Aucune logique economique nouvelle — on
+            // compte les diagnostics que `GuestShellDiagnosis` produit deja,
+            // Organization par Organization. Le plafond plateforme est lu par
+            // l'autorite qui le detient, jamais reinterprete ici.
+            $_diagnoses = collect($organizations)->mapWithKeys(fn ($row) => [$row['organization']->id => \App\Support\GuestShell\GuestShellDiagnosis::for($guestShellStates[$row['organization']->id])]);
+            $_summary = [
+                'ready' => $_diagnoses->where('tone', \App\Support\GuestShell\GuestShellDiagnosis::TONE_READY)->count(),
+                'disabled' => $_diagnoses->where('tone', \App\Support\GuestShell\GuestShellDiagnosis::TONE_NEUTRAL)->count(),
+                'action' => $_diagnoses->where('tone', \App\Support\GuestShell\GuestShellDiagnosis::TONE_ACTION)->count(),
+                'budget' => $_diagnoses->where('tone', \App\Support\GuestShell\GuestShellDiagnosis::TONE_BUDGET)->count(),
+            ];
+            $_platformCeiling = \App\Services\GuestShell\GuestShellPolicyService::platformCeilingUsd();
+            // La teinte dit le SENS d'un chiffre, et seulement quand il est non nul.
+            $_tileTone = [
+                'ready' => $_summary['ready'] > 0 ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/5' : '',
+                'action' => $_summary['action'] > 0 ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/5' : '',
+                'budget' => $_summary['budget'] > 0 ? 'border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-500/5' : '',
+                'disabled' => '',
+            ];
+        @endphp
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4" data-guest-shell-summary>
+            @foreach($_summary as $_key => $_count)
+                <div class="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 {{ $_tileTone[$_key] }}" data-guest-shell-summary-item="{{ $_key }}" data-guest-shell-summary-value="{{ $_count }}">
+                    <div class="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('admin.guest_shell_summary_'.$_key) }}</div>
+                    <div class="mt-1 text-2xl font-bold tabular-nums leading-none text-gray-900 dark:text-gray-100">{{ $_count }}</div>
+                </div>
             @endforeach
+            <div class="rounded-xl border px-4 py-3 {{ $_platformCeiling === null ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50/70 dark:bg-amber-500/5' : 'border-gray-200 dark:border-gray-700' }}" data-guest-shell-summary-item="platform_ceiling" data-guest-shell-summary-value="{{ $_platformCeiling === null ? 'unset' : 'set' }}">
+                <div class="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{{ __('admin.guest_shell_summary_platform_ceiling') }}</div>
+                <div class="mt-1 text-base font-semibold tabular-nums leading-tight {{ $_platformCeiling === null ? 'text-amber-700 dark:text-amber-300' : 'text-gray-900 dark:text-gray-100' }}">{{ $_platformCeiling === null ? __('admin.guest_shell_summary_ceiling_unset') : number_format($_platformCeiling, 2).' USD' }}</div>
+            </div>
         </div>
+        <ul class="flex flex-wrap gap-2">
+            @foreach($organizations as $row)
+                @php $_diag = $_diagnoses[$row['organization']->id]; @endphp
+                <li>
+                    <a href="{{ route('admin.ai-config-organisation', $row['organization']) }}#guest-shell-{{ $row['organization']->slug }}" data-guest-shell-configure-link="{{ $row['organization']->slug }}"
+                       class="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-gray-700 dark:text-gray-200">
+                        {{ $row['organization']->name }}
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ \App\Support\GuestShell\GuestShellDiagnosis::badgeClasses($_diag['tone']) }}" data-guest-shell-diag="{{ $_diag['key'] }}">{{ $_diag['label'] }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
     </section>
 </x-admin-layout>

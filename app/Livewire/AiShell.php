@@ -147,6 +147,19 @@ class AiShell extends Component
             return;
         }
 
+        // TASK-1929 correctif 3 (V2) — un panneau deja ouvert ne prolonge pas
+        // un reglage coupe depuis : l'assistant de l'Organization et la page
+        // ou il s'est ouvert sont relus a chaque tour, sur une Organization
+        // relue en base (`actor()`). Memes regles qu'a l'affichage
+        // (`AiFabContext`). Le brouillon est rendu au membre.
+        if (! ($organization->ai_shell_enabled ?? true)
+            || app(AiFabContext::class)->isSurfaceRefusedOnRoute($this->routeName, $organization)) {
+            $this->draft = $prompt;
+            $this->notice = __('ai.shell_switched_off_notice');
+
+            return;
+        }
+
         if ($this->creditRefusal() !== null) {
             // Le refus reel vit dans `AiEconomicGuard`, atteint par la
             // clarification. Ici on evite seulement un aller-retour inutile.

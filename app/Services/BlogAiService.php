@@ -20,10 +20,13 @@ use App\Services\Ai\AiProviderInvocationLedger;
 use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiPricingCatalog;
 use App\Support\Ai\AiProcess;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\AiUsage;
+use App\Support\Ai\OrganizationAiSocle;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -255,6 +258,10 @@ class BlogAiService
             throw new \InvalidArgumentException('Invalid method.');
         }
 
+        // TASK-1929 correctif 4 — le choix de methode suit l'interrupteur
+        // « Explorateur du Blog » (cahier §5) ; generer et corriger ont le leur.
+        AiFeatureGate::assertAllows($this->tenantOf($post), AiFeature::BLOG_EXPLORER);
+
         $locale = $this->resolveMethodLocale($post, $user);
         $scenarioId = "blog_method_selection_{$method}_{$locale}";
         $methodName = trans("blog.method_{$method}", [], $locale);
@@ -383,6 +390,12 @@ class BlogAiService
         // lu/ecrit — jamais `currentOrganization() ?? user.organization_id`.
         $organization = $this->tenantOf($post);
         $process = AiProcess::fromFeature($feature);
+
+        // TASK-1929 correctif 3 (Q7) — « socle coupe » coupe aussi le Blog,
+        // qui tourne sur la cle de la plateforme : generer, corriger et la
+        // methode passent tous ici. Seul l'interrupteur compte, pas la cle de
+        // l'Organization. Refus avant tout appel et toute ecriture de trace.
+        OrganizationAiSocle::assertOn($organization);
 
         $provider = AiConfig::get('default_provider') ?: config('ai.default_provider', 'openai');
         $model = AiConfig::get('default_model')

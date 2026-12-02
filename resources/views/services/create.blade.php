@@ -32,7 +32,8 @@
              utilisable pour cette Organization. `ProviderResolver` refusait
              deja cote serveur : c'etait une poignee posee sur une porte muree.
              Voir `AiSurfaceGate`. --}}
-        @if($_aiGate->availableHere())
+        {{-- TASK-1929 correctif 4 : et la fonction n'est pas coupee ici. --}}
+        @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::OFFER_FORMULATE))
         <div data-ai-formulate-block x-data="{
             loading: false,
             suggestion: null,

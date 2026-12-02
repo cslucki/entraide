@@ -43,6 +43,7 @@ use App\Services\Loops\LoopPluginActivation;
 use App\Services\Loops\LoopWatchService;
 use App\Services\UrlPreviewService;
 use App\Support\Ai\AiExecutionPath;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiTurnLock;
 use App\Support\Ai\AiTurnReason;
 use App\Support\Ai\LoopAiTurnSignal;
@@ -2208,6 +2209,19 @@ class LoopChat extends Component
     {
         return $this->organizationAiAvailable ??= app(ProviderResolver::class)
             ->isAvailableFor((string) $this->loop->organization_id);
+    }
+
+    /** @var array<string, bool> TASK-1929 correctif 4 : une lecture par fonction et par rendu. */
+    protected array $aiFeatureAllowed = [];
+
+    /**
+     * TASK-1929 correctif 4 — la fonction n'est pas coupee pour l'Organization
+     * de la Boucle. Meme autorite (`AiFeatureGate`) que le serveur, qui refuse
+     * de toute facon : le bouton disparait quand l'appel serait refuse.
+     */
+    public function aiFeatureAllowed(string $feature): bool
+    {
+        return $this->aiFeatureAllowed[$feature] ??= AiFeatureGate::allows((string) $this->loop->organization_id, $feature);
     }
 
     /**

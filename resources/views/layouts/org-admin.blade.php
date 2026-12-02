@@ -527,10 +527,13 @@
 
                     <!-- IA -->
                     {{-- TASK-1926 C7 (demande Cyril, 01/12) — quand le SuperAdmin a coupe
-                         l'IA de cette Organization (`ai_shell_enabled`, case « Activé »
-                         de « Assistant BouclePro IA » sur /admin/ai-config, « la
-                         premiere case coupe tout »), la section IA du rail disparait. --}}
-                    @if($organization->ai_shell_enabled ?? true)
+                         l'IA de cette Organization, la section IA du rail disparait.
+                         TASK-1929 correctif 3 : « l'IA de l'Organization » est son
+                         SOCLE (`is_enabled`, page « IA par Organization »), plus
+                         l'assistant seul. Couper l'assistant laisse donc ici l'ecran
+                         de la cle et du credit des membres. Meme regle cote serveur :
+                         `EnsureOrganizationAiSocle` sur ces routes. --}}
+                    @if(\App\Support\Ai\OrganizationAiSocle::isOn($organization))
                     @php $iaGroupActive = $isGroupActive($orgIaItems); @endphp
                     <div x-data="{ open: {{ $iaGroupActive ? 'true' : "localStorage.getItem('org_admin_sidebar_ia_open') !== 'false'" }} }" data-org-admin-ia-section>
                         <button @click.stop="open = !open; localStorage.setItem('org_admin_sidebar_ia_open', open)"

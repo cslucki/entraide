@@ -13,6 +13,9 @@ use App\Models\User;
 use App\Services\Ai\ClarifyUserHelpRequestService;
 use App\Services\HelpRequestRelayService;
 use App\Services\ServiceRequestLifecycle;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
+use App\Support\Ai\AiRefusedException;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\HelpRequestHandoff;
@@ -142,6 +145,15 @@ class RequestController extends Controller
     {
         $user = $httpRequest->user();
         $organization = $this->organizationFor($user);
+
+        // TASK-1929 correctif 4 — fonction coupee pour cette Organization :
+        // refus code avant tout appel, lu comme les autres refus (`error`).
+        if (! AiFeatureGate::allows($organization, AiFeature::REQUEST_FORMULATE)) {
+            return response()->json([
+                'error' => __('ai.refusal_feature_disabled'),
+                'code' => AiRefusedException::CODE_FEATURE_DISABLED,
+            ], 422);
+        }
 
         $data = $httpRequest->validate([
             'title' => ['nullable', 'string', 'max:255', 'required_without:description'],

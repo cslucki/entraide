@@ -7,6 +7,7 @@ use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ use Tests\TestCase;
  */
 class TASK1305AdminAiNavigationTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private const KEY = 'sk-or-task1305-never-rendered';
@@ -245,6 +247,8 @@ class TASK1305AdminAiNavigationTest extends TestCase
         $admin = $this->superAdmin();
         $main = Organization::factory()->create(['slug' => 'main', 'ai_profiles_enabled' => false]);
         $scoped = Organization::factory()->create(['slug' => 'scoped-1305', 'ai_profiles_enabled' => true]);
+        // TASK-1929 correctif 3 : la section IA du rail suit le socle.
+        $this->allumerLeSocleIa($main, $scoped);
 
         foreach ([$main, $scoped] as $organization) {
             $html = $this->actingAs($admin)

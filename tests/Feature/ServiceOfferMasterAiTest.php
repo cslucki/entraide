@@ -6,10 +6,13 @@ use App\Models\Category;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 class ServiceOfferMasterAiTest extends TestCase
 {
+    use AllumeLeSocleIa;
+
     private Organization $org;
 
     private User $user;
@@ -180,6 +183,10 @@ class ServiceOfferMasterAiTest extends TestCase
     {
         $otherOrg = Organization::where('id', '!=', $this->org->id)->first();
         app()->instance('current_organization', $otherOrg);
+        // TASK-1929 correctif 4 bis — depuis le correctif 3, socle coupe =
+        // refus avant tout appel. Ce test mesure la validation de la
+        // suggestion, pas le socle : celui de l'autre Organization est allume.
+        $this->allumerLeSocleIa($otherOrg);
 
         // The AI response returns $this->cat1->id, which belongs to $this->org, NOT $otherOrg.
         // validateAiSuggestion() must reject the cross-org category and fall back to empty string.

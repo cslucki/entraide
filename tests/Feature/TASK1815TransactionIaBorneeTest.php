@@ -15,6 +15,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -53,6 +54,7 @@ use Tests\TestCase;
  */
 class TASK1815TransactionIaBorneeTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $tenant;
@@ -89,6 +91,10 @@ class TASK1815TransactionIaBorneeTest extends TestCase
             'service_scope' => 'Audit SEO',
             'member_profile_summary' => 'Consultante',
         ]);
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->tenant);
     }
 
     private function boucleAgent(): Loop

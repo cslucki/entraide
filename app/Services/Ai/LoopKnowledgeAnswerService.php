@@ -28,6 +28,8 @@ use App\Services\Ai\DTO\KnowledgeAnswer;
 use App\Support\Ai\AiCorrelation;
 use App\Support\Ai\AiCost;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiMarkdownSanitizer;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\AiTurnIdempotency;
@@ -162,6 +164,16 @@ class LoopKnowledgeAnswerService
         }
 
         $this->assertCanRequest($loop, $requester);
+
+        // TASK-1929 correctif 4 — « Interrogation des Dossiers » coupee pour
+        // cette Organization (cahier §2, n° 6 : modes Dossiers et IA + Dossiers).
+        AiFeatureGate::assertAllows($loop->organization_id, AiFeature::DOSSIER_ASK);
+
+        // IA + Dossiers repond aussi sans source, depuis la connaissance
+        // generale : c'est aussi « IA dans les Boucles ». Les deux interrupteurs.
+        if ($mode === self::MODE_HYBRID) {
+            AiFeatureGate::assertAllows($loop->organization_id, AiFeature::LOOP_AI);
+        }
 
         // TASK-1311 : le REJEU d'un tour deja repondu. Lit la table, pas le
         // cache : tant que la reponse existe dans le fil, le tour est clos —

@@ -440,8 +440,10 @@
         {{-- TASK-1693 bug AH — « Questionner un passage » ouvre le mode de
              selection qui alimente la carte IA : il suit l'interrupteur de
              l'Organization. L'ANNOTATION juste au-dessus reste — c'est une
-             note humaine, elle ne demande rien a l'IA. --}}
-        @if($_aiGate->availableHere())
+             note humaine, elle ne demande rien a l'IA.
+             TASK-1929 correctif 4 : il suit aussi l'interrupteur « Explorateur
+             du Blog », qui porte le choix de methode (cahier §5). --}}
+        @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::BLOG_EXPLORER))
         <button type="button" data-ai-editor-method @click="startEditorMethodSelection()"
             class="bp-btn-method shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition hover:bg-violet-50 dark:hover:bg-violet-950/30"
             :class="methodSelectionActive ? 'bg-violet-100 text-violet-700 ring-1 ring-violet-300 dark:bg-violet-950/40 dark:text-violet-200 dark:ring-violet-700' : 'text-gray-600 dark:text-gray-300'"
@@ -815,7 +817,9 @@
     </div>
 
     {{-- Bouton Explorer — « Questionner l'article » : surface IA, meme
-         garde (il alimente la carte « Questionnements »). --}}
+         garde (il alimente la carte « Questionnements »).
+         TASK-1929 correctif 4 : et l'interrupteur « Explorateur du Blog ». --}}
+    @if($_aiGate->featureAvailableHere(\App\Support\Ai\AiFeature::BLOG_EXPLORER))
     <div class="mt-2">
         <button type="button" @click="openExplorer()"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition bg-purple-50 text-purple-700 hover:bg-purple-100 dark:bg-purple-900/30 dark:text-purple-400">
@@ -823,6 +827,7 @@
             {{ __('blog.editor_explorer') }}
         </button>
     </div>
+    @endif
     @endif
     @endauth
 

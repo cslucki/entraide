@@ -66,6 +66,10 @@ class OrganizationAiSetting extends Model
         // TASK-1563 : cette Organization est-elle AUTORISEE a reranker.
         // Defaut ferme en base ; une activation est un geste, jamais un heritage.
         'rerank_enabled',
+        // TASK-1929 correctif 4 : liste de refus des fonctions IA
+        // (`App\Support\Ai\AiFeature`), lue par `AiFeatureGate`.
+        'disabled_ai_features',
+        'semantic_search_enabled',
         'credential_management_mode',
         'api_key_updated_at',
     ];
@@ -80,6 +84,8 @@ class OrganizationAiSetting extends Model
             'user_credit_monthly_uses' => 'integer',
             'is_enabled' => 'boolean',
             'rerank_enabled' => 'boolean',
+            'disabled_ai_features' => 'array',
+            'semantic_search_enabled' => 'boolean',
             'api_key_updated_at' => 'datetime',
         ];
     }

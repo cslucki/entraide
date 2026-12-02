@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -32,6 +33,7 @@ use Tests\TestCase;
  */
 class TASK1441GuestShellDisplayModeTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private const SW6_TABLES = ['guest_visitors', 'guest_conversations', 'guest_messages'];
@@ -193,13 +195,13 @@ class TASK1441GuestShellDisplayModeTest extends TestCase
         $this->actingAs($this->orgAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertForbidden();
         $this->assertSame(GuestShellDisplayMode::OVERLAY, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
 
-        $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertRedirect(route('admin.shell-welcome-config'))->assertSessionHasNoErrors();
+        $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), $payload)->assertRedirect(route('admin.ai-config-organisation', $this->org).'#guest-shell-'.$this->org->slug)->assertSessionHasNoErrors();
         $this->assertSame(GuestShellDisplayMode::SHELL_FIRST, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
         $this->actingAs($this->superAdmin)->post(route('admin.ai-config.guest-shell'), array_merge($payload, ['display_mode' => 'off']))->assertSessionHasErrors('display_mode');
         $this->assertSame(GuestShellDisplayMode::SHELL_FIRST, OrganizationGuestShellPolicy::forOrganization($this->org)->display_mode);
 
-        // TASK-1500 : la configuration Shell Welcome a sa page — la mesure suit.
-        $html = $this->actingAs($this->superAdmin)->get(route('admin.shell-welcome-config'))->assertOk()->getContent();
+        // TASK-1929 : la configuration Shell Welcome vit sur la page de l'Organization — la mesure suit.
+        $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config-organisation', $this->org))->assertOk()->getContent();
         $block = substr($html, strpos($html, 'data-guest-shell-org="org-a-14xx"'));
         $block = substr($block, 0, strpos($block, '</form>'));
         $this->assertStringContainsString('name="display_mode"', $block);
@@ -214,6 +216,9 @@ class TASK1441GuestShellDisplayModeTest extends TestCase
 
     public function test_the_org_admin_sees_the_effective_decision_not_only_the_preference(): void
     {
+        // TASK-1929 correctif 3 : la console de l'OrgAdmin suit le socle. Il
+        // est allume, sans cle : toujours « aucune autorite IA ».
+        $this->allumerLeSocleIa($this->org);
         $this->policies->update($this->org, ['enabled' => true, 'display_mode' => GuestShellDisplayMode::SHELL_FIRST]);
         $consumption = $this->actingAs($this->orgAdmin)->get(route('organization.admin.ai-consumption', ['organization' => $this->org->slug]))->assertOk()->getContent();
         $this->assertStringContainsString('data-consumption-guest-mode="shell_first"', $consumption);

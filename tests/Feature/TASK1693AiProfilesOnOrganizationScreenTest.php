@@ -6,6 +6,8 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -25,9 +27,17 @@ use Tests\TestCase;
  * l'administration plateforme. La garde est donc explicite côté serveur — même
  * idiome que `updateAiCredentialMode()` (TASK-1306). Un admin d'Organization
  * ne voit pas la section, et surtout ne peut pas écrire.
+ *
+ * ## TASK-1929 correctif 2 : la section passe sur « IA par Organization »
+ *
+ * Décision Q9 : un seul formulaire par réglage, sur la page SuperAdmin de
+ * l'Organization. L'écran IA de l'Organization n'affiche plus que l'état, en
+ * lecture. Les garanties de ce test restent : le SuperAdmin écrit, un admin
+ * d'Organization ne peut pas, la page plateforme garde un renvoi.
  */
 class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -57,6 +67,8 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
         ]);
 
         $this->organization->update(['admin_id' => $this->adminOrg->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($this->organization);
 
         Http::preventStrayRequests();
         Http::fake();
@@ -64,22 +76,32 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
 
     private function urlEcran(): string
     {
-        return route('organization.admin.ai', ['organization' => $this->organization->slug]);
+        return route('admin.ai-config-organisation', $this->organization);
     }
 
     private function urlEcriture(): string
     {
-        return route('organization.admin.ai.profiles.update', ['organization' => $this->organization->slug]);
+        return route('admin.ai-config-organisation.profiles', $this->organization);
     }
 
-    /** La section est là, sur l'écran IA de l'Organization. */
+    private function urlEcranOrganization(): string
+    {
+        return route('organization.admin.ai', ['organization' => $this->organization->slug]);
+    }
+
+    /** Le formulaire est là, sur la page « IA par Organization ». */
     public function test_the_section_lives_on_the_organization_ai_screen(): void
     {
         $html = $this->actingAs($this->superAdmin)->get($this->urlEcran())->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-ai-profiles-section', $html);
-        $this->assertStringContainsString('data-ai-profiles-enabled="1"', $html);
+        $this->assertStringContainsString('data-ai-profiles-form', $html);
+        $this->assertMatchesRegularExpression('/data-ai-profiles-toggle[^>]*checked|checked[^>]*data-ai-profiles-toggle/', $html);
         $this->assertStringContainsString(e(__('admin.ai_profile_toggle_label')), $html);
+
+        // L'écran de l'Organization garde l'état, en lecture, sans formulaire.
+        $ecranOrg = $this->actingAs($this->superAdmin)->get($this->urlEcranOrganization())->assertOk()->getContent();
+        $this->assertStringContainsString('data-ai-profiles-enabled="1"', $ecranOrg);
+        $this->assertStringNotContainsString('data-ai-profiles-form', $ecranOrg);
     }
 
     /** Et elle écrit vraiment. */
@@ -87,7 +109,7 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
     {
         $this->actingAs($this->superAdmin)
             ->put($this->urlEcriture(), ['ai_profiles_enabled' => '0'])
-            ->assertRedirect($this->urlEcran())
+            ->assertRedirect($this->urlEcran().'#feature-profile_agent')
             ->assertSessionHas('success');
 
         $this->assertFalse((bool) $this->organization->fresh()->ai_profiles_enabled);
@@ -113,12 +135,14 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
             'le reglage ne doit pas avoir bouge');
     }
 
-    /** Et il ne voit pas la section non plus. */
+    /** Et il ne voit pas de formulaire non plus : la page est SuperAdmin, son écran est en lecture. */
     public function test_an_organization_admin_does_not_see_the_section(): void
     {
-        $html = $this->actingAs($this->adminOrg)->get($this->urlEcran())->assertOk()->getContent();
+        $this->actingAs($this->adminOrg)->get($this->urlEcran())->assertForbidden();
 
-        $this->assertStringNotContainsString('data-ai-profiles-section', $html);
+        $html = $this->actingAs($this->adminOrg)->get($this->urlEcranOrganization())->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-ai-profiles-form', $html);
+        $this->assertStringNotContainsString('data-ai-org-config-link', $html);
     }
 
     /**
@@ -131,16 +155,19 @@ class TASK1693AiProfilesOnOrganizationScreenTest extends TestCase
     {
         $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-config'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-ai-profiles-pointer="'.$this->organization->slug.'"', $html);
+        $this->assertStringContainsString('data-ai-config-organization-link="'.$this->organization->slug.'"', $html);
         $this->assertStringContainsString($this->urlEcran(), $html);
+        $this->assertStringNotContainsString('data-ai-profiles-form', $html);
     }
 
     /** L'ancienne adresse d'écriture n'existe plus du tout. */
     public function test_the_old_writer_is_gone(): void
     {
-        $this->assertFalse(
-            \Illuminate\Support\Facades\Route::has('admin.ai-config.profile'),
-            'deux ecrivains pour une meme colonne finissent par diverger',
-        );
+        foreach (['admin.ai-config.profile', 'organization.admin.ai.profiles.update'] as $ancienne) {
+            $this->assertFalse(
+                Route::has($ancienne),
+                'deux ecrivains pour une meme colonne finissent par diverger : '.$ancienne,
+            );
+        }
     }
 }

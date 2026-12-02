@@ -27,6 +27,12 @@ use Tests\TestCase;
  * le <table> (invariant TASK-1270 inchange : le tableau lui-meme ne porte
  * jamais de <form> ni de <input>) ; la garde ci-dessous en verifie toujours
  * la lettre.
+ *
+ * TASK-1929 correctif 2 (decision Q9) : les modales sont retirees. Le listing
+ * redevient une lecture ; « Configurer » est un lien vers la page SuperAdmin
+ * « IA par Organization », seul formulaire du socle (`SaveOrganizationAiSocle`).
+ * Les garanties restent : aucune cle dans le HTML, champ vide = cle conservee,
+ * une Organization ne deborde jamais sur une autre.
  */
 class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
 {
@@ -72,8 +78,7 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
         $this->superAdmin = User::factory()->create(['is_admin' => true, 'organization_id' => $platform->id]);
     }
 
-    // (a) chaque Organization du listing expose une action Configurer (bouton)
-    // et sa modale INCLUT le formulaire de la surface canonique
+    // (a) chaque Organization du listing a un lien « Configurer » vers SA page
     public function test_the_listing_links_every_organization_to_its_existing_ai_settings_surface(): void
     {
         $response = $this->actingAs($this->superAdmin)->get(route('admin.ai-organizations'));
@@ -82,51 +87,37 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
         $html = $response->getContent();
 
         foreach (Organization::query()->get() as $organization) {
-            $response->assertSee('data-platform-org-configure="'.$organization->slug.'"', false);
-            $response->assertSee('data-platform-org-modal="'.$organization->slug.'"', false);
-
-            $modal = $this->modalOf($html, $organization);
-            $expected = route('organization.admin.ai.update', ['organization' => $organization->slug]);
-            $this->assertStringContainsString('action="'.$expected.'"', $modal, 'la modale de '.$organization->slug.' poste vers la surface canonique');
-            $this->assertStringContainsString('data-ai-credential-form="'.$organization->slug.'"', $modal);
+            $link = $this->configureLinkOf($html, $organization);
+            $this->assertStringContainsString('href="'.route('admin.ai-config-organisation', $organization).'"', $link, 'le lien de '.$organization->slug.' mene a sa page');
         }
 
-        // Une Organization SANS reglage a aussi son action et sa modale :
-        // c'est la que le SuperAdmin va creer le reglage, sur la meme surface.
+        // Une Organization SANS reglage a aussi son lien : c'est sur sa page
+        // que le SuperAdmin cree le reglage.
         $this->assertSame(
             Organization::query()->count(),
             substr_count($html, 'data-platform-org-configure='),
             'exactement une action « Configurer » par Organization vivante',
         );
-        $this->assertSame(
-            Organization::query()->count(),
-            substr_count($html, 'data-ai-credential-form="'),
-            'exactement un formulaire de credential par Organization vivante',
-        );
+        // Plus aucun formulaire de credential sur le listing.
+        $this->assertStringNotContainsString('data-ai-credential-form=', $html);
+        $this->assertStringNotContainsString('data-platform-org-modal=', $html);
     }
 
-    // (b) tenant : la modale test20260822 poste sur test20260822, pas ailleurs
+    // (b) tenant : la ligne test20260822 mene a test20260822, pas ailleurs
     public function test_the_test20260822_row_links_to_test20260822_and_to_no_other_organization(): void
     {
         $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
 
         $row = $this->rowOf($html, $this->test20260822);
         $this->assertStringContainsString('data-platform-org-configure="test20260822"', $row);
+        $this->assertStringContainsString('href="'.route('admin.ai-config-organisation', $this->test20260822).'"', $row);
+        $this->assertStringEndsWith('/admin/ai-config-organisation/test20260822', route('admin.ai-config-organisation', $this->test20260822));
         $this->assertStringNotContainsString('autre-org-1270', $row);
         $this->assertStringNotContainsString('sans-reglage-1270', $row);
-
-        $modal = $this->modalOf($html, $this->test20260822);
-        $expected = route('organization.admin.ai.update', ['organization' => 'test20260822']);
-        $this->assertStringContainsString('action="'.$expected.'"', $modal);
-        $this->assertStringEndsWith('/org/test20260822/admin/ai', route('organization.admin.ai', ['organization' => 'test20260822']));
-        $this->assertStringNotContainsString('autre-org-1270', $modal);
 
         $otherRow = $this->rowOf($html, $this->other);
         $this->assertStringContainsString('data-platform-org-configure="autre-org-1270"', $otherRow);
         $this->assertStringNotContainsString('test20260822', $otherRow);
-
-        $otherModal = $this->modalOf($html, $this->other);
-        $this->assertStringNotContainsString('test20260822', $otherModal);
     }
 
     // (c) aucune cle dans le HTML du listing — ni en clair, ni chiffree, ni par le nom du champ
@@ -146,18 +137,10 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
             $this->assertStringNotContainsString((string) $cipher, $html);
         }
 
-        // TASK-1306 : le NOM du champ api_key apparait desormais legitimement
-        // (une modale de credential par Organization) — ce qui reste absolu,
-        // c'est que sa VALEUR est toujours vide, pour CHAQUE Organization.
-        $matched = preg_match_all('/name="api_key"[^>]*value="([^"]*)"/', $html, $apiKeyMatches);
-        $this->assertSame(Organization::query()->count(), $matched, 'un champ api_key par Organization, jamais plus');
-        foreach ($apiKeyMatches[1] as $value) {
-            $this->assertSame('', $value, 'le champ api_key est toujours rendu vide');
-        }
+        // TASK-1929 : le listing ne porte plus de champ api_key du tout.
+        $this->assertStringNotContainsString('name="api_key"', $html);
 
-        // Le tableau des Organizations lui-meme ne porte aucun formulaire ni
-        // champ : la surface d'ecriture (les modales) est rendue APRES le
-        // </table>, jamais dedans.
+        // Le tableau des Organizations lui-meme ne porte aucun formulaire ni champ.
         $table = substr($html, strpos($html, '<table'), strpos($html, '</table>') - strpos($html, '<table'));
         $this->assertStringNotContainsString('<form', $table);
         $this->assertStringNotContainsString('<input', $table);
@@ -185,19 +168,18 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
 
         $html = $this->actingAs($this->superAdmin)->get(route('admin.ai-organizations'))->assertOk()->getContent();
 
-        // TASK-1306 : la modale « Configurer » de test20260822 poste bien vers
-        // la surface canonique — c'est cette URL que le SuperAdmin « suit ».
-        $modal = $this->modalOf($html, $this->test20260822);
-        $href = route('organization.admin.ai', ['organization' => 'test20260822']);
-        $this->assertStringContainsString('action="'.route('organization.admin.ai.update', ['organization' => 'test20260822']).'"', $modal);
+        // Le lien « Configurer » de test20260822 : c'est lui que le SuperAdmin suit.
+        $href = route('admin.ai-config-organisation', $this->test20260822);
+        $this->assertStringContainsString('href="'.$href.'"', $this->configureLinkOf($html, $this->test20260822));
 
-        // 1. Le formulaire s'ouvre pour le SuperAdmin (OrgAdminMiddleware : is_admin).
+        // 1. La page s'ouvre, avec le formulaire du socle.
         $form = $this->actingAs($this->superAdmin)->get($href);
         $form->assertOk();
         $formHtml = $form->getContent();
+        $this->assertStringContainsString('action="'.route('admin.ai-config-organisation.socle', $this->test20260822).'"', $formHtml);
 
-        // 2. Reglages visibles SANS aucun secret : champ cle vide, badge seulement.
-        $form->assertSee('data-ai-settings-status="ready"', false);
+        // 2. Reglages visibles SANS aucun secret : champ cle vide, etat seulement.
+        $form->assertSee('data-ai-org-config-socle-key="present"', false);
         $form->assertSee('name="api_key" value=""', false);
         $form->assertSee('value="5.00"', false);
         $this->assertStringNotContainsString(self::KEY_TEST, $formHtml);
@@ -205,20 +187,20 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
 
         // 3. Modification d'une valeur NON secrete, champ api_key vide (= conserver).
         $this->actingAs($this->superAdmin)
-            ->put(route('organization.admin.ai.update', ['organization' => 'test20260822']), [
+            ->put(route('admin.ai-config-organisation.socle', $this->test20260822), [
                 'provider' => 'openrouter',
                 'model' => 'openai/gpt-4o-mini',
                 'api_key' => '',
                 'monthly_budget_usd' => '7.00',
                 'is_enabled' => 1,
             ])
-            ->assertRedirect($href)
+            ->assertRedirect($href.'#socle')
             ->assertSessionHas('success');
 
         $after = DB::table('organization_ai_settings')->where('organization_id', $this->test20260822->id)->first();
         $this->assertSame('7.00', number_format((float) $after->monthly_budget_usd, 2, '.', ''));
         // La cle est conservee OCTET POUR OCTET (texte chiffre identique) et
-        // son horodatage n'a pas bouge : updateAi() n'a pas touche le credential.
+        // son horodatage n'a pas bouge : le credential n'a pas ete touche.
         $this->assertSame($before->api_key, $after->api_key);
         $this->assertSame($before->api_key_updated_at, $after->api_key_updated_at);
         $this->assertSame(self::KEY_TEST, OrganizationAiSetting::query()->where('organization_id', $this->test20260822->id)->value('api_key'));
@@ -233,10 +215,10 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
 
         // 6. Retour a 5.00, toujours sans toucher le champ cle.
         $this->actingAs($this->superAdmin)
-            ->put(route('organization.admin.ai.update', ['organization' => 'test20260822']), [
+            ->put(route('admin.ai-config-organisation.socle', $this->test20260822), [
                 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => '', 'monthly_budget_usd' => '5.00', 'is_enabled' => 1,
             ])
-            ->assertRedirect($href);
+            ->assertRedirect($href.'#socle');
 
         $restored = DB::table('organization_ai_settings')->where('organization_id', $this->test20260822->id)->first();
         $this->assertSame('5.00', number_format((float) $restored->monthly_budget_usd, 2, '.', ''));
@@ -244,25 +226,40 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
         $this->assertSame($before->api_key_updated_at, $restored->api_key_updated_at);
     }
 
-    // Le lien ne donne aucun droit : la cible reste protegee par OrgAdminMiddleware.
+    // Le lien ne donne aucun droit : la page et son ecriture sont reservees au SuperAdmin.
     public function test_the_link_target_stays_forbidden_to_a_foreign_organization_admin_and_to_a_member(): void
     {
         $foreignAdmin = User::factory()->create(['organization_id' => $this->other->id]);
         $this->other->update(['admin_id' => $foreignAdmin->id]);
         $member = User::factory()->create(['organization_id' => $this->test20260822->id]);
 
-        $target = route('organization.admin.ai', ['organization' => 'test20260822']);
+        $target = route('admin.ai-config-organisation', $this->test20260822);
 
         $this->actingAs($foreignAdmin)->get(route('admin.ai-organizations'))->assertForbidden();
-        $this->actingAs($foreignAdmin)->get($target)->assertNotFound();
+        $this->actingAs($foreignAdmin)->get($target)->assertForbidden();
         $this->actingAs($member)->get($target)->assertForbidden();
-        $this->actingAs($member)
-            ->put(route('organization.admin.ai.update', ['organization' => 'test20260822']), [
-                'provider' => 'openrouter', 'model' => 'x', 'monthly_budget_usd' => '99', 'is_enabled' => 1,
-            ])
-            ->assertForbidden();
+        $this->actingAs($foreignAdmin)->get(route('organization.admin.ai', ['organization' => 'test20260822']))->assertNotFound();
+        foreach ([$foreignAdmin, $member] as $intrus) {
+            $this->actingAs($intrus)
+                ->put(route('admin.ai-config-organisation.socle', $this->test20260822), [
+                    'provider' => 'openrouter', 'model' => 'x', 'monthly_budget_usd' => '99', 'is_enabled' => 1,
+                ])
+                ->assertForbidden();
+        }
 
         $this->assertSame('5.00', number_format((float) OrganizationAiSetting::query()->where('organization_id', $this->test20260822->id)->value('monthly_budget_usd'), 2, '.', ''));
+    }
+
+    /** Le lien « Configurer » (balise <a … data-platform-org-configure="{slug}">). */
+    private function configureLinkOf(string $html, Organization $organization): string
+    {
+        $needle = 'data-platform-org-configure="'.$organization->slug.'"';
+        $at = strpos($html, $needle);
+        $this->assertNotFalse($at, 'lien Configurer de '.$organization->slug.' present');
+        $start = strrpos(substr($html, 0, $at), '<a ');
+        $end = strpos($html, '</a>', $at);
+
+        return substr($html, $start, $end - $start);
     }
 
     /** Le HTML de la ligne `<tr data-platform-org="{id}">…</tr>` de l'Organization. */
@@ -274,25 +271,5 @@ class TASK1270SuperAdminConfiguresOrganizationAiTest extends TestCase
         $this->assertNotFalse($end);
 
         return substr($html, $start, $end - $start);
-    }
-
-    /**
-     * TASK-1306 : le HTML de la modale « Configurer » de cette Organization
-     * (rendue apres le </table>, `data-platform-org-modal="{slug}"`).
-     */
-    private function modalOf(string $html, Organization $organization): string
-    {
-        $needle = 'data-platform-org-modal="'.$organization->slug.'"';
-        $tagStart = strrpos(substr($html, 0, strpos($html, $needle) ?: 0), '<div');
-        $start = strpos($html, $needle);
-        $this->assertNotFalse($start, 'modale de '.$organization->slug.' presente');
-        $this->assertNotFalse($tagStart);
-
-        // Modale suivante (ou fin du corps) : borne la recherche pour ne
-        // jamais deborder sur la modale d'une autre Organization.
-        $nextModal = strpos($html, 'data-platform-org-modal="', $start + strlen($needle));
-        $end = $nextModal !== false ? $nextModal : strlen($html);
-
-        return substr($html, $tagStart, $end - $tagStart);
     }
 }

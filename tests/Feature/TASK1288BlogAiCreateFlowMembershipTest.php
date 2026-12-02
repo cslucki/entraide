@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1288BlogAiCreateFlowMembershipTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $defaultOrganization;
@@ -104,6 +106,10 @@ class TASK1288BlogAiCreateFlowMembershipTest extends TestCase
         ]);
 
         Http::preventStrayRequests();
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->defaultOrganization, $this->otherOrganization);
     }
 
     private function fakeCorrection(): void

@@ -7,7 +7,6 @@ use App\Models\AiInteraction;
 use App\Models\AiProviderInvocation;
 use App\Models\BlogPost;
 use App\Models\Organization;
-use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use App\Services\Ai\AiUserCreditSettings;
 use App\Services\BlogAiService;
@@ -15,6 +14,7 @@ use App\Support\Ai\AiRefusedException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -28,6 +28,7 @@ use Tests\TestCase;
 #[Group('sensitive')]
 class TASK1247BlogAiEconomicAuthorityTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $organization;
@@ -80,6 +81,10 @@ class TASK1247BlogAiEconomicAuthorityTest extends TestCase
         app()->setLocale('fr');
 
         Http::preventStrayRequests();
+
+        // TASK-1929 correctif 3 (Q7) : « socle coupe » coupe aussi les fonctions sur
+        // cle plateforme. Ces chemins s'exercent socle allume (interrupteur seul).
+        $this->allumerLeSocleIa($this->organization, $this->otherOrganization);
     }
 
     private function fakeChatCompletion(int $promptTokens = 1_000, int $completionTokens = 500): void
@@ -218,8 +223,7 @@ class TASK1247BlogAiEconomicAuthorityTest extends TestCase
     public function test_an_organization_budget_reached_refuses_before_any_call(): void
     {
         Http::fake();
-        OrganizationAiSetting::factory()->create([
-            'organization_id' => $this->organization->id,
+        $this->reglerLeSocleIa($this->organization->id, [
             'provider' => 'openai',
             'model' => 'gpt-catalogued',
             'api_key' => 'sk-tenant',

@@ -24,6 +24,8 @@ use App\Services\Loops\LoopLifecycleService;
 use App\Services\Loops\LoopPresetConfigurator;
 use App\Services\LoopService;
 use App\Support\Ai\AiExecutionPath;
+use App\Support\Ai\AiFeature;
+use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Loops\CouvertureDeBoucle;
 use App\Support\Loops\HelpRequestHandoff;
@@ -944,7 +946,9 @@ class LoopController extends Controller
 
         $eligibleReferrals = $this->loopService->getEligibleReferrals($user, $loop);
 
-        $clarificationEnabled = AiConfig::get('clarification_enabled', false);
+        // TASK-1929 correctif 4 — meme regle que `analyzeHelpIntention()`.
+        $clarificationEnabled = AiConfig::get('clarification_enabled', false)
+            && AiFeatureGate::allows($loop->organization_id, AiFeature::CLARIFY);
 
         // TASK-1211 : la clarification deposee par « Qui peut m'aider ? » est
         // lue ICI, une seule fois, par l'ecran qui l'affiche — jamais via un
@@ -1398,7 +1402,10 @@ class LoopController extends Controller
             'intention' => 'required|string|min:3|max:2000',
         ]);
 
-        $clarificationEnabled = AiConfig::get('clarification_enabled', false);
+        // TASK-1929 correctif 4 — sous l'interrupteur global (arret d'urgence),
+        // celui de l'Organization : coupee ici, meme degradation.
+        $clarificationEnabled = AiConfig::get('clarification_enabled', false)
+            && AiFeatureGate::allows($organization, AiFeature::CLARIFY);
 
         // TASK-1322 (Core-2) : l'absence d'IA ne bloque jamais le parcours.
         // Avant, ce gate redirigeait avec une erreur — une impasse. Desormais

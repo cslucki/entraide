@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  */
 class TASK1219AiConsumptionTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     // ------------------------------------------------------------------
@@ -494,7 +496,9 @@ class TASK1219AiConsumptionTest extends TestCase
             'response' => 'SECRET-RESPONSE-SENTINEL',
         ])->saveQuietly();
 
-        $organization->aiSetting()->create([
+        // TASK-1929 correctif 3 : la ligne du socle existe deja (allume par
+        // `organizationWithAdmin()`), on la complete.
+        $organization->aiSetting->update([
             'provider' => 'openrouter',
             'model' => 'deepseek-chat',
             'api_key' => 'sk-SECRET-KEY-SENTINEL',
@@ -814,6 +818,8 @@ class TASK1219AiConsumptionTest extends TestCase
             'name' => 'T1219 Membre '.(++$this->compteurDeNoms),
         ]);
         $organization->update(['admin_id' => $admin->id]);
+        // TASK-1929 correctif 3 : les pages IA de l'admin d'Organization suivent le socle.
+        $this->allumerLeSocleIa($organization);
 
         return [$organization->fresh(), $admin];
     }
