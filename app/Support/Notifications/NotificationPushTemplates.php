@@ -37,7 +37,70 @@ final class NotificationPushTemplates
         'prenom' => 'prenom',
         'boucle' => 'loop',
         'nombre' => 'count',
+        'apercu' => 'preview',
+        'reaction' => 'reaction',
     ];
+
+    /**
+     * TASK-1931 C3 — les modeles dont le texte peut porter un APERCU du contenu
+     * (decision D1 de Cyril, 30/11 : nom, avatar et apercu autorises). Les
+     * autres ne le peuvent pas : l'apercu n'y a pas de source.
+     */
+    public const SLUGS_AVEC_APERCU = [
+        // TASK-1931 C5 — « Cyril a reagi 👍 a "..." » : l'apercu du message ET la reaction.
+        'conversation.private.reaction',
+        'loop.reaction.created',
+        'feed.post_reaction.created',
+        // TASK-1931 C2 — le debut du message prive (ou « Photo », « Message vocal »).
+        'conversation.private.received',
+        'conversation.private.received.grouped',
+        'loop.mention.created',
+        'loop.mention.created.all',
+        'loop.help_request.created',
+        'loop.event.created',
+        'loop.poll.created',
+        'loop.article.published',
+        'loop.dossier_file.uploaded',
+        'loop.dossier_file.uploaded.one',
+        'loop.roadmap_item.created',
+        'loop.roadmap_item.moved',
+        'loop.journal_entry.created',
+        'loop.watch_item.created',
+        // Les commentaires et l'annonce du Flux : le debut du commentaire.
+        'blog.comment.created',
+        'entraide.comment.created.request',
+        'entraide.comment.created.service',
+        'feed.post_comment.created',
+        'feed.post_mention.created',
+    ];
+
+    /** TASK-1931 C5 — les modeles dont le texte peut porter la reaction (l'emoji). */
+    public const SLUGS_AVEC_REACTION = [
+        'conversation.private.reaction',
+        'loop.reaction.created',
+        'feed.post_reaction.created',
+    ];
+
+    /**
+     * TASK-1931 C3 bis — les faits de Boucle qui se REGROUPENT (decision D4) :
+     * a partir de deux non lus de la meme cle dans la meme Boucle, un seul Push
+     * dit « 3 nouveautes » au lieu d'effacer le precedent sans le dire. Les
+     * demandes d'aide et les evenements, eux, s'empilent ; une mention est
+     * deja un fait distinct.
+     */
+    public const CLES_QUI_SE_REGROUPENT = [
+        'conversation.private.received',
+        'loop.poll.created',
+        'loop.article.published',
+        'loop.dossier_file.uploaded',
+        'loop.roadmap_item.created',
+        'loop.roadmap_item.moved',
+        'loop.journal_entry.created',
+        'loop.watch_item.created',
+    ];
+
+    /** Le slug du modele « regroupe » d'une cle : `loop.poll.created.grouped`. */
+    public const SUFFIXE_REGROUPE = '.grouped';
 
     /** Les objets d'ou l'envoi sait remonter a une Boucle. */
     public const OBJETS_DE_BOUCLE = [
@@ -56,12 +119,19 @@ final class NotificationPushTemplates
      */
     private const SLUGS = [
         'conversation.private.received' => 'conversation_private_received',
+        // TASK-1931 C2 — « 3 nouveaux messages » : une seule notification par conversation.
+        'conversation.private.received.grouped' => 'conversation_private_grouped',
+        // TASK-1931 C5 (decision D3) — on a reagi a mon message.
+        'conversation.private.reaction' => 'conversation_private_reaction',
 
         'loop.mention.created' => 'loop_mention_created',
         'loop.mention.created.all' => 'loop_mention_all_created',
         'loop.invitation' => 'loop_invitation',
         'loop.member_added' => 'loop_member_added',
         'loop.join_request.accepted' => 'loop_join_request_accepted',
+        // TASK-1931 C6 (decision D5) — les Push ouverts la ou une action est attendue.
+        'loop.join_request.created' => 'loop_join_request_created',
+        'loop.help_request.relay_pending' => 'loop_help_request_relay_pending',
         'loop.help_request.created' => 'loop_help_request_created',
         'loop.event.created' => 'loop_event_created',
         'loop.poll.created' => 'loop_poll_created',
@@ -72,6 +142,16 @@ final class NotificationPushTemplates
         'loop.roadmap_item.moved' => 'loop_roadmap_item_moved',
         'loop.journal_entry.created' => 'loop_journal_entry_created',
         'loop.watch_item.created' => 'loop_watch_item_created',
+        'loop.reaction.created' => 'loop_reaction_created',
+
+        // TASK-1931 C3 bis — « 3 nouveautes dans la Boucle » : un seul texte, sept slugs.
+        'loop.poll.created.grouped' => 'loop_activity_grouped',
+        'loop.article.published.grouped' => 'loop_activity_grouped',
+        'loop.dossier_file.uploaded.grouped' => 'loop_activity_grouped',
+        'loop.roadmap_item.created.grouped' => 'loop_activity_grouped',
+        'loop.roadmap_item.moved.grouped' => 'loop_activity_grouped',
+        'loop.journal_entry.created.grouped' => 'loop_activity_grouped',
+        'loop.watch_item.created.grouped' => 'loop_activity_grouped',
 
         'transaction.proposal_created' => 'transaction_proposal_created',
         'transaction.proposal_created.service' => 'transaction_proposal_created_service',
@@ -84,6 +164,7 @@ final class NotificationPushTemplates
 
         'feed.post_comment.created' => 'feed_post_comment_created',
         'feed.post_mention.created' => 'feed_post_mention_created',
+        'feed.post_reaction.created' => 'feed_post_reaction_created',
     ];
 
     /** @return list<string> */
@@ -142,11 +223,24 @@ final class NotificationPushTemplates
             $variables[] = 'boucle';
         }
 
-        if ($slug === self::SLUG_PLUSIEURS_FICHIERS) {
+        if ($slug === self::SLUG_PLUSIEURS_FICHIERS || self::estRegroupe($slug)) {
             $variables[] = 'nombre';
         }
 
+        if (in_array($slug, self::SLUGS_AVEC_APERCU, true)) {
+            $variables[] = 'apercu';
+        }
+
+        if (in_array($slug, self::SLUGS_AVEC_REACTION, true)) {
+            $variables[] = 'reaction';
+        }
+
         return $variables;
+    }
+
+    public static function estRegroupe(string $slug): bool
+    {
+        return str_ends_with($slug, self::SUFFIXE_REGROUPE);
     }
 
     /**
@@ -163,7 +257,7 @@ final class NotificationPushTemplates
         // Le nombre de fichiers est une PLURALISATION dans le fichier de
         // langue ; en base, chaque branche devient son propre modele.
         if (Lang::has($chemin.'.body_count', $locale)) {
-            $corps = $slug === self::SLUG_PLUSIEURS_FICHIERS
+            $corps = $slug === self::SLUG_PLUSIEURS_FICHIERS || self::estRegroupe($slug)
                 ? trans_choice($chemin.'.body_count', 2, ['count' => ':count'], $locale)
                 : trans_choice($chemin.'.body_count', 1, ['count' => ':count'], $locale);
         }
@@ -234,6 +328,8 @@ final class NotificationPushTemplates
             'prenom' => 'Patrick',
             'boucle' => __('admin.system_notification_example_loop', [], $locale),
             'nombre' => '3',
+            'apercu' => __('admin.system_notification_example_preview', [], $locale),
+            'reaction' => '👍',
         ];
     }
 

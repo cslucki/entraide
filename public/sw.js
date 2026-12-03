@@ -39,7 +39,7 @@
 // `isCacheableAsset()` plus bas) : sans ce bump, un navigateur ayant deja
 // installe la PWA locale AVANT ce correctif garderait indefiniment en cache
 // l'ancien manifest fige sur "BouclePro".
-const CACHE_NAME = 'bouclepro-v8';
+const CACHE_NAME = 'bouclepro-v9';
 
 // TASK-1740 — la version du Service Worker, pour la RENDRE OBSERVABLE.
 //
@@ -52,7 +52,7 @@ const CACHE_NAME = 'bouclepro-v8';
 // La page des reglages interroge cette valeur et l'affiche. Une version
 // absente ou ancienne dit alors, sans ambiguite, que le SW doit etre mis a
 // jour.
-const SW_VERSION = 'T1740-diag-3';
+const SW_VERSION = 'T1931-avatar-1';
 
 // `install` fait `cache.addAll(SHELL_ASSETS)`, et `addAll` est ATOMIQUE : une
 // seule URL en 404 fait echouer l'installation ENTIERE du Service Worker, donc
@@ -374,9 +374,26 @@ function afficherDepuisCharge(charge) {
     }
   }
 
+  // TASK-1931 C4 — l'avatar de l'auteur, quand la charge en porte un : il ne
+  // vaut QUE s'il est de NOTRE origine ET sur la route des avatars de Push ;
+  // tout le reste (autre origine, autre chemin, absence) garde l'icone de
+  // l'application. Android l'affiche ; l'iPhone garde l'icone de l'application.
+  let icone = '/brand/icon-192.png';
+
+  if (typeof charge.icon === 'string' && charge.icon !== '') {
+    try {
+      const avatar = new URL(charge.icon, self.location.origin);
+      if (avatar.origin === self.location.origin && avatar.pathname.indexOf('/push/avatar/') === 0) {
+        icone = avatar.href;
+      }
+    } catch (e) {
+      icone = '/brand/icon-192.png';
+    }
+  }
+
   return self.registration.showNotification(titre, {
     body: corps,
-    icon: '/brand/icon-192.png',
+    icon: icone,
     // Pas de `badge` : Android attend ici une silhouette MONOCHROME sur fond
     // transparent, qu'il peint en blanc dans la barre d'etat. Lui donner le
     // logo couleur 192 px produisait une barre d'etat VIDE — recette du 01/11 :

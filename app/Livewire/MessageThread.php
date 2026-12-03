@@ -1143,12 +1143,57 @@ class MessageThread extends Component
                 'reactionable_type' => Message::class,
                 'reaction_type' => $reactionType,
             ]);
+
+            $this->prevenirApresReaction($message, $transaction, $user);
         }
 
         // TASK-1846 — les trois branches ci-dessus changent toutes le
         // hachage de reactions de `pollFingerprint` : un seul point d'appel,
         // apres la decision, couvre ajout/suppression/changement de type.
         ConversationBroadcaster::diffuserApresCommit($message);
+    }
+
+    /**
+     * TASK-1931 C5 (decision D3 de Cyril, 30/11) — prevenir l'AUTEUR du message
+     * quand son interlocuteur y reagit, dans une discussion privee comme dans
+     * un echange d'entraide. Nouvelle reaction seulement, jamais la sienne.
+     * L'identite de l'evenement est (message, personne).
+     */
+    private function prevenirApresReaction(Message $message, Transaction $transaction, User $acteur): void
+    {
+        if ($message->sender_id === null || (string) $message->sender_id === (string) $acteur->id) {
+            return;
+        }
+
+        $destinataire = User::find($message->sender_id);
+
+        if ($destinataire === null
+            || ! in_array((string) $destinataire->id, [(string) $transaction->buyer_id, (string) $transaction->seller_id], true)
+            || (string) $destinataire->organization_id !== (string) $transaction->organization_id) {
+            return;
+        }
+
+        try {
+            app(\App\Support\Notifications\NotificationEmitter::class)->emit(
+                notificationKey: \App\Support\Notifications\NotificationCatalogue::CONVERSATION_PRIVATE_REACTION,
+                organization: (string) $transaction->organization_id,
+                recipient: $destinataire,
+                eventId: (string) \Ramsey\Uuid\Uuid::uuid5(
+                    \Ramsey\Uuid\Uuid::NAMESPACE_URL,
+                    'bouclepro:notification:'.\App\Support\Notifications\NotificationCatalogue::CONVERSATION_PRIVATE_REACTION.':'.$message->id.':'.$acteur->id,
+                ),
+                objectType: \App\Support\Notifications\NotificationCatalogue::OBJECT_TRANSACTION,
+                objectId: (string) $transaction->id,
+                actor: $acteur,
+            );
+        } catch (\App\Support\Notifications\NotificationEmissionConflict) {
+            // Cette personne a deja reagi (et deja notifie) a CE message.
+        } catch (\Throwable $echec) {
+            \Illuminate\Support\Facades\Log::warning('TASK-1931 notification de reaction de message non emise', [
+                'message_id' => $message->id,
+                'raison' => $echec->getMessage(),
+            ]);
+        }
     }
 
     private function storeImage($file): string

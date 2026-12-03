@@ -7,6 +7,7 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\SystemNotificationTemplate;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -63,19 +64,29 @@ use Illuminate\Support\Facades\Lang;
 final class NotificationPushText
 {
     /** Les seules variables qu'un texte de Push peut porter (regle 3). */
-    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count'];
+    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count', 'preview', 'reaction'];
+
+    /** L'apercu d'un contenu : assez pour dire de quoi il s'agit, bien en dessous des 255 caracteres du corps. */
+    private const LONGUEUR_APERCU = 90;
 
     /** Un nom tres long ne doit pas pousser l'action hors de l'ecran. */
     private const LONGUEUR_PRENOM = 40;
 
     private const LONGUEUR_BOUCLE = 60;
 
+    /** Combien de faits non lus se regroupent dans ce Push (TASK-1931 C3 bis) ; `null` hors regroupement. */
+    private ?int $regroupes = null;
+
+    /** Au-dela, un fait non lu est trop ancien pour etre « une nouveaute » de plus. */
+    private const FENETRE_REGROUPEMENT_HEURES = 24;
+
     /**
      * @return array{title: string, body: string}
      */
     public function pour(MemberNotification $notification): array
     {
-        $slug = $this->slug($notification);
+        $this->regroupes = null;
+        $slug = $this->slugRegroupe($notification) ?? $this->slug($notification);
 
         if ($slug !== null) {
             $texte = $this->depuisLaBase($notification, $slug) ?? $this->depuisLaLangue($notification, $slug);
@@ -143,7 +154,9 @@ final class NotificationPushText
         return match ($variable) {
             'prenom' => $this->prenomDeLActeur($notification),
             'boucle' => $this->nomDeBoucle($notification),
-            'nombre' => ($nombre = $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
+            'nombre' => ($nombre = $this->regroupes ?? $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
+            'apercu' => $this->apercu($notification),
+            'reaction' => $this->emojiDeLaReaction($notification),
             default => null,
         };
     }
@@ -187,7 +200,27 @@ final class NotificationPushText
             $variables['loop'] = $boucle;
         }
 
-        $nombre = Lang::has($chemin.'.body_count') ? $this->nombreDeFichiers($notification) : null;
+        if (str_contains($modeles, ':preview')) {
+            $apercu = $this->apercu($notification);
+
+            if ($apercu === null) {
+                return null;
+            }
+
+            $variables['preview'] = $apercu;
+        }
+
+        if (str_contains($modeles, ':reaction')) {
+            $emoji = $this->emojiDeLaReaction($notification);
+
+            if ($emoji === null) {
+                return null;
+            }
+
+            $variables['reaction'] = $emoji;
+        }
+
+        $nombre = Lang::has($chemin.'.body_count') ? ($this->regroupes ?? $this->nombreDeFichiers($notification)) : null;
 
         return [
             'title' => __($chemin.'.title', $variables),
@@ -195,6 +228,41 @@ final class NotificationPushText
                 ? trans_choice($chemin.'.body_count', $nombre, $variables + ['count' => $nombre])
                 : __($chemin.'.body', $variables),
         ];
+    }
+
+    /**
+     * TASK-1931 C3 bis — le slug « regroupe » quand AU MOINS DEUX faits de la
+     * meme cle, dans la meme Boucle, attendent d'etre lus : le Push dit « 3
+     * nouveautes » au lieu d'effacer le precedent sans le dire (decision D4).
+     *
+     * Le compte ne regarde que les faits non lus de la derniere journee, du
+     * meme destinataire et de la meme organisation. Rend `null` quand rien ne
+     * se regroupe, et le texte normal part.
+     */
+    private function slugRegroupe(MemberNotification $notification): ?string
+    {
+        $cle = (string) $notification->notification_key;
+
+        if (! in_array($cle, NotificationPushTemplates::CLES_QUI_SE_REGROUPENT, true) || $notification->object_id === null) {
+            return null;
+        }
+
+        $nombre = (int) DB::table('member_notifications')
+            ->where('organization_id', $notification->organization_id)
+            ->where('recipient_id', $notification->recipient_id)
+            ->where('notification_key', $cle)
+            ->where('object_id', $notification->object_id)
+            ->whereNull('read_at')
+            ->where('created_at', '>=', now()->subHours(self::FENETRE_REGROUPEMENT_HEURES))
+            ->count();
+
+        if ($nombre < 2) {
+            return null;
+        }
+
+        $this->regroupes = $nombre;
+
+        return $cle.NotificationPushTemplates::SUFFIXE_REGROUPE;
     }
 
     /**
@@ -301,6 +369,260 @@ final class NotificationPushText
             ->value('name'));
 
         return $nom === '' ? null : mb_strimwidth($nom, 0, self::LONGUEUR_BOUCLE, '…');
+    }
+
+    /**
+     * TASK-1931 C3 — l'APERCU du contenu d'un fait de Boucle : le debut du
+     * message, ou le titre de la demande, de l'evenement, du sondage, de
+     * l'article, de la veille, de l'action, de l'entree du Journal.
+     *
+     * Decision D1 de Cyril (30/11) : nom, avatar et apercu sont autorises dans
+     * un Push, sans interrupteur dans BouclePro (afficher ou non une
+     * notification sur l'ecran verrouille est le choix de chacun dans son
+     * telephone). Cela leve la regle « aucun extrait » de TASK-1920.
+     *
+     * Rend `null` au moindre doute — fait d'un autre type, ligne introuvable,
+     * tenant qui ne correspond pas, contenu vide — et le texte retombe alors
+     * sur le repli, jamais sur un texte a moitie rempli.
+     */
+    private function apercu(MemberNotification $notification): ?string
+    {
+        $cle = (string) $notification->notification_key;
+
+        // Les commentaires et l'annonce du Flux : l'objet est le commentaire
+        // (ou l'annonce), jamais un message de Boucle.
+        $table = match ($cle) {
+            NotificationCatalogue::BLOG_COMMENT_CREATED => ['blog_comments', 'content'],
+            NotificationCatalogue::ENTRAIDE_COMMENT_CREATED => ['entraide_comments', 'content'],
+            NotificationCatalogue::FEED_POST_COMMENT_CREATED => ['feed_post_comments', 'content'],
+            NotificationCatalogue::FEED_POST_MENTION_CREATED => ['feed_posts', 'content'],
+            default => null,
+        };
+
+        if ($cle === NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED) {
+            return $this->apercuDeMessagePrive($notification);
+        }
+
+        // TASK-1931 C5 — l'apercu de CE a quoi l'on a reagi.
+        if ($cle === NotificationCatalogue::CONVERSATION_PRIVATE_REACTION) {
+            return $this->apercuDuMessageReagi($notification);
+        }
+
+        if ($cle === NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED) {
+            return $this->nettoyer($this->titreDe('loop_messages', 'body', $notification->object_id, $notification->organization_id));
+        }
+
+        if ($cle === NotificationCatalogue::FEED_POST_REACTION_CREATED) {
+            return $this->nettoyer($this->titreDe('feed_posts', 'content', $notification->object_id, $notification->organization_id));
+        }
+
+        if ($table !== null) {
+            return $this->nettoyer($this->titreDe($table[0], $table[1], $notification->object_id, $notification->organization_id));
+        }
+
+        // La mention porte le message lui-meme (objet) ; les autres faits de
+        // Boucle portent le message de la carte dans `event_id`.
+        $messageId = $cle === NotificationCatalogue::LOOP_MENTION_CREATED
+            ? ($notification->object_type === NotificationCatalogue::OBJECT_LOOP_MESSAGE ? $notification->object_id : null)
+            : $notification->event_id;
+
+        if ($messageId === null) {
+            return null;
+        }
+
+        $message = DB::table('loop_messages')
+            ->where('id', $messageId)
+            ->where('organization_id', $notification->organization_id)
+            ->first(['body', 'metadata']);
+
+        if ($message === null) {
+            return null;
+        }
+
+        $donnees = $this->decoder($message->metadata);
+        $organisation = $notification->organization_id;
+
+        $texte = match ($cle) {
+            NotificationCatalogue::LOOP_MENTION_CREATED => (string) $message->body,
+            NotificationCatalogue::LOOP_HELP_REQUEST_CREATED => $this->titreDe('service_requests', 'title', $donnees['service_request_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_EVENT_CREATED => $this->apercuDEvenement($donnees),
+            NotificationCatalogue::LOOP_POLL_CREATED => (string) ($donnees['question'] ?? ''),
+            NotificationCatalogue::LOOP_ARTICLE_PUBLISHED => $this->titreDe('blog_posts', 'title', $donnees['blog_post_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_DOSSIER_FILE_UPLOADED => $this->apercuDeFichiers($donnees),
+            NotificationCatalogue::LOOP_ROADMAP_ITEM_CREATED,
+            NotificationCatalogue::LOOP_ROADMAP_ITEM_MOVED => $this->titreDe('loop_roadmap_items', 'title', $donnees['roadmap_item_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_JOURNAL_ENTRY_CREATED => $this->titreDe('loop_journal_entries', 'body', $donnees['journal_entry_id'] ?? null, $organisation),
+            NotificationCatalogue::LOOP_WATCH_ITEM_CREATED => $this->titreDe('loop_watch_items', 'subject', $donnees['watch_item_id'] ?? null, $organisation),
+            default => null,
+        };
+
+        return $this->nettoyer($texte);
+    }
+
+    /**
+     * TASK-1931 C2 — le dernier message de l'EXPEDITEUR dans la conversation
+     * (la notification ne garde pas l'id du message : son identifiant est un
+     * uuid5). Le nouveau Push remplace l'ancien dans la meme conversation,
+     * c'est le comportement de WhatsApp. Sans texte, la nature de la piece
+     * jointe : « 📷 Photo », « 🎤 Message vocal », « 🎬 Vidéo », « 📎 nom ».
+     */
+    private function apercuDeMessagePrive(MemberNotification $notification): ?string
+    {
+        if ($notification->object_id === null || $notification->actor_id === null) {
+            return null;
+        }
+
+        $message = DB::table('messages')
+            ->where('transaction_id', $notification->object_id)
+            ->where('organization_id', $notification->organization_id)
+            ->where('sender_id', $notification->actor_id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first(['body', 'image_path', 'file_path', 'file_name', 'file_mime', 'voice_duration']);
+
+        return $this->apercuDuMessage($message);
+    }
+
+    /** Le texte du message, ou la nature de sa piece jointe. */
+    private function apercuDuMessage(?object $message): ?string
+    {
+        if ($message === null) {
+            return null;
+        }
+
+        $texte = $this->nettoyer((string) $message->body);
+
+        if ($texte !== null) {
+            return $texte;
+        }
+
+        $media = match (true) {
+            $message->voice_duration !== null => __('notifications.push_media_voice'),
+            $message->image_path !== null => __('notifications.push_media_photo'),
+            $message->file_path !== null && str_starts_with((string) $message->file_mime, 'video/') => __('notifications.push_media_video'),
+            $message->file_path !== null => __('notifications.push_media_file', ['name' => (string) ($message->file_name ?: '')]),
+            default => null,
+        };
+
+        return $media === null ? null : $this->nettoyer($media);
+    }
+
+    /**
+     * TASK-1931 C5 — le type de reaction (et donc l'emoji) que l'ACTEUR a posee
+     * sur l'objet de la notification : le message de Boucle, l'annonce du Flux,
+     * ou, dans une conversation, le message le plus recemment reagi par lui.
+     */
+    private function emojiDeLaReaction(MemberNotification $notification): ?string
+    {
+        $reaction = $this->derniereReaction($notification);
+
+        return $reaction === null ? null : (\App\Models\Reaction::emojiMap()[$reaction->reaction_type] ?? null);
+    }
+
+    private function derniereReaction(MemberNotification $notification): ?object
+    {
+        if ($notification->actor_id === null || $notification->object_id === null) {
+            return null;
+        }
+
+        $requete = DB::table('reactions')
+            ->where('organization_id', $notification->organization_id)
+            ->where('user_id', $notification->actor_id);
+
+        match ($notification->object_type) {
+            NotificationCatalogue::OBJECT_LOOP_MESSAGE => $requete
+                ->where('reactionable_type', \App\Models\LoopMessage::class)
+                ->where('reactionable_id', $notification->object_id),
+            NotificationCatalogue::OBJECT_FEED_POST => $requete
+                ->where('reactionable_type', \App\Models\FeedPost::class)
+                ->where('reactionable_id', $notification->object_id),
+            NotificationCatalogue::OBJECT_TRANSACTION => $requete
+                ->where('reactionable_type', \App\Models\Message::class)
+                ->whereIn('reactionable_id', DB::table('messages')->where('transaction_id', $notification->object_id)->select('id')),
+            default => $requete->whereRaw('1 = 0'),
+        };
+
+        return $requete->orderByDesc('created_at')->orderByDesc('id')->first(['reaction_type', 'reactionable_id']);
+    }
+
+    /** Dans une conversation : le message auquel l'acteur a reagi en dernier. */
+    private function apercuDuMessageReagi(MemberNotification $notification): ?string
+    {
+        $reaction = $this->derniereReaction($notification);
+
+        if ($reaction === null) {
+            return null;
+        }
+
+        return $this->apercuDuMessage(DB::table('messages')
+            ->where('id', $reaction->reactionable_id)
+            ->where('organization_id', $notification->organization_id)
+            ->first(['body', 'image_path', 'file_path', 'file_name', 'file_mime', 'voice_duration']));
+    }
+
+    private function titreDe(string $table, string $colonne, mixed $id, mixed $organisation): ?string
+    {
+        if (! is_string($id) || $id === '') {
+            return null;
+        }
+
+        $valeur = DB::table($table)->where('id', $id)->where('organization_id', $organisation)->value($colonne);
+
+        return $valeur === null ? null : (string) $valeur;
+    }
+
+    /** « Titre · 10 déc. » : le titre suffit souvent pour savoir si l'on est concerne, la date aussi. */
+    private function apercuDEvenement(array $donnees): ?string
+    {
+        $titre = trim((string) ($donnees['title'] ?? ''));
+
+        if ($titre === '') {
+            return null;
+        }
+
+        $debut = $donnees['starts_at'] ?? null;
+
+        if (is_string($debut) && $debut !== '') {
+            try {
+                return $titre.' · '.Carbon::parse($debut)->locale(app()->getLocale())->isoFormat('D MMM');
+            } catch (\Throwable) {
+                return $titre;
+            }
+        }
+
+        return $titre;
+    }
+
+    /** Le nom du premier fichier, puis « … » s'il y en a d'autres. */
+    private function apercuDeFichiers(array $donnees): ?string
+    {
+        $fichiers = array_values(array_filter((array) ($donnees['files'] ?? []), 'is_string'));
+
+        if ($fichiers === []) {
+            return null;
+        }
+
+        return $fichiers[0].(count($fichiers) > 1 ? ' …' : '');
+    }
+
+    /**
+     * Du texte lisible sur une ligne de notification : sans balise, sans
+     * marque Markdown ni lien, espaces ramenes a un, borne a
+     * {@see self::LONGUEUR_APERCU} caracteres.
+     */
+    private function nettoyer(?string $texte): ?string
+    {
+        if ($texte === null) {
+            return null;
+        }
+
+        $texte = strip_tags($texte);
+        $texte = (string) preg_replace('/!?\[([^\]]*)\]\([^)]*\)/u', '$1', $texte);
+        $texte = (string) preg_replace('/[*`]+|~~/u', '', $texte);
+        $texte = (string) preg_replace('/^[#>\s]+/u', '', $texte);
+        $texte = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($texte, ENT_QUOTES | ENT_HTML5)));
+
+        return $texte === '' ? null : mb_strimwidth($texte, 0, self::LONGUEUR_APERCU, '…');
     }
 
     private function estUneMentionCollective(MemberNotification $notification): bool

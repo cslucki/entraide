@@ -94,7 +94,7 @@ return [
     // restent GENERIQUES : ils servent de repli quand l'acteur est absent ou
     // desactive. Le livreur en decide — voir `NotificationPushText`.
     'push_title_fallback' => 'BouclePro',
-    'push_body_generic' => 'Touchez pour voir.',
+    'push_body_generic' => 'Touche pour voir.',
     /*
      * TASK-1744 — un CORPS par evenement.
      *
@@ -108,19 +108,19 @@ return [
      * met son NOM a la place, qui est ce que la personne cherche.
      */
     'push_body' => [
-        'loop_poll_created' => 'Ouvrez BouclePro pour voter.',
-        'loop_article_published' => 'Ouvrez BouclePro pour lire l\'article.',
-        'loop_dossier_file_uploaded' => 'Ouvrez BouclePro pour voir les fichiers.',
-        'loop_roadmap_item_created' => 'Ouvrez BouclePro pour voir la Roadmap.',
-        'loop_roadmap_item_moved' => 'Ouvrez BouclePro pour voir la Roadmap.',
-        'loop_journal_entry_created' => 'Ouvrez BouclePro pour lire le Journal.',
+        'loop_poll_created' => 'Ouvre BouclePro pour voter.',
+        'loop_article_published' => 'Ouvre BouclePro pour lire l\'article.',
+        'loop_dossier_file_uploaded' => 'Ouvre BouclePro pour voir les fichiers.',
+        'loop_roadmap_item_created' => 'Ouvre BouclePro pour voir la Roadmap.',
+        'loop_roadmap_item_moved' => 'Ouvre BouclePro pour voir la Roadmap.',
+        'loop_journal_entry_created' => 'Ouvre BouclePro pour lire le Journal.',
         // TASK-1879
-        'loop_watch_item_created' => 'Ouvrez BouclePro pour lire la veille.',
-        'loop_mention_created' => 'Ouvrez BouclePro pour lire le message.',
-        'loop_invitation' => 'Ouvrez BouclePro pour répondre.',
-        'loop_member_added' => 'Vous pouvez maintenant y participer.',
-        'loop_join_request_accepted' => 'Vous pouvez maintenant y participer.',
-        'blog_comment_created' => 'Ouvrez l’article pour lire le commentaire.',
+        'loop_watch_item_created' => 'Ouvre BouclePro pour lire la veille.',
+        'loop_mention_created' => 'Ouvre BouclePro pour lire le message.',
+        'loop_invitation' => 'Ouvre BouclePro pour répondre.',
+        'loop_member_added' => 'Tu peux maintenant y participer.',
+        'loop_join_request_accepted' => 'Tu peux maintenant y participer.',
+        'blog_comment_created' => 'Ouvre l’article pour lire le commentaire.',
         // TASK-1786 — GENERIQUE a dessein. Le CDC T1786 §9 proposait « Marie a
         // commente votre proposition d'entraide » ; la doctrine du depot, posee
         // par le CDC notifications §6.4/6.5 et redite dans
@@ -128,75 +128,86 @@ return [
         // un ECRAN VERROUILLE, et nommer la personne y exposerait l'entraide de
         // quelqu'un a qui passe devant le telephone. Le fait se raconte en
         // entier dans `keys_named`, qui n'est lisible qu'authentifie.
-        'entraide_comment_created' => 'Ouvrez BouclePro pour lire la suggestion.',
-        'blog_co_author_added' => 'Ouvrez l’article pour commencer.',
-        'blog_todo_assigned' => 'Ouvrez l’article pour voir la tâche.',
+        'entraide_comment_created' => 'Ouvre BouclePro pour lire la suggestion.',
+        'blog_co_author_added' => 'Ouvre l’article pour commencer.',
+        'blog_todo_assigned' => 'Ouvre l’article pour voir la tâche.',
 
         // TASK-1747 — ne nomme NI la Boucle NI la personne : une demande
         // d'aide peut etre posee dans une Boucle privee, et le corps d'un
         // Push s'affiche sur un ecran verrouille.
-        'loop_help_request_created' => 'Ouvrez BouclePro pour voir si vous pouvez aider.',
+        'loop_help_request_created' => 'Ouvre BouclePro pour voir si tu peux aider.',
 
         // TASK-1751 — ni la personne, ni le titre de l'annonce.
-        'transaction_proposal_created' => 'Ouvrez BouclePro pour voir la proposition.',
+        'transaction_proposal_created' => 'Ouvre BouclePro pour voir la proposition.',
         // TASK-1885 C5 — ecran verrouille : ni nom, ni extrait.
-        'conversation_private_received' => 'Ouvrez BouclePro pour lire la conversation.',
+        'conversation_private_received' => 'Ouvre BouclePro pour lire la conversation.',
+        // TASK-1931 C5 — repli sans acteur.
+        'conversation_private_reaction' => 'Ouvre BouclePro pour voir.',
+        'loop_reaction_created' => 'Ouvre BouclePro pour voir.',
+        'loop_join_request_created' => 'Ouvre BouclePro pour répondre.',
+        'loop_help_request_relay_pending' => 'Ouvre BouclePro pour la valider.',
+        'feed_post_reaction_created' => 'Ouvre le Flux pour voir.',
 
         // TASK-1802 — ni la Boucle ni l'Evenement : un Push s'affiche sur un
         // ecran VERROUILLE, et la Boucle peut etre privee.
-        'loop_event_created' => 'Ouvrez BouclePro pour voir les details.',
+        'loop_event_created' => 'Ouvre BouclePro pour voir les details.',
 
         // TASK-1810 — ni la personne, ni le contexte de l'item : un Push
         // s'affiche sur un ecran VERROUILLE, meme doctrine que ses voisines.
-        'feed_post_comment_created' => 'Ouvrez le Flux pour lire le commentaire.',
-        'feed_post_mention_created' => 'Ouvrez le Flux pour lire l’annonce.',
+        'feed_post_comment_created' => 'Ouvre le Flux pour lire le commentaire.',
+        'feed_post_mention_created' => 'Ouvre le Flux pour lire l’annonce.',
     ],
 
     'push_title' => [
-        'loop_poll_created' => 'Un nouveau sondage dans votre Boucle',
-        'loop_article_published' => 'Un nouvel article dans votre Boucle',
-        'loop_dossier_file_uploaded' => 'Nouveaux fichiers dans votre Boucle',
+        'loop_poll_created' => 'Un nouveau sondage dans ta Boucle',
+        'loop_article_published' => 'Un nouvel article dans ta Boucle',
+        'loop_dossier_file_uploaded' => 'Nouveaux fichiers dans ta Boucle',
         'loop_roadmap_item_created' => 'Une nouvelle action dans la Roadmap',
         'loop_roadmap_item_moved' => 'Une action de la Roadmap avance',
         'loop_journal_entry_created' => 'Une nouvelle entrée dans le Journal',
         // TASK-1879
-        'loop_watch_item_created' => 'Une nouvelle veille dans votre Boucle',
+        'loop_watch_item_created' => 'Une nouvelle veille dans ta Boucle',
         // TASK-1772 — texte GENERIQUE (repli de `push_named`, TASK-1920) :
         // le corps porte le nom de la Boucle quand elle est connue.
-        'loop_mention_created' => 'On vous a mentionné',
-        'loop_invitation' => 'Une invitation vous attend',
+        'loop_mention_created' => 'On t’a mentionné',
+        'loop_invitation' => 'Une invitation t’attend',
 
         // TASK-1751 — ni le nom de la personne, ni le titre de l'annonce :
         // ce texte s'affiche sur un écran VERROUILLÉ (CDC §6.4/6.5).
-        'transaction_proposal_created' => 'On répond à votre demande d’aide',
-        'conversation_private_received' => 'Vous avez reçu un message privé',
-        'loop_member_added' => 'Vous avez rejoint une Boucle',
-        'loop_join_request_accepted' => 'Votre demande a été acceptée',
+        'transaction_proposal_created' => 'On répond à ta demande d’aide',
+        'conversation_private_received' => 'Tu as reçu un message privé',
+        'conversation_private_reaction' => 'Quelqu’un a réagi à ton message',
+        'loop_reaction_created' => 'Quelqu’un a réagi à ton message',
+        'loop_join_request_created' => 'Une demande pour rejoindre ta Boucle',
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend ta validation',
+        'feed_post_reaction_created' => 'Quelqu’un a réagi à ton annonce',
+        'loop_member_added' => 'Tu as rejoint une Boucle',
+        'loop_join_request_accepted' => 'Ta demande a été acceptée',
 
         // TASK-1744 — la quatrième clé ouverte au Push. Le titre ne nomme pas
         // l'article : un brouillon co-écrit n'a aucune raison de s'afficher
         // devant n'importe qui.
-        'blog_comment_created' => 'Un nouveau commentaire sur votre article',
-        'blog_co_author_added' => 'On vous associe à un article',
-        'blog_todo_assigned' => 'Une tâche vous est confiée',
+        'blog_comment_created' => 'Un nouveau commentaire sur ton article',
+        'blog_co_author_added' => 'On t’associe à un article',
+        'blog_todo_assigned' => 'Une tâche t’est confiée',
 
         // TASK-1786 — le titre exact du CDC §9, qui ne nomme ni la personne ni
         // l'annonce : il est donc compatible avec l'ecran verrouille.
-        'entraide_comment_created' => 'Nouvelle suggestion sur votre entraide',
+        'entraide_comment_created' => 'Nouvelle suggestion sur ton entraide',
 
         // TASK-1747 — le canal est ETEINT par defaut, mais le libelle doit
         // exister : la garde de coherence l'exige des qu'un canal est
         // declare, et l'oublier ferait rougir le jour de l'ouverture.
-        'loop_help_request_created' => 'Une demande d’aide dans votre Boucle',
+        'loop_help_request_created' => 'Une demande d’aide dans ta Boucle',
 
         // TASK-1802 — meme doctrine que sa voisine ci-dessus : ni la Boucle,
         // ni l'Evenement, un Push s'affichant sur un ecran verrouille.
-        'loop_event_created' => 'Un nouvel évènement dans votre Boucle',
+        'loop_event_created' => 'Un nouvel évènement dans ta Boucle',
 
         // TASK-1810 — meme doctrine : ni la personne, ni le contexte de
         // l'item, sur un ecran verrouille.
         'feed_post_comment_created' => 'Nouveau commentaire sur le Flux',
-        'feed_post_mention_created' => 'On vous a identifié sur le Flux',
+        'feed_post_mention_created' => 'On t’a identifié sur le Flux',
     ],
 
     /*
@@ -210,39 +221,57 @@ return [
      * fait retomber le Push sur `push_title` / `push_body`.
      */
     'push_named' => [
-        'conversation_private_received' => ['title' => ':prenom', 'body' => 'Nouveau message'],
-        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => 'Vous a mentionné'],
+        'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
+        // TASK-1931 C5 (decision D3) — « Cyril a réagi 👍 à « … » ».
+        'conversation_private_reaction' => ['title' => ':prenom', 'body' => 'A réagi :reaction à « :preview »'],
+        'loop_reaction_created' => ['title' => ':prenom · :loop', 'body' => 'A réagi :reaction à « :preview »'],
+        'loop_join_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande à rejoindre ta Boucle'],
+        'loop_help_request_relay_pending' => ['title' => ':prenom · :loop', 'body' => 'Demande d’aide à valider'],
+        'feed_post_reaction_created' => ['title' => ':prenom', 'body' => 'A réagi :reaction à ton annonce : « :preview »'],
+        // TASK-1931 C2 — au moins deux messages non lus dans la meme conversation.
+        'conversation_private_grouped' => [
+            'title' => ':prenom',
+            'body' => ':count nouveaux messages : :preview',
+            'body_count' => '{1} :count nouveau message : :preview|[2,*] :count nouveaux messages : :preview',
+        ],
+        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => ':preview'],
         // TASK-1797 — mention collective : personne n'a ete appele nommement.
-        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'A mentionné tous les membres'],
-        'loop_invitation' => ['title' => ':prenom vous invite dans « :loop »', 'body' => 'Touchez pour répondre.'],
-        'loop_member_added' => ['title' => ':prenom vous a ajouté à « :loop »', 'body' => 'Vous pouvez maintenant y participer.'],
-        'loop_join_request_accepted' => ['title' => 'Bienvenue dans « :loop »', 'body' => ':prenom a accepté votre demande.'],
+        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'À tous : :preview'],
+        'loop_invitation' => ['title' => ':prenom t’invite dans « :loop »', 'body' => 'Touche pour répondre.'],
+        'loop_member_added' => ['title' => ':prenom t’a ajouté à « :loop »', 'body' => 'Tu peux maintenant y participer.'],
+        'loop_join_request_accepted' => ['title' => 'Bienvenue dans « :loop »', 'body' => ':prenom a accepté ta demande.'],
         // Reponse a une DEMANDE : la personne offre son aide.
-        'transaction_proposal_created' => ['title' => ':prenom peut vous aider', 'body' => 'Touchez pour voir sa proposition.'],
+        'transaction_proposal_created' => ['title' => ':prenom peut t’aider', 'body' => 'Touche pour voir sa proposition.'],
         // Reponse a une PROPOSITION : la personne sollicite la votre.
-        'transaction_proposal_created_service' => ['title' => ':prenom répond à votre proposition d’aide', 'body' => 'Touchez pour voir sa demande.'],
-        'entraide_comment_created_request' => ['title' => ':prenom a commenté votre demande d’aide', 'body' => 'Touchez pour lire.'],
-        'entraide_comment_created_service' => ['title' => ':prenom a commenté votre proposition d’aide', 'body' => 'Touchez pour lire.'],
-        'blog_comment_created' => ['title' => ':prenom a commenté votre article', 'body' => 'Touchez pour lire.'],
-        'blog_co_author_added' => ['title' => ':prenom vous invite à co-écrire un article', 'body' => 'Touchez pour commencer.'],
+        'transaction_proposal_created_service' => ['title' => ':prenom répond à ta proposition d’aide', 'body' => 'Touche pour voir sa demande.'],
+        'entraide_comment_created_request' => ['title' => ':prenom a commenté ta demande d’aide', 'body' => ':preview'],
+        'entraide_comment_created_service' => ['title' => ':prenom a commenté ta proposition d’aide', 'body' => ':preview'],
+        'blog_comment_created' => ['title' => ':prenom a commenté ton article', 'body' => ':preview'],
+        'blog_co_author_added' => ['title' => ':prenom t’invite à co-écrire un article', 'body' => 'Touche pour commencer.'],
         // Canal Push ferme pour cette cle a ce jour : le texte est pret.
-        'blog_todo_assigned' => ['title' => ':prenom vous confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
-        'feed_post_comment_created' => ['title' => ':prenom a commenté votre publication', 'body' => 'Touchez pour lire.'],
-        'feed_post_mention_created' => ['title' => ':prenom vous a identifié dans le Flux', 'body' => 'Touchez pour voir.'],
-        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide'],
-        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement'],
-        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage'],
-        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Publie un article'],
+        'blog_todo_assigned' => ['title' => ':prenom te confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
+        'feed_post_comment_created' => ['title' => ':prenom a commenté ta publication', 'body' => ':preview'],
+        'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => ':preview'],
+        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide : :preview'],
+        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement : :preview'],
+        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage : :preview'],
+        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Publie un article : :preview'],
         // Un NOMBRE est permis, jamais un nom de fichier.
         'loop_dossier_file_uploaded' => [
             'title' => ':prenom · :loop',
-            'body' => 'A déposé des fichiers',
-            'body_count' => '{1} A déposé un fichier|[2,*] A déposé :count fichiers',
+            'body' => 'A déposé des fichiers : :preview',
+            'body_count' => '{1} A déposé un fichier : :preview|[2,*] A déposé :count fichiers : :preview',
         ],
-        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Ajoute une action'],
-        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action'],
-        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal'],
-        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille'],
+        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Ajoute une action : :preview'],
+        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Fait avancer une action : :preview'],
+        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Écrit dans le Journal : :preview'],
+        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Partage une veille : :preview'],
+        // TASK-1931 C3 bis — au moins deux faits de la meme cle non lus dans la meme Boucle.
+        'loop_activity_grouped' => [
+            'title' => ':loop',
+            'body' => ':count nouveautés',
+            'body_count' => '{1} :count nouveauté|[2,*] :count nouveautés',
+        ],
     ],
 
     'keys' => [
@@ -285,6 +314,8 @@ return [
         'transaction_proposal_created' => 'Quelqu’un répond à ta demande ou proposition d’aide',
         // TASK-1885 C5 — libelle du reglage demande par Cyril.
         'conversation_private_received' => 'Recevoir un message privé',
+        'conversation_private_reaction' => 'Une réaction à ton message privé',
+        'loop_reaction_created' => 'Une réaction à ton message dans une Boucle',
 
         // TASK-1381 — deux libellés, parce que ce sont deux faits. Le membre
         // doit savoir ce qui lui est arrivé sans avoir à ouvrir quoi que ce soit.
@@ -351,6 +382,8 @@ return [
         'transaction_proposal_created' => ':prenom répond à « :titre » — :temps',
         // TASK-1885 C5 — nomme UNIQUEMENT ici (Centre authentifie).
         'conversation_private_received' => ':prenom t’a envoyé un message privé',
+        'conversation_private_reaction' => ':prenom a réagi à ton message',
+        'loop_reaction_created' => ':prenom a réagi à ton message',
         // TASK-1786 — nommee UNIQUEMENT ici, meme doctrine que ses voisines : le
         // Centre est derriere l'authentification. C'est le texte du CDC §7, et
         // `:type` porte « proposition d'entraide » ou « demande d'aide », resolu
@@ -603,6 +636,11 @@ return [
     // administrables n'ont pas de conditionnelle). Le lien de connexion est
     // du texte ici, pas un `<a>` : c'est la ligne d'action dediee
     // (« Ouvrir la Boucle ») qui porte le lien cliquable.
+    // TASK-1931 C2 — l'apercu d'un message sans texte : la nature de la piece jointe.
+    'push_media_photo' => '📷 Photo',
+    'push_media_voice' => '🎤 Message vocal',
+    'push_media_video' => '🎬 Vidéo',
+    'push_media_file' => '📎 :name',
     'loop_event_email_description_empty' => '(pas de description)',
     'loop_event_email_practical_online' => 'En ligne — lien de connexion : :url',
     'loop_event_email_practical_hybrid' => 'Hybride — sur place : :location, ou en ligne : :url',
