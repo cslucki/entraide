@@ -1894,4 +1894,35 @@ class LoopChatTest extends TestCase
             ->assertDontSee('javascript:')
             ->assertDontSee('<script>');
     }
+
+    /* ---------- TASK-1931 C5 : prevenir l'auteur d'une reaction ---------- */
+
+    public function test_reagir_au_message_d_un_autre_previent_son_auteur_une_seule_fois(): void
+    {
+        $auteur = User::factory()->create(['organization_id' => $this->organization->id]);
+        $this->service->addMember($this->loop, $auteur);
+        $msg = LoopMessage::create(['loop_id' => $this->loop->id, 'sender_id' => $auteur->id, 'body' => 'On garde jeudi ?', 'type' => 'user']);
+        $cle = \App\Support\Notifications\NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED;
+
+        $reagir = fn () => Livewire::actingAs($this->member)->test(LoopChat::class, ['loop' => $this->loop])->call('toggleReaction', $msg->id, 'thumbs_up');
+
+        $reagir();
+        $notification = \App\Models\MemberNotification::query()->where('notification_key', $cle)->firstOrFail();
+        $this->assertSame((string) $auteur->id, (string) $notification->recipient_id);
+        $this->assertSame((string) $this->member->id, (string) $notification->actor_id);
+        $this->assertSame((string) $msg->id, (string) $notification->object_id);
+
+        $reagir(); // retire sa reaction
+        $reagir(); // la remet : meme fait, pas de seconde notification
+        $this->assertSame(1, \App\Models\MemberNotification::query()->where('notification_key', $cle)->count());
+    }
+
+    public function test_reagir_a_son_propre_message_ne_previent_personne(): void
+    {
+        $msg = LoopMessage::create(['loop_id' => $this->loop->id, 'sender_id' => $this->member->id, 'body' => 'Mon message', 'type' => 'user']);
+
+        Livewire::actingAs($this->member)->test(LoopChat::class, ['loop' => $this->loop])->call('toggleReaction', $msg->id, 'heart');
+
+        $this->assertSame(0, \App\Models\MemberNotification::query()->where('notification_key', \App\Support\Notifications\NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED)->count());
+    }
 }

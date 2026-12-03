@@ -193,10 +193,12 @@ class TASK1810FeedCommentReactionNotificationTest extends TestCase
         $this->assertSame((string) $this->auteur->id, (string) $notification->recipient_id);
         $this->assertSame(NotificationCatalogue::FEED_POST_REACTION_CREATED, $notification->notification_key);
 
+        // TASK-1931 C5 (decision D3 de Cyril) — le Flux suit la regle de la
+        // Boucle et de la messagerie : un Web Push reglable, JAMAIS d'email.
         $this->assertSame(
             0,
-            DB::table('member_notification_deliveries')->where('notification_id', $notification->id)->count(),
-            'Une reaction ne doit planifier AUCUNE livraison asynchrone (ni email, ni web push).'
+            DB::table('member_notification_deliveries')->where('notification_id', $notification->id)->where('channel', '!=', NotificationCatalogue::CHANNEL_WEB_PUSH)->count(),
+            'Une reaction ne doit planifier AUCUN email.'
         );
     }
 

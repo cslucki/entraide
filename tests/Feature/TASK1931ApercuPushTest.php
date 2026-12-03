@@ -356,4 +356,44 @@ class TASK1931ApercuPushTest extends TestCase
         // Une seule notification par conversation : meme etiquette.
         $this->assertSame(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED.':'.$echange->id, $this->etiquette($seconde));
     }
+
+    public function test_une_reaction_dit_l_emoji_et_l_apercu_de_ce_a_quoi_on_a_reagi(): void
+    {
+        $message = $this->message(corps: 'On garde la réunion de jeudi');
+        \App\Models\Reaction::query()->create(['organization_id' => $this->org->id, 'user_id' => $this->patrick->id, 'reactionable_id' => $message->id, 'reactionable_type' => \App\Models\LoopMessage::class, 'reaction_type' => 'thumbs_up']);
+
+        $texte = $this->texte($this->notification(NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED, $message->id, $message->id));
+
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'A réagi 👍 à « On garde la réunion de jeudi »'], $texte);
+
+        app()->setLocale('en');
+        $this->assertSame('Reacted 👍 to “On garde la réunion de jeudi”', $this->texte($this->notification(NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED, $message->id, (string) Str::uuid()))['body']);
+    }
+
+    public function test_une_reaction_dans_une_conversation_dit_le_dernier_message_reagi(): void
+    {
+        $echange = Transaction::factory()->create(['organization_id' => $this->org->id, 'buyer_id' => $this->patrick->id, 'seller_id' => $this->destinataire->id]);
+        $vieux = $this->messagePrive($echange, ['sender_id' => $this->destinataire->id, 'body' => 'Un ancien message']);
+        $recent = $this->messagePrive($echange, ['sender_id' => $this->destinataire->id, 'body' => 'Je passe demain']);
+        foreach ([[$vieux, 'heart', now()->subMinute()], [$recent, 'thanks', now()]] as [$m, $type, $quand]) {
+            \App\Models\Reaction::query()->create(['organization_id' => $this->org->id, 'user_id' => $this->patrick->id, 'reactionable_id' => $m->id, 'reactionable_type' => Message::class, 'reaction_type' => $type, 'created_at' => $quand]);
+        }
+
+        $texte = $this->texte($this->notification(NotificationCatalogue::CONVERSATION_PRIVATE_REACTION, $echange->id, null));
+
+        $this->assertSame(['title' => 'Patrick', 'body' => 'A réagi 🙏 à « Je passe demain »'], $texte);
+    }
+
+    public function test_les_trois_modeles_de_reaction_existent_et_portent_les_variables_permises(): void
+    {
+        foreach (NotificationPushTemplates::SLUGS_AVEC_REACTION as $slug) {
+            $this->assertContains('reaction', NotificationPushTemplates::variablesPermises($slug), $slug);
+            $this->assertContains('apercu', NotificationPushTemplates::variablesPermises($slug), $slug);
+            foreach (['fr', 'en'] as $locale) {
+                $this->assertStringContainsString('{{ reaction }}', SystemNotificationTemplate::query()->whereNull('organization_id')
+                    ->where('slug', $slug)->where('locale', $locale)->value('body'), $slug.' '.$locale);
+            }
+        }
+        $this->assertTrue(NotificationPushTemplates::pushOuvert('feed.post_reaction.created'), 'le Flux gagne un Push réglable');
+    }
 }

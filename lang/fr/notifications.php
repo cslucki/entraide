@@ -141,6 +141,10 @@ return [
         'transaction_proposal_created' => 'Ouvre BouclePro pour voir la proposition.',
         // TASK-1885 C5 — ecran verrouille : ni nom, ni extrait.
         'conversation_private_received' => 'Ouvre BouclePro pour lire la conversation.',
+        // TASK-1931 C5 — repli sans acteur.
+        'conversation_private_reaction' => 'Ouvre BouclePro pour voir.',
+        'loop_reaction_created' => 'Ouvre BouclePro pour voir.',
+        'feed_post_reaction_created' => 'Ouvre le Flux pour voir.',
 
         // TASK-1802 — ni la Boucle ni l'Evenement : un Push s'affiche sur un
         // ecran VERROUILLE, et la Boucle peut etre privee.
@@ -170,6 +174,9 @@ return [
         // ce texte s'affiche sur un écran VERROUILLÉ (CDC §6.4/6.5).
         'transaction_proposal_created' => 'On répond à ta demande d’aide',
         'conversation_private_received' => 'Tu as reçu un message privé',
+        'conversation_private_reaction' => 'Quelqu’un a réagi à ton message',
+        'loop_reaction_created' => 'Quelqu’un a réagi à ton message',
+        'feed_post_reaction_created' => 'Quelqu’un a réagi à ton annonce',
         'loop_member_added' => 'Tu as rejoint une Boucle',
         'loop_join_request_accepted' => 'Ta demande a été acceptée',
 
@@ -211,6 +218,10 @@ return [
      */
     'push_named' => [
         'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
+        // TASK-1931 C5 (decision D3) — « Cyril a réagi 👍 à « … » ».
+        'conversation_private_reaction' => ['title' => ':prenom', 'body' => 'A réagi :reaction à « :preview »'],
+        'loop_reaction_created' => ['title' => ':prenom · :loop', 'body' => 'A réagi :reaction à « :preview »'],
+        'feed_post_reaction_created' => ['title' => ':prenom', 'body' => 'A réagi :reaction à ton annonce : « :preview »'],
         // TASK-1931 C2 — au moins deux messages non lus dans la meme conversation.
         'conversation_private_grouped' => [
             'title' => ':prenom',
@@ -297,6 +308,8 @@ return [
         'transaction_proposal_created' => 'Quelqu’un répond à ta demande ou proposition d’aide',
         // TASK-1885 C5 — libelle du reglage demande par Cyril.
         'conversation_private_received' => 'Recevoir un message privé',
+        'conversation_private_reaction' => 'Une réaction à ton message privé',
+        'loop_reaction_created' => 'Une réaction à ton message dans une Boucle',
 
         // TASK-1381 — deux libellés, parce que ce sont deux faits. Le membre
         // doit savoir ce qui lui est arrivé sans avoir à ouvrir quoi que ce soit.
@@ -363,6 +376,8 @@ return [
         'transaction_proposal_created' => ':prenom répond à « :titre » — :temps',
         // TASK-1885 C5 — nomme UNIQUEMENT ici (Centre authentifie).
         'conversation_private_received' => ':prenom t’a envoyé un message privé',
+        'conversation_private_reaction' => ':prenom a réagi à ton message',
+        'loop_reaction_created' => ':prenom a réagi à ton message',
         // TASK-1786 — nommee UNIQUEMENT ici, meme doctrine que ses voisines : le
         // Centre est derriere l'authentification. C'est le texte du CDC §7, et
         // `:type` porte « proposition d'entraide » ou « demande d'aide », resolu

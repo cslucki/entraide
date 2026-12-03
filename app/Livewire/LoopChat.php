@@ -3899,6 +3899,53 @@ class LoopChat extends Component
                 'reactionable_type' => LoopMessage::class,
                 'reaction_type' => $reactionType,
             ]);
+
+            $this->prevenirApresReaction($message, $user);
+        }
+    }
+
+    /**
+     * TASK-1931 C5 (decision D3 de Cyril, 30/11) — prevenir l'AUTEUR du message
+     * quand quelqu'un y reagit : « Cyril a reagi 👍 a "..." ».
+     *
+     * Uniquement pour une NOUVELLE reaction, jamais pour sa propre reaction, un
+     * message supprime ou un auteur sorti de l'Organization. L'identite de
+     * l'evenement est (message, personne) : retirer puis remettre sa reaction
+     * ne renotifie pas (meme doctrine que `prevenirApresReactionFlux`).
+     */
+    private function prevenirApresReaction(LoopMessage $message, User $acteur): void
+    {
+        if ($message->sender_id === null || (string) $message->sender_id === (string) $acteur->id || $message->isDeleted()) {
+            return;
+        }
+
+        $destinataire = User::find($message->sender_id);
+
+        // L'organisation est celle de la BOUCLE, jamais deduite du seul message.
+        if ($destinataire === null || (string) $destinataire->organization_id !== (string) $this->loop->organization_id) {
+            return;
+        }
+
+        try {
+            app(\App\Support\Notifications\NotificationEmitter::class)->emit(
+                notificationKey: \App\Support\Notifications\NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED,
+                organization: (string) $this->loop->organization_id,
+                recipient: $destinataire,
+                eventId: (string) \Ramsey\Uuid\Uuid::uuid5(
+                    \Ramsey\Uuid\Uuid::NAMESPACE_URL,
+                    'bouclepro:notification:'.\App\Support\Notifications\NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED.':'.$message->id.':'.$acteur->id,
+                ),
+                objectType: \App\Support\Notifications\NotificationCatalogue::OBJECT_LOOP_MESSAGE,
+                objectId: (string) $message->id,
+                actor: $acteur,
+            );
+        } catch (\App\Support\Notifications\NotificationEmissionConflict) {
+            // Cette personne a deja reagi (et deja notifie) a CE message.
+        } catch (\Throwable $echec) {
+            \Illuminate\Support\Facades\Log::warning('TASK-1931 notification de reaction de Boucle non emise', [
+                'loop_message_id' => $message->id,
+                'raison' => $echec->getMessage(),
+            ]);
         }
     }
 

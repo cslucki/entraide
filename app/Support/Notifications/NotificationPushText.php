@@ -64,7 +64,7 @@ use Illuminate\Support\Facades\Lang;
 final class NotificationPushText
 {
     /** Les seules variables qu'un texte de Push peut porter (regle 3). */
-    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count', 'preview'];
+    public const VARIABLES_PERMISES = ['prenom', 'loop', 'count', 'preview', 'reaction'];
 
     /** L'apercu d'un contenu : assez pour dire de quoi il s'agit, bien en dessous des 255 caracteres du corps. */
     private const LONGUEUR_APERCU = 90;
@@ -156,6 +156,7 @@ final class NotificationPushText
             'boucle' => $this->nomDeBoucle($notification),
             'nombre' => ($nombre = $this->regroupes ?? $this->nombreDeFichiers($notification)) === null ? null : (string) $nombre,
             'apercu' => $this->apercu($notification),
+            'reaction' => $this->emojiDeLaReaction($notification),
             default => null,
         };
     }
@@ -207,6 +208,16 @@ final class NotificationPushText
             }
 
             $variables['preview'] = $apercu;
+        }
+
+        if (str_contains($modeles, ':reaction')) {
+            $emoji = $this->emojiDeLaReaction($notification);
+
+            if ($emoji === null) {
+                return null;
+            }
+
+            $variables['reaction'] = $emoji;
         }
 
         $nombre = Lang::has($chemin.'.body_count') ? ($this->regroupes ?? $this->nombreDeFichiers($notification)) : null;
@@ -392,6 +403,19 @@ final class NotificationPushText
             return $this->apercuDeMessagePrive($notification);
         }
 
+        // TASK-1931 C5 — l'apercu de CE a quoi l'on a reagi.
+        if ($cle === NotificationCatalogue::CONVERSATION_PRIVATE_REACTION) {
+            return $this->apercuDuMessageReagi($notification);
+        }
+
+        if ($cle === NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED) {
+            return $this->nettoyer($this->titreDe('loop_messages', 'body', $notification->object_id, $notification->organization_id));
+        }
+
+        if ($cle === NotificationCatalogue::FEED_POST_REACTION_CREATED) {
+            return $this->nettoyer($this->titreDe('feed_posts', 'content', $notification->object_id, $notification->organization_id));
+        }
+
         if ($table !== null) {
             return $this->nettoyer($this->titreDe($table[0], $table[1], $notification->object_id, $notification->organization_id));
         }
@@ -456,6 +480,12 @@ final class NotificationPushText
             ->orderByDesc('id')
             ->first(['body', 'image_path', 'file_path', 'file_name', 'file_mime', 'voice_duration']);
 
+        return $this->apercuDuMessage($message);
+    }
+
+    /** Le texte du message, ou la nature de sa piece jointe. */
+    private function apercuDuMessage(?object $message): ?string
+    {
         if ($message === null) {
             return null;
         }
@@ -475,6 +505,59 @@ final class NotificationPushText
         };
 
         return $media === null ? null : $this->nettoyer($media);
+    }
+
+    /**
+     * TASK-1931 C5 — le type de reaction (et donc l'emoji) que l'ACTEUR a posee
+     * sur l'objet de la notification : le message de Boucle, l'annonce du Flux,
+     * ou, dans une conversation, le message le plus recemment reagi par lui.
+     */
+    private function emojiDeLaReaction(MemberNotification $notification): ?string
+    {
+        $reaction = $this->derniereReaction($notification);
+
+        return $reaction === null ? null : (\App\Models\Reaction::emojiMap()[$reaction->reaction_type] ?? null);
+    }
+
+    private function derniereReaction(MemberNotification $notification): ?object
+    {
+        if ($notification->actor_id === null || $notification->object_id === null) {
+            return null;
+        }
+
+        $requete = DB::table('reactions')
+            ->where('organization_id', $notification->organization_id)
+            ->where('user_id', $notification->actor_id);
+
+        match ($notification->object_type) {
+            NotificationCatalogue::OBJECT_LOOP_MESSAGE => $requete
+                ->where('reactionable_type', \App\Models\LoopMessage::class)
+                ->where('reactionable_id', $notification->object_id),
+            NotificationCatalogue::OBJECT_FEED_POST => $requete
+                ->where('reactionable_type', \App\Models\FeedPost::class)
+                ->where('reactionable_id', $notification->object_id),
+            NotificationCatalogue::OBJECT_TRANSACTION => $requete
+                ->where('reactionable_type', \App\Models\Message::class)
+                ->whereIn('reactionable_id', DB::table('messages')->where('transaction_id', $notification->object_id)->select('id')),
+            default => $requete->whereRaw('1 = 0'),
+        };
+
+        return $requete->orderByDesc('created_at')->orderByDesc('id')->first(['reaction_type', 'reactionable_id']);
+    }
+
+    /** Dans une conversation : le message auquel l'acteur a reagi en dernier. */
+    private function apercuDuMessageReagi(MemberNotification $notification): ?string
+    {
+        $reaction = $this->derniereReaction($notification);
+
+        if ($reaction === null) {
+            return null;
+        }
+
+        return $this->apercuDuMessage(DB::table('messages')
+            ->where('id', $reaction->reactionable_id)
+            ->where('organization_id', $notification->organization_id)
+            ->first(['body', 'image_path', 'file_path', 'file_name', 'file_mime', 'voice_duration']));
     }
 
     private function titreDe(string $table, string $colonne, mixed $id, mixed $organisation): ?string

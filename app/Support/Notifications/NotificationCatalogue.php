@@ -448,6 +448,22 @@ final class NotificationCatalogue
     public const CONVERSATION_PRIVATE_RECEIVED = 'conversation.private.received';
 
     /**
+     * TASK-1931 C5 (decision D3 de Cyril, 30/11) — quelqu'un a REAGI a mon
+     * message prive. Application et Web Push, reglables ; jamais d'email.
+     * Une notification par message (l'etiquette du Push est celle de la
+     * conversation). Meme regime que `FEED_POST_REACTION_CREATED`.
+     */
+    public const CONVERSATION_PRIVATE_REACTION = 'conversation.private.reaction';
+
+    /**
+     * TASK-1931 C5 (decision D3) — quelqu'un a REAGI a mon message dans une
+     * Boucle. L'objet est le message : « Cyril a reagi 👍 a "..." ». La cle
+     * nomme le FAIT (`reaction`) et non le support : la garde anti-bruit de
+     * TASK1744 refuse « message » dans une cle qui pousse.
+     */
+    public const LOOP_MESSAGE_REACTION_CREATED = 'loop.reaction.created';
+
+    /**
      * Le type d'objet de cette cle, expose comme constante.
      *
      * Le resolver de cible en a besoin pour brancher. Le lire ici plutot que de
@@ -1153,6 +1169,10 @@ final class NotificationCatalogue
                 // les items recoivent beaucoup de reactions doit pouvoir se
                 // taire, exactement comme pour un commentaire.
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => true],
+
+                // TASK-1931 C5 (D3) — le Flux suit la meme regle que la Boucle et
+                // la messagerie : un Push reglable, jamais d'email.
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],
 
@@ -1196,6 +1216,29 @@ final class NotificationCatalogue
                 // `planned => false` : livre par `SendNewMessageReceivedEmail`,
                 // jamais par le planificateur (sinon DEUX emails par message).
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true, 'planned' => false],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        // TASK-1931 C5 (D3) — on a reagi a mon message prive : application et
+        // Web Push, reglables, aucun email.
+        self::CONVERSATION_PRIVATE_REACTION => [
+            'category' => 'transaction',
+            'intention' => self::INTENTION_CHANGEMENTS,
+            'object_type' => self::OBJECT_TRANSACTION,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        // TASK-1931 C5 (D3) — on a reagi a mon message dans une Boucle.
+        self::LOOP_MESSAGE_REACTION_CREATED => [
+            'category' => 'loop',
+            'intention' => self::INTENTION_CHANGEMENTS,
+            'object_type' => self::OBJECT_LOOP_MESSAGE,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => true],
                 self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],

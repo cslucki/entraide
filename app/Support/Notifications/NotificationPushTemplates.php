@@ -38,6 +38,7 @@ final class NotificationPushTemplates
         'boucle' => 'loop',
         'nombre' => 'count',
         'apercu' => 'preview',
+        'reaction' => 'reaction',
     ];
 
     /**
@@ -46,6 +47,10 @@ final class NotificationPushTemplates
      * autres ne le peuvent pas : l'apercu n'y a pas de source.
      */
     public const SLUGS_AVEC_APERCU = [
+        // TASK-1931 C5 — « Cyril a reagi 👍 a "..." » : l'apercu du message ET la reaction.
+        'conversation.private.reaction',
+        'loop.reaction.created',
+        'feed.post_reaction.created',
         // TASK-1931 C2 — le debut du message prive (ou « Photo », « Message vocal »).
         'conversation.private.received',
         'conversation.private.received.grouped',
@@ -67,6 +72,13 @@ final class NotificationPushTemplates
         'entraide.comment.created.service',
         'feed.post_comment.created',
         'feed.post_mention.created',
+    ];
+
+    /** TASK-1931 C5 — les modeles dont le texte peut porter la reaction (l'emoji). */
+    public const SLUGS_AVEC_REACTION = [
+        'conversation.private.reaction',
+        'loop.reaction.created',
+        'feed.post_reaction.created',
     ];
 
     /**
@@ -109,6 +121,8 @@ final class NotificationPushTemplates
         'conversation.private.received' => 'conversation_private_received',
         // TASK-1931 C2 — « 3 nouveaux messages » : une seule notification par conversation.
         'conversation.private.received.grouped' => 'conversation_private_grouped',
+        // TASK-1931 C5 (decision D3) — on a reagi a mon message.
+        'conversation.private.reaction' => 'conversation_private_reaction',
 
         'loop.mention.created' => 'loop_mention_created',
         'loop.mention.created.all' => 'loop_mention_all_created',
@@ -125,6 +139,7 @@ final class NotificationPushTemplates
         'loop.roadmap_item.moved' => 'loop_roadmap_item_moved',
         'loop.journal_entry.created' => 'loop_journal_entry_created',
         'loop.watch_item.created' => 'loop_watch_item_created',
+        'loop.reaction.created' => 'loop_reaction_created',
 
         // TASK-1931 C3 bis — « 3 nouveautes dans la Boucle » : un seul texte, sept slugs.
         'loop.poll.created.grouped' => 'loop_activity_grouped',
@@ -146,6 +161,7 @@ final class NotificationPushTemplates
 
         'feed.post_comment.created' => 'feed_post_comment_created',
         'feed.post_mention.created' => 'feed_post_mention_created',
+        'feed.post_reaction.created' => 'feed_post_reaction_created',
     ];
 
     /** @return list<string> */
@@ -210,6 +226,10 @@ final class NotificationPushTemplates
 
         if (in_array($slug, self::SLUGS_AVEC_APERCU, true)) {
             $variables[] = 'apercu';
+        }
+
+        if (in_array($slug, self::SLUGS_AVEC_REACTION, true)) {
+            $variables[] = 'reaction';
         }
 
         return $variables;
@@ -306,6 +326,7 @@ final class NotificationPushTemplates
             'boucle' => __('admin.system_notification_example_loop', [], $locale),
             'nombre' => '3',
             'apercu' => __('admin.system_notification_example_preview', [], $locale),
+            'reaction' => '👍',
         ];
     }
 
