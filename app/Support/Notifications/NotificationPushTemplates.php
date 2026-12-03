@@ -129,6 +129,9 @@ final class NotificationPushTemplates
         'loop.invitation' => 'loop_invitation',
         'loop.member_added' => 'loop_member_added',
         'loop.join_request.accepted' => 'loop_join_request_accepted',
+        // TASK-1931 C6 (decision D5) — les Push ouverts la ou une action est attendue.
+        'loop.join_request.created' => 'loop_join_request_created',
+        'loop.help_request.relay_pending' => 'loop_help_request_relay_pending',
         'loop.help_request.created' => 'loop_help_request_created',
         'loop.event.created' => 'loop_event_created',
         'loop.poll.created' => 'loop_poll_created',

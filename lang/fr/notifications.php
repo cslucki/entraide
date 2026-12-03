@@ -144,6 +144,8 @@ return [
         // TASK-1931 C5 — repli sans acteur.
         'conversation_private_reaction' => 'Ouvre BouclePro pour voir.',
         'loop_reaction_created' => 'Ouvre BouclePro pour voir.',
+        'loop_join_request_created' => 'Ouvre BouclePro pour répondre.',
+        'loop_help_request_relay_pending' => 'Ouvre BouclePro pour la valider.',
         'feed_post_reaction_created' => 'Ouvre le Flux pour voir.',
 
         // TASK-1802 — ni la Boucle ni l'Evenement : un Push s'affiche sur un
@@ -176,6 +178,8 @@ return [
         'conversation_private_received' => 'Tu as reçu un message privé',
         'conversation_private_reaction' => 'Quelqu’un a réagi à ton message',
         'loop_reaction_created' => 'Quelqu’un a réagi à ton message',
+        'loop_join_request_created' => 'Une demande pour rejoindre ta Boucle',
+        'loop_help_request_relay_pending' => 'Une demande d’aide attend ta validation',
         'feed_post_reaction_created' => 'Quelqu’un a réagi à ton annonce',
         'loop_member_added' => 'Tu as rejoint une Boucle',
         'loop_join_request_accepted' => 'Ta demande a été acceptée',
@@ -221,6 +225,8 @@ return [
         // TASK-1931 C5 (decision D3) — « Cyril a réagi 👍 à « … » ».
         'conversation_private_reaction' => ['title' => ':prenom', 'body' => 'A réagi :reaction à « :preview »'],
         'loop_reaction_created' => ['title' => ':prenom · :loop', 'body' => 'A réagi :reaction à « :preview »'],
+        'loop_join_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande à rejoindre ta Boucle'],
+        'loop_help_request_relay_pending' => ['title' => ':prenom · :loop', 'body' => 'Demande d’aide à valider'],
         'feed_post_reaction_created' => ['title' => ':prenom', 'body' => 'A réagi :reaction à ton annonce : « :preview »'],
         // TASK-1931 C2 — au moins deux messages non lus dans la meme conversation.
         'conversation_private_grouped' => [

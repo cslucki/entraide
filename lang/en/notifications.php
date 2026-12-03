@@ -127,6 +127,8 @@ return [
         'conversation_private_received' => 'Open BouclePro to read the conversation.',
         'conversation_private_reaction' => 'Open BouclePro to see.',
         'loop_reaction_created' => 'Open BouclePro to see.',
+        'loop_join_request_created' => 'Open BouclePro to reply.',
+        'loop_help_request_relay_pending' => 'Open BouclePro to approve it.',
         'feed_post_reaction_created' => 'Open the Feed to see.',
 
         // TASK-1802 — names neither the Boucle nor the event: a Push shows on
@@ -175,6 +177,8 @@ return [
         'conversation_private_received' => 'You received a private message',
         'conversation_private_reaction' => 'Someone reacted to your message',
         'loop_reaction_created' => 'Someone reacted to your message',
+        'loop_join_request_created' => 'A request to join your Loop',
+        'loop_help_request_relay_pending' => 'A help request is waiting for your approval',
         'feed_post_reaction_created' => 'Someone reacted to your post',
 
         // TASK-1802 — names neither the Boucle nor the event, same reason as
@@ -200,6 +204,8 @@ return [
         'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
         'conversation_private_reaction' => ['title' => ':prenom', 'body' => 'Reacted :reaction to “:preview”'],
         'loop_reaction_created' => ['title' => ':prenom · :loop', 'body' => 'Reacted :reaction to “:preview”'],
+        'loop_join_request_created' => ['title' => ':prenom · :loop', 'body' => 'Wants to join your Loop'],
+        'loop_help_request_relay_pending' => ['title' => ':prenom · :loop', 'body' => 'Help request to approve'],
         'feed_post_reaction_created' => ['title' => ':prenom', 'body' => 'Reacted :reaction to your post: “:preview”'],
         'conversation_private_grouped' => [
             'title' => ':prenom',

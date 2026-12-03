@@ -396,4 +396,38 @@ class TASK1931ApercuPushTest extends TestCase
         }
         $this->assertTrue(NotificationPushTemplates::pushOuvert('feed.post_reaction.created'), 'le Flux gagne un Push réglable');
     }
+
+    public function test_les_push_s_ouvrent_pour_les_trois_actions_attendues(): void
+    {
+        foreach ([NotificationCatalogue::LOOP_JOIN_REQUEST_CREATED, NotificationCatalogue::LOOP_HELP_REQUEST_RELAY_PENDING, NotificationCatalogue::BLOG_TODO_ASSIGNED] as $cle) {
+            $this->assertTrue(NotificationCatalogue::allowsChannel($cle, NotificationCatalogue::CHANNEL_WEB_PUSH), $cle);
+            $this->assertTrue(NotificationPushTemplates::pushOuvert($cle), $cle);
+        }
+
+        $adhesion = \App\Models\LoopJoinRequest::factory()->create(['organization_id' => $this->org->id, 'loop_id' => $this->boucle->id, 'user_id' => $this->patrick->id]);
+        $demande = $this->texte($this->notification(NotificationCatalogue::LOOP_JOIN_REQUEST_CREATED, $adhesion->id, null));
+        $this->assertSame('Patrick · Jardin partagé', $demande['title']);
+        $this->assertSame('Demande à rejoindre ta Boucle', $demande['body']);
+
+        $aValider = $this->texte($this->notification(NotificationCatalogue::LOOP_HELP_REQUEST_RELAY_PENDING, $this->boucle->id, null));
+        $this->assertSame(['title' => 'Patrick · Jardin partagé', 'body' => 'Demande d’aide à valider'], $aValider);
+
+        app()->setLocale('en');
+        $this->assertSame('Wants to join your Loop', $this->texte($this->notification(NotificationCatalogue::LOOP_JOIN_REQUEST_CREATED, $adhesion->id, null))['body']);
+    }
+
+    public function test_les_modeles_des_actions_attendues_existent_en_base_neuve_et_la_migration_ne_les_double_pas(): void
+    {
+        $migration = require database_path('migrations/2026_12_02_220000_push_ouverts_pour_les_actions_attendues.php');
+        $compte = fn () => SystemNotificationTemplate::query()->whereNull('organization_id')->whereIn('slug', ['loop.join_request.created', 'loop.help_request.relay_pending'])->count();
+
+        $this->assertCount(4, $migration::ajouts());
+        $this->assertSame(4, $compte());
+
+        $migration->up();
+        $this->assertSame(4, $compte(), 'rejouée, rien ne double');
+
+        $migration->down();
+        $this->assertSame(0, $compte());
+    }
 }

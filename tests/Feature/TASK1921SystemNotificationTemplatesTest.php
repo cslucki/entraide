@@ -161,7 +161,8 @@ class TASK1921SystemNotificationTemplatesTest extends TestCase
             ->assertSee('data-system-notification-count-total="'.($nombre * 2).'"', false)
             ->assertSee(e(route('admin.system-notification-templates.edit', $this->modele('conversation.private.received'))), false)
             ->assertSee('Messagerie privée')
-            ->assertSee('Push fermé')
+            // TASK-1931 C6 (D5) : plus aucun modele n'a son Push ferme (la tache d'article s'est ouverte).
+            ->assertDontSee('Push fermé')
             ->assertDontSee('data-template-locale="en"', false);
 
         $this->actingAs($this->superAdmin)

@@ -81,12 +81,12 @@ class TASK1884TodoAssignedEmailTest extends TestCase
         $todo = $this->creer($this->auteur, $this->auteur->id);
         $this->assertSame([], $this->notifies());
 
-        // Creation confiee a Lina : Lina seule, in-app + courriel, pas de Push.
+        // Creation confiee a Lina : Lina seule, in-app + courriel + Push (ouvert par TASK-1931 C6, decision D5).
         $this->creer($this->auteur, $this->coAuteur->id);
         $this->assertSame([(string) $this->coAuteur->id], $this->notifies());
         $notification = MemberNotification::query()->where('recipient_id', $this->coAuteur->id)->firstOrFail();
         $this->assertSame((string) $this->auteur->id, (string) $notification->actor_id);
-        $this->assertSame([NotificationCatalogue::CHANNEL_EMAIL], DB::table('member_notification_deliveries')->where('notification_id', $notification->id)->pluck('channel')->all());
+        $this->assertEqualsCanonicalizing([NotificationCatalogue::CHANNEL_EMAIL, NotificationCatalogue::CHANNEL_WEB_PUSH], DB::table('member_notification_deliveries')->where('notification_id', $notification->id)->pluck('channel')->all());
 
         // Titre et statut changes : rien. Reattribution : le nouvel assigne.
         $this->actingAs($this->auteur)->putJson("/blog/{$this->post->slug}/todos/{$todo->id}", ['title' => 'Autre', 'status' => 'done'])->assertOk();

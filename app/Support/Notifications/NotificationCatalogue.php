@@ -764,10 +764,10 @@ final class NotificationCatalogue
                 // couper l'email ne fait rien perdre.
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
 
-                // PAS de WEB_PUSH : Cyril ne l'a pas demande, et declarer un
-                // canal touche DEUX enumerations plus les libelles de Push dans
-                // les deux langues. A ouvrir si MASTER le veut — une ligne ici,
-                // deux libelles, rien de plus.
+                // TASK-1931 C6 (decision D5 de Cyril, 30/11) — WEB_PUSH ouvert :
+                // la demande attend une decision et reste rare, donc peu de
+                // bruit. Reglable : le fait reste dans le Centre.
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],
 
@@ -780,6 +780,10 @@ final class NotificationCatalogue
             'object_type' => self::OBJECT_LOOP,
             'channels' => [
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+
+                // TASK-1931 C6 (decision D5) — la demande d'aide attend la
+                // validation du proprietaire : Push ouvert, reglable.
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],
 
@@ -1186,6 +1190,11 @@ final class NotificationCatalogue
             'channels' => [
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => true],
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+
+                // TASK-1931 C6 (decision D5 de Cyril, 30/11) — Push ouvert : une
+                // tache confiee attend une action et reste rare. Le texte etait
+                // deja ecrit (T1920). Reglable.
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
             ],
         ],
 
