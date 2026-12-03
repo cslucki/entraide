@@ -46,6 +46,9 @@ final class NotificationPushTemplates
      * autres ne le peuvent pas : l'apercu n'y a pas de source.
      */
     public const SLUGS_AVEC_APERCU = [
+        // TASK-1931 C2 — le debut du message prive (ou « Photo », « Message vocal »).
+        'conversation.private.received',
+        'conversation.private.received.grouped',
         'loop.mention.created',
         'loop.mention.created.all',
         'loop.help_request.created',
@@ -74,6 +77,7 @@ final class NotificationPushTemplates
      * deja un fait distinct.
      */
     public const CLES_QUI_SE_REGROUPENT = [
+        'conversation.private.received',
         'loop.poll.created',
         'loop.article.published',
         'loop.dossier_file.uploaded',
@@ -103,6 +107,8 @@ final class NotificationPushTemplates
      */
     private const SLUGS = [
         'conversation.private.received' => 'conversation_private_received',
+        // TASK-1931 C2 — « 3 nouveaux messages » : une seule notification par conversation.
+        'conversation.private.received.grouped' => 'conversation_private_grouped',
 
         'loop.mention.created' => 'loop_mention_created',
         'loop.mention.created.all' => 'loop_mention_all_created',

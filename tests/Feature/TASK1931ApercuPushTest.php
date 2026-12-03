@@ -7,9 +7,11 @@ use App\Models\EntraideComment;
 use App\Models\Loop;
 use App\Models\LoopMessage;
 use App\Models\MemberNotification;
+use App\Models\Message;
 use App\Models\Organization;
 use App\Models\ServiceRequest;
 use App\Models\SystemNotificationTemplate;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationPushTemplates;
@@ -190,7 +192,8 @@ class TASK1931ApercuPushTest extends TestCase
                     ->where('slug', $slug)->where('locale', $locale)->value('body'), $slug.' '.$locale);
             }
         }
-        $this->assertNotContains('apercu', NotificationPushTemplates::variablesPermises('conversation.private.received'));
+        $this->assertContains('apercu', NotificationPushTemplates::variablesPermises('conversation.private.received'));
+        $this->assertNotContains('apercu', NotificationPushTemplates::variablesPermises('loop.invitation'));
     }
 
     public function test_la_reprise_ne_remplace_que_le_texte_exact_sauvegarde_et_se_defait(): void
@@ -288,7 +291,7 @@ class TASK1931ApercuPushTest extends TestCase
 
         $this->assertCount(10, $migration::reprises());
         $this->assertCount(14, $migration::ajouts());
-        foreach (NotificationPushTemplates::CLES_QUI_SE_REGROUPENT as $cle) {
+        foreach (array_diff(NotificationPushTemplates::CLES_QUI_SE_REGROUPENT, ['conversation.private.received']) as $cle) {
             $this->assertSame('{{ nombre }} nouveautés', $global($cle.'.grouped')->value('body'), 'une base neuve porte le modèle regroupé');
             $this->assertContains('nombre', NotificationPushTemplates::variablesPermises($cle.'.grouped'));
         }
@@ -296,20 +299,61 @@ class TASK1931ApercuPushTest extends TestCase
         // Une base installée avant C3 bis : l'ancien texte, pas de modèle regroupé.
         $global('blog.comment.created')->update(['body' => 'Touche pour lire.']);
         $global('feed.post_mention.created')->update(['body' => 'Texte réécrit par le SuperAdmin']);
-        SystemNotificationTemplate::query()->whereIn('slug', collect(NotificationPushTemplates::CLES_QUI_SE_REGROUPENT)->map(fn ($c) => $c.'.grouped'))->delete();
+        SystemNotificationTemplate::query()->whereIn('slug', collect(NotificationPushTemplates::CLES_QUI_SE_REGROUPENT)->reject(fn ($c) => $c === 'conversation.private.received')->map(fn ($c) => $c.'.grouped'))->delete();
 
         $migration->up();
 
         $this->assertSame('{{ apercu }}', $global('blog.comment.created')->value('body'));
         $this->assertSame('Texte réécrit par le SuperAdmin', $global('feed.post_mention.created')->value('body'), 'un texte modifié n’est jamais écrasé');
-        $this->assertSame(14, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count());
+        $groupes = fn () => SystemNotificationTemplate::query()->where('slug', 'like', 'loop.%.grouped')->count();
+        $this->assertSame(14, $groupes());
 
         $migration->up();
-        $this->assertSame(14, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count(), 'rejouée, rien ne double');
+        $this->assertSame(14, $groupes(), 'rejouée, rien ne double');
 
         $migration->down();
         $this->assertSame('Touche pour lire.', $global('blog.comment.created')->value('body'));
         $this->assertSame('Texte réécrit par le SuperAdmin', $global('feed.post_mention.created')->value('body'));
-        $this->assertSame(0, SystemNotificationTemplate::query()->where('slug', 'like', '%.grouped')->count());
+        $this->assertSame(0, $groupes());
+    }
+
+    private function messagePrive(Transaction $echange, array $plus = []): Message
+    {
+        return Message::query()->create($plus + ['transaction_id' => $echange->id, 'sender_id' => $this->patrick->id, 'organization_id' => $this->org->id, 'body' => 'Salut']);
+    }
+
+    public function test_un_message_prive_dit_son_debut_ou_la_nature_de_sa_piece_jointe(): void
+    {
+        $echange = Transaction::factory()->create(['organization_id' => $this->org->id, 'buyer_id' => $this->patrick->id, 'seller_id' => $this->destinataire->id]);
+        $cas = [
+            ['Je passe demain vers 18 h ?', ['body' => 'Je passe demain vers 18 h ?'], 'Je passe demain vers 18 h ?'],
+            ['photo', ['body' => '', 'image_path' => 'messages/x.jpg'], '📷 Photo'],
+            ['vocal', ['body' => '', 'voice_duration' => 12], '🎤 Message vocal'],
+            ['video', ['body' => '', 'file_path' => 'messages/v.mp4', 'file_mime' => 'video/mp4', 'file_name' => 'v.mp4'], '🎬 Vidéo'],
+            ['fichier', ['body' => '', 'file_path' => 'messages/c.pdf', 'file_mime' => 'application/pdf', 'file_name' => 'contrat.pdf'], '📎 contrat.pdf'],
+        ];
+
+        foreach ($cas as [$nom, $donnees, $attendu]) {
+            MemberNotification::query()->update(['read_at' => now()]);
+            $this->messagePrive($echange, $donnees);
+            $texte = $this->texte($this->notification(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED, $echange->id, null)->forceFill(['actor_id' => $this->patrick->id]));
+
+            $this->assertSame('Patrick', $texte['title'], $nom);
+            $this->assertSame($attendu, $texte['body'], $nom);
+        }
+    }
+
+    public function test_plusieurs_messages_non_lus_d_une_conversation_se_regroupent_en_un_push(): void
+    {
+        $echange = Transaction::factory()->create(['organization_id' => $this->org->id, 'buyer_id' => $this->patrick->id, 'seller_id' => $this->destinataire->id]);
+        $this->messagePrive($echange, ['body' => 'Premier']);
+        $this->notification(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED, $echange->id, null)->forceFill(['actor_id' => $this->patrick->id])->save();
+        $this->messagePrive($echange, ['body' => 'Dernier mot']);
+        $seconde = $this->notification(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED, $echange->id, null);
+        $seconde->forceFill(['actor_id' => $this->patrick->id])->save();
+
+        $this->assertSame(['title' => 'Patrick', 'body' => '2 nouveaux messages : Dernier mot'], $this->texte($seconde));
+        // Une seule notification par conversation : meme etiquette.
+        $this->assertSame(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED.':'.$echange->id, $this->etiquette($seconde));
     }
 }

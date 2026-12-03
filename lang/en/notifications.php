@@ -191,7 +191,12 @@ return [
      * an unresolvable variable falls back to `push_title` / `push_body`.
      */
     'push_named' => [
-        'conversation_private_received' => ['title' => ':prenom', 'body' => 'New message'],
+        'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
+        'conversation_private_grouped' => [
+            'title' => ':prenom',
+            'body' => ':count new messages: :preview',
+            'body_count' => '{1} :count new message: :preview|[2,*] :count new messages: :preview',
+        ],
         'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => ':preview'],
         'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'To everyone: :preview'],
         'loop_invitation' => ['title' => ':prenom invites you to “:loop”', 'body' => 'Tap to respond.'],
@@ -537,6 +542,11 @@ return [
     // TASK-1802 — the three meeting shapes, composed by `LoopEventMailer`
     // SERVER SIDE, never inside the template (administrable emails carry no
     // conditional).
+    // TASK-1931 C2 — the preview of a message without text: the kind of attachment.
+    'push_media_photo' => '📷 Photo',
+    'push_media_voice' => '🎤 Voice message',
+    'push_media_video' => '🎬 Video',
+    'push_media_file' => '📎 :name',
     'loop_event_email_description_empty' => '(no description)',
     'loop_event_email_practical_online' => 'Online — meeting link: :url',
     'loop_event_email_practical_hybrid' => 'Hybrid — in person: :location, or online: :url',

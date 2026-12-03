@@ -145,13 +145,14 @@ class TASK1920PushFaconWhatsAppTest extends TestCase
         $this->assertStringNotContainsString('etrangere', implode(' ', $texte));
     }
 
-    public function test_un_message_prive_dit_seulement_qui(): void
+    public function test_un_message_prive_dit_qui_et_le_debut_du_message(): void
     {
         $echange = Transaction::factory()->create(['organization_id' => $this->org->id, 'buyer_id' => $this->patrick->id, 'seller_id' => $this->destinataire->id]);
+        \App\Models\Message::query()->create(['transaction_id' => $echange->id, 'sender_id' => $this->patrick->id, 'organization_id' => $this->org->id, 'body' => 'Je passe demain vers 18 h']);
 
         $texte = $this->texte($this->notification(NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED, $echange->id, $this->patrick));
 
-        $this->assertSame(['title' => 'Patrick', 'body' => 'Nouveau message'], $texte);
+        $this->assertSame(['title' => 'Patrick', 'body' => 'Je passe demain vers 18 h'], $texte);
     }
 
     public function test_repondre_a_une_demande_ou_a_une_proposition_ne_se_dit_pas_pareil(): void

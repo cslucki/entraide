@@ -210,7 +210,13 @@ return [
      * fait retomber le Push sur `push_title` / `push_body`.
      */
     'push_named' => [
-        'conversation_private_received' => ['title' => ':prenom', 'body' => 'Nouveau message'],
+        'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
+        // TASK-1931 C2 — au moins deux messages non lus dans la meme conversation.
+        'conversation_private_grouped' => [
+            'title' => ':prenom',
+            'body' => ':count nouveaux messages : :preview',
+            'body_count' => '{1} :count nouveau message : :preview|[2,*] :count nouveaux messages : :preview',
+        ],
         'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => ':preview'],
         // TASK-1797 — mention collective : personne n'a ete appele nommement.
         'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'À tous : :preview'],
@@ -609,6 +615,11 @@ return [
     // administrables n'ont pas de conditionnelle). Le lien de connexion est
     // du texte ici, pas un `<a>` : c'est la ligne d'action dediee
     // (« Ouvrir la Boucle ») qui porte le lien cliquable.
+    // TASK-1931 C2 — l'apercu d'un message sans texte : la nature de la piece jointe.
+    'push_media_photo' => '📷 Photo',
+    'push_media_voice' => '🎤 Message vocal',
+    'push_media_video' => '🎬 Vidéo',
+    'push_media_file' => '📎 :name',
     'loop_event_email_description_empty' => '(pas de description)',
     'loop_event_email_practical_online' => 'En ligne — lien de connexion : :url',
     'loop_event_email_practical_hybrid' => 'Hybride — sur place : :location, ou en ligne : :url',

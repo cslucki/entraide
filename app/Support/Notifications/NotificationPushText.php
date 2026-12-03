@@ -388,6 +388,10 @@ final class NotificationPushText
             default => null,
         };
 
+        if ($cle === NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED) {
+            return $this->apercuDeMessagePrive($notification);
+        }
+
         if ($table !== null) {
             return $this->nettoyer($this->titreDe($table[0], $table[1], $notification->object_id, $notification->organization_id));
         }
@@ -429,6 +433,48 @@ final class NotificationPushText
         };
 
         return $this->nettoyer($texte);
+    }
+
+    /**
+     * TASK-1931 C2 — le dernier message de l'EXPEDITEUR dans la conversation
+     * (la notification ne garde pas l'id du message : son identifiant est un
+     * uuid5). Le nouveau Push remplace l'ancien dans la meme conversation,
+     * c'est le comportement de WhatsApp. Sans texte, la nature de la piece
+     * jointe : « 📷 Photo », « 🎤 Message vocal », « 🎬 Vidéo », « 📎 nom ».
+     */
+    private function apercuDeMessagePrive(MemberNotification $notification): ?string
+    {
+        if ($notification->object_id === null || $notification->actor_id === null) {
+            return null;
+        }
+
+        $message = DB::table('messages')
+            ->where('transaction_id', $notification->object_id)
+            ->where('organization_id', $notification->organization_id)
+            ->where('sender_id', $notification->actor_id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first(['body', 'image_path', 'file_path', 'file_name', 'file_mime', 'voice_duration']);
+
+        if ($message === null) {
+            return null;
+        }
+
+        $texte = $this->nettoyer((string) $message->body);
+
+        if ($texte !== null) {
+            return $texte;
+        }
+
+        $media = match (true) {
+            $message->voice_duration !== null => __('notifications.push_media_voice'),
+            $message->image_path !== null => __('notifications.push_media_photo'),
+            $message->file_path !== null && str_starts_with((string) $message->file_mime, 'video/') => __('notifications.push_media_video'),
+            $message->file_path !== null => __('notifications.push_media_file', ['name' => (string) ($message->file_name ?: '')]),
+            default => null,
+        };
+
+        return $media === null ? null : $this->nettoyer($media);
     }
 
     private function titreDe(string $table, string $colonne, mixed $id, mixed $organisation): ?string

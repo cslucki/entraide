@@ -117,7 +117,12 @@ class TASK1885PrivateConversationNotificationTest extends TestCase
             ->count());
     }
 
-    public function test_an_exchange_message_keeps_its_previous_behaviour(): void
+    /**
+     * TASK-1931 C2 (decision D6 de Cyril) — les messages d'un echange notifient
+     * aussi dans l'application et en Push ; leur email garde son comportement
+     * d'avant (`NewMessageReceived`, sans reglage).
+     */
+    public function test_an_exchange_message_notifies_in_app_and_keeps_its_email(): void
     {
         $service = Service::factory()->forUser($this->destinataire)->create(['organization_id' => $this->org->id, 'status' => 'active']);
         $echange = Transaction::factory()->create([
@@ -132,7 +137,7 @@ class TASK1885PrivateConversationNotificationTest extends TestCase
 
         $this->traiter($echange, $this->message($echange));
 
-        $this->assertSame(0, MemberNotification::query()
+        $this->assertSame(1, MemberNotification::query()
             ->where('notification_key', NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED)->count());
         Notification::assertSentToTimes($this->destinataire, NewMessageReceived::class, 1);
     }
