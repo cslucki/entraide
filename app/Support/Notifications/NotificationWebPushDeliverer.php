@@ -9,6 +9,7 @@ use App\Support\Ops\ExternalEgressGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use Minishlink\WebPush\ContentEncoding;
 use Minishlink\WebPush\Encryption;
 use Minishlink\WebPush\VAPID;
@@ -70,6 +71,15 @@ class NotificationWebPushDeliverer
      * ignores et le fait est journalise.
      */
     private const MAX_APPAREILS = 10;
+
+    /**
+     * Les faits de Boucle qui appellent chacun une REPONSE : ils s'empilent au
+     * lieu de se remplacer (TASK-1931 C3, decision D4).
+     */
+    private const CLES_QUI_S_EMPILENT = [
+        NotificationCatalogue::LOOP_HELP_REQUEST_CREATED,
+        NotificationCatalogue::LOOP_EVENT_CREATED,
+    ];
 
     /**
      * TASK-1779 — le transport a-t-il DEJA ete sollicite pour cette livraison ?
@@ -688,8 +698,56 @@ class NotificationWebPushDeliverer
             // s'empiler. « Le meme ajout repousse deux fois » est UN fait :
             // il doit se remplacer. L'objet est exactement ce qui les
             // distingue.
-            'tag' => $cle.($notification->object_id !== null ? ':'.$notification->object_id : ''),
+            'tag' => $this->etiquette($notification),
+
+            // TASK-1931 C4 — l'avatar de l'auteur (Android ; l'iPhone garde l'icone
+            // de l'application). Un CHEMIN signe, jamais une URL absolue : meme
+            // raison que `url`. Absent sans auteur : le Service Worker garde alors
+            // l'icone de l'application.
+            'icon' => $this->icone($notification),
         ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Le chemin SIGNE de l'avatar de l'auteur, ou `null` sans auteur nommable
+     * (compte desactive compris, comme pour son prenom).
+     */
+    private function icone(MemberNotification $notification): ?string
+    {
+        if ($notification->actor_id === null) {
+            return null;
+        }
+
+        $actif = DB::table('users')->where('id', $notification->actor_id)->whereNull('banned_at')->exists();
+
+        return $actif
+            ? URL::temporarySignedRoute('push.avatar', now()->addDay(), ['membre' => (string) $notification->actor_id], absolute: false)
+            : null;
+    }
+
+    /**
+     * L'etiquette d'un Push : ce qui decide QUEL Push en remplace un autre.
+     *
+     * TASK-1931 C3 (defaut eleve de l'audit de T1921) — pour l'activite d'une
+     * Boucle, l'objet est la BOUCLE, pas le message : deux demandes d'aide
+     * posees dans la meme Boucle portaient donc le meme tag, et la seconde
+     * EFFACAIT la premiere sur le telephone. Ces deux faits appellent chacun
+     * une reponse : decision D4 de Cyril, ils s'EMPILENT, une etiquette par
+     * fait (l'identifiant de l'evenement). Le meme fait repousse deux fois
+     * garde la meme etiquette et se remplace.
+     *
+     * Le reste de l'activite garde l'etiquette de la Boucle : ces faits se
+     * regroupent (le compteur « 3 nouveautes » est un correctif a part).
+     */
+    private function etiquette(MemberNotification $notification): string
+    {
+        $cle = (string) $notification->notification_key;
+
+        if (in_array($cle, self::CLES_QUI_S_EMPILENT, true) && $notification->event_id !== null) {
+            return $cle.':'.$notification->event_id;
+        }
+
+        return $cle.($notification->object_id !== null ? ':'.$notification->object_id : '');
     }
 
     /**

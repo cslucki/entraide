@@ -1259,7 +1259,7 @@ class TASK1350AiShellHonestConversationTest extends TestCase
         $this->assertSame('Prepare a help request', __('ai.shell_request_prepare'));
 
         $this->app->setLocale('fr');
-        $this->assertSame('Votre demande reformulée', __('ai.shell_request_draft_heading'));
+        $this->assertSame('Ta demande reformulée', __('ai.shell_request_draft_heading'));
         $this->assertSame('Continuer à discuter', __('ai.shell_request_continue'));
     }
 

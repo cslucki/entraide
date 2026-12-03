@@ -38,16 +38,16 @@ return [
     'exchanges' => ':count échange|:count échanges',
     'points' => ':count pts',
     'about' => 'À propos',
-    'can_offer' => 'Ce que ce membre peut vous apporter',
+    'can_offer' => 'Ce que ce membre peut t’apporter',
     'skills' => 'Compétences',
     'services_offered' => '{0} Propositions|{1} Proposition|[2,*] Propositions',
     'ai_agent_available' => 'Agent IA disponible',
-    'ai_agent_available_desc' => 'Ce membre a activé son agent IA. Vous pouvez lui poser des questions sur son parcours, ses compétences et ses disponibilités.',
+    'ai_agent_available_desc' => 'Ce membre a activé son agent IA. Tu peux lui poser des questions sur son parcours, ses compétences et ses disponibilités.',
     'ai_agent_enabled' => 'Agent IA activé',
-    'ai_agent_enabled_desc' => 'Les visiteurs peuvent interagir avec votre profil via l’agent IA.',
+    'ai_agent_enabled_desc' => 'Les visiteurs peuvent interagir avec ton profil via l’agent IA.',
     'view_exchanges' => 'Voir les échanges',
     'agent_cta_title' => 'Agent de profil IA',
-    'agent_cta_hint' => 'Posez une question sur ce que ce membre peut vous apporter.',
+    'agent_cta_hint' => 'Pose une question sur ce que ce membre peut t’apporter.',
     'start' => 'Démarrer',
     'write_to' => 'Écrire à :name',
     'start_conversation' => 'Démarrer une conversation humaine directe.',
@@ -77,15 +77,15 @@ return [
 
     // TASK-1824 — la page « Sécurité du compte ».
     'security_title' => 'Sécurité du compte',
-    'security_intro' => 'Votre mot de passe, vos accès et la fermeture de votre compte.',
+    'security_intro' => 'Ton mot de passe, tes accès et la fermeture de ton compte.',
     'security_cta' => 'Sécurité du compte',
     'security_back_to_profile' => 'Retour au profil',
     'current_organization' => 'Organisation active : :name',
 
     'info_title' => 'Informations du profil',
-    'info_description' => 'Mettez à jour les informations de votre compte et votre adresse e-mail.',
+    'info_description' => 'Mets à jour les informations de ton compte et ton adresse e-mail.',
     'presentation_section' => 'Présentation',
-    'presentation_description' => 'Ces informations servent à présenter votre profil aux autres membres.',
+    'presentation_description' => 'Ces informations servent à présenter ton profil aux autres membres.',
     'first_name' => 'Prénom',
 
     // TASK-1762 point 1 — la structure : société, association, collectif.
@@ -93,10 +93,10 @@ return [
 
     // TASK-1762 point 16 — les trois sections du formulaire remanie.
     'identity_section' => 'Informations de profil',
-    'identity_description' => 'Qui vous êtes, et comment vous joindre.',
+    'identity_description' => 'Qui tu es, et comment te joindre.',
     'locale_section' => 'Langue principale',
-    'locale_description' => 'La langue dans laquelle la plateforme s\'adresse à vous.',
-    'slug_on' => 'Adresse de votre profil sur :organization',
+    'locale_description' => 'La langue dans laquelle la plateforme s\'adresse à toi.',
+    'slug_on' => 'Adresse de ton profil sur :organization',
 
     // TASK-1762 point 3 — le bouton en haut de l'edition du profil.
     'view_public_profile' => 'Voir mon profil public',
@@ -104,11 +104,11 @@ return [
     // TASK-1762 point 16 — le plein écran de l'éditeur de présentation.
     'editor_fullscreen' => 'Plein écran',
     'editor_exit_fullscreen' => 'Quitter le plein écran',
-    'structure_help' => 'Votre société, association ou collectif, si vous en avez une.',
+    'structure_help' => 'Ta société, association ou collectif, si tu en as une.',
 
     // TASK-1762 point 17 — la baseline obligatoire, « en une phrase ».
     'slogan' => 'Slogan',
-    'slogan_help' => 'Ce qui vous définit en une phrase.',
+    'slogan_help' => 'Ce qui te définit en une phrase.',
     'name' => 'Nom',
     'email' => 'Adresse e-mail',
     'phone' => 'Numéro de téléphone *',
@@ -122,7 +122,7 @@ return [
     // TASK-1872 correctif 10 — la contrainte se dit AVANT d'etre rencontree.
     'bio_min_hint' => 'Au moins :min caractères, pour que les autres membres sachent à qui ils s\'adressent.',
     'bio' => 'Présentation',
-    'bio_help' => 'Décrivez qui vous êtes, vos expertises, votre parcours. Cette présentation apparaît sur votre profil public et rassure les membres avant de vous contacter.',
+    'bio_help' => 'Décris qui tu es, tes expertises, ton parcours. Cette présentation apparaît sur ton profil public et rassure les membres avant de te contacter.',
     'bio_placeholder' => 'Ex : Consultante RH indépendante depuis 2015, je m’occupe de recrutement, de formation et d’accompagnement managérial pour les PME...',
     'bio_max' => 'Max 500 caractères',
     'bio_remaining' => ':count restants',
@@ -135,7 +135,7 @@ return [
     'locale_en' => 'Anglais',
     'membership' => 'Appartenance',
     'private_billing_section' => 'Informations privées / facturation',
-    'private_billing_description' => 'Ces informations restent privées et ne sont pas affichées sur votre profil public.',
+    'private_billing_description' => 'Ces informations restent privées et ne sont pas affichées sur ton profil public.',
     'address_line1' => 'Adresse',
     'address_line2' => 'Complément d’adresse',
     'postal_code' => 'Code postal',
@@ -145,7 +145,7 @@ return [
     // TASK-1750 — « Autres liens » : plusieurs URL typees, sous les deux
     // champs ci-dessus.
     'links_heading' => 'Autres liens',
-    'links_help' => 'Ajoutez vos autres adresses. Elles apparaitront sur votre profil public.',
+    'links_help' => 'Ajoute tes autres adresses. Elles apparaitront sur ton profil public.',
     'links_add' => 'Ajouter un lien',
     'links_remove' => 'Retirer ce lien',
     'link_type_instagram' => 'Instagram',
@@ -165,31 +165,31 @@ return [
     // TASK-1749 — la fenetre « changer ma photo », ouverte par le crayon de
     // l'avatar sur le profil public.
     'avatar_change' => 'Changer ma photo',
-    'avatar_modal_help' => 'Elle apparaît sur votre profil, vos messages et vos Boucles.',
-    'avatar_drop' => 'Glissez une photo ici, ou cliquez pour la choisir',
+    'avatar_modal_help' => 'Elle apparaît sur ton profil, tes messages et tes Boucles.',
+    'avatar_drop' => 'Glisse une photo ici, ou clique pour la choisir',
     'avatar_save' => 'Enregistrer la photo',
-    'avatar_updated' => 'Votre photo a été mise à jour.',
+    'avatar_updated' => 'Ta photo a été mise à jour.',
     // TASK-1788 correctif 02 — la SUPPRESSION de la photo. Jusqu'ici on
     // pouvait la remplacer, jamais l'enlever : avatar nul = initiales generees.
     'avatar_remove' => 'Supprimer ma photo',
     'avatar_remove_cancel' => 'Annuler la suppression',
-    'avatar_remove_pending' => 'Votre photo sera supprimée à l\'enregistrement. Vos initiales la remplaceront.',
+    'avatar_remove_pending' => 'Ta photo sera supprimée à l\'enregistrement. Tes initiales la remplaceront.',
     'avatar_remove_confirm' => 'Supprimer la photo',
-    'avatar_removed' => 'Votre photo a été supprimée.',
+    'avatar_removed' => 'Ta photo a été supprimée.',
     'available_label' => 'Je suis disponible pour des échanges',
     'save' => 'Enregistrer',
     'saved' => 'Enregistré.',
     'cancel' => 'Annuler',
 
     'password_section_heading' => 'Modifier le mot de passe',
-    'password_section_description' => 'Utilisez un mot de passe long et aléatoire pour sécuriser votre compte.',
+    'password_section_description' => 'Utilise un mot de passe long et aléatoire pour sécuriser ton compte.',
     'current_password' => 'Mot de passe actuel',
     'new_password' => 'Nouveau mot de passe',
     'confirm_password' => 'Confirmer le mot de passe',
 
     // TASK-1825 — confirmation premium apres un changement de mot de passe reussi.
-    'password_updated_success' => 'Votre mot de passe a été modifié avec succès.',
-    'password_updated_success_detail' => 'Votre nouveau mot de passe est désormais actif pour ce compte.',
+    'password_updated_success' => 'Ton mot de passe a été modifié avec succès.',
+    'password_updated_success_detail' => 'Ton nouveau mot de passe est désormais actif pour ce compte.',
 
     // TASK-1716 — « supprimer » devient « fermer », parce que c'est ce qui se
     // passe reellement : le compte est desactive, pas efface. Les anciennes
@@ -198,26 +198,26 @@ return [
     // promettait un effacement definitif qui n'a jamais eu lieu (il levait un
     // 500, voir `ProfileController::close()`).
     'close_account' => 'Fermer mon compte',
-    'close_account_warning' => 'La fermeture désactive immédiatement votre compte : vous êtes déconnecté, vos accès sont révoqués et votre profil n\'est plus visible. Vos contributions et votre historique sont conservés. Seul un administrateur peut rouvrir un compte fermé.',
-    'close_account_confirm' => 'Êtes-vous sûr de vouloir fermer votre compte ?',
-    'close_account_instructions' => 'Saisissez votre mot de passe pour confirmer la fermeture de votre compte.',
+    'close_account_warning' => 'La fermeture désactive immédiatement ton compte : tu es déconnecté, tes accès sont révoqués et ton profil n\'est plus visible. Tes contributions et ton historique sont conservés. Seul un administrateur peut rouvrir un compte fermé.',
+    'close_account_confirm' => 'Es-tu sûr de vouloir fermer ton compte ?',
+    'close_account_instructions' => 'Saisis ton mot de passe pour confirmer la fermeture de ton compte.',
     'close_account_password' => 'Mot de passe',
     'close_account_submit' => 'Fermer mon compte',
     'close_account_erasure' => 'Demander également l\'effacement de mes données personnelles',
-    'close_account_erasure_help' => 'Un administrateur examinera votre demande. Certaines données ne peuvent pas être effacées lorsqu\'elles engagent une autre personne — un échange, un vote ou une écriture de points, par exemple.',
-    'close_account_done' => 'Votre compte est fermé. Vos accès ont été révoqués.',
+    'close_account_erasure_help' => 'Un administrateur examinera ta demande. Certaines données ne peuvent pas être effacées lorsqu\'elles engagent une autre personne — un échange, un vote ou une écriture de points, par exemple.',
+    'close_account_done' => 'Ton compte est fermé. Tes accès ont été révoqués.',
 
-    'profile_reminder_title' => 'Complétez votre profil avant de publier.',
+    'profile_reminder_title' => 'Complète ton profil avant de publier.',
     'profile_reminder_body' => 'Les champs :fields sont obligatoires — les membres ont besoin de savoir à qui ils ont affaire avant d\'échanger.',
     'reminder_fields' => 'Prénom, Nom, Téléphone, Ville, Pays et Présentation',
     // TASK-1693 bug Z — l'adresse publique du profil.
-    'slug' => 'Adresse de votre profil',
+    'slug' => 'Adresse de ton profil',
     'slug_prefix' => '…/profile/',
 
     // TASK-1762 point 4 bis — l'adresse qui sert AUJOURD'HUI, a droite du libelle.
     'slug_current' => 'Actuellement :',
-    'slug_help' => 'Choisissez une adresse qui vous représente, par exemple :exemple ou :exemple_court',
-    'slug_taken' => 'Cette adresse est déjà prise dans votre Organisation. Choisissez-en une autre.',
+    'slug_help' => 'Choisis une adresse qui te représente, par exemple :exemple ou :exemple_court',
+    'slug_taken' => 'Cette adresse est déjà prise dans ton Organisation. Choisis-en une autre.',
     // TASK-1762 point 4 — la regle de forme a quitte l'aide permanente pour
     // ce message : c'est le seul moment ou elle sert. La LONGUEUR y entre
     // aussi, sinon une adresse de deux lettres serait refusee sans raison dite.
@@ -231,9 +231,9 @@ return [
 
     // TASK-1734 — la carte « Securite des comptes » du profil.
     'account_access_title' => 'Sécurité des comptes',
-    'account_access_intro' => 'Pour passer d\'une organisation à l\'autre, utilisez « Mes organisations » dans le menu de votre avatar. Les parcours avancés — lier deux comptes d\'adresses différentes, passer sur un compte non proposé, retirer un accès — vivent ici.',
+    'account_access_intro' => 'Pour passer d\'une organisation à l\'autre, utilise « Mes organisations » dans le menu de ton avatar. Les parcours avancés — lier deux comptes d\'adresses différentes, passer sur un compte non proposé, retirer un accès — vivent ici.',
 
     // TASK-1871 — la synthese d'erreurs en tete du formulaire.
-    'error_summary_title' => 'Votre profil n\'a pas été enregistré : corrigez les points suivants.',
+    'error_summary_title' => 'Ton profil n\'a pas été enregistré : corrige les points suivants.',
     'field_required' => '(obligatoire)',
 ];

@@ -57,14 +57,14 @@ class TASK1773TextesProposerDeLAideTest extends TestCase
     private function textesAttendus(): array
     {
         return [
-            'Ce que vous souhaitez apporter au collectif',
-            'Partagez vos compétences, votre expérience',
-            'Que souhaitez-vous proposer ?',
+            'Ce que tu souhaites apporter au collectif',
+            'Partage tes compétences, ton expérience',
+            'Que souhaites-tu proposer ?',
             'Illustrations (facultatif)',
             'Mots-clés (facultatif)',
-            'Comment souhaitez-vous aider ?',
+            'Comment souhaites-tu aider ?',
             'Temps estimé pour cette aide',
-            'Indiquez le temps que vous prévoyez de consacrer à cette aide.',
+            'Indique le temps que tu prévois de consacrer à cette aide.',
             // TASK-1788 correctif 01 (demande Cyril) — l'option est
             // desormais MASQUEE sur ce formulaire : voir
             // `TASK1788Correctif01AtelierMasqueTest`, qui prouve son absence
@@ -75,7 +75,7 @@ class TASK1773TextesProposerDeLAideTest extends TestCase
             'Comment fonctionne l\'échange de temps',
             'le temps consacré à l\'entraide est comptabilisé en points',
             'Ces points permettent à leur tour',
-            'N\'oubliez pas que vous devez présenter votre activité sur votre',
+            'N\'oublie pas que tu dois présenter ton activité sur ton',
         ];
     }
 
@@ -154,11 +154,11 @@ class TASK1773TextesProposerDeLAideTest extends TestCase
         // demande d'aide. Les deux formulaires parlent donc le meme langage —
         // mais ils restent DISTINCTS, et c'est cela qu'on mesure : aucun
         // libelle de « Proposer » ne doit avoir contamine « Demander ».
-        $reponse->assertSee('Ce que vous souhaitez demander au collectif');
-        $reponse->assertSee('De quelle aide avez-vous besoin ?');
+        $reponse->assertSee('Ce que tu souhaites demander au collectif');
+        $reponse->assertSee('De quelle aide as-tu besoin ?');
         $reponse->assertSee('Publier ma demande');
 
-        foreach (['Que souhaitez-vous proposer ?', 'Publier ma proposition', 'Temps estimé pour cette aide', 'Proposer cette action sous forme d\'atelier'] as $texteDeProposer) {
+        foreach (['Que souhaites-tu proposer ?', 'Publier ma proposition', 'Temps estimé pour cette aide', 'Proposer cette action sous forme d\'atelier'] as $texteDeProposer) {
             $reponse->assertDontSee($texteDeProposer);
         }
     }

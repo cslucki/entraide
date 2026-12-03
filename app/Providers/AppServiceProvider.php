@@ -664,7 +664,7 @@ class AppServiceProvider extends ServiceProvider
                             'currentOrganization' => $org,
                             'brandOrganizationName' => $org->name,
                             'platformName' => $org->platform_name ?: config('app.name'),
-                            'platformTagline' => $org->platform_tagline ?: 'Échangez vos talents',
+                            'platformTagline' => $org->platform_tagline ?: 'Échange tes talents',
                             'globalColorMode' => $org->global_color_mode ?: 'dark',
                             'brandLogoUrl' => $org->logo_url ?: asset('brand/bouclepro-symbol-64.png'),
                         ];
@@ -675,7 +675,7 @@ class AppServiceProvider extends ServiceProvider
                             'currentOrganization' => $defaultOrg,
                             'brandOrganizationName' => $userOrganizationName ?: $defaultOrg?->name ?: config('app.name'),
                             'platformName' => $defaultOrg?->platform_name ?: config('app.name'),
-                            'platformTagline' => $defaultOrg?->platform_tagline ?: 'Échangez vos talents',
+                            'platformTagline' => $defaultOrg?->platform_tagline ?: 'Échange tes talents',
                             'globalColorMode' => $defaultOrg?->global_color_mode ?: 'dark',
                             'brandLogoUrl' => $defaultOrg?->logo_url ?: asset('brand/bouclepro-symbol-64.png'),
                         ];
@@ -685,7 +685,7 @@ class AppServiceProvider extends ServiceProvider
                         'currentOrganization' => null,
                         'brandOrganizationName' => null,
                         'platformName' => config('app.name'),
-                        'platformTagline' => 'Échangez vos talents',
+                        'platformTagline' => 'Échange tes talents',
                         'globalColorMode' => 'dark',
                         'brandLogoUrl' => asset('brand/bouclepro-symbol-64.png'),
                     ];

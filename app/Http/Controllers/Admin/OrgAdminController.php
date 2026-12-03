@@ -2766,7 +2766,7 @@ class OrgAdminController extends Controller
 
         foreach (['primary_cta_url', 'secondary_cta_url'] as $urlField) {
             if (! empty($validated[$urlField]) && ! $this->isSafeHomepageUrl($validated[$urlField])) {
-                return back()->withErrors([$urlField => 'URL invalide. Utilisez une URL interne relative ou une URL HTTPS.'])->withInput();
+                return back()->withErrors([$urlField => 'URL invalide. Utilise une URL interne relative ou une URL HTTPS.'])->withInput();
             }
         }
 
@@ -2872,14 +2872,14 @@ class OrgAdminController extends Controller
 
     public function themesEdit(Organization $organization, Theme $theme): View
     {
-        abort_if($theme->organization_id !== $organization->id, 403, 'Vous ne pouvez modifier que vos propres thèmes.');
+        abort_if($theme->organization_id !== $organization->id, 403, 'Tu ne peux modifier que tes propres thèmes.');
 
         return view('admin.org.themes.edit', compact('organization', 'theme'));
     }
 
     public function themesUpdate(Request $request, Organization $organization, Theme $theme): RedirectResponse
     {
-        abort_if($theme->organization_id !== $organization->id, 403, 'Vous ne pouvez modifier que vos propres thèmes.');
+        abort_if($theme->organization_id !== $organization->id, 403, 'Tu ne peux modifier que tes propres thèmes.');
 
         if ($request->has('tokens') && is_string($request->tokens)) {
             $request->merge(['tokens' => json_decode($request->tokens, true) ?? []]);
@@ -2918,7 +2918,7 @@ class OrgAdminController extends Controller
 
     public function themesDestroy(Organization $organization, Theme $theme): RedirectResponse
     {
-        abort_if($theme->organization_id !== $organization->id, 403, 'Vous ne pouvez supprimer que vos propres thèmes.');
+        abort_if($theme->organization_id !== $organization->id, 403, 'Tu ne peux supprimer que tes propres thèmes.');
 
         if ($theme->is_default) {
             return back()->with('error', 'Impossible de supprimer le thème par défaut.');

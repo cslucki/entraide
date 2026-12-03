@@ -12,6 +12,7 @@ use App\Support\Notifications\NotificationEmailDeliverer;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,7 @@ use Tests\TestCase;
  */
 class TASK1884CoAuthorAddedEmailTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private Organization $org;
@@ -85,7 +87,7 @@ class TASK1884CoAuthorAddedEmailTest extends TestCase
         $notification = $this->nommer();
 
         $fr = $this->rendu($notification, 'fr');
-        $this->assertSame('Paul vous a nommé co-auteur d’un article', $fr['subject']);
+        $this->assertSame('Paul t’a nommé co-auteur d’un article', $fr['subject']);
         $this->assertStringContainsString('Bonjour Lina', $fr['body']);
         $this->assertStringContainsString('Bien accueillir les nouveaux', $fr['body']);
         $this->assertStringContainsString('https://exemple.test/modifier', $fr['body']);
@@ -112,8 +114,9 @@ class TASK1884CoAuthorAddedEmailTest extends TestCase
         $gabarits = (fn () => $this->gabarits())->call($migration);
         $catalogue = SystemEmailTemplateSeeder::rowFor('blog_co_author_added', 'fr');
 
-        $this->assertSame($gabarits['fr']['subject'], $catalogue['subject']);
-        $this->assertSame($reprise::transformer($gabarits['fr']['html']), $catalogue['content_html']);
+        // TASK-1930 — puis le tutoiement, qui part EXACTEMENT de ce texte.
+        $this->assertSame($this->apresTutoiement1930($gabarits['fr']['subject'], true), $catalogue['subject']);
+        $this->assertSame($this->apresTutoiement1930($reprise::transformer($gabarits['fr']['html'])), $catalogue['content_html']);
         $this->assertSame($reprise::transformer($gabarits['en']['html']), SystemEmailTemplateSeeder::rowFor('blog_co_author_added', 'en')['content_html']);
     }
 }

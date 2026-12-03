@@ -2118,7 +2118,7 @@
                         cardNoName: @js(__('blog-invitation.card_no_name')),
                         cardViewAll: @js(__('blog-invitation.card_view_all')),
                         sent: @js(__('blog-invitation.sent_to_external')),
-                        errorInvalidEmail: @js('Veuillez saisir une adresse email valide.'),
+                        errorInvalidEmail: @js('Saisis une adresse email valide.'),
                         errorSendFailed: @js(__('blog-invitation.email_error')),
                         csrfToken: @js(csrf_token()),
                     },

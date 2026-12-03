@@ -109,12 +109,12 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
 
         $offre = $mailer->compose($this->surUneDemande(), $this->aide, $this->aidant, 'https://exemple.test/x', 'fr');
         $this->assertNull($offre['fallback_reason']);
-        $this->assertSame('Cyril S. propose de vous aider', $offre['subject']);
-        $this->assertStringContainsString("a vu votre demande «\u{00A0}Réparer un vélo\u{00A0}» et propose de vous aider (20 points)", html_entity_decode($offre['body'], ENT_QUOTES | ENT_HTML5));
+        $this->assertSame('Cyril S. propose de t’aider', $offre['subject']);
+        $this->assertStringContainsString("a vu ta demande «\u{00A0}Réparer un vélo\u{00A0}» et propose de t’aider (20 points)", html_entity_decode($offre['body'], ENT_QUOTES | ENT_HTML5));
         $this->assertStringContainsString('Répondre à Cyril</a>', $offre['body']);
 
         $demande = $mailer->compose($this->surUneProposition(['points_proposed' => 0]), $this->aidant, $this->aide, 'https://exemple.test/x', 'fr');
-        $this->assertSame('Camille D. aimerait profiter de votre aide', $demande['subject']);
+        $this->assertSame('Camille D. aimerait profiter de ton aide', $demande['subject']);
         $this->assertStringContainsString("«\u{00A0}Cours de guitare\u{00A0}» (coup de main offert)", html_entity_decode($demande['body'], ENT_QUOTES | ENT_HTML5));
     }
 
@@ -126,23 +126,25 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
 
         // Aide acceptée : l'aidé a décidé, l'aidant est prévenu.
         $acceptee = $rendu($this->surUneDemande(['status' => 'accepted']), $this->aidant);
-        $this->assertSame('Camille D. accepte votre aide', $acceptee->subject);
+        $this->assertSame('Camille D. accepte ton aide', $acceptee->subject);
         $this->assertStringContainsString('Écrire à Camille', $html($acceptee));
+        // TASK-1930 — tutoiement : la personne avec qui s'organiser est nommée.
+        $this->assertStringContainsString('Il ne reste plus qu’à t’organiser avec Camille.', $html($acceptee));
         // Constat B : le lien porte l'organisation de l'entraide.
         $this->assertStringContainsString('/org/org-1922s/messages/', $html($acceptee));
 
         $accordee = $rendu($this->surUneProposition(['status' => 'accepted']), $this->aide);
-        $this->assertSame('Cyril S. accepte de vous aider', $accordee->subject);
+        $this->assertSame('Cyril S. accepte de t’aider', $accordee->subject);
 
         $declinee = $rendu($this->surUneDemande(['status' => 'refused']), $this->aidant);
-        $this->assertSame("Camille D. vous a répondu pour «\u{00A0}Réparer un vélo\u{00A0}»", $declinee->subject);
+        $this->assertSame("Camille D. t’a répondu pour «\u{00A0}Réparer un vélo\u{00A0}»", $declinee->subject);
         $this->assertStringContainsString('/org/org-1922s/explorer', $html($declinee));
 
         $merci = $rendu($this->surUneDemande(['status' => 'completed', 'points_agreed' => 20]), $this->aidant);
-        $this->assertSame('Merci pour votre aide à Camille D.', $merci->subject);
-        $this->assertStringContainsString('est terminée. 20 points vous ont été transférés.', $html($merci));
+        $this->assertSame('Merci pour ton aide à Camille D.', $merci->subject);
+        $this->assertStringContainsString('est terminée. 20 points t’ont été transférés.', $html($merci));
         // Arbitrage de Cyril : « coup de main » ne revient pas deux fois.
-        $this->assertStringContainsString('Merci pour votre aide :', $html($merci));
+        $this->assertStringContainsString('Merci pour ton aide :', $html($merci));
         $this->assertStringNotContainsString('SLUCKI', $html($merci));
     }
 
@@ -154,7 +156,9 @@ class TASK1922Etape3GabaritsParSituationTest extends TestCase
             ->where('slug', 'entraide_completed_thanks')->where('locale', 'fr');
         $this->assertSame($this->apresGuillemets($fr['apres_content'], 'fr'), $ligne()->value('content_html'), 'une base neuve porte déjà la nouvelle phrase');
 
-        $ligne()->update(['content_html' => $fr['avant_content']]);
+        // TASK-1930 — une base neuve a ensuite tutoyé l'objet : on remet la
+        // ligne telle que T1922 la trouvait, objet compris.
+        $ligne()->update(['subject' => $fr['subject'], 'content_html' => $fr['avant_content']]);
         $migration->up();
         $this->assertSame($fr['apres_content'], $ligne()->value('content_html'));
         $migration->down();

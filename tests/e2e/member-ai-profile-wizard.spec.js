@@ -109,7 +109,7 @@ test.describe('Member AI Profile Wizard', () => {
         await captureScreenshot(page, 'wizard-step1-filled');
 
         await page.locator('button:has-text("Continuer")').click();
-        await expect(page.locator('text=Ce que vous apportez').first()).toBeVisible();
+        await expect(page.locator('text=Ce que tu apportes').first()).toBeVisible();
 
         // Step 2
         await page.fill('#service_scope', 'Accompagnement sur mesure pour TPE/PME');
@@ -163,7 +163,7 @@ test.describe('Member AI Profile Wizard', () => {
         await page.fill('#problems_helped_raw', 'SEO, stratégie');
 
         await page.locator('button:has-text("Continuer")').click();
-        await expect(page.locator('text=Ce que vous apportez').first()).toBeVisible();
+        await expect(page.locator('text=Ce que tu apportes').first()).toBeVisible();
         await captureScreenshot(page, 'wizard-mobile-step-2');
     });
 });

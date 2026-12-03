@@ -82,7 +82,7 @@ return [
     'search_placeholder' => 'Rechercher une annonce, un membre…',
     'filter_label' => 'Type de publication',
     'filter_all' => 'Tout le Flux',
-    'no_result' => 'Aucune publication ne correspond à votre recherche.',
+    'no_result' => 'Aucune publication ne correspond à ta recherche.',
     'reset_filters' => 'Effacer les filtres',
     'filter_types' => [
         'announcement' => 'Annonces',
@@ -127,7 +127,7 @@ return [
     'member_fallback' => 'Membre',
     'shared_link' => 'Lien partagé',
     'open_loop' => 'Ouvrir la Boucle',
-    'comment_cta' => 'Commentez',
+    'comment_cta' => 'Commente',
     'view_comments' => 'Voir les :count commentaires',
     'comment_placeholder' => 'Ajouter un commentaire utile',
     'comment_submit' => 'Commenter',

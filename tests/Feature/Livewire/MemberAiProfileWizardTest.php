@@ -53,7 +53,7 @@ class MemberAiProfileWizardTest extends TestCase
             ->test(MemberAiProfileWizard::class)
             ->assertStatus(200)
             ->assertSet('step', 1)
-            ->assertSee('Qui êtes-vous ?');
+            ->assertSee('Qui es-tu ?');
     }
 
     public function test_component_renders_with_existing_draft(): void

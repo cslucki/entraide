@@ -158,7 +158,7 @@ class TASK1922FamilleFluxArticlesTest extends TestCase
             $corps = html_entity_decode((string) $envoi->getHtmlBody(), ENT_QUOTES);
 
             // L'invité ne connaît pas forcément l'invitant : son nom complet reste.
-            $this->assertSame("Cyril SLUCKI vous invite à lire «\u{00A0}Nos semis d’hiver\u{00A0}»", $envoi->getSubject());
+            $this->assertSame("Cyril SLUCKI t’invite à lire «\u{00A0}Nos semis d’hiver\u{00A0}»", $envoi->getSubject());
             $this->assertSame($envoi->getSubject(), EmailLog::query()->where('to_email', $email)->value('subject'));
             $this->assertStringContainsString($nom ? 'Bonjour Camille Durand,' : '<p>Bonjour,</p>', $corps);
             $this->assertStringNotContainsString('Bonjour '.$email, $corps, 'jamais l’adresse dans le salut');
@@ -182,9 +182,9 @@ class TASK1922FamilleFluxArticlesTest extends TestCase
         $corps = html_entity_decode($rendu['body'], ENT_QUOTES);
 
         $this->assertNull($rendu['fallback_reason']);
-        $this->assertSame('Cyril S. vous confie une tâche : Relire l’introduction', $rendu['subject']);
+        $this->assertSame('Cyril S. te confie une tâche : Relire l’introduction', $rendu['subject']);
         $this->assertStringContainsString('Bonjour Camille,', $corps);
-        $this->assertStringContainsString('Cyril S. vous confie une tâche sur l’article', $corps);
+        $this->assertStringContainsString('Cyril S. te confie une tâche sur l’article', $corps);
         $this->assertStringNotContainsString('SLUCKI', $corps);
         $this->assertStringNotContainsString('DURAND', $corps);
     }

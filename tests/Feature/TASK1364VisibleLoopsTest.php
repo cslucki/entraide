@@ -318,8 +318,8 @@ class TASK1364VisibleLoopsTest extends TestCase
         $french = $this->answer();
 
         $this->assertStringContainsString('Your Loops:', $english);
-        $this->assertStringNotContainsString('Vos Boucles', $english);
-        $this->assertStringContainsString('Vos Boucles', $french);
+        $this->assertStringNotContainsString('Tes Boucles', $english);
+        $this->assertStringContainsString('Tes Boucles', $french);
     }
 
     /**

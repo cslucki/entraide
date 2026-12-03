@@ -60,7 +60,7 @@ class TASK1762AideAdresseProfilTest extends TestCase
 
         $this->assertStringContainsString('data-profile-slug-help', $html);
         $this->assertSame(1, substr_count($html, 'data-profile-slug-help'));
-        $this->assertStringContainsString('Choisissez une adresse qui vous représente', $html);
+        $this->assertStringContainsString('Choisis une adresse qui te représente', $html);
     }
 
     /**
@@ -191,7 +191,7 @@ class TASK1762AideAdresseProfilTest extends TestCase
     /** Et les deux locales portent la meme phrase. */
     public function test_les_deux_locales_sont_servies(): void
     {
-        foreach (['fr' => 'Choisissez une adresse', 'en' => 'Pick an address'] as $locale => $debut) {
+        foreach (['fr' => 'Choisis une adresse', 'en' => 'Pick an address'] as $locale => $debut) {
             app()->setLocale($locale);
 
             $this->assertStringContainsString($debut, __('profile.slug_help', ['exemple' => 'A', 'exemple_court' => 'B']));

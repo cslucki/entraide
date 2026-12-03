@@ -12,6 +12,7 @@ use App\Notifications\NewMessageReceived;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Tests\Concerns\AppliqueLesGuillemetsInsecables1922;
 use Tests\TestCase;
 
 /**
@@ -38,6 +39,7 @@ use Tests\TestCase;
  */
 class TASK1795PrivateMessageNotificationTest extends TestCase
 {
+    use AppliqueLesGuillemetsInsecables1922;
     use RefreshDatabase;
 
     private Organization $ofsh;
@@ -162,7 +164,7 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
         // qui distingue les deux chemins sans re-deriver leur condition.
         // TASK-1922 — texte humanise : l'expediteur au prenom et a l'initiale.
         $this->assertSame(
-            'Cyril S. vous a envoyé un message',
+            'Cyril S. t’a envoyé un message',
             $this->sujetRendu($transaction, $this->message($transaction)),
         );
     }
@@ -176,7 +178,7 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
 
         // TASK-1922 — texte humanise : plus de nom de famille seul.
         $this->assertSame(
-            'Cyril S. vous a écrit au sujet de « Coup de main sur un devis »',
+            'Cyril S. t’a écrit au sujet de « Coup de main sur un devis »',
             $this->sujetRendu($transaction, $this->message($transaction)),
         );
     }
@@ -212,7 +214,7 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
         $sujet = $this->sujetRendu($transaction, $this->message($transaction)->fresh());
 
         // TASK-1922 — sans prenom, le nom tel que saisi.
-        $this->assertSame('SLUCKI vous a envoyé un message', $sujet);
+        $this->assertSame('SLUCKI t’a envoyé un message', $sujet);
         $this->assertStringNotContainsString('  ', $sujet, 'pas d\'espace disgracieux');
         $this->assertStringNotContainsString('{{', $sujet);
     }
@@ -319,10 +321,11 @@ class TASK1795PrivateMessageNotificationTest extends TestCase
                 );
             }
 
-            $this->assertSame($definition['subject_'.$etape['locale']], $etape['apres_subject'],
-                'le catalogue doit porter exactement le texte pose par la reprise T1922');
-            $this->assertSame($definition['content_html_'.$etape['locale']], $etape['apres_content'],
-                'le catalogue doit porter exactement le texte pose par la reprise T1922');
+            // TASK-1930 — puis le tutoiement, qui part EXACTEMENT de ce texte.
+            $this->assertSame($definition['subject_'.$etape['locale']], $this->apresGuillemets($etape['apres_subject'], $etape['locale'], true),
+                'le catalogue doit porter exactement le texte pose par la reprise T1922, puis T1930');
+            $this->assertSame($definition['content_html_'.$etape['locale']], $this->apresGuillemets($etape['apres_content'], $etape['locale']),
+                'le catalogue doit porter exactement le texte pose par la reprise T1922, puis T1930');
         }
     }
 

@@ -130,7 +130,7 @@ class TASK1719LoopInvitationEmailTest extends TestCase
         $this->inviter('deja@inscrit.test');
 
         // Le SUJET prouve l'origine : le texte generique de
-        // `lang/<locale>/notifications.php` dit « Vous êtes invité à rejoindre
+        // `lang/<locale>/notifications.php` dit « On t’invite à rejoindre
         // une boucle » et ne contient JAMAIS le nom de la Boucle.
         //
         // L'assertion porte sur la TRACE archivee par le pipeline, et non sur

@@ -12,16 +12,16 @@ return [
     'subtitle' => 'Comment fonctionne BouclePro, et ce qui existe réellement dans cette Organization.',
 
     // Premier niveau (§4)
-    'root' => 'Que voulez-vous faire ?',
+    'root' => 'Que veux-tu faire ?',
 
     'intent_need_help' => "J'ai besoin d'aide",
-    'intent_need_help_hint' => "Exprimez ce qui vous bloque. BouclePro vous aide à le formuler, puis à trouver qui peut vous répondre.",
+    'intent_need_help_hint' => 'Exprime ce qui te bloque. BouclePro t\'aide à le formuler, puis à trouver qui peut te répondre.',
     'intent_offer_help' => 'Je peux aider',
-    'intent_offer_help_hint' => 'Décrivez ce que vous savez faire. Vos compétences deviennent visibles là où elles sont utiles.',
+    'intent_offer_help_hint' => 'Décris ce que tu sais faire. Tes compétences deviennent visibles là où elles sont utiles.',
     'intent_explore_idea' => 'Explorer une idée',
-    'intent_explore_idea_hint' => "Une intuition, une fascination, un sujet à creuser : cette Organization et ses documents deviennent votre matière.",
+    'intent_explore_idea_hint' => 'Une intuition, une fascination, un sujet à creuser : cette Organization et ses documents deviennent ta matière.',
     'intent_connect' => 'Créer du lien',
-    'intent_connect_hint' => 'Ces personnes devraient se rencontrer. Provoquez la rencontre plutôt que de l\'attendre.',
+    'intent_connect_hint' => 'Ces personnes devraient se rencontrer. Provoque la rencontre plutôt que de l\'attendre.',
 
     // Le mécanisme (§5)
     'step_clarify' => 'Clarification',
@@ -31,11 +31,11 @@ return [
     'step_exchange' => 'Échanges',
     'step_exchange_hint' => 'La conversation se tient dans la Boucle, et y reste : elle devient la mémoire du groupe.',
     'step_ai' => "IA d'assistance",
-    'step_ai_hint' => "L'IA aide à formuler, à retrouver et à résumer. Elle ne décide jamais à votre place.",
+    'step_ai_hint' => 'L\'IA aide à formuler, à retrouver et à résumer. Elle ne décide jamais à ta place.',
     'step_resources' => 'Ressources et cartes',
     'step_resources_hint' => 'Les outils de la Boucle : cartes, suivis, agenda, ce que le groupe a choisi d\'activer.',
     'step_dossiers' => 'Dossiers et documents',
-    'step_dossiers_hint' => 'Les documents partagés deviennent une base consultable, bornée à ce que vous avez le droit de lire.',
+    'step_dossiers_hint' => 'Les documents partagés deviennent une base consultable, bornée à ce que tu as le droit de lire.',
     'step_synthesis' => 'Synthèse sourcée',
     'step_synthesis_hint' => 'Une réponse qui cite ses sources. Sans source, BouclePro le dit plutôt que d\'inventer.',
     'step_decision' => 'Décision',
@@ -55,13 +55,13 @@ return [
     // long reste celui des sections en cartes, ou il a la place de se dire.
     'explore_loops_node' => 'Explorer les Boucles',
     'explore_loops_empty' => 'Aucune Boucle à explorer ici pour le moment.',
-    'guest_hint' => 'Connectez-vous pour explorer les Boucles de cette Organization.',
+    'guest_hint' => 'Connecte-toi pour explorer les Boucles de cette Organization.',
 
     // États d'accès — mêmes quatre états que le catalogue et le Shell
     'access_open' => 'Entrée libre',
     'access_request' => 'Sur demande',
     'access_pending' => 'Demande en attente',
-    'access_member' => 'Vous en êtes membre',
+    'access_member' => 'Tu en es membre',
 
     // Actions
     'cta_view' => 'Voir la Boucle',
@@ -93,9 +93,9 @@ return [
     // Entrees differentes, moteur commun : sans elles, les quatre portes
     // revelaient exactement les memes noeuds.
     'entry_need_help' => 'Clarifier mon besoin',
-    'entry_need_help_hint' => "Dire ce qui bloque, avec vos mots. BouclePro reformule avec vous jusqu'à ce que la demande soit claire pour quelqu'un d'autre.",
+    'entry_need_help_hint' => 'Dire ce qui bloque, avec tes mots. BouclePro reformule avec toi jusqu\'à ce que la demande soit claire pour quelqu\'un d\'autre.',
     'entry_offer_help' => 'Décrire ce que je peux apporter',
-    'entry_offer_help_hint' => 'Nommer une compétence, un temps disponible, un savoir-faire. Ce que vous offrez devient visible là où il sert.',
+    'entry_offer_help_hint' => 'Nommer une compétence, un temps disponible, un savoir-faire. Ce que tu offres devient visible là où il sert.',
     'entry_explore_idea' => 'Formuler le sujet à explorer',
     'entry_explore_idea_hint' => "Poser la question, même mal dégrossie. Une intuition se travaille ; elle n'a pas besoin d'être déjà une thèse.",
     'entry_connect' => 'Identifier les personnes et la raison',
@@ -115,10 +115,10 @@ return [
     'continue' => 'Continuer',
 
     // Parcours en cartes (§11 correctifs).
-    'cards_intents_title' => 'Que voulez-vous faire ?',
-    'cards_engine_title' => 'Comment BouclePro vous accompagne',
+    'cards_intents_title' => 'Que veux-tu faire ?',
+    'cards_engine_title' => 'Comment BouclePro t\'accompagne',
     'cards_outcomes_title' => 'Ce que cela produit',
-    'cards_loops_title' => 'Les Boucles que vous pouvez explorer',
+    'cards_loops_title' => 'Les Boucles que tu peux explorer',
 
     // TASK-1608 — les DEBOUCHES concrets. Les libelles reprennent la
     // terminologie canonique de l'Explorer (`explorer.services` /
@@ -128,7 +128,7 @@ return [
     'outlet_need_help_hint' => "Ce que des membres proposent déjà dans cette Organization.",
     'outlet_offer_help' => 'Demandes',
     'outlet_offer_help_hint' => 'Ce que des membres cherchent en ce moment dans cette Organization.',
-    'outlet_members_only' => 'Connectez-vous à cette Organization pour voir ces échanges.',
+    'outlet_members_only' => 'Connecte-toi à cette Organization pour voir ces échanges.',
     // Le CTA nomme ce qu'il ouvre. « Voir la Boucle » figurait ici :
     // ces cards sont des ANNONCES, pas des Boucles.
     'cta_view_proposal' => 'Voir la proposition',
@@ -136,7 +136,7 @@ return [
     'outlet_empty' => 'Rien à afficher ici pour le moment.',
 
     // La scene du moteur commun, revelee d'un coup plutot qu'en huit clics.
-    'scene_engine' => 'Comment BouclePro vous accompagne',
+    'scene_engine' => 'Comment BouclePro t\'accompagne',
 
     // Le mot d'ensemble sur le produit. C'est une EXPLICATION, pas une regle
     // metier : rien dans le code ne s'y branche.
@@ -145,8 +145,8 @@ return [
     // TASK-1608 — le wording des debouches suit l'ETAT D'ACCES, le meme que
     // celui qui decide du chargement des donnees. Il ne cree aucune regle : il
     // dit ce qui est deja vrai.
-    'outlet_state_guest' => 'Connectez-vous pour les consulter.',
-    'outlet_state_outsider' => 'Vous devez être membre de cette Organization pour les consulter.',
+    'outlet_state_guest' => 'Connecte-toi pour les consulter.',
+    'outlet_state_outsider' => 'Tu dois être membre de cette Organization pour les consulter.',
     'outlet_state_member_proposals' => 'Les propositions de cette Organization sont affichées ci-dessous.',
     'outlet_state_member_requests' => 'Les demandes de cette Organization sont affichées ci-dessous.',
 ];

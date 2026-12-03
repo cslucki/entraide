@@ -12,16 +12,16 @@
 return [
     'proposer_autre_temps' => 'Proposer un autre temps',
     'conversation_d_abord' => 'L’entraide commence par une conversation — vous confirmerez le temps ensemble.',
-    'deja_en_discussion' => 'Vous êtes déjà en discussion à ce sujet.',
+    'deja_en_discussion' => 'Tu es déjà en discussion à ce sujet.',
     'discuter_avec' => 'Discuter avec :prenom',
-    'echange_en_cours' => 'Votre proposition du :date est en cours — :temps, en attente de réponse.',
+    'echange_en_cours' => 'Ta proposition du :date est en cours — :temps, en attente de réponse.',
     // TASK-1754 §3 — les toasts. Ils etaient ecrits EN DUR dans le controleur,
     // donc jamais traduits : un anglophone lisait « Prestation declaree
     // terminee ». Et c'est la que vivaient trois des mots les plus visibles du
     // vocabulaire e-commerce.
     'flash' => [
-        'soi_meme' => 'Vous ne pouvez pas proposer une entraide avec vous-même.',
-        'solde_insuffisant' => 'Votre temps disponible ne suffit pas pour cette entraide.',
+        'soi_meme' => 'Tu ne peux pas proposer une entraide avec toi-même.',
+        'solde_insuffisant' => 'Ton temps disponible ne suffit pas pour cette entraide.',
         'proposition_envoyee' => 'Proposition envoyée !',
         'echange_accepte' => 'Aide acceptée.',
         'echange_decline' => 'Proposition déclinée.',
@@ -35,7 +35,7 @@ return [
         // TASK-1806 (verification MASTER du 11/11) — l'entraide EST close et les
         // points SONT transferes ; seul l'avis n'a pas pu etre ecrit. Le dire,
         // plutot que de laisser croire que le remerciement est parti.
-        'echange_termine_avis_non_enregistre' => 'Entraide terminée et points transférés. Votre avis n’a pas pu être enregistré : vous pouvez le redéposer ci-dessous.',
+        'echange_termine_avis_non_enregistre' => 'Entraide terminée et points transférés. Ton avis n’a pas pu être enregistré : tu peux le redéposer ci-dessous.',
         'contestation_impossible' => 'Cette entraide ne peut pas être relancée.',
         'pas_encore_termine' => 'C’est noté : l’entraide est remise en cours.',
     ],
@@ -50,7 +50,7 @@ return [
         'places_restantes' => '{0}Complet|{1}1 place restante|[2,*]:count places restantes',
         'groupe' => 'Atelier de groupe · :n personnes maximum',
         'champ_label' => 'Proposer cette action sous forme d\'atelier',
-        'champ_aide' => 'Laissez vide pour une aide individuelle. De 2 à 6 personnes pour un atelier — le temps annoncé est réparti entre les participants.',
+        'champ_aide' => 'Laisse vide pour une aide individuelle. De 2 à 6 personnes pour un atelier — le temps annoncé est réparti entre les participants.',
         'champ_capacite' => 'Jusqu’à',
         'champ_plancher' => 'À partir de',
         'apercu_avant' => 'Chaque participant paiera au maximum',
@@ -74,7 +74,7 @@ return [
         'double' => '{0}:temps · 0 pt|{1}:temps · :points pt|[2,*]:temps · :points pts',
         // Le coup de main offert (§9.3) : jamais « 0 min ».
         'offert' => 'Offert 🎁',
-        'solde' => 'Votre temps disponible : :temps',
+        'solde' => 'Ton temps disponible : :temps',
         // Le sous-titre du grand nombre : c'est lui qui porte les points, pour
         // que le TEMPS reste la premiere chose qu'on lit (arbitrage Q8).
         'sous_titre' => '{1}de temps partagé · :points pt|[2,*]de temps partagé · :points pts',
@@ -90,14 +90,14 @@ return [
         'titre' => 'Commentaires et suggestions',
 
         // Le message d'accompagnement du CDC §2, adapte au type d'annonce.
-        'invite_proposition' => 'Vous avez une suggestion ou une question pour améliorer cette proposition d’entraide ? Partagez-la avec son auteur.',
-        'invite_demande' => 'Vous avez une suggestion ou une question pour améliorer cette demande d’aide ? Partagez-la avec son auteur.',
+        'invite_proposition' => 'Tu as une suggestion ou une question pour améliorer cette proposition d’entraide ? Partage-la avec son auteur.',
+        'invite_demande' => 'Tu as une suggestion ou une question pour améliorer cette demande d’aide ? Partage-la avec son auteur.',
 
-        'placeholder' => 'Votre suggestion ou votre question…',
+        'placeholder' => 'Ta suggestion ou ta question…',
         'publier' => 'Publier mon commentaire',
         'total' => '{0}aucun commentaire|{1}1 commentaire|[2,*]:count commentaires',
-        'vide' => 'Aucun commentaire pour l’instant. Soyez la première personne à aider.',
-        'publie' => 'Votre commentaire est publié.',
+        'vide' => 'Aucun commentaire pour l’instant. Sois la première personne à aider.',
+        'publie' => 'Ton commentaire est publié.',
         'voir_mon_commentaire' => 'Voir mon commentaire',
         'supprimer' => 'Supprimer',
         'confirmer_suppression' => 'Supprimer ce commentaire ?',
@@ -107,7 +107,7 @@ return [
         'fermee_proposition' => 'Cette proposition n’est plus active : les commentaires restent consultables.',
         'fermee_demande' => 'Cette demande est clôturée : les commentaires restent consultables.',
 
-        'trop_rapide' => 'Vous publiez trop vite. Réessayez dans :secondes secondes.',
+        'trop_rapide' => 'Tu publies trop vite. Réessaie dans :secondes secondes.',
 
         // Les deux mots que `keys_named` injecte dans `:type`, cote Centre de
         // notifications. Ils vivent ici parce que c'est le lexique d'entraide.

@@ -3,7 +3,7 @@
 return [
     'page_title' => 'Abonnements',
     'heading' => 'Nos formules d\'abonnement',
-    'subheading' => 'Choisissez la formule qui correspond à vos besoins. Les paiements ne sont pas encore disponibles.',
+    'subheading' => 'Choisis la formule qui correspond à tes besoins. Les paiements ne sont pas encore disponibles.',
     'month' => 'mois',
     'year' => 'an',
     'best_value' => 'Meilleur rapport qualité-prix',

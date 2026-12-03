@@ -360,7 +360,9 @@ class TASK1740WebPushChannelTest extends TestCase
         $sw = file_get_contents(public_path('sw.js'));
 
         $this->assertStringNotContainsString('badge:', $sw);
-        $this->assertStringContainsString("icon: '/brand/icon-192.png'", $sw);
+        // TASK-1931 C4 — l'icone par defaut reste celle de l'application ; l'avatar de l'auteur ne la remplace que s'il est signe et de notre origine.
+        $this->assertStringContainsString("let icone = '/brand/icon-192.png';", $sw);
+        $this->assertStringContainsString('icon: icone,', $sw);
     }
 
     public function test_un_endpoint_revoque_est_retire(): void

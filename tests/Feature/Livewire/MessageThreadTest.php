@@ -1044,4 +1044,31 @@ class MessageThreadTest extends TestCase
                     && $context['exception_class'] === TransportException::class;
             });
     }
+
+    /* ---------- TASK-1931 C5 : prevenir l'auteur d'une reaction ---------- */
+
+    public function test_reagir_au_message_de_l_autre_le_previent_une_seule_fois(): void
+    {
+        $msg = Message::create(['transaction_id' => $this->conversationDirecte->id, 'sender_id' => $this->seller->id, 'body' => 'Je passe demain', 'type' => 'user']);
+        $cle = \App\Support\Notifications\NotificationCatalogue::CONVERSATION_PRIVATE_REACTION;
+        $reagir = fn () => Livewire::actingAs($this->buyer)->test(MessageThread::class, ['transaction' => $this->conversationDirecte])->call('toggleReaction', $msg->id, 'thumbs_up');
+
+        $reagir();
+        $notification = \App\Models\MemberNotification::query()->where('notification_key', $cle)->firstOrFail();
+        $this->assertSame((string) $this->seller->id, (string) $notification->recipient_id);
+        $this->assertSame((string) $this->conversationDirecte->id, (string) $notification->object_id);
+
+        $reagir();
+        $reagir();
+        $this->assertSame(1, \App\Models\MemberNotification::query()->where('notification_key', $cle)->count());
+    }
+
+    public function test_reagir_a_son_propre_message_ne_previent_personne_dans_une_conversation(): void
+    {
+        $msg = Message::create(['transaction_id' => $this->conversationDirecte->id, 'sender_id' => $this->buyer->id, 'body' => 'Mon message', 'type' => 'user']);
+
+        Livewire::actingAs($this->buyer)->test(MessageThread::class, ['transaction' => $this->conversationDirecte])->call('toggleReaction', $msg->id, 'heart');
+
+        $this->assertSame(0, \App\Models\MemberNotification::query()->where('notification_key', \App\Support\Notifications\NotificationCatalogue::CONVERSATION_PRIVATE_REACTION)->count());
+    }
 }

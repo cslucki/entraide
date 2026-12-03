@@ -125,6 +125,11 @@ return [
         // TASK-1751 — names neither the person nor the listing.
         'transaction_proposal_created' => 'Open BouclePro to see the proposal.',
         'conversation_private_received' => 'Open BouclePro to read the conversation.',
+        'conversation_private_reaction' => 'Open BouclePro to see.',
+        'loop_reaction_created' => 'Open BouclePro to see.',
+        'loop_join_request_created' => 'Open BouclePro to reply.',
+        'loop_help_request_relay_pending' => 'Open BouclePro to approve it.',
+        'feed_post_reaction_created' => 'Open the Feed to see.',
 
         // TASK-1802 — names neither the Boucle nor the event: a Push shows on
         // a locked screen, and the Boucle may be private.
@@ -170,6 +175,11 @@ return [
         // TASK-1751 — shown on a LOCKED screen (CDC §6.4/6.5).
         'transaction_proposal_created' => 'Someone replied to your help request',
         'conversation_private_received' => 'You received a private message',
+        'conversation_private_reaction' => 'Someone reacted to your message',
+        'loop_reaction_created' => 'Someone reacted to your message',
+        'loop_join_request_created' => 'A request to join your Loop',
+        'loop_help_request_relay_pending' => 'A help request is waiting for your approval',
+        'feed_post_reaction_created' => 'Someone reacted to your post',
 
         // TASK-1802 — names neither the Boucle nor the event, same reason as
         // its collective neighbours: a Push shows on a locked screen.
@@ -191,34 +201,49 @@ return [
      * an unresolvable variable falls back to `push_title` / `push_body`.
      */
     'push_named' => [
-        'conversation_private_received' => ['title' => ':prenom', 'body' => 'New message'],
-        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => 'Mentioned you'],
-        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'Mentioned all members'],
+        'conversation_private_received' => ['title' => ':prenom', 'body' => ':preview'],
+        'conversation_private_reaction' => ['title' => ':prenom', 'body' => 'Reacted :reaction to “:preview”'],
+        'loop_reaction_created' => ['title' => ':prenom · :loop', 'body' => 'Reacted :reaction to “:preview”'],
+        'loop_join_request_created' => ['title' => ':prenom · :loop', 'body' => 'Wants to join your Loop'],
+        'loop_help_request_relay_pending' => ['title' => ':prenom · :loop', 'body' => 'Help request to approve'],
+        'feed_post_reaction_created' => ['title' => ':prenom', 'body' => 'Reacted :reaction to your post: “:preview”'],
+        'conversation_private_grouped' => [
+            'title' => ':prenom',
+            'body' => ':count new messages: :preview',
+            'body_count' => '{1} :count new message: :preview|[2,*] :count new messages: :preview',
+        ],
+        'loop_mention_created' => ['title' => ':prenom · :loop', 'body' => ':preview'],
+        'loop_mention_all_created' => ['title' => ':prenom · :loop', 'body' => 'To everyone: :preview'],
         'loop_invitation' => ['title' => ':prenom invites you to “:loop”', 'body' => 'Tap to respond.'],
         'loop_member_added' => ['title' => ':prenom added you to “:loop”', 'body' => 'You can now take part.'],
         'loop_join_request_accepted' => ['title' => 'Welcome to “:loop”', 'body' => ':prenom accepted your request.'],
         'transaction_proposal_created' => ['title' => ':prenom can help you', 'body' => 'Tap to see their offer.'],
         'transaction_proposal_created_service' => ['title' => ':prenom replied to your offer of help', 'body' => 'Tap to see their request.'],
-        'entraide_comment_created_request' => ['title' => ':prenom commented on your help request', 'body' => 'Tap to read.'],
-        'entraide_comment_created_service' => ['title' => ':prenom commented on your offer of help', 'body' => 'Tap to read.'],
-        'blog_comment_created' => ['title' => ':prenom commented on your article', 'body' => 'Tap to read.'],
+        'entraide_comment_created_request' => ['title' => ':prenom commented on your help request', 'body' => ':preview'],
+        'entraide_comment_created_service' => ['title' => ':prenom commented on your offer of help', 'body' => ':preview'],
+        'blog_comment_created' => ['title' => ':prenom commented on your article', 'body' => ':preview'],
         'blog_co_author_added' => ['title' => ':prenom invites you to co-write an article', 'body' => 'Tap to get started.'],
         'blog_todo_assigned' => ['title' => ':prenom assigned you a task', 'body' => 'In an article being written.'],
-        'feed_post_comment_created' => ['title' => ':prenom commented on your post', 'body' => 'Tap to read.'],
-        'feed_post_mention_created' => ['title' => ':prenom tagged you in the Feed', 'body' => 'Tap to see.'],
-        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Is asking for help'],
-        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Is proposing an event'],
-        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Started a poll'],
-        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Published an article'],
+        'feed_post_comment_created' => ['title' => ':prenom commented on your post', 'body' => ':preview'],
+        'feed_post_mention_created' => ['title' => ':prenom tagged you in the Feed', 'body' => ':preview'],
+        'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Is asking for help: :preview'],
+        'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Is proposing an event: :preview'],
+        'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Started a poll: :preview'],
+        'loop_article_published' => ['title' => ':prenom · :loop', 'body' => 'Published an article: :preview'],
         'loop_dossier_file_uploaded' => [
             'title' => ':prenom · :loop',
-            'body' => 'Uploaded files',
-            'body_count' => '{1} Uploaded a file|[2,*] Uploaded :count files',
+            'body' => 'Uploaded files: :preview',
+            'body_count' => '{1} Uploaded a file: :preview|[2,*] Uploaded :count files: :preview',
         ],
-        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Added an action'],
-        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Moved an action forward'],
-        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Wrote in the Journal'],
-        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Shared a watch item'],
+        'loop_roadmap_item_created' => ['title' => ':prenom · :loop', 'body' => 'Added an action: :preview'],
+        'loop_roadmap_item_moved' => ['title' => ':prenom · :loop', 'body' => 'Moved an action forward: :preview'],
+        'loop_journal_entry_created' => ['title' => ':prenom · :loop', 'body' => 'Wrote in the Journal: :preview'],
+        'loop_watch_item_created' => ['title' => ':prenom · :loop', 'body' => 'Shared a watch item: :preview'],
+        'loop_activity_grouped' => [
+            'title' => ':loop',
+            'body' => ':count new items',
+            'body_count' => '{1} :count new item|[2,*] :count new items',
+        ],
     ],
 
     'keys' => [
@@ -243,6 +268,8 @@ return [
         // TASK-1751 — one key for both directions of the mutual aid.
         'transaction_proposal_created' => 'Someone replied to your help request or offer',
         'conversation_private_received' => 'Receive a private message',
+        'conversation_private_reaction' => 'A reaction to your private message',
+        'loop_reaction_created' => 'A reaction to your message in a Loop',
 
         // TASK-1702
         'blog_co_author_added' => 'You were added as a co-author of an article',
@@ -309,6 +336,8 @@ return [
         // TASK-1757 — see the French file for why this surface only.
         'transaction_proposal_created' => ':prenom replies to “:titre” — :temps',
         'conversation_private_received' => ':prenom sent you a private message',
+        'conversation_private_reaction' => ':prenom reacted to your message',
+        'loop_reaction_created' => ':prenom reacted to your message',
         // TASK-1786 — named ONLY here. `:type` carries "mutual aid offer" or
         // "help request", resolved by the controller, which is what lets ONE
         // key serve both listing types.
@@ -532,6 +561,11 @@ return [
     // TASK-1802 — the three meeting shapes, composed by `LoopEventMailer`
     // SERVER SIDE, never inside the template (administrable emails carry no
     // conditional).
+    // TASK-1931 C2 — the preview of a message without text: the kind of attachment.
+    'push_media_photo' => '📷 Photo',
+    'push_media_voice' => '🎤 Voice message',
+    'push_media_video' => '🎬 Video',
+    'push_media_file' => '📎 :name',
     'loop_event_email_description_empty' => '(no description)',
     'loop_event_email_practical_online' => 'Online — meeting link: :url',
     'loop_event_email_practical_hybrid' => 'Hybrid — in person: :location, or online: :url',

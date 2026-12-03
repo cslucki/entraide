@@ -18,6 +18,6 @@ return [
     'bug_submit' => 'Envoyer',
     'bug_cancel' => 'Annuler',
     'bug_guest_title' => 'Un bug ?',
-    'bug_guest_text' => 'Connectez-vous pour nous envoyer un signalement précis.',
+    'bug_guest_text' => 'Connecte-toi pour nous envoyer un signalement précis.',
     'bug_guest_login' => 'Se connecter',
 ];

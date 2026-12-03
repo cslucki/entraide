@@ -232,9 +232,14 @@ class SendNewMessageReceivedEmail implements ShouldQueue
             // desormais au reglage « Recevoir un message prive ». Les messages
             // d'un ECHANGE d'entraide gardent leur comportement d'avant (email
             // `new_message`, sans reglage) : hors du perimetre demande.
-            if ($transaction->isDirectConversation()) {
-                $this->notifierDansLApplication($organization, $transaction, $message, $recipient);
+            // TASK-1931 C2 (decision D6 de Cyril, 30/11) — les messages d'un
+            // ECHANGE d'entraide notifient aussi dans l'application et en Push,
+            // comme une discussion privee : pour le membre, c'est une
+            // conversation comme une autre. Leur email, lui, garde son
+            // comportement d'avant (sans reglage).
+            $this->notifierDansLApplication($organization, $transaction, $message, $recipient);
 
+            if ($transaction->isDirectConversation()) {
                 if (! app(NotificationPreferenceResolver::class)->allows(
                     $recipient,
                     NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED,

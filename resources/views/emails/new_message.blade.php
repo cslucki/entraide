@@ -8,7 +8,7 @@
 
 Bonjour {{ $user->fullName }},
 
-**{{ $message->sender?->fullName ?? 'Système' }}** vous a envoyé un message :
+**{{ $message->sender?->fullName ?? 'Système' }}** t’a envoyé un message :
 
 @component('mail::panel')
 {{ Str::limit($message->body, 300) }}
@@ -18,5 +18,5 @@ Bonjour {{ $user->fullName }},
 Répondre
 @endcomponent
 
-_Vous recevez cet email car vous êtes partie à cet échange._
+_Tu reçois cet email car tu participes à cet échange._
 @endcomponent

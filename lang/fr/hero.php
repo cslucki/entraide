@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'meta_title' => "BouclePro — L'intelligence augmentée par vos pairs",
+    'meta_title' => 'BouclePro — L\'intelligence augmentée par tes pairs',
 
     'nav_about' => 'À propos',
     'nav_login' => 'Connexion',
@@ -9,13 +9,13 @@ return [
 
     'word_1' => "L'intelligence",
     'word_2' => 'augmentée',
-    'word_3' => 'par vos pairs',
+    'word_3' => 'par tes pairs',
 
-    'intro' => 'Et si vos besoins, vos savoir-faire et vos projets rencontraient les bonnes personnes, au bon moment ?',
+    'intro' => 'Et si tes besoins, tes savoir-faire et tes projets rencontraient les bonnes personnes, au bon moment ?',
 
-    'tript_1' => 'Demandez.',
-    'tript_2' => 'Partagez.',
-    'tript_3' => 'Progressez.',
+    'tript_1' => 'Demande.',
+    'tript_2' => 'Partage.',
+    'tript_3' => 'Progresse.',
 
     'cta_primary' => 'Rejoindre la boucle',
     'local_login' => 'Connexion (local)',

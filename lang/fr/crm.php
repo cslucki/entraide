@@ -13,14 +13,14 @@ return [
     ],
     // TASK-1416 — CRM-4 : la liste « Relations ».
     'title' => 'Relations',
-    'subtitle' => 'Vos prospects, participants et clients : où en êtes-vous, et quelle est la prochaine étape.',
+    'subtitle' => 'Tes prospects, participants et clients : où en es-tu, et quelle est la prochaine étape.',
     'new_contact' => 'Nouveau contact',
     'save_contact' => 'Enregistrer',
     'add_note' => 'Note',
     'save_note' => 'Ajouter',
     'note_placeholder' => 'Ce qui s\'est dit, ce qui a été convenu…',
     'never_contacted' => 'Jamais',
-    'empty' => 'Aucun contact pour le moment. Ajoutez votre premier prospect.',
+    'empty' => 'Aucun contact pour le moment. Ajoute ton premier prospect.',
     'linked_account' => 'Compte',
     'do_not_contact' => 'Ne pas contacter',
     'follow_member' => 'Ajouter au suivi',
@@ -42,7 +42,7 @@ return [
         'hint' => 'Seuls les membres de cette Organization apparaissent. Ceux déjà suivis sont signalés.',
         'already_followed' => 'Déjà suivi',
         'empty' => 'Aucun membre ne correspond.',
-        'truncated' => 'Seuls les :limit premiers membres sont affichés : précisez la recherche.',
+        'truncated' => 'Seuls les :limit premiers membres sont affichés : précise la recherche.',
     ],
     'field' => [
         'first_name' => 'Prénom',
@@ -93,7 +93,7 @@ return [
         // TASK-1753 (§3.5) — la cause QUI MANQUAIT. Ce `catch` annonçait un
         // conflit d'email quelle que soit la panne ; un pipeline entièrement
         // désactivé à la main envoyait donc chercher au mauvais endroit.
-        'follow_no_active_status' => 'Impossible d\'ajouter ce membre au suivi : cette organisation n\'a aucun statut actif dans Relations. Réactivez-en un, puis réessayez.',
+        'follow_no_active_status' => 'Impossible d\'ajouter ce membre au suivi : cette organisation n\'a aucun statut actif dans Relations. Réactives-en un, puis réessaie.',
     ],
     // TASK-1417 — CRM-5 : la fiche Contact.
     'show' => [
@@ -137,7 +137,7 @@ return [
     ],
     'shell_conversations' => '{0} aucune conversation|{1} :count conversation|[2,*] :count conversations',
     'flash_contact_unchanged' => 'Aucune modification.',
-    'flash_update_conflict' => 'Un autre contact de votre organisation porte déjà cet email.',
+    'flash_update_conflict' => 'Un autre contact de ton organisation porte déjà cet email.',
     // TASK-1418 — CRM-6 : la prochaine action.
     'next_action' => [
         'title' => 'Prochaine action',
@@ -175,7 +175,7 @@ return [
     // TASK-1419 — CRM-4b : gestion du pipeline.
     'statuses' => [
         'title' => 'Statuts',
-        'subtitle' => 'Votre pipeline : renommez, réordonnez, désactivez. Un statut ne se supprime pas : l\'historique le garde.',
+        'subtitle' => 'Ton pipeline : renomme, réordonne, désactive. Un statut ne se supprime pas : l\'historique le garde.',
         'new' => 'Ajouter',
         'label' => 'Libellé',
         'color' => 'Couleur',
@@ -200,12 +200,12 @@ return [
     'flash_status_deactivated' => 'Statut désactivé.',
     'flash_status_default' => 'Statut par défaut mis à jour.',
     'flash_status_label_taken' => 'Un statut porte déjà ce libellé.',
-    'flash_status_default_cannot_deactivate' => 'Le statut par défaut ne peut pas être désactivé : choisissez d\'abord un autre statut par défaut.',
+    'flash_status_default_cannot_deactivate' => 'Le statut par défaut ne peut pas être désactivé : choisis d\'abord un autre statut par défaut.',
     'flash_status_inactive_cannot_default' => 'Un statut inactif ne peut pas être le statut par défaut.',
     // TASK-1420 — CRM-7a : modeles d'email de l'Organization.
     'templates' => [
         'title' => 'Modèles d\'email',
-        'subtitle' => 'Vos emails commerciaux : suite d\'entretien, relance, devis… Un modèle appartient à votre organisation.',
+        'subtitle' => 'Tes emails commerciaux : suite d\'entretien, relance, devis… Un modèle appartient à ton organisation.',
         'new' => 'Nouveau modèle',
         'name' => 'Nom',
         'subject' => 'Objet',
@@ -218,13 +218,13 @@ return [
         'save' => 'Enregistrer',
         'empty' => 'Aucun modèle pour le moment.',
         'variables' => 'Variables disponibles',
-        'variables_hint' => 'Écrivez-les entre doubles accolades ; elles seront remplacées par les données du contact.',
+        'variables_hint' => 'Écris-les entre doubles accolades ; elles seront remplacées par les données du contact.',
         'variable' => [
             'first_name' => 'prénom',
             'name' => 'nom',
             'full_name' => 'prénom et nom',
             'email' => 'email',
-            'organization' => 'nom de votre organisation',
+            'organization' => 'nom de ton organisation',
             'company' => 'société du contact',
         ],
         'flash_created' => 'Modèle créé.',
@@ -237,8 +237,8 @@ return [
         'prepare' => 'Préparer',
         'to' => 'À',
         'template' => 'Modèle',
-        'confirm_title' => 'Vérifiez avant d\'envoyer',
-        'confirm_hint' => 'Rien ne part tant que vous n\'avez pas cliqué. L\'envoi sera historisé sur la fiche.',
+        'confirm_title' => 'Vérifie avant d\'envoyer',
+        'confirm_hint' => 'Rien ne part tant que tu n\'as pas cliqué. L\'envoi sera historisé sur la fiche.',
         'send' => 'Envoyer cet email',
         'edit_template' => 'Modifier le modèle',
         'no_template' => 'Aucun modèle d\'email pour le moment.',
@@ -247,12 +247,12 @@ return [
         'flash_sent' => 'Email envoyé à :to.',
         'flash_failed' => 'L\'envoi a échoué : :error. Rien n\'est renvoyé automatiquement.',
         'flash_blocked' => 'Envoi refusé : :reason.',
-        'flash_token' => 'Cette confirmation a déjà été utilisée : préparez à nouveau l\'email si vous voulez le renvoyer.',
+        'flash_token' => 'Cette confirmation a déjà été utilisée : prépare à nouveau l\'email si tu veux le renvoyer.',
         'reason' => [
             'do_not_contact' => 'ce contact ne souhaite pas être contacté',
             'no_email' => 'ce contact n\'a pas d\'adresse email',
-            'template_organization' => 'ce modèle n\'appartient pas à votre organisation',
-            'sender_organization' => 'vous n\'êtes pas membre de cette organisation',
+            'template_organization' => 'ce modèle n\'appartient pas à ton organisation',
+            'sender_organization' => 'tu n\'es pas membre de cette organisation',
             'no_organization_admin' => 'cette organisation n\'a aucun administrateur exploitable pour le Reply-To',
         ],
     ],
@@ -296,7 +296,7 @@ return [
         'unassigned' => 'Sans statut',
         'total' => 'Total',
         'facts' => 'Derniers faits',
-        'facts_hint' => 'Les :count derniers événements de votre organisation, du plus récent au plus ancien.',
+        'facts_hint' => 'Les :count derniers événements de ton organisation, du plus récent au plus ancien.',
         'open_contact' => 'Ouvrir la fiche',
         'open_list' => 'Voir la liste',
         'see_all' => 'Voir tout (:count)',

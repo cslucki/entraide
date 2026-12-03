@@ -49,7 +49,7 @@ return [
 
     'progress_title' => 'Envoi de la relance',
     'progress_done' => 'Terminé',
-    'progress_stopped' => 'Interrompu — rechargez la page',
+    'progress_stopped' => 'Interrompu — recharge la page',
     'progress_running' => 'Envoi en cours…',
     'progress_sent' => 'Envoyés',
     'progress_queued' => 'En file',
@@ -109,7 +109,7 @@ return [
     'recipients_legend' => 'Destinataires',
     'scope_all' => 'Toutes les organisations',
     'scope_selection' => 'Les organisations cochées',
-    'select_at_least_one' => 'Cochez au moins une organisation.',
+    'select_at_least_one' => 'Coche au moins une organisation.',
     'recipients_count' => 'membre(s) recevront cette relance.',
     'excluded_intro' => 'Écartés :',
     'excluded_none' => 'Personne n’est écarté.',

@@ -97,16 +97,16 @@ class TASK1755CarteEntraideTest extends TestCase
             'depuis une demande' => $this->echange('accepted', requestId: $demande->id),
         ] as $origine => $echange) {
             $this->assertStringContainsString(
-                'Vous aidez', CarteEntraide::sens($echange, $this->aidant)['texte'],
-                "L'aidant doit lire « Vous aidez » ({$origine}).",
+                'Tu aides', CarteEntraide::sens($echange, $this->aidant)['texte'],
+                "L'aidant doit lire « Tu aides » ({$origine}).",
             );
             // TASK-1808 — ce test attendait « vous demande » POUR L'AIDE, et
             // consacrait donc le defaut signale par Cyril : la vue de l'aide
             // annoncait que l'autre lui demandait de l'aide. Apres l'accord,
             // l'aide doit lire que l'autre L'AIDE.
             $this->assertStringContainsString(
-                'vous aide', CarteEntraide::sens($echange, $this->aide)['texte'],
-                "Celui qui recoit l'aide doit lire « vous aide » ({$origine}).",
+                't’aide', CarteEntraide::sens($echange, $this->aide)['texte'],
+                "Celui qui recoit l'aide doit lire « t’aide » ({$origine}).",
             );
             $this->assertStringNotContainsString(
                 'vous demande de', CarteEntraide::sens($echange, $this->aide)['texte'],
@@ -128,8 +128,8 @@ class TASK1755CarteEntraideTest extends TestCase
     {
         $attendus = [
             // etape    => [phrase de l'aidant,    phrase de l'aide]
-            'pending' => ['vous demande de l’aide', 'Vous demandez de l’aide'],
-            'accepted' => ['Vous aidez', 'vous aide'],
+            'pending' => ['te demande de l’aide', 'Tu demandes de l’aide'],
+            'accepted' => ['Tu aides', 't’aide'],
         ];
 
         foreach ($attendus as $statut => [$cotéAidant, $cotéAide]) {
@@ -385,12 +385,12 @@ class TASK1755CarteEntraideTest extends TestCase
         $vuAide = $this->actingAs($this->aide)->get(route('messages.index'))->getContent();
 
         $this->assertStringContainsString('data-conversation-sens', $vuAidant);
-        $this->assertStringContainsString('Vous aidez', $vuAidant);
-        $this->assertStringNotContainsString('Vous aidez', $vuAide);
+        $this->assertStringContainsString('Tu aides', $vuAidant);
+        $this->assertStringNotContainsString('Tu aides', $vuAide);
         // TASK-1808 — l'aide lit desormais qu'on L'AIDE, et surtout jamais
         // qu'on lui demande de l'aide. C'est le defaut signale par Cyril, vu
         // depuis la vraie page de liste et non depuis la seule classe.
-        $this->assertStringContainsString('vous aide', $vuAide);
+        $this->assertStringContainsString('t’aide', $vuAide);
         $this->assertStringNotContainsString('vous demande de', $vuAide);
     }
 

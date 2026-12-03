@@ -20,6 +20,6 @@ return [
     'opensource_title' => 'Projet open source',
     'opensource_text' => "BouclePro est un projet open source porté par l'association AMT. Le code source est disponible sur GitHub. Toute contribution est bienvenue — développement, suggestions, ou signalement de bugs.",
     'partnership_title' => 'Partenaires',
-    'partnership_text' => 'Vous souhaitez devenir partenaire et proposer BouclePro à votre réseau ?',
+    'partnership_text' => 'Tu souhaites devenir partenaire et proposer BouclePro à ton réseau ?',
     'partnership_link' => 'Devenir partenaire →',
 ];

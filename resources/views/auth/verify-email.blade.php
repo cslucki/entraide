@@ -1,19 +1,19 @@
 <x-guest-layout>
     <div class="px-8 pt-8 pb-2 border-b border-gray-100 dark:border-gray-700">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Vérifiez votre e-mail</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Vérifie ton e-mail</h1>
     </div>
 
     <div class="px-8 py-6">
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-            Merci de votre inscription ! Avant de commencer, veuillez vérifier votre adresse e-mail en cliquant sur le lien que nous venons de vous envoyer.
+            Merci de ton inscription ! Avant de commencer, vérifie ton adresse e-mail en cliquant sur le lien que nous venons de t'envoyer.
         </p>
         <p class="text-sm text-gray-600 dark:text-gray-400">
-            Si vous n'avez pas reçu l'e-mail, nous pouvons vous en envoyer un nouveau.
+            Si tu n'as pas reçu l'e-mail, nous pouvons t'en envoyer un nouveau.
         </p>
 
         @if (session('status') == 'verification-link-sent')
         <div class="mt-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-lg text-sm text-green-700 dark:text-green-400">
-            Un nouveau lien de vérification a été envoyé à votre adresse e-mail.
+            Un nouveau lien de vérification a été envoyé à ton adresse e-mail.
         </div>
         @endif
 

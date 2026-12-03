@@ -23,7 +23,7 @@ return [
     // Écran 2 — La mission
     's2_kicker' => 'La mission',
     's2_title' => "D'un besoin flou à une mission claire.",
-    's2_text' => "Vous formulez votre besoin en langage naturel. L'IA le met au net — objectif, contexte, savoir-faire requis — et BouclePro vous oriente vers celles et ceux qui peuvent vraiment aider.",
+    's2_text' => 'Tu formules ton besoin en langage naturel. L\'IA le met au net — objectif, contexte, savoir-faire requis — et BouclePro t\'oriente vers celles et ceux qui peuvent vraiment aider.',
     's2_support' => 'La compétence juste se trouve en quelques minutes, là où il fallait des jours.',
     's2_cycle' => ['Mission', 'Boucle', 'Résultat', 'Mémoire'],
 

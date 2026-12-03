@@ -75,7 +75,7 @@ class TASK1707VerificationEmailTest extends TestCase
     {
         $html = $this->gabarit('fr');
 
-        foreach (['étape', 'Passé ce délai', 'n\'êtes pas à l\'origine'] as $attendu) {
+        foreach (['étape', 'Passé ce délai', 'n\'es pas à l\'origine'] as $attendu) {
             $this->assertStringContainsString($attendu, $html, "« {$attendu} » manque ou est sans accent.");
         }
 
@@ -95,7 +95,7 @@ class TASK1707VerificationEmailTest extends TestCase
     {
         $seeder = file_get_contents(database_path('seeders/SystemEmailTemplateSeeder.php'));
 
-        foreach (['fr' => 'copiez cette adresse', 'en' => 'copy this address'] as $locale => $repere) {
+        foreach (['fr' => 'copie cette adresse', 'en' => 'copy this address'] as $locale => $repere) {
             $this->assertStringContainsString(
                 $repere,
                 $seeder,

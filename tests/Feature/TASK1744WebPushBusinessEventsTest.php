@@ -353,6 +353,11 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
             // vise UNE personne. L'email n'est pas planifie (`planned => false`) :
             // il part deja par `SendNewMessageReceivedEmail`.
             NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED,
+            // TASK-1931 C5 (decision D3 de Cyril, 30/11) — on a REAGI a mon
+            // message (messagerie privee, Boucle) : application + Web Push
+            // reglables, jamais d'email. La cle nomme le fait, pas le support.
+            NotificationCatalogue::CONVERSATION_PRIVATE_REACTION,
+            NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED,
         ];
 
         sort($attendues);
@@ -761,7 +766,7 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
 
         $charge = $this->chargeUtilePour($this->inviter());
 
-        $this->assertSame('Patrick vous invite dans « Entraide publique T1744 »', $charge['title']);
+        $this->assertSame('Patrick t’invite dans « Entraide publique T1744 »', $charge['title']);
         $this->assertSame(__('notifications.push_named.loop_invitation.body'), $charge['body']);
     }
 
@@ -777,7 +782,7 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
 
         $charge = $this->chargeUtilePour($this->inviter());
 
-        $this->assertSame('Patrick vous invite dans « Boucle Très Confidentielle »', $charge['title']);
+        $this->assertSame('Patrick t’invite dans « Boucle Très Confidentielle »', $charge['title']);
         $this->assertStringNotContainsString('Nomdefamille', json_encode($charge, JSON_UNESCAPED_UNICODE));
 
         // Sans expediteur nommable, le repli generique revient — avec le nom

@@ -114,7 +114,7 @@ return [
         'mixed' => 'Le champ :attribute doit contenir au moins une majuscule et une minuscule.',
         'numbers' => 'Le champ :attribute doit contenir au moins un chiffre.',
         'symbols' => 'Le champ :attribute doit contenir au moins un symbole.',
-        'uncompromised' => 'Le :attribute saisi est apparu dans une fuite de données. Veuillez en choisir un autre.',
+        'uncompromised' => 'Le :attribute saisi est apparu dans une fuite de données. Choisis-en un autre.',
     ],
     'present' => 'Le champ :attribute doit être présent.',
     'present_if' => 'Le champ :attribute doit être présent quand :other a la valeur :value.',
@@ -192,23 +192,23 @@ return [
     'custom' => [
         // TASK-1910 C3 — formulaire de profil.
         'website' => [
-            'url' => 'Saisissez une adresse web complète, par exemple https://monsite.fr.',
+            'url' => 'Saisis une adresse web complète, par exemple https://monsite.fr.',
         ],
         'linkedin_url' => [
-            'url' => 'Saisissez l\'adresse de votre profil LinkedIn, par exemple https://www.linkedin.com/in/votre-nom.',
-            'linkedin' => 'Cette adresse doit mener à LinkedIn, par exemple https://www.linkedin.com/in/votre-nom.',
+            'url' => 'Saisis l\'adresse de ton profil LinkedIn, par exemple https://www.linkedin.com/in/ton-nom.',
+            'linkedin' => 'Cette adresse doit mener à LinkedIn, par exemple https://www.linkedin.com/in/ton-nom.',
         ],
         'profile_links.*.url' => [
-            'url' => 'Saisissez une adresse web complète, par exemple https://monsite.fr.',
+            'url' => 'Saisis une adresse web complète, par exemple https://monsite.fr.',
         ],
         'avatar' => [
             'image' => 'La photo doit être une image JPG, PNG, WebP ou GIF.',
             'mimes' => 'La photo doit être une image JPG, PNG, WebP ou GIF.',
             'max' => 'La photo ne doit pas dépasser 2 Mo.',
-            'uploaded' => 'La photo n\'a pas pu être envoyée. Choisissez une image de 2 Mo au plus.',
+            'uploaded' => 'La photo n\'a pas pu être envoyée. Choisis une image de 2 Mo au plus.',
         ],
         'organisation_confirmee' => [
-            'required' => 'Merci de choisir votre organisation.',
+            'required' => 'Merci de choisir ton organisation.',
             'in' => 'Cette organisation n\'accepte pas les inscriptions.',
         ],
         // TASK-1693 bug X — « Le tableau images ne peut pas contenir plus de 5
@@ -216,7 +216,7 @@ return [
         // « tableau » est un terme de programmeur, et « elements » n'en est pas
         // un de photographe.
         'images' => [
-            'max' => 'Vous ne pouvez pas joindre plus de :max images. Retirez-en quelques-unes et renvoyez le formulaire.',
+            'max' => 'Tu ne peux pas joindre plus de :max images. Retires-en quelques-unes et renvoie le formulaire.',
         ],
         'images.*' => [
             'image' => 'Chaque fichier joint doit etre une image (JPG, PNG ou WebP).',
@@ -237,9 +237,9 @@ return [
         // le formulaire. Les trois regles standard menent au meme geste —
         // resoudre le defi — donc au meme message.
         'cf-turnstile-response' => [
-            'required' => 'Merci de confirmer que vous n\'êtes pas un robot.',
-            'string' => 'Merci de confirmer que vous n\'êtes pas un robot.',
-            'max' => 'Merci de confirmer que vous n\'êtes pas un robot.',
+            'required' => 'Merci de confirmer que tu n\'es pas un robot.',
+            'string' => 'Merci de confirmer que tu n\'es pas un robot.',
+            'max' => 'Merci de confirmer que tu n\'es pas un robot.',
         ],
     ],
     'nom_trop_long' => 'Ce nom est trop long : :max caractères au maximum.',

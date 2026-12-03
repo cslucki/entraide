@@ -24,7 +24,7 @@ return [
         'report_details' => 'Détails (optionnel)...',
         'report_submit' => 'Envoyer le signalement',
         'request_this_help' => 'Demander cette aide',
-        'your_balance' => 'Votre temps disponible : :temps',
+        'your_balance' => 'Ton temps disponible : :temps',
     ],
 
     'edit' => [
@@ -38,7 +38,7 @@ return [
         'images_help' => 'Ajouter des images (JPG, PNG, WebP — max 2 Mo)',
         'add_tag' => 'Ajouter',
         'add_tag_placeholder' => 'Ajouter un tag...',
-        'delivery_mode' => 'Comment souhaitez-vous aider ? *',
+        'delivery_mode' => 'Comment souhaites-tu aider ? *',
         'remote' => '🌐 À distance',
         'onsite' => '📍 Sur site',
         'both' => '🌐📍 Les deux',

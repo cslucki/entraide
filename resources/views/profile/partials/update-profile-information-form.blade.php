@@ -449,7 +449,7 @@
                     <x-text-input :premium="true" id="linkedin_url" name="linkedin_url" type="url" class="rounded-l-none block w-full"
                         :value="old('linkedin_url', $user->linkedin_url)"
                         maxlength="255" inputmode="url" data-prefixe-https
-                        placeholder="https://www.linkedin.com/in/votre-profil" />
+                        placeholder="https://www.linkedin.com/in/ton-profil" />
                 </div>
                 <x-input-error class="mt-2" field="linkedin_url" :messages="$errors->get('linkedin_url')" />
             </div>

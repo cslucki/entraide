@@ -914,7 +914,7 @@ class MemberProfileAgentResponder
             return "Yes. Based on this member's profile, they may be able to help with this need: {$summary}.\n\nTo guide you usefully, what is your concrete goal or the main problem you want to solve?";
         }
 
-        return "Oui. D'après son profil, ce membre peut vous aider sur ce besoin : {$summary}.\n\nPour vous orienter utilement, quel est votre objectif concret ou le problème que vous voulez résoudre en priorité ?";
+        return "Oui. D'après son profil, ce membre peut t'aider sur ce besoin : {$summary}.\n\nPour t'orienter utilement, quel est ton objectif concret ou le problème que tu veux résoudre en priorité ?";
     }
 
     private function visitorChatLocaleInstructions(): string
@@ -951,7 +951,7 @@ class MemberProfileAgentResponder
             return 'I can mainly help you understand whether this member matches your need. Could you clarify what you are looking for: advice, a quick opinion, a method, or support?';
         }
 
-        return 'Je peux surtout vous aider à comprendre si ce membre correspond à votre besoin. Pouvez-vous préciser ce que vous cherchez : un conseil, un avis rapide, une méthode ou un accompagnement ?';
+        return 'Je peux surtout t\'aider à comprendre si ce membre correspond à ton besoin. Peux-tu préciser ce que tu cherches : un conseil, un avis rapide, une méthode ou un accompagnement ?';
     }
 
     private function ruleBasedMissingProfileResponse(): string
@@ -960,7 +960,7 @@ class MemberProfileAgentResponder
             return 'I do not have enough published information to answer precisely, but I can help qualify your request. What is your context or main goal?';
         }
 
-        return "Je n'ai pas assez d'information publiée pour répondre précisément, mais je peux vous aider à qualifier votre demande. Quel est votre contexte ou votre objectif principal ?";
+        return "Je n'ai pas assez d'information publiée pour répondre précisément, mais je peux t'aider à qualifier ta demande. Quel est ton contexte ou ton objectif principal ?";
     }
 
     private function formatProfileValue(mixed $value): string

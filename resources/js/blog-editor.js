@@ -16,7 +16,7 @@ import { createMarkdownPasteHandler } from './tiptap/markdown-paste.js';
 
 const editors = new WeakMap();
 
-export function createEditor(element, { content = '', onUpdate = null, placeholder = 'Rédigez votre article…', fileUrl = () => '', fileLabels = undefined } = {}) {
+export function createEditor(element, { content = '', onUpdate = null, placeholder = 'Rédige ton article…', fileUrl = () => '', fileLabels = undefined } = {}) {
     if (editors.has(element)) {
         editors.get(element).destroy();
     }

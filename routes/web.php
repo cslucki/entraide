@@ -138,6 +138,7 @@ use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyceliumController;
 use App\Http\Controllers\NewsletterSubscriptionController;
+use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\NotificationDeviceController;
 use App\Http\Controllers\NotificationPreferenceController;
@@ -218,6 +219,8 @@ Route::post('/locale/{locale}', [LocaleController::class, 'switch'])->name('loca
 // villes, biographies et affiliations. `auth` ferme l'acces anonyme,
 // `organization.member` ferme le cross-tenant authentifie — les deux sont
 // necessaires, et un sabotage le prouve.
+// TASK-1931 C4 — l'avatar de l'auteur dans un Push : charge par le telephone, sans session ; SIGNEE.
+Route::get('/push/avatar/{membre}', [PushAvatarController::class, 'show'])->middleware(['signed:relative', 'throttle:120,1'])->whereUuid('membre')->name('push.avatar');
 // TASK-1883 — desinscription de la newsletter : lien SIGNE, sans connexion.
 Route::get('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe');
 Route::post('/newsletter/desinscription/{compte}', [NewsletterSubscriptionController::class, 'destroy'])->middleware(['signed', 'throttle:30,1'])->whereUuid('compte')->name('newsletter.unsubscribe.confirm');

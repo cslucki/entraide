@@ -10,7 +10,7 @@ return [
     'loops' => 'Boucles',
     'messages' => 'Messages',
     'notifications' => 'Notifications',
-    'notifications_hint' => 'Ce qui vous concerne',
+    'notifications_hint' => 'Ce qui te concerne',
     'search_placeholder' => 'Rechercher...',
     'publish' => 'Publier',
     'dashboard' => 'Tableau de bord',
@@ -43,8 +43,8 @@ return [
     // TASK-1628 — CTA de l'Accueil traditionnel. Cles DISTINCTES de `join_loop`
     // et `create_loop`, qui restent utilisees par la landing d'Organization et
     // la barre mobile : changer leur valeur aurait deplace des libelles ailleurs.
-    'join_loops' => 'Rejoignez les boucles',
-    'create_your_loops' => 'Créez vos boucles',
+    'join_loops' => 'Rejoins les boucles',
+    'create_your_loops' => 'Crée tes boucles',
     'see_exchanges' => 'Voir les échanges',
     'home' => 'Accueil',
     'about' => 'À propos',
@@ -154,9 +154,9 @@ return [
     'org_admin_section_administration' => 'Administration',
 
     // LOT B — Services, Demandes, Transactions
-    'org_admin_manage_services' => 'Gérez les services de votre organisation.',
-    'org_admin_manage_requests' => 'Gérez les demandes de services des membres.',
-    'org_admin_manage_transactions' => 'Consultez les transactions de votre organisation.',
+    'org_admin_manage_services' => 'Gère les services de ton organisation.',
+    'org_admin_manage_requests' => 'Gère les demandes de services des membres.',
+    'org_admin_manage_transactions' => 'Consulte les transactions de ton organisation.',
     'org_admin_search_title' => 'Rechercher par titre...',
     'org_admin_search_request' => 'Rechercher une demande...',
     'org_admin_search_user' => 'Rechercher acheteur ou vendeur...',
@@ -202,9 +202,9 @@ return [
     'org_admin_tx_cancelled' => 'Annulée',
 
     // LOT C — Boucles, Messages, Blog
-    'org_admin_manage_loops' => 'Gérez les boucles de votre organisation.',
-    'org_admin_manage_messages' => 'Consultez les messages échangés dans les transactions.',
-    'org_admin_manage_blog' => 'Gérez les articles de blog de votre organisation.',
+    'org_admin_manage_loops' => 'Gère les boucles de ton organisation.',
+    'org_admin_manage_messages' => 'Consulte les messages échangés dans les transactions.',
+    'org_admin_manage_blog' => 'Gère les articles de blog de ton organisation.',
     'org_admin_loops_all' => 'Tous les statuts',
     'org_admin_loops_active' => 'Active',
     'org_admin_loops_archived' => 'Archivée',
@@ -242,10 +242,10 @@ return [
     'org_admin_confirm_remove_member' => 'Retirer ce membre ?',
 
     // LOT D — Utilisateurs, Catégories, Signalements, Invitations
-    'org_admin_manage_users' => 'Gérez les membres de votre organisation.',
-    'org_admin_manage_categories' => 'Consultez les catégories de services et d\'articles.',
-    'org_admin_manage_reports' => 'Examinez et traitez les signalements des membres (la catégorie « Sécurité des enfants » est réservée au superadmin).',
-    'org_admin_manage_invitations' => 'Suivez les parrainages et invitations dans votre organisation.',
+    'org_admin_manage_users' => 'Gère les membres de ton organisation.',
+    'org_admin_manage_categories' => 'Consulte les catégories de services et d\'articles.',
+    'org_admin_manage_reports' => 'Examine et traite les signalements des membres (la catégorie « Sécurité des enfants » est réservée au superadmin).',
+    'org_admin_manage_invitations' => 'Suis les parrainages et invitations dans ton organisation.',
     'org_admin_search_user' => 'Rechercher par nom ou email...',
     'org_admin_search_category' => 'Rechercher une catégorie...',
     'org_admin_search_report' => 'Rechercher par motif...',
@@ -294,7 +294,7 @@ return [
     'org_admin_user_unbanned' => 'Utilisateur réactivé avec succès.',
 
     // LOT E — Traductions (Organization-scopées)
-    'org_admin_translations_description' => 'Remplacez les traductions pour votre organisation. Ces overrides ont priorité sur les fichiers de langue par défaut.',
+    'org_admin_translations_description' => 'Remplace les traductions pour ton organisation. Ces overrides ont priorité sur les fichiers de langue par défaut.',
     'org_admin_translation_total' => 'Total',
     'org_admin_translation_all_groups' => 'Tous les groupes',
     'org_admin_translation_all_statuses' => 'Tous les statuts',
