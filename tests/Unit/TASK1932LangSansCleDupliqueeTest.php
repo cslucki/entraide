@@ -33,6 +33,17 @@ class TASK1932LangSansCleDupliqueeTest extends TestCase
         $this->assertSame([], $this->doublons($fichier), 'Cle repetee (la derniere ecrase les autres) dans '.basename(dirname($fichier)).'/'.basename($fichier));
     }
 
+    /** La page Transactions cherche un acheteur ou un vendeur : elle a son propre libelle (la cle partagee l'avait perdu). */
+    public function test_la_page_transactions_a_son_propre_libelle_de_recherche(): void
+    {
+        $racine = dirname(__DIR__, 2);
+        $vue = (string) file_get_contents($racine.'/resources/views/admin/org/transactions.blade.php');
+
+        $this->assertStringContainsString("__('navigation.org_admin_search_transaction_user')", $vue);
+        $this->assertSame('Rechercher acheteur ou vendeur...', (require $racine.'/lang/fr/navigation.php')['org_admin_search_transaction_user']);
+        $this->assertSame('Search buyer or seller name...', (require $racine.'/lang/en/navigation.php')['org_admin_search_transaction_user']);
+    }
+
     public function test_le_lexeur_trouve_bien_un_doublon(): void
     {
         $tmp = tempnam(sys_get_temp_dir(), 'lang');

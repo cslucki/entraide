@@ -246,6 +246,8 @@ return [
     'org_admin_manage_reports' => 'Examine et traite les signalements des membres (la catégorie « Sécurité des enfants » est réservée au superadmin).',
     'org_admin_manage_invitations' => 'Suis les parrainages et invitations dans ton organisation.',
     'org_admin_search_user' => 'Rechercher par nom ou email...',
+    // TASK-1932 — la page Transactions cherche l'acheteur ou le vendeur par son NOM (la valeur que l'ancienne cle partagee avait perdue).
+    'org_admin_search_transaction_user' => 'Rechercher acheteur ou vendeur...',
     'org_admin_search_category' => 'Rechercher une catégorie...',
     'org_admin_search_report' => 'Rechercher par motif...',
     'org_admin_user_status_active' => 'Actif',

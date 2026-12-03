@@ -246,6 +246,8 @@ return [
     'org_admin_manage_reports' => 'Review and handle members\' reports (the "Child safety" category is reserved to the superadmin).',
     'org_admin_manage_invitations' => 'Track referrals and invitations within your organization.',
     'org_admin_search_user' => 'Search by name or email...',
+    // TASK-1932 — the Transactions page searches the buyer or seller by NAME.
+    'org_admin_search_transaction_user' => 'Search buyer or seller name...',
     'org_admin_search_category' => 'Search categories...',
     'org_admin_search_report' => 'Search by reason...',
     'org_admin_user_status_active' => 'Active',
