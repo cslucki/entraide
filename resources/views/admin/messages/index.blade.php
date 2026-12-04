@@ -238,9 +238,9 @@
                         @if($isLoop && isset($message->loop))
                             <span class="font-medium">{{ $message->loop->name }}</span>
                         @elseif(isset($message->transaction))
-                            <span>{{ $message->transaction->buyer->name ?? '?' }}</span>
+                            <span>{{ $message->transaction->buyer->fullName ?? '?' }}</span>
                             <span class="text-gray-400"> ↔ </span>
-                            <span>{{ $message->transaction->seller->name ?? '?' }}</span>
+                            <span>{{ $message->transaction->seller->fullName ?? '?' }}</span>
                         @else
                             <span class="text-gray-400">—</span>
                         @endif

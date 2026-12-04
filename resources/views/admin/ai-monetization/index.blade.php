@@ -118,7 +118,7 @@
                     </button>
                     <span class="text-xs text-gray-500 dark:text-gray-400" data-ai-monetization-last-change>
                         @if($lastChange)
-                            {{ __('admin.ai_monetization_last_change', ['author' => $lastChange->author?->name ?? __('admin.ai_monetization_history_author_unknown'), 'date' => $lastChange->created_at->format('d/m/Y H:i')]) }}
+                            {{ __('admin.ai_monetization_last_change', ['author' => $lastChange->author?->fullName ?? __('admin.ai_monetization_history_author_unknown'), 'date' => $lastChange->created_at->format('d/m/Y H:i')]) }}
                         @else
                             {{ __('admin.ai_monetization_no_change') }}
                         @endif
@@ -139,7 +139,7 @@
                                     {{ $change->scope === \App\Models\AiCreditSettingChange::SCOPE_PLATFORM ? __('admin.ai_monetization_history_platform') : ($change->organization?->name ?? '—') }}
                                 </div>
                                 <div class="text-gray-600 dark:text-gray-300 font-mono break-words">{{ $changeLabel($change->changes ?? []) }}</div>
-                                <div class="text-gray-400 mt-0.5">{{ $change->author?->name ?? __('admin.ai_monetization_history_author_unknown') }} · {{ $change->created_at->format('d/m/Y H:i') }}</div>
+                                <div class="text-gray-400 mt-0.5">{{ $change->author?->fullName ?? __('admin.ai_monetization_history_author_unknown') }} · {{ $change->created_at->format('d/m/Y H:i') }}</div>
                             </li>
                         @endforeach
                     </ul>

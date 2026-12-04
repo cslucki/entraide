@@ -65,7 +65,7 @@
                         class="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                     <option value="">{{ __('admin.org_admin_loop_owner_placeholder') }}</option>
                     @foreach($responsables as $membre)
-                        <option value="{{ $membre->id }}" @selected(old('owner_id') === $membre->id)>{{ $membre->name }} — {{ $membre->email }}</option>
+                        <option value="{{ $membre->id }}" @selected(old('owner_id') === $membre->id)>{{ $membre->fullName }} — {{ $membre->email }}</option>
                     @endforeach
                 </select>
                 <p class="mt-1 text-xs text-gray-400">{{ __('admin.org_admin_loop_owner_hint') }}</p>

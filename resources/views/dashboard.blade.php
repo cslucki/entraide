@@ -492,7 +492,7 @@
                     <a href="{{ $_dashRoute('messages.show', ['transaction' => $tx]) }}" class="px-5 py-3 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
                         <img src="{{ $other->avatar_url }}" class="w-8 h-8 rounded-full flex-shrink-0 self-start sm:self-center" alt="">
                         <div class="min-w-0">
-                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $other->name }}</p>
+                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $other->publicDisplayName() }}</p>
                             @if($lastMsg)
                             <p class="text-xs text-gray-400 truncate">{{ Str::limit($lastMsg->body, 45) }}</p>
                             @endif

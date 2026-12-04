@@ -90,7 +90,7 @@ class LoopWatchExportController extends Controller
             (string) $item->information,
             (string) $item->impact,
             (string) $item->source_url,
-            (string) ($item->author?->name ?? __('veille.author_unknown')),
+            (string) ($item->author?->fullName ?? __('veille.author_unknown')),
         ];
     }
 
