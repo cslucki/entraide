@@ -453,6 +453,21 @@ class SystemEmailTemplateSeeder extends Seeder
             'variables' => ['recipient_name', 'recipient_email', 'author_name', 'organization_name', 'listing_type', 'listing_title', 'comment_url', 'comment_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
         ],
 
+        // TASK-1934 C4.c (demande Cyril, 04/12) — « Réponse à votre commentaire » :
+        // l'email de la personne dont le commentaire d'entraide a reçu une
+        // réponse. Posé AUSSI par la migration jumelle
+        // `2026_12_04_130000_add_blog_comment_by_user_email_template` ; les deux
+        // textes sont IDENTIQUES. `variables` obligatoire (voir plus bas).
+        'blog_comment_by_user' => [
+            'name_fr' => 'Réponse à votre commentaire',
+            'name_en' => 'Reply to your comment',
+            'subject_fr' => "{{ author_short_name }} a répondu à ton commentaire sur «\u{00A0}{{ listing_title }}\u{00A0}»",
+            'subject_en' => '{{ author_short_name }} replied to your comment on “{{ listing_title }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a répondu à ton commentaire sur la {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Rien ne presse : tu réponds quand tu le souhaites.</p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} replied to your comment on the {{ listing_type }} “{{ listing_title }}”:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read and reply</a></p><p>No rush: reply whenever you wish.</p>',
+            'variables' => ['recipient_name', 'recipient_email', 'author_name', 'organization_name', 'listing_type', 'listing_title', 'comment_url', 'comment_excerpt', 'preferences_url', 'app_name', 'recipient_first_name', 'author_first_name', 'author_short_name'],
+        ],
+
         'blog_comment_created' => [
             'name_fr' => 'Commentaire sur votre article',
             'name_en' => 'Comment on your article',

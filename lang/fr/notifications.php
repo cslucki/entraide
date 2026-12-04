@@ -485,6 +485,12 @@ return [
             'body' => '<p>Bonjour,</p><p>Un membre a laissé un commentaire sur ton entraide.</p><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Un commentaire n’engage rien : ni entraide engagée, ni acceptation d’aide, ni temps promis.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
 
+        // TASK-1934 C4.c — repli du modèle `blog_comment_by_user`, même doctrine que ci-dessus.
+        'blog_comment_by_user' => [
+            'subject' => 'On a répondu à ton commentaire',
+            'body' => '<p>Bonjour,</p><p>Une personne a répondu à ton commentaire sur <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire et répondre</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : tu réponds quand tu le souhaites.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
+        ],
+
         'blog_comment_created' => [
             'subject' => 'On a commenté ton article',
             'body' => '<p>Bonjour,</p><p>Une personne a laissé un commentaire sur ton article <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Lire le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>Rien ne presse : le commentaire t’attend, tu y répondras quand tu voudras.</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',

@@ -423,6 +423,7 @@ class EntraideComments extends Component
         ]));
 
         $this->prevenirLAuteur($annonce, $commentaire);
+        $this->prevenirLAuteurDuCommentaire($annonce, $commentaire);
 
         return $commentaire;
     }
@@ -446,6 +447,14 @@ class EntraideComments extends Component
     private function prevenirLAuteur(Service|ServiceRequest $annonce, EntraideComment $commentaire): void
     {
         if ((string) $annonce->user_id === (string) auth()->id()) {
+            return;
+        }
+
+        // TASK-1934 C4.c — l'auteur de l'annonce, s'il est aussi l'auteur du
+        // commentaire auquel on repond, recoit le message « reponse a votre
+        // commentaire » (`prevenirLAuteurDuCommentaire`) : un seul email.
+        if ($commentaire->parent_id !== null
+            && (string) EntraideComment::query()->whereKey($commentaire->parent_id)->value('user_id') === (string) $annonce->user_id) {
             return;
         }
 
@@ -482,6 +491,51 @@ class EntraideComments extends Component
     }
 
     /**
+     * TASK-1934 C4.c — une REPONSE previent aussi l'auteur du commentaire
+     * auquel elle repond (l'aidant quand l'aide repond, et inversement), avec
+     * le gabarit « Reponse a votre commentaire ». Memes garde-fous que
+     * `prevenirLAuteur()` : personne ne se previent soi-meme, et le destinataire
+     * doit etre de l'Organization. Quand l'auteur de l'annonce est aussi l'auteur
+     * du commentaire, il n'y a qu'un seul message (celui-ci, le plus precis).
+     */
+    private function prevenirLAuteurDuCommentaire(Service|ServiceRequest $annonce, EntraideComment $reponse): void
+    {
+        if ($reponse->parent_id === null) {
+            return;
+        }
+
+        $parent = EntraideComment::query()->whereKey($reponse->parent_id)->first();
+        $destinataire = $parent?->user_id ? User::find($parent->user_id) : null;
+
+        if ($destinataire === null
+            || (string) $destinataire->id === (string) auth()->id()
+            || (string) $destinataire->organization_id !== (string) $annonce->organization_id) {
+            return;
+        }
+
+        $acteur = auth()->user();
+
+        try {
+            app(NotificationEmitter::class)->emit(
+                notificationKey: NotificationCatalogue::ENTRAIDE_COMMENT_CREATED,
+                organization: (string) $annonce->organization_id,
+                recipient: $destinataire,
+                eventId: $this->identifiantEvenement($reponse, (string) $destinataire->id),
+                objectType: NotificationCatalogue::objectTypeFor(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED),
+                objectId: (string) $reponse->id,
+                actor: $acteur !== null && (string) $acteur->organization_id === (string) $annonce->organization_id ? $acteur : null,
+            );
+        } catch (NotificationEmissionConflict) {
+            // Deja prevenu de CETTE reponse : un rejeu, pas une anomalie.
+        } catch (\Throwable $echec) {
+            Log::warning('TASK-1934 notification de reponse a un commentaire d entraide non emise', [
+                'entraide_comment_id' => $reponse->id,
+                'raison' => $echec->getMessage(),
+            ]);
+        }
+    }
+
+    /**
      * L'identite de l'EVENEMENT, derivee de la cle et du commentaire.
      *
      * `uuid5` DETERMINISTE, meme idiome que `BlogComments` : rejouer le meme
@@ -493,11 +547,15 @@ class EntraideComments extends Component
      * commentaire aurait un identifiant DIFFERENT : le contrat de
      * `NotificationEmitter` l'exige explicitement.
      */
-    private function identifiantEvenement(EntraideComment $commentaire): string
+    private function identifiantEvenement(EntraideComment $commentaire, ?string $destinataireId = null): string
     {
+        // TASK-1934 C4.c — le destinataire entre dans le nom quand ce n'est pas
+        // l'auteur de l'annonce : un meme commentaire peut prevenir deux
+        // personnes, chacune avec SON evenement. Sans destinataire, l'identifiant
+        // reste celui d'avant (rejeu idempotent).
         return (string) Uuid::uuid5(
             Uuid::NAMESPACE_URL,
-            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id,
+            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id.($destinataireId !== null ? ':'.$destinataireId : ''),
         );
     }
 

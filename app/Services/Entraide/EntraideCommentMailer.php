@@ -58,6 +58,13 @@ final class EntraideCommentMailer
     public const SLUG = 'entraide_comment_created';
 
     /**
+     * TASK-1934 C4.c — le gabarit de la PERSONNE DONT LE COMMENTAIRE A RECU UNE
+     * REPONSE (« X a répondu à ton commentaire »). Gabarit global FR/EN,
+     * administrable.
+     */
+    public const SLUG_REPONSE = 'blog_comment_by_user';
+
+    /**
      * Même borne que le commentaire de blog : assez pour situer, trop court pour
      * remplacer la lecture sur le site.
      */
@@ -114,12 +121,16 @@ final class EntraideCommentMailer
                     ? route('organization.notifications.preferences.edit', ['organization' => $organization])
                     : route('notifications.preferences.edit'));
 
+            // TASK-1934 C4.c — la reponse a SON commentaire a son propre gabarit ;
+            // le commentaire sur son annonce garde le sien.
+            $slug = $this->estUneReponseAuDestinataire($commentaire, $destinataire) ? self::SLUG_REPONSE : self::SLUG;
+
             $typeLisible = $annonce instanceof ServiceRequest
                 ? (string) __('entraide.commentaires.type_demande')
                 : (string) __('entraide.commentaires.type_proposition');
 
             return app(GabaritEmail::class)->rendre(
-                slug: self::SLUG,
+                slug: $slug,
                 organizationId: (string) $commentaire->organization_id,
                 langue: $langue,
                 sender: $acteur,
@@ -149,14 +160,14 @@ final class EntraideCommentMailer
                 // serait relu comme un jeton. Et il est échappé à la main,
                 // parce que ce chemin-là ne traverse pas `interpolate()`.
                 repli: fn () => [
-                    'subject' => __('notifications.email.'.self::SLUG.'.subject'),
+                    'subject' => __('notifications.email.'.$slug.'.subject'),
                     'html' => str_replace(
                         ':extrait',
                         e($extrait),
                         str_replace(
                             [':url', ':reglages', ':titre'],
                             [$url, $urlReglages, e((string) ($annonce?->title ?? ''))],
-                            (string) __('notifications.email.'.self::SLUG.'.body'),
+                            (string) __('notifications.email.'.$slug.'.body'),
                         ),
                     ),
                 ],
@@ -164,6 +175,16 @@ final class EntraideCommentMailer
         } finally {
             app()->setLocale($langueOrigine);
         }
+    }
+
+    /** Ce commentaire est-il une reponse au commentaire de ce destinataire ? */
+    public function estUneReponseAuDestinataire(EntraideComment $commentaire, User $destinataire): bool
+    {
+        if ($commentaire->parent_id === null) {
+            return false;
+        }
+
+        return (string) EntraideComment::query()->whereKey($commentaire->parent_id)->value('user_id') === (string) $destinataire->getKey();
     }
 
     /**
