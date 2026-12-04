@@ -144,7 +144,7 @@ class BlogPostLoopController extends Controller
                                 'id' => $msg->id,
                                 'body' => $msg->body,
                                 'created_at_human' => $msg->created_at->diffForHumans(),
-                                'sender_name' => $msg->sender?->name ?? __('blog.loop_system'),
+                                'sender_name' => $msg->sender?->publicDisplayName() ?? __('blog.loop_system'),
                             ];
                         })
                     : [],
@@ -197,7 +197,7 @@ class BlogPostLoopController extends Controller
                 'message' => [
                     'id' => $message->id,
                     'body' => $message->body,
-                    'sender_name' => $message->sender?->name ?? __('blog.loop_system'),
+                    'sender_name' => $message->sender?->publicDisplayName() ?? __('blog.loop_system'),
                     'created_at_human' => $message->created_at->diffForHumans(),
                 ],
             ], 201);

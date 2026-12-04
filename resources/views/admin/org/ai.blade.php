@@ -141,7 +141,7 @@
                     </button>
                     <span class="text-xs text-gray-500 dark:text-gray-400" data-ai-user-credit-last-change>
                         @if($creditLastChange)
-                            {{ __('admin.organization_ai_user_credit_last_change', ['author' => $creditLastChange->author?->name ?? __('admin.ai_monetization_history_author_unknown'), 'date' => $creditLastChange->created_at->format('d/m/Y H:i')]) }}
+                            {{ __('admin.organization_ai_user_credit_last_change', ['author' => $creditLastChange->author?->fullName ?? __('admin.ai_monetization_history_author_unknown'), 'date' => $creditLastChange->created_at->format('d/m/Y H:i')]) }}
                         @endif
                     </span>
                 </div>

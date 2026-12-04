@@ -44,7 +44,7 @@ class DossierMemberController extends Controller
                 ->get()
                 ->map(fn ($m) => [
                     'id' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user_id : null,
-                    'name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->name : __('profile.deactivated_user'),
+                    'name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->fullName : __('profile.deactivated_user'),
                     'first_name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->first_name : null,
                     'email' => null,
                     'role' => 'loop_'.$roles->canonical($m->role),
@@ -65,7 +65,7 @@ class DossierMemberController extends Controller
             ->get()
             ->map(fn (DossierMember $m) => [
                 'id' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user_id : null,
-                'name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->name : __('profile.deactivated_user'),
+                'name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->fullName : __('profile.deactivated_user'),
                 'first_name' => $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->first_name : null,
                 'email' => $isOwner && $m->user?->isDisplayableIn($dossier->organization_id) ? $m->user->email : null,
                 'role' => $m->role,

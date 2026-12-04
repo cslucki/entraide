@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EntraideComment;
 use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\LoopJoinRequest;
 use App\Models\LoopMessage;
-use App\Models\EntraideComment;
 use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\Service;
@@ -650,14 +650,14 @@ class NotificationCenterController extends Controller
         return $sujets;
     }
 
-    public function read(Request $request): RedirectResponse
+    public function read(Request $request): RedirectResponse|JsonResponse
     {
         [$user, $organization] = $this->acteur($request);
 
         $this->resoudre($this->identifiant($request), (string) $organization->id, (string) $user->id)
             ->markAsReadFor((string) $organization->id, (string) $user->id);
 
-        return back();
+        return $this->apresLecture($request, $user, $organization);
     }
 
     /**
@@ -671,14 +671,14 @@ class NotificationCenterController extends Controller
      * un sens), et `markAsUnreadFor()` reste idempotent si elle est quand meme
      * appelee sur une ligne deja non lue.
      */
-    public function markUnread(Request $request): RedirectResponse
+    public function markUnread(Request $request): RedirectResponse|JsonResponse
     {
         [$user, $organization] = $this->acteur($request);
 
         $this->resoudre($this->identifiant($request), (string) $organization->id, (string) $user->id)
             ->markAsUnreadFor((string) $organization->id, (string) $user->id);
 
-        return back();
+        return $this->apresLecture($request, $user, $organization);
     }
 
     /**
@@ -727,7 +727,7 @@ class NotificationCenterController extends Controller
      * son proprietaire. `markAsReadFor()` refuse bruyamment sinon, et reste
      * idempotent — la premiere lecture fait foi.
      */
-    public function readAll(Request $request): RedirectResponse
+    public function readAll(Request $request): RedirectResponse|JsonResponse
     {
         [$user, $organization] = $this->acteur($request);
 
@@ -738,6 +738,21 @@ class NotificationCenterController extends Controller
                 (string) $organization->id,
                 (string) $user->id,
             ));
+
+        return $this->apresLecture($request, $user, $organization);
+    }
+
+    /**
+     * TASK-1934 C2 — lire / remettre en non lu / tout lire sans recharger la
+     * page : la page appelle ces gestes en `fetch` (`Accept: application/json`)
+     * et reprend le compte exact du serveur ; sans JavaScript, le formulaire
+     * reste un POST classique qui revient sur la page.
+     */
+    private function apresLecture(Request $request, User $user, Organization $organization): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['count' => $user->unreadNotificationsCount((string) $organization->id)]);
+        }
 
         return back();
     }

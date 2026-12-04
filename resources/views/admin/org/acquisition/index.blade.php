@@ -37,7 +37,7 @@
                         <td class="px-3 py-2 font-mono text-xs">{{ strtoupper($row->locale) }}</td>
                         <td class="px-3 py-2 text-xs">{{ __('acquisition.goal_'.$row->conversion_goal) }}</td>
                         <td class="px-3 py-2 text-xs text-gray-500">{{ $row->campaign ?? '—' }}</td>
-                        <td class="px-3 py-2 text-xs text-gray-500">{{ $row->author?->name ?? '—' }}</td>
+                        <td class="px-3 py-2 text-xs text-gray-500">{{ $row->author?->fullName ?? '—' }}</td>
                         <td class="px-3 py-2 text-xs text-gray-500">{{ $row->published_at?->format('d/m/Y H:i') ?? '—' }}</td>
                         <td class="px-3 py-2">
                             <div class="flex flex-wrap items-center gap-2">

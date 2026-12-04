@@ -181,7 +181,7 @@
             @if($forms['rerankLastChange'])
                 <p class="text-xs text-gray-400 dark:text-gray-500">
                     {{ __('admin.ai_rerank_last_change', [
-                        'author' => $forms['rerankLastChange']->author?->name ?? __('admin.ai_rerank_unknown_author'),
+                        'author' => $forms['rerankLastChange']->author?->fullName ?? __('admin.ai_rerank_unknown_author'),
                         'date' => $forms['rerankLastChange']->created_at->isoFormat('LLL'),
                     ]) }}
                 </p>

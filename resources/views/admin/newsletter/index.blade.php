@@ -25,6 +25,7 @@
             evenements: @js((int) old('event_count', 3)),
             arrivants: @js((int) old('newcomer_count', 6)),
             periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
+            nomsComplets: @js((bool) old('newcomer_full_names', false)),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -36,14 +37,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -82,6 +83,12 @@
                         </div>
                         <span class="mt-1 block text-xs text-gray-500">« Depuis la dernière newsletter » : celle que chaque organisation a reçue en dernier ; si elle n'en a encore reçu aucune, les 7 derniers jours.</span>
                     </fieldset>
+                    {{-- TASK-1934 C1 (demande Cyril, 04/12) : « Sidonie SANTOLAYA » au lieu de « Sidonie S. ». --}}
+                    <label class="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200" :class="arrivants === 0 && 'opacity-50'">
+                        <input type="hidden" name="newcomer_full_names" value="0">
+                        <input type="checkbox" name="newcomer_full_names" value="1" x-model="nomsComplets" :disabled="arrivants === 0" class="mt-0.5 rounded text-indigo-600" data-admin-newsletter-newcomer-full-names>
+                        <span>Afficher les noms de famille<span class="block text-xs text-gray-500">Les arrivants sont nommés « Prénom NOM » au lieu de « Prénom I. ».</span></span>
+                    </label>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">

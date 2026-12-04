@@ -28,6 +28,11 @@ return [
         'subject' => '{{ aide_short_name }} a partagé son ressenti sur ton aide',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ aide_short_name }} a pris le temps de partager son ressenti sur ton entraide «&nbsp;{{ transaction_title }}&nbsp;» :</p><p style="font-size:20px;letter-spacing:2px">{{ rating_stars }} <span style="font-size:14px;color:#777">({{ rating_fraction }})</span></p><p>{{ comment_text }}</p><p>Merci pour ton aide : elle fait vivre {{ organization_name }}.</p><p><a href="{{ conversation_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir la conversation</a></p>',
     ],
+    // TASK-1934 C4.c — réponse à un commentaire d'entraide (égal au seeder).
+    'blog_comment_by_user' => [
+        'subject' => "{{ author_short_name }} a répondu à ton commentaire sur «\u{00A0}{{ listing_title }}\u{00A0}»",
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a répondu à ton commentaire sur la {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Rien ne presse : tu réponds quand tu le souhaites.</p>',
+    ],
     'entraide_comment_created' => [
         'subject' => "{{ author_short_name }} a commenté ta {{ listing_type }} «\u{00A0}{{ listing_title }}\u{00A0}»",
         'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi à ta {{ listing_type }} «&nbsp;{{ listing_title }}&nbsp;» :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Lire et répondre</a></p><p>Un commentaire n’engage personne : tu réponds si tu le souhaites.</p>',

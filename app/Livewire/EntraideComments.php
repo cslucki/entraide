@@ -3,10 +3,12 @@
 namespace App\Livewire;
 
 use App\Models\EntraideComment;
+use App\Models\EntraideCommentFile;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\ServiceRequestLifecycle;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -78,6 +81,8 @@ use Ramsey\Uuid\Uuid;
  */
 class EntraideComments extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public string $annonceId;
 
@@ -85,6 +90,11 @@ class EntraideComments extends Component
     public string $annonceType;
 
     public string $content = '';
+
+    /** TASK-1934 C4.d — le fichier joint au commentaire, et celui de la reponse. */
+    public $piece = null;
+
+    public $pieceReponse = null;
 
     /**
      * Le message de confirmation du CDC §2, et l'identifiant du commentaire
@@ -97,6 +107,16 @@ class EntraideComments extends Component
     public string $confirmation = '';
 
     public ?string $dernierPublie = null;
+
+    /** TASK-1934 C4 — le commentaire racine auquel on repond, et le texte de la reponse. */
+    public ?string $repondreA = null;
+
+    public string $reponse = '';
+
+    /** TASK-1934 C4.b — le commentaire en cours de modification, et son nouveau texte. */
+    public ?string $modifierId = null;
+
+    public string $modifierTexte = '';
 
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
@@ -170,6 +190,7 @@ class EntraideComments extends Component
 
         $this->validate([
             'content' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'piece' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
         ]);
 
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
@@ -186,13 +207,207 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->content);
+        $commentaire = $this->creer($annonce, $this->content, null, $this->piece);
 
         $this->content = '';
+        $this->piece = null;
+        $this->viderEditeur('entraide-comment-content');
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
 
         $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * TASK-1934 C4 — ouvrir le champ de reponse sous un commentaire. Une
+     * reponse a une reponse se range sous le meme commentaire RACINE : le fil
+     * n'a qu'un niveau.
+     */
+    public function startReply(string $commentId): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
+        $this->reponse = '';
+        $this->resetErrorBag('reponse');
+        $this->ouvrirEditeur('[data-entraide-reply-compose]');
+    }
+
+    /**
+     * TASK-1934 C4.b — modifier SON commentaire, tant que l'email de
+     * notification n'est pas parti (journal des emails). Auteur seulement :
+     * un SuperAdmin modere en supprimant, il ne reecrit pas la parole d'autrui.
+     */
+    public function startEdit(string $commentId): void
+    {
+        $commentaire = $this->commentaireModifiable($commentId);
+
+        $this->modifierId = (string) $commentaire->id;
+        $this->modifierTexte = (string) $commentaire->content;
+        $this->resetErrorBag('modifierTexte');
+        $this->ouvrirEditeur('[data-entraide-comment-edit-form]');
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->resetErrorBag('modifierTexte');
+    }
+
+    public function saveEdit(): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+
+        $this->validate(['modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
+
+        $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->confirmation = __('entraide.commentaires.modifiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire de l'auteur connecte, sur CETTE annonce, dont l'email n'est
+     * pas parti. 404 si ce n'est pas le sien, 403 si l'email est deja parti.
+     */
+    private function commentaireModifiable(string $commentId): EntraideComment
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        abort_if($commentaire === null, 404);
+        abort_if(isset(EntraideComment::emailDejaParti([(string) $commentaire->id])[(string) $commentaire->id]), 403);
+
+        return $commentaire;
+    }
+
+    /**
+     * TASK-1934 C4.e (demande Cyril, 04/12) — l'AUTEUR de la demande la cloture
+     * « car les commentaires ont resolu ma demande ». C'est le meme geste que
+     * « Ma demande est pourvue » (`RequestController::destroy` →
+     * `ServiceRequestLifecycle::markFulfilled`) : memes regles, memes
+     * propositions declinees, memes echanges acceptes qui continuent.
+     */
+    public function cloturer(): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+
+        abort_unless($annonce instanceof ServiceRequest, 404);
+        abort_unless((string) auth()->id() === (string) $annonce->user_id, 403);
+        abort_unless(in_array($annonce->status, ['open', 'in_progress'], true), 403);
+
+        app(ServiceRequestLifecycle::class)->markFulfilled($annonce);
+
+        session()->flash('success', __('requests.notification.closed'));
+
+        // Recharge la fiche : le statut, les boutons et le formulaire changent.
+        $this->js('window.location.reload()');
+    }
+
+    /** TASK-1934 C4.d — retirer le fichier choisi avant l'envoi. */
+    public function retirerPiece(string $quel = 'piece'): void
+    {
+        if ($quel === 'pieceReponse') {
+            $this->pieceReponse = null;
+            $this->resetErrorBag('pieceReponse');
+
+            return;
+        }
+
+        $this->piece = null;
+        $this->resetErrorBag('piece');
+    }
+
+    public function cancelReply(): void
+    {
+        $this->repondreA = null;
+        $this->reponse = '';
+        $this->resetErrorBag('reponse');
+    }
+
+    public function addReply(): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+        abort_if($this->repondreA === null, 422);
+
+        $racine = $this->racinePour($annonce, $this->repondreA);
+
+        $this->validate([
+            'reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'pieceReponse' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
+        ]);
+
+        $cle = 'entraide-comment:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($cle, self::ECRITURES_PAR_MINUTE)) {
+            $this->addError('reponse', __('entraide.commentaires.trop_rapide', ['secondes' => RateLimiter::availableIn($cle)]));
+
+            return;
+        }
+
+        RateLimiter::hit($cle, 60);
+
+        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->pieceReponse);
+
+        $this->reponse = '';
+        $this->pieceReponse = null;
+        $this->repondreA = null;
+        $this->confirmation = __('entraide.commentaires.reponse_publiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire RACINE d'un commentaire de CETTE annonce (frontiere de
+     * tenant reposee) : lui-meme s'il est de premier niveau, son parent sinon.
+     */
+    private function racinePour(Service|ServiceRequest $annonce, string $commentId): EntraideComment
+    {
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->first();
+
+        abort_if($commentaire === null, 404);
+
+        if ($commentaire->parent_id === null) {
+            return $commentaire;
+        }
+
+        $racine = EntraideComment::query()->whereKey($commentaire->parent_id)->first();
+        abort_if($racine === null, 404);
+
+        return $racine;
     }
 
     public function deleteComment(string $commentId): void
@@ -227,6 +442,11 @@ class EntraideComments extends Component
 
         // Supprime le COMMENTAIRE, jamais l'annonce (CDC §4). `SoftDeletes` :
         // la ligne reste, elle cesse d'etre rendue.
+        // TASK-1934 C4 — supprimer un commentaire racine retire aussi ses reponses.
+        if ($commentaire->parent_id === null) {
+            EntraideComment::query()->where('parent_id', $commentaire->id)->delete();
+        }
+
         $commentaire->delete();
 
         // Une confirmation qui survivrait a la suppression mentirait.
@@ -247,19 +467,37 @@ class EntraideComments extends Component
      * annulerait un commentaire valide, et qu'une notification serait emise pour
      * une ecriture encore annulable.
      */
-    private function creer(Service|ServiceRequest $annonce, string $contenu): EntraideComment
+    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, mixed $fichier = null): EntraideComment
     {
-        $commentaire = DB::transaction(fn () => EntraideComment::create([
-            // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
-            'organization_id' => $annonce->organization_id,
-            'commentable_type' => $annonce->getMorphClass(),
-            'commentable_id' => $annonce->getKey(),
-            'user_id' => auth()->id(),
-            'content' => $contenu,
-            'is_approved' => true,
-        ]));
+        $commentaire = DB::transaction(function () use ($annonce, $contenu, $parentId, $fichier) {
+            $commentaire = EntraideComment::create([
+                // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
+                'organization_id' => $annonce->organization_id,
+                'commentable_type' => $annonce->getMorphClass(),
+                'commentable_id' => $annonce->getKey(),
+                'user_id' => auth()->id(),
+                'parent_id' => $parentId,
+                'content' => $contenu,
+                'is_approved' => true,
+            ]);
+
+            // TASK-1934 C4.d — le fichier joint, range sous l'Organization de
+            // l'ANNONCE, dans la meme transaction que le commentaire.
+            if ($fichier !== null) {
+                $commentaire->files()->create([
+                    'organization_id' => $annonce->organization_id,
+                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
+                    'original_name' => $fichier->getClientOriginalName(),
+                    'mime_type' => $fichier->getMimeType(),
+                    'size' => (int) $fichier->getSize(),
+                ]);
+            }
+
+            return $commentaire;
+        });
 
         $this->prevenirLAuteur($annonce, $commentaire);
+        $this->prevenirLAuteurDuCommentaire($annonce, $commentaire);
 
         return $commentaire;
     }
@@ -283,6 +521,14 @@ class EntraideComments extends Component
     private function prevenirLAuteur(Service|ServiceRequest $annonce, EntraideComment $commentaire): void
     {
         if ((string) $annonce->user_id === (string) auth()->id()) {
+            return;
+        }
+
+        // TASK-1934 C4.c — l'auteur de l'annonce, s'il est aussi l'auteur du
+        // commentaire auquel on repond, recoit le message « reponse a votre
+        // commentaire » (`prevenirLAuteurDuCommentaire`) : un seul email.
+        if ($commentaire->parent_id !== null
+            && (string) EntraideComment::query()->whereKey($commentaire->parent_id)->value('user_id') === (string) $annonce->user_id) {
             return;
         }
 
@@ -319,6 +565,70 @@ class EntraideComments extends Component
     }
 
     /**
+     * TASK-1934 C4.c — une REPONSE previent aussi l'auteur du commentaire
+     * auquel elle repond (l'aidant quand l'aide repond, et inversement), avec
+     * le gabarit « Reponse a votre commentaire ». Memes garde-fous que
+     * `prevenirLAuteur()` : personne ne se previent soi-meme, et le destinataire
+     * doit etre de l'Organization. Quand l'auteur de l'annonce est aussi l'auteur
+     * du commentaire, il n'y a qu'un seul message (celui-ci, le plus precis).
+     */
+    private function prevenirLAuteurDuCommentaire(Service|ServiceRequest $annonce, EntraideComment $reponse): void
+    {
+        if ($reponse->parent_id === null) {
+            return;
+        }
+
+        $parent = EntraideComment::query()->whereKey($reponse->parent_id)->first();
+        $destinataire = $parent?->user_id ? User::find($parent->user_id) : null;
+
+        if ($destinataire === null
+            || (string) $destinataire->id === (string) auth()->id()
+            || (string) $destinataire->organization_id !== (string) $annonce->organization_id) {
+            return;
+        }
+
+        $acteur = auth()->user();
+
+        try {
+            app(NotificationEmitter::class)->emit(
+                notificationKey: NotificationCatalogue::ENTRAIDE_COMMENT_CREATED,
+                organization: (string) $annonce->organization_id,
+                recipient: $destinataire,
+                eventId: $this->identifiantEvenement($reponse, (string) $destinataire->id),
+                objectType: NotificationCatalogue::objectTypeFor(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED),
+                objectId: (string) $reponse->id,
+                actor: $acteur !== null && (string) $acteur->organization_id === (string) $annonce->organization_id ? $acteur : null,
+            );
+        } catch (NotificationEmissionConflict) {
+            // Deja prevenu de CETTE reponse : un rejeu, pas une anomalie.
+        } catch (\Throwable $echec) {
+            Log::warning('TASK-1934 notification de reponse a un commentaire d entraide non emise', [
+                'entraide_comment_id' => $reponse->id,
+                'raison' => $echec->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * TASK-1934 C4.d — l'editeur TipTap est dans un conteneur `wire:ignore` :
+     * Livewire ne repeint pas son contenu. Apres un envoi reussi, on le vide
+     * par l'evenement que l'editeur ecoute.
+     */
+    private function viderEditeur(string $nom): void
+    {
+        $this->js("document.dispatchEvent(new CustomEvent('bp:markdown-editor:set-content', { detail: { name: '".$nom."', markdown: '' } }))");
+    }
+
+    /**
+     * TASK-1934 C4.d — un editeur injecte APRES le chargement (champ de reponse,
+     * de modification) s'initialise a la demande, puis prend le focus.
+     */
+    private function ouvrirEditeur(string $conteneur): void
+    {
+        $this->js("setTimeout(() => { document.dispatchEvent(new CustomEvent('bp:markdown-editor:init')); document.querySelector('".$conteneur." [data-tiptap-container]')?._tiptapEditor?.commands.focus(); }, 80)");
+    }
+
+    /**
      * L'identite de l'EVENEMENT, derivee de la cle et du commentaire.
      *
      * `uuid5` DETERMINISTE, meme idiome que `BlogComments` : rejouer le meme
@@ -330,11 +640,15 @@ class EntraideComments extends Component
      * commentaire aurait un identifiant DIFFERENT : le contrat de
      * `NotificationEmitter` l'exige explicitement.
      */
-    private function identifiantEvenement(EntraideComment $commentaire): string
+    private function identifiantEvenement(EntraideComment $commentaire, ?string $destinataireId = null): string
     {
+        // TASK-1934 C4.c — le destinataire entre dans le nom quand ce n'est pas
+        // l'auteur de l'annonce : un meme commentaire peut prevenir deux
+        // personnes, chacune avec SON evenement. Sans destinataire, l'identifiant
+        // reste celui d'avant (rejeu idempotent).
         return (string) Uuid::uuid5(
             Uuid::NAMESPACE_URL,
-            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id,
+            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id.($destinataireId !== null ? ':'.$destinataireId : ''),
         );
     }
 
@@ -343,8 +657,24 @@ class EntraideComments extends Component
     {
         return EntraideComment::query()
             ->pourAnnonce($annonce)
-            ->with('user')
+            ->whereNull('parent_id')
+            ->with(['user', 'files', 'replies.user', 'replies.files'])
             ->get();
+    }
+
+    /**
+     * @param  Collection<int, EntraideComment>  $racines
+     * @return array<string, true>
+     */
+    private function modifiablesParMoi(Collection $racines): array
+    {
+        $miens = $racines->flatMap(fn (EntraideComment $c) => collect([$c])->concat($c->replies))
+            ->filter(fn (EntraideComment $c) => (string) $c->user_id === (string) auth()->id())
+            ->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        $partis = EntraideComment::emailDejaParti($miens);
+
+        return collect($miens)->reject(fn (string $id) => isset($partis[$id]))->mapWithKeys(fn (string $id) => [$id => true])->all();
     }
 
     public function render()
@@ -356,8 +686,17 @@ class EntraideComments extends Component
             'annonce' => $annonce,
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
+            // TASK-1934 C4.e — l'auteur d'une demande ouverte, des qu'une autre personne a commente.
+            'peutCloturer' => $annonce instanceof ServiceRequest
+                && (string) auth()->id() === (string) $annonce->user_id
+                && in_array($annonce->status, ['open', 'in_progress'], true)
+                && $commentaires->contains(fn (EntraideComment $c) => (string) $c->user_id !== (string) auth()->id()
+                    || $c->replies->contains(fn (EntraideComment $r) => (string) $r->user_id !== (string) auth()->id())),
+            // TASK-1934 C4.b — mes commentaires dont l'email n'est pas parti : ceux que je peux modifier.
+            'modifiables' => $this->modifiablesParMoi($commentaires),
             'commentaires' => $commentaires,
-            'total' => $commentaires->count(),
+            // Le total compte les reponses aussi : ce sont des commentaires.
+            'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
         ]);
     }
 }

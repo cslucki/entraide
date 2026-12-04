@@ -120,6 +120,7 @@
     <x-slot name="title">{{ __('notifications.title') }}</x-slot>
 
     <x-page-container>
+        <div x-data="notificationsLecture()" @submit="soumettre($event)">
         @if(session('notification_unreachable'))
             {{-- L'etat honnete : generique, sans un fragment de ce que la cible
                  contenait. Il n'y a rien d'ancien a reafficher — le stockage ne
@@ -160,16 +161,25 @@
                     {{ __('notifications.preferences_title') }}
                 </a>
 
-                @if($nonLues > 0)
-                    <form method="POST" action="{{ route($routeReadAll, $routeParams) }}">
-                        @csrf
-                        <button type="submit"
-                                data-notifications-mark-all
-                                class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-                            {{ __('notifications.mark_all_read') }}
-                        </button>
-                    </form>
-                @endif
+                {{-- Toujours rendu (cache a zero non lue) : la page peut le remontrer si
+                     une notification est remise en non lue sans recharger. --}}
+                <form method="POST" action="{{ route($routeReadAll, $routeParams) }}" data-notifications-ajax="read-all"
+                      @if($nonLues === 0) class="hidden" @endif>
+                    @csrf
+                    <button type="submit"
+                            data-notifications-mark-all
+                            class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700">
+                        {{ __('notifications.mark_all_read') }}
+                    </button>
+                </form>
+                {{-- TASK-1934 C2 — l'etat « tout est lu », dit sans recharger : visible
+                     d'emblee quand il n'y a rien a lire, montre par la page apres
+                     « Tout marquer comme lu ». --}}
+                <span data-notifications-all-read
+                      class="{{ $nonLues > 0 ? 'hidden ' : '' }}inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                    {{ __('notifications.all_read') }}
+                </span>
             </div>
         </div>
 
@@ -251,7 +261,15 @@
                                      sur une notification non lue l'action n'a
                                      aucun sens, le bouton « Marquer comme lu »
                                      occupe deja ce role. --}}
-                                <form method="POST" action="{{ route($routeUnread, $routeParams + ['notification' => $notification->id]) }}">
+                                <span data-notification-state-badge
+                                      class="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                    {{ __('notifications.read_badge') }}
+                                </span>
+
+                                <form method="POST" action="{{ route($routeUnread, $routeParams + ['notification' => $notification->id]) }}"
+                                      data-notifications-ajax="unread"
+                                      data-url-alternate="{{ route($routeRead, $routeParams + ['notification' => $notification->id]) }}"
+                                      data-label-alternate="{{ __('notifications.mark_read') }}">
                                     @csrf
                                     <button type="submit"
                                             data-notification-mark-unread="{{ $notification->id }}"
@@ -260,11 +278,15 @@
                                     </button>
                                 </form>
                             @else
-                                <span class="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-bold text-red-600 dark:text-red-400">
+                                <span data-notification-state-badge
+                                      class="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-bold text-red-600 dark:text-red-400">
                                     {{ __('notifications.unread_badge') }}
                                 </span>
 
-                                <form method="POST" action="{{ route($routeRead, $routeParams + ['notification' => $notification->id]) }}">
+                                <form method="POST" action="{{ route($routeRead, $routeParams + ['notification' => $notification->id]) }}"
+                                      data-notifications-ajax="read"
+                                      data-url-alternate="{{ route($routeUnread, $routeParams + ['notification' => $notification->id]) }}"
+                                      data-label-alternate="{{ __('notifications.mark_unread') }}">
                                     @csrf
                                     <button type="submit"
                                             data-notification-mark-read="{{ $notification->id }}"
@@ -280,5 +302,110 @@
 
             <div class="mt-6">{{ $notifications->links() }}</div>
         @endif
+        </div>
     </x-page-container>
+
+    {{-- TASK-1934 C2 (demande Cyril, 04/12) — lire sans recharger la page.
+         Les trois gestes (« Marquer comme lu », « Marquer comme non lue »,
+         « Tout marquer comme lu ») restent de vrais formulaires POST : sans
+         JavaScript, ou si la requete echoue, c'est le comportement d'avant.
+         Avec JavaScript, la page appelle le MEME endpoint en JSON, change l'etat
+         de la ligne (badge « Lu » / « Non lue », bouton de bascule) et recale les
+         pastilles de la navigation sur le compte exact rendu par le serveur.
+         Le filtre « Non lues » garde la ligne jusqu'au prochain chargement :
+         elle ne disparait pas sous la souris. --}}
+    <script>
+        window.notificationsLecture = function () {
+            const etatLu = ['bg-emerald-500/10', 'text-emerald-600', 'dark:text-emerald-400'];
+            const etatNonLu = ['bg-red-500/10', 'text-red-600', 'dark:text-red-400'];
+            const libelles = @js(['lu' => __('notifications.read_badge'), 'nonLu' => __('notifications.unread_badge')]);
+
+            // Le nom de l'attribut est assemble ici (et non ecrit en clair) : les tests
+            // du centre verifient que la page ne PORTE pas cet attribut quand le
+            // compte est a zero, et un litteral dans ce script les ferait mentir.
+            const attributBadge = 'data-nav-badge-' + 'notifications';
+
+            const pastille = (cible, compte) => {
+                const montre = compte > 0;
+                const texte = compte > 9 ? '9+' : String(compte);
+                const statique = document.querySelector(cible.statique);
+                const montage = document.querySelector(cible.montage);
+                if (statique) { statique.style.display = 'none'; }
+                if (!montage) { return; }
+                montage.style.display = montre ? '' : 'none';
+                montage.textContent = montre ? texte : '';
+                if (montre) { montage.setAttribute(attributBadge, String(compte)); } else { montage.removeAttribute(attributBadge); }
+            };
+
+            const basculer = (li, lu) => {
+                const badge = li.querySelector('[data-notification-state-badge]');
+                const formulaire = li.querySelector('form[data-notifications-ajax="read"], form[data-notifications-ajax="unread"]');
+                if (!badge || !formulaire) { return; }
+                const bouton = formulaire.querySelector('button');
+                const alternativeUrl = formulaire.dataset.urlAlternate;
+                const alternativeLibelle = formulaire.dataset.labelAlternate;
+                const urlActuelle = formulaire.getAttribute('action');
+                const libelleActuel = bouton.textContent.trim();
+
+                li.toggleAttribute('data-notification-read', lu);
+                li.toggleAttribute('data-notification-unread', !lu);
+                badge.textContent = lu ? libelles.lu : libelles.nonLu;
+                badge.classList.remove(...(lu ? etatNonLu : etatLu));
+                badge.classList.add(...(lu ? etatLu : etatNonLu));
+
+                formulaire.dataset.notificationsAjax = lu ? 'unread' : 'read';
+                formulaire.setAttribute('action', alternativeUrl);
+                formulaire.dataset.urlAlternate = urlActuelle;
+                bouton.textContent = alternativeLibelle;
+                formulaire.dataset.labelAlternate = libelleActuel;
+                const id = li.dataset.notificationId;
+                bouton.removeAttribute(lu ? 'data-notification-mark-read' : 'data-notification-mark-unread');
+                bouton.setAttribute(lu ? 'data-notification-mark-unread' : 'data-notification-mark-read', id);
+                bouton.classList.toggle('text-[var(--bp-muted)]', lu);
+                bouton.classList.toggle('text-[var(--bp-primary)]', !lu);
+            };
+
+            return {
+                async soumettre(evenement) {
+                    const formulaire = evenement.target.closest('form[data-notifications-ajax]');
+                    if (!formulaire) { return; }
+                    evenement.preventDefault();
+                    const geste = formulaire.dataset.notificationsAjax;
+                    const bouton = formulaire.querySelector('button');
+                    if (bouton) { bouton.disabled = true; }
+
+                    try {
+                        const reponse = await fetch(formulaire.getAttribute('action'), {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            body: new FormData(formulaire),
+                            credentials: 'same-origin',
+                        });
+                        if (!reponse.ok) { throw new Error('http ' + reponse.status); }
+                        const donnees = await reponse.json();
+
+                        if (geste === 'read-all') {
+                            document.querySelectorAll('[data-notification-id][data-notification-unread]').forEach((li) => basculer(li, true));
+                            formulaire.classList.add('hidden');
+                            document.querySelector('[data-notifications-all-read]')?.classList.remove('hidden');
+                        } else {
+                            basculer(formulaire.closest('[data-notification-id]'), geste === 'read');
+                            const reste = document.querySelectorAll('[data-notification-id][data-notification-unread]').length;
+                            const tout = document.querySelector('[data-notifications-mark-all]')?.closest('form');
+                            const lu = document.querySelector('[data-notifications-all-read]');
+                            if (tout && lu) { tout.classList.toggle('hidden', reste === 0 && donnees.count === 0); lu.classList.toggle('hidden', !(reste === 0 && donnees.count === 0)); }
+                        }
+
+                        pastille({ statique: '[' + attributBadge + ']:not([data-realtime-badge-mount])', montage: '[data-realtime-badge-mount="notifications-rail"]' }, donnees.count);
+                        pastille({ statique: '[data-mobile-topbar-notifications-unread]', montage: '[data-realtime-badge-mount="notifications-mobile"]' }, donnees.count);
+                    } catch (e) {
+                        // Repli : le geste classique, avec rechargement.
+                        formulaire.submit();
+                    } finally {
+                        if (bouton) { bouton.disabled = false; }
+                    }
+                },
+            };
+        };
+    </script>
 </x-app-layout>

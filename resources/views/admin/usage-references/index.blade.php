@@ -126,7 +126,7 @@
                                     <span class="tabular-nums font-mono text-gray-500">v{{ $version->version }}</span>
                                     <span class="px-1.5 py-0.5 rounded font-semibold {{ match($version->state) { 'published' => 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300', 'draft' => 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300', default => 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300' } }}">{{ __('admin.usage_reference_state_'.$version->state) }}</span>
                                     <span class="text-gray-700 dark:text-gray-200">{{ $version->title }}</span>
-                                    <span class="text-gray-400">{{ $version->author?->name ?? __('admin.usage_reference_author_system') }}</span>
+                                    <span class="text-gray-400">{{ $version->author?->fullName ?? __('admin.usage_reference_author_system') }}</span>
                                     <span class="text-gray-400">{{ $version->published_at?->format('d/m/Y H:i') ?? '—' }}</span>
                                     <a href="{{ route('admin.usage-references.show', $version) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('admin.usage_reference_view') }}</a>
                                 </li>

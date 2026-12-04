@@ -93,7 +93,7 @@
                     @if($rerankLastChange)
                         <p class="text-xs text-gray-400 dark:text-gray-500 mt-1 ml-6">
                             {{ __('admin.ai_rerank_last_change', [
-                                'author' => $rerankLastChange->author?->name ?? __('admin.ai_rerank_unknown_author'),
+                                'author' => $rerankLastChange->author?->fullName ?? __('admin.ai_rerank_unknown_author'),
                                 'date' => $rerankLastChange->created_at->isoFormat('LLL'),
                             ]) }}
                         </p>

@@ -43,7 +43,7 @@
         <dl class="mt-4 grid grid-cols-1 gap-2 text-xs text-gray-500 dark:text-gray-400 sm:grid-cols-2">
             <div class="flex gap-2">
                 <dt class="font-semibold">{{ __('admin.usage_reference_col_author') }}</dt>
-                <dd>{{ $reference->author?->name ?? __('admin.usage_reference_author_system') }}</dd>
+                <dd>{{ $reference->author?->fullName ?? __('admin.usage_reference_author_system') }}</dd>
             </div>
             <div class="flex gap-2">
                 <dt class="font-semibold">{{ __('admin.usage_reference_col_published') }}</dt>

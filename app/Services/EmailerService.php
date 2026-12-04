@@ -87,6 +87,8 @@ class EmailerService
         'transaction_help_offered',
         'transaction_help_requested',
         'entraide_comment_created',
+        // TASK-1934 C4.c — réponse à un commentaire d'entraide.
+        'blog_comment_by_user',
         'loop_help_request_created',
         'loop_join_request_created',
         'loop_member_added',

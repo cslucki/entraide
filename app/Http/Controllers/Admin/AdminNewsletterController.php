@@ -80,6 +80,7 @@ class AdminNewsletterController extends Controller
             'event_count' => $data['event_count'],
             'newcomer_count' => $data['newcomer_count'],
             'newcomer_since' => $data['newcomer_since'],
+            'newcomer_full_names' => $data['newcomer_full_names'],
         ]);
 
         $rendu = $this->envois->newsletterPour($exemple, $envoi, apercu: true);
@@ -115,6 +116,7 @@ class AdminNewsletterController extends Controller
             'event_count' => $data['event_count'],
             'newcomer_count' => $data['newcomer_count'],
             'newcomer_since' => $data['newcomer_since'],
+            'newcomer_full_names' => $data['newcomer_full_names'],
         ], $request->user());
 
         return redirect()->route('admin.newsletter.show', $send);
@@ -161,7 +163,7 @@ class AdminNewsletterController extends Controller
             ->first();
     }
 
-    /** @return array{organization_ids?: list<string>, subject?: ?string, demand_count: int, offer_count: int, blog_count: int, event_count: int, newcomer_count: int, newcomer_since: string, locale?: string} */
+    /** @return array{organization_ids?: list<string>, subject?: ?string, demand_count: int, offer_count: int, blog_count: int, event_count: int, newcomer_count: int, newcomer_since: string, newcomer_full_names: bool, locale?: string} */
     private function valider(Request $request, bool $apercu = false): array
     {
         $data = $request->validate([
@@ -178,6 +180,8 @@ class AdminNewsletterController extends Controller
             // TASK-1923 (cahier Newsletter-relances, §3) : nouveaux arrivants, 0 = aucun.
             'newcomer_count' => ['nullable', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             'newcomer_since' => ['nullable', Rule::in(BulkEmailSend::NEWCOMER_SINCES)],
+            // TASK-1934 C1 : nom complet des arrivants (case a cocher).
+            'newcomer_full_names' => ['nullable', 'boolean'],
             'locale' => [$apercu ? 'required' : 'nullable', 'in:fr,en'],
             'preview_organization_id' => ['nullable', 'uuid'],
         ]);
@@ -199,6 +203,7 @@ class AdminNewsletterController extends Controller
         $data['event_count'] = (int) ($data['event_count'] ?? 0);
         $data['newcomer_count'] = (int) ($data['newcomer_count'] ?? 0);
         $data['newcomer_since'] = (string) ($data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
+        $data['newcomer_full_names'] = (bool) ($data['newcomer_full_names'] ?? false);
 
         return $data;
     }
