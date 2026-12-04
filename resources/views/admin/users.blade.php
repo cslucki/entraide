@@ -324,7 +324,15 @@
                             <img src="{{ $u->avatar_url }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="">
                             <div class="min-w-0">
                                 <p class="font-medium text-gray-900 dark:text-gray-100 truncate">
-                                    {{ $u->full_name }}
+                                    {{-- TASK-1934 C7 (demande Cyril, 04/12) — le « prénom nom » ouvre la
+                                         Fiche en pop-up : le bouton « Fiche » de la colonne Actions
+                                         disparait, la colonne gagne de la place. L'evenement est celui
+                                         du partiel partage (T1666). --}}
+                                    <button type="button"
+                                            @click="$dispatch('open-user-profile', { id: '{{ $u->id }}', name: @js($u->full_name) })"
+                                            data-user-profile-open="{{ $u->id }}"
+                                            title="{{ __('admin.users_profile_button') }}"
+                                            class="text-left hover:text-sky-600 hover:underline dark:hover:text-sky-400">{{ $u->full_name }}</button>
                                     @if($u->is_admin)<span class="ml-1 text-xs text-purple-600 dark:text-purple-400">[admin]</span>@endif
                                     {{-- TASK-1716 — « banni » nommait une sanction que
                                          personne n'avait prononcee. `banned_at` seul ne
@@ -597,13 +605,9 @@
                             <a href="{{ route('organization.profile.show', ['organization' => $u->organization->slug, 'user' => $u->profileRouteKey()]) }}" class="text-xs text-gray-500 hover:underline">Profil</a>
                             @endif
 
-                            {{-- TASK-1640 — la fiche complete, en pop-up. Aucun precheck ni
-                                 comptage n'est calcule au rendu : le bouton ne porte que l'id. --}}
-                            <button type="button"
-                                @click="$dispatch('open-user-profile', { id: '{{ $u->id }}', name: @js($u->full_name) })"
-                                class="text-xs font-medium text-sky-600 hover:underline">
-                                {{ __('admin.users_profile_button') }}
-                            </button>
+                            {{-- TASK-1640 — la fiche complete, en pop-up : depuis TASK-1934 C7
+                                 elle s'ouvre par le « prénom nom » de la ligne (colonne
+                                 Utilisateur), plus par un bouton ici. --}}
 
                             {{-- TASK-1640 — la suppression part d'ICI, plus d'un detour par
                                  Modifier. TASK-1668 — elle mene desormais a une PAGE : la modal

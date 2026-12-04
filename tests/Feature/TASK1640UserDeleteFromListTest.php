@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\Users\UserDeletionExecutor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -170,7 +169,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
     // 6/7/8 — les trois etats de la modal
     // =====================================================================
 
-    public function test_cas_A_suppression_simple_va_au_bout(): void
+    public function test_cas_a_suppression_simple_va_au_bout(): void
     {
         $reponse = $this->actingAs($this->superAdmin)
             ->getJson(route('admin.users.delete-precheck', $this->target));
@@ -187,7 +186,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $this->target->id]);
     }
 
-    public function test_cas_B_transfert_propose_des_repreneurs_valides(): void
+    public function test_cas_b_transfert_propose_des_repreneurs_valides(): void
     {
         $repreneur = User::factory()->for($this->organization)->create(['first_name' => 'Alice', 'name' => 'Martin']);
         $banni = User::factory()->for($this->organization)->create(['banned_at' => now()]);
@@ -225,7 +224,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $this->target->id]);
     }
 
-    public function test_cas_C_un_blocage_rend_un_message_metier_et_aucune_cle_technique(): void
+    public function test_cas_c_un_blocage_rend_un_message_metier_et_aucune_cle_technique(): void
     {
         // Ce membre est responsable de l'Organization : blocage franc.
         $this->organization->update(['admin_id' => $this->target->id]);
@@ -314,7 +313,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertStringNotContainsString(
             "openDelete('{$this->superAdmin->id}'",
             $html,
-            "La ligne du compte connecte ne doit pas porter de bouton Supprimer."
+            'La ligne du compte connecte ne doit pas porter de bouton Supprimer.'
         );
     }
 
@@ -334,7 +333,9 @@ class TASK1640UserDeleteFromListTest extends TestCase
     {
         $compter = function (): int {
             $n = 0;
-            DB::listen(function () use (&$n) { $n++; });
+            DB::listen(function () use (&$n) {
+                $n++;
+            });
             $this->actingAs($this->superAdmin)->get(route('admin.users'))->assertOk();
             DB::flushQueryLog();
 
@@ -353,8 +354,8 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertLessThan(
             30,
             $avec12 - $avec3,
-            "Le rendu de la liste grandit de ".($avec12 - $avec3)." requetes pour 9 comptes : "
-            ."un precheck est probablement calcule par ligne."
+            'Le rendu de la liste grandit de '.($avec12 - $avec3).' requetes pour 9 comptes : '
+            .'un precheck est probablement calcule par ligne.'
         );
     }
 
@@ -440,7 +441,9 @@ class TASK1640UserDeleteFromListTest extends TestCase
         // auraient coute cinq requetes, et un compteur par ligne bien davantage.
         $n = 0;
         DB::listen(function ($q) use (&$n) {
-            if (str_contains($q->sql, 'as disponibles')) { $n++; }
+            if (str_contains($q->sql, 'as disponibles')) {
+                $n++;
+            }
         });
 
         $this->actingAs($this->superAdmin)->get(route('admin.users'))->assertOk();
@@ -479,7 +482,9 @@ class TASK1640UserDeleteFromListTest extends TestCase
     {
         $mutations = 0;
         DB::listen(function ($q) use (&$mutations) {
-            if (preg_match('/^\s*(insert|update|delete|truncate)\b/i', $q->sql)) { $mutations++; }
+            if (preg_match('/^\s*(insert|update|delete|truncate)\b/i', $q->sql)) {
+                $mutations++;
+            }
         });
 
         $this->actingAs($this->superAdmin)
@@ -503,11 +508,15 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->getJson(route('admin.users.profile-summary', $this->target))->assertUnauthorized();
     }
 
-    public function test_la_liste_porte_un_bouton_fiche_par_ligne(): void
+    public function test_la_fiche_s_ouvre_par_le_prenom_nom_de_chaque_ligne(): void
     {
         $html = $this->actingAs($this->superAdmin)->get(route('admin.users'))->assertOk()->getContent();
 
-        $this->assertStringContainsString(__('admin.users_profile_button'), $html);
+        // TASK-1934 C7 : le bouton « Fiche » de la colonne Actions a disparu, la Fiche
+        // s'ouvre par le « prénom nom » (colonne Utilisateur).
+        $this->assertSame(0, preg_match('#<button[^>]*>\s*'.preg_quote(__('admin.users_profile_button'), '#').'\s*</button>#', $html), 'Plus de bouton « Fiche » dans les Actions.');
+        $this->assertStringContainsString('data-user-profile-open="'.$this->target->id.'"', $html);
+        $this->assertStringContainsString($this->target->full_name.'</button>', $html);
         // TASK-1666 — la Fiche a quitte `adminUserDelete()` pour un partiel
         // partage avec `/admin/transactions`. Un appel direct ne franchit pas la
         // frontiere d'un composant Alpine : elle s'ouvre desormais par
@@ -533,7 +542,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertMatchesRegularExpression(
             '/<div class="bg-white[^"]*overflow-x-auto"/',
             $html,
-            "Le conteneur du tableau doit defiler horizontalement, pas couper."
+            'Le conteneur du tableau doit defiler horizontalement, pas couper.'
         );
 
         // La largeur minimale n'est pas cosmetique : sans elle, la colonne Actions
@@ -544,7 +553,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
         $this->assertStringContainsString(
             'min-w-[46rem]',
             $html,
-            "Le tableau doit garder un plancher de largeur, sinon la colonne Actions etire les lignes."
+            'Le tableau doit garder un plancher de largeur, sinon la colonne Actions etire les lignes.'
         );
     }
 
@@ -555,7 +564,7 @@ class TASK1640UserDeleteFromListTest extends TestCase
      * defaut visuel que rien d'autre ne rattraperait, et qui ne se voit pas dans
      * un test qui se contenterait de compter les classes.
      */
-    public function test_chaque_colonne_masquee_l_est_en_entete_ET_en_cellule(): void
+    public function test_chaque_colonne_masquee_l_est_en_entete_e_t_en_cellule(): void
     {
         $blade = (string) file_get_contents(resource_path('views/admin/users.blade.php'));
 
