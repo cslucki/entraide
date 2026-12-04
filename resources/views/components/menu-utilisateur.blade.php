@@ -54,6 +54,11 @@
         'flux_rail' => '<path d="'.config('navigation_icons.feed').'"/>',
         'exchanges' => '<path d="'.config('navigation_icons.exchanges').'"/>',
         'blog' => '<path d="'.config('navigation_icons.blog').'"/>',
+        // TASK-1934 C3 — Annuaire, Agenda, Dossiers, Messagerie des homepages : icones du rail.
+        'directory' => '<path d="'.config('navigation_icons.directory').'"/>',
+        'agenda' => '<path d="'.config('navigation_icons.agenda').'"/>',
+        'dossiers' => '<path d="'.config('navigation_icons.my_dossiers').'"/>',
+        'messaging' => '<path d="'.config('navigation_icons.messaging').'"/>',
         'dashboard' => '<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1"/>',
         'feed' => '<path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h7l2 2h5a2 2 0 012 2v10a2 2 0 01-2 2z"/>',
         'profile' => '<path d="M15.75 7.5a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/><path d="M4.5 20.25a8.25 8.25 0 1116.5 0"/>',
@@ -86,7 +91,7 @@
             // TASK-1916 C1 — homepages : Flux puis Entraide juste apres la cloche,
             // avec les icones du rail ; Blog avant « Mon profil public ». Sur le
             // rail, seul Flux s'affiche ici (meme place, meme icone qu'avant).
-            $_moi->can('create', \App\Models\FeedPost::class) && $_orgParam
+            $_orgParam && ($variant === 'accueil' || $_moi->can('create', \App\Models\FeedPost::class))
                 ? ['url' => route('organization.flux', ['organization' => $_orgParam]), 'label' => __('navigation.feed'), 'icone' => $variant === 'accueil' ? 'flux_rail' : 'feed', 'ton' => 'emerald', 'marqueur' => 'data-user-menu-flux']
                 : null,
             $variant === 'accueil'
@@ -94,6 +99,22 @@
                 : null,
             $variant === 'accueil' && ($_orgCourante?->loops_enabled ?? $_orgMenu?->loops_enabled ?? true)
                 ? ['url' => $_scope('organization.loops.index', 'loops.index'), 'label' => __('navigation.loops'), 'icone' => 'loops', 'marqueur' => 'data-user-menu-loops']
+                : null,
+            // TASK-1934 C3 (demande Cyril, 04/12) — sous « Boucles », les quatre
+            // destinations du rail qui manquaient aux homepages : Annuaire, Agenda
+            // (qui suit les Boucles, meme condition que le rail), Dossiers (seulement
+            // si l'Organization les porte) et Messagerie. Memes icones, memes routes.
+            $variant === 'accueil'
+                ? ['url' => $_scope('organization.members.index', 'members.index'), 'label' => __('navigation.directory'), 'icone' => 'directory', 'marqueur' => 'data-user-menu-directory']
+                : null,
+            $variant === 'accueil' && ($_orgCourante?->loops_enabled ?? $_orgMenu?->loops_enabled ?? true)
+                ? ['url' => $_scope('organization.events.agenda', 'events.agenda'), 'label' => __('navigation.agenda'), 'icone' => 'agenda', 'marqueur' => 'data-user-menu-agenda']
+                : null,
+            $variant === 'accueil' && $_orgParam && Route::has('organization.dossiers.index')
+                ? ['url' => route('organization.dossiers.index', ['organization' => $_orgParam]), 'label' => __('navigation.my_dossiers'), 'icone' => 'dossiers', 'marqueur' => 'data-user-menu-dossiers']
+                : null,
+            $variant === 'accueil'
+                ? ['url' => $_scope('organization.messages.index', 'messages.index'), 'label' => __('navigation.messaging'), 'icone' => 'messaging', 'marqueur' => 'data-user-menu-messages']
                 : null,
             availabilityIsShown() ? ['type' => 'disponibilite'] : null,
             $variant === 'accueil'
@@ -199,6 +220,14 @@
                 <span>{{ $_orgDuRail->name }}</span>
             @endif
         </span>
+        {{-- TASK-1934 C3 (demande Cyril, 04/12) — le basculeur clair / sombre du rail,
+             en haut du menu, a cote de l'avatar. Pas de Tailwind ni d'Alpine ici :
+             le script de `account-menu` pose `html.dark` et `localStorage.theme`
+             (le meme reglage que le rail). --}}
+        <button type="button" class="bpam-mode" data-bpam-mode aria-pressed="false" aria-label="{{ __('navigation.toggle_display_mode') }}" title="{{ __('navigation.toggle_display_mode') }}">
+            <svg class="bpam-mode-lune" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <svg class="bpam-mode-soleil" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        </button>
     </div>
 
     @foreach($_sections as $_i => $_entrees)

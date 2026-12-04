@@ -97,7 +97,17 @@
 .bpam-head{display:flex;align-items:center;gap:10px;padding:8px 10px 11px;margin-bottom:5px;
   border-bottom:1px solid rgba(20,24,60,.09)}
 .bpam-head-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:0 0 auto}
-.bpam-head-text{min-width:0;display:block}
+.bpam-head-text{min-width:0;display:block;flex:1 1 auto}
+/* TASK-1934 C3 — le basculeur clair / sombre : la lune en mode clair, le soleil en sombre. */
+.bpam-mode{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
+  border-radius:10px;border:1px solid rgba(20,24,60,.12);background:none;color:#7A8098;cursor:pointer;padding:0}
+.bpam-mode:hover{background:rgba(20,24,60,.055);color:#14183C}
+.bpam-mode svg{width:16px;height:16px}
+.bpam-mode-soleil{display:none}
+html.dark .bpam-mode{border-color:rgba(255,255,255,.18);color:#9DA3B8}
+html.dark .bpam-mode:hover{background:rgba(255,255,255,.07);color:#fff}
+html.dark .bpam-mode-lune{display:none}
+html.dark .bpam-mode-soleil{display:block}
 .bpam-head-text strong{display:block;font-size:13.5px;line-height:1.25;color:#14183C !important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* TASK-1749 — la ligne porte desormais un nom d'Organization, bien plus long
@@ -179,6 +189,21 @@ html.dark .bpam-dot{border-color:#24263D}
       trigger.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
     });
   });
+
+  // TASK-1934 C3 — clair / sombre, comme le rail : meme classe `dark`, meme
+  // reglage `localStorage.theme` (l'application le relit a l'ouverture).
+  const majBasculeurs = () => {
+    const sombre = document.documentElement.classList.contains('dark');
+    document.querySelectorAll('[data-bpam-mode]').forEach(b => b.setAttribute('aria-pressed', sombre ? 'true' : 'false'));
+  };
+  document.querySelectorAll('[data-bpam-mode]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const sombre = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', sombre);
+    try { localStorage.setItem('theme', sombre ? 'dark' : 'light'); } catch (err) { /* stockage indisponible : le mode vaut pour cette page */ }
+    majBasculeurs();
+  }));
+  majBasculeurs();
 
   document.addEventListener('click', e => {
     if (!menus.some(m => m.contains(e.target))) fermerTous(null);
