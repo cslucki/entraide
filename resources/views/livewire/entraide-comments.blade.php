@@ -68,11 +68,12 @@
     <div class="flex gap-3 mb-6" data-entraide-comment-compose>
         <img src="{{ auth()->user()->avatar_url }}" alt="" class="hidden sm:block w-9 h-9 rounded-full flex-shrink-0">
         <div class="flex-1 min-w-0">
-            <textarea wire:model="content" rows="2" data-entraide-comment-input
-                      maxlength="{{ \App\Models\EntraideComment::CONTENU_MAX }}"
-                      placeholder="{{ __('entraide.commentaires.placeholder') }}"
-                      aria-label="{{ __('entraide.commentaires.placeholder') }}"
-                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 text-sm resize-y"></textarea>
+            {{-- TASK-1934 C4.d (demande Cyril, 04/12) — la barre d'edition TipTap, comme sur
+                 la creation d'une demande : le commentaire s'ecrit en Markdown. --}}
+            <div data-entraide-comment-input>
+                <x-markdown-wysiwyg-editor name="entraide-comment-content" format="markdown" wire-model="content" :value="$content"
+                    :placeholder="__('entraide.commentaires.placeholder')" rows="3" :invalid="$errors->has('content')" />
+            </div>
             @error('content')
             <p class="mt-1 text-xs text-red-500" data-entraide-comment-error>{{ $message }}</p>
             @enderror
@@ -114,11 +115,10 @@
             <div class="mt-3 flex gap-3" data-entraide-reply-compose="{{ $commentaire->id }}">
                 <img src="{{ auth()->user()->avatar_url }}" alt="" class="hidden sm:block w-7 h-7 rounded-full flex-shrink-0">
                 <div class="flex-1 min-w-0">
-                    <textarea wire:model="reponse" rows="2" data-entraide-reply-input x-init="$el.focus()"
-                              maxlength="{{ \App\Models\EntraideComment::CONTENU_MAX }}"
-                              placeholder="{{ __('entraide.commentaires.reponse_placeholder') }}"
-                              aria-label="{{ __('entraide.commentaires.reponse_placeholder') }}"
-                              class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 text-sm resize-y"></textarea>
+                    <div data-entraide-reply-input>
+                        <x-markdown-wysiwyg-editor name="entraide-reply-content" format="markdown" wire-model="reponse" :value="$reponse"
+                            :placeholder="__('entraide.commentaires.reponse_placeholder')" rows="3" :invalid="$errors->has('reponse')" />
+                    </div>
                     @error('reponse')
                     <p class="mt-1 text-xs text-red-500" data-entraide-reply-error>{{ $message }}</p>
                     @enderror

@@ -200,6 +200,7 @@ class EntraideComments extends Component
         $commentaire = $this->creer($annonce, $this->content, null);
 
         $this->content = '';
+        $this->viderEditeur('entraide-comment-content');
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
 
@@ -221,6 +222,7 @@ class EntraideComments extends Component
         $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
         $this->reponse = '';
         $this->resetErrorBag('reponse');
+        $this->ouvrirEditeur('[data-entraide-reply-compose]');
     }
 
     /**
@@ -235,6 +237,7 @@ class EntraideComments extends Component
         $this->modifierId = (string) $commentaire->id;
         $this->modifierTexte = (string) $commentaire->content;
         $this->resetErrorBag('modifierTexte');
+        $this->ouvrirEditeur('[data-entraide-comment-edit-form]');
     }
 
     public function cancelEdit(): void
@@ -559,6 +562,25 @@ class EntraideComments extends Component
                 'raison' => $echec->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * TASK-1934 C4.d — l'editeur TipTap est dans un conteneur `wire:ignore` :
+     * Livewire ne repeint pas son contenu. Apres un envoi reussi, on le vide
+     * par l'evenement que l'editeur ecoute.
+     */
+    private function viderEditeur(string $nom): void
+    {
+        $this->js("document.dispatchEvent(new CustomEvent('bp:markdown-editor:set-content', { detail: { name: '".$nom."', markdown: '' } }))");
+    }
+
+    /**
+     * TASK-1934 C4.d — un editeur injecte APRES le chargement (champ de reponse,
+     * de modification) s'initialise a la demande, puis prend le focus.
+     */
+    private function ouvrirEditeur(string $conteneur): void
+    {
+        $this->js("setTimeout(() => { document.dispatchEvent(new CustomEvent('bp:markdown-editor:init')); document.querySelector('".$conteneur." [data-tiptap-container]')?._tiptapEditor?.commands.focus(); }, 80)");
     }
 
     /**

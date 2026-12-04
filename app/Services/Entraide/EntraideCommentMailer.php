@@ -101,7 +101,10 @@ final class EntraideCommentMailer
             // `&amp;` à la place de `&`. Les retours à la ligne sont rendus par
             // `white-space: pre-line` dans le gabarit — un `<br>` injecté ici
             // serait échappé et s'afficherait tel quel.
-            $corps = trim((string) $commentaire->content);
+            // TASK-1934 C4.d — le commentaire est du Markdown : l'email en cite le
+            // TEXTE (paragraphes et retours a la ligne gardes, balises retirees).
+            $html = markdown((string) $commentaire->content);
+            $corps = trim(html_entity_decode(strip_tags(str_replace(['<br />', '</p>', '</li>'], "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             $extrait = $corps === ''
                 ? (string) __('notifications.entraide_comment_email_excerpt_empty')
                 : Str::limit($corps, self::EXTRAIT_MAX);

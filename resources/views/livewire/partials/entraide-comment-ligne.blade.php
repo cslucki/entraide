@@ -37,10 +37,10 @@
             @if(($modifierId ?? null) === (string) $commentaire->id)
             {{-- TASK-1934 C4.b — modification en place, tant que l'email n'est pas parti. --}}
             <div class="mt-1" data-entraide-comment-edit-form="{{ $commentaire->id }}">
-                <textarea wire:model="modifierTexte" rows="3" data-entraide-comment-edit-input x-init="$el.focus()"
-                          maxlength="{{ \App\Models\EntraideComment::CONTENU_MAX }}"
-                          aria-label="{{ __('entraide.commentaires.modifier') }}"
-                          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 text-sm resize-y"></textarea>
+                <div data-entraide-comment-edit-input>
+                    <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte"
+                        :placeholder="__('entraide.commentaires.modifier')" rows="3" :invalid="$errors->has('modifierTexte')" />
+                </div>
                 @error('modifierTexte')
                 <p class="mt-1 text-xs text-red-500" data-entraide-comment-edit-error>{{ $message }}</p>
                 @enderror
@@ -56,8 +56,10 @@
                 </div>
             </div>
             @else
-            <p class="mt-0.5 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words"
-               data-entraide-comment-body>{{ $commentaire->content }}</p>
+            {{-- Le commentaire est du Markdown (TipTap). Le HTML saisi est ECHAPPE et les liens
+                 dangereux refuses par `markdown()` : c'est la protection XSS. --}}
+            <div class="mt-0.5 text-sm text-gray-700 dark:text-gray-300 break-words [&_a]:text-indigo-600 [&_a]:underline dark:[&_a]:text-indigo-400 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-300 [&_blockquote]:pl-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold"
+                 data-entraide-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
             @endif
 
             <div class="mt-1 flex items-center gap-1 -ml-2">
