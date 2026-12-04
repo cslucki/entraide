@@ -3,13 +3,16 @@
 namespace App\Models;
 
 use App\Models\Traits\HasOrganizationId;
+use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * TASK-1786 — un commentaire depose sous une proposition de service ou une
@@ -61,7 +64,11 @@ class EntraideComment extends Model
         'commentable_type',
         'commentable_id',
         'user_id',
+        // TASK-1934 C4 — le commentaire racine d'une reponse (nul au premier niveau).
+        'parent_id',
         'content',
+        // TASK-1934 C4.b — date de la derniere modification par l'auteur.
+        'edited_at',
         'is_approved',
         'moderated_by',
         'moderated_at',
@@ -69,6 +76,7 @@ class EntraideComment extends Model
 
     protected $casts = [
         'is_approved' => 'boolean',
+        'edited_at' => 'datetime',
         'moderated_at' => 'datetime',
     ];
 
@@ -83,9 +91,57 @@ class EntraideComment extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** TASK-1934 C4 — le commentaire auquel celui-ci repond (racine), s'il y en a un. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** TASK-1934 C4.d — les fichiers joints a ce commentaire. */
+    public function files(): HasMany
+    {
+        return $this->hasMany(EntraideCommentFile::class, 'entraide_comment_id')->oldest();
+    }
+
+    /** TASK-1934 C4 — les reponses a ce commentaire racine, de la plus ancienne a la plus recente. */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->where('is_approved', true)->oldest();
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * TASK-1934 C4.b — parmi ces commentaires, ceux dont l'email de
+     * notification est DEJA parti : au moins une ligne du journal
+     * (`email_logs`, lue sur `/admin/email-logs`) envoyee ou d'issue inconnue
+     * pour la notification que ce commentaire a produite. Un envoi echoue ne
+     * compte pas : rien n'est parti, le texte peut encore changer.
+     *
+     * Une seule requete pour tout un fil.
+     *
+     * @param  array<int, string>  $commentIds
+     * @return array<string, true> identifiant de commentaire => true
+     */
+    public static function emailDejaParti(array $commentIds): array
+    {
+        if ($commentIds === []) {
+            return [];
+        }
+
+        $partis = MemberNotification::query()
+            ->where('object_type', NotificationCatalogue::OBJECT_ENTRAIDE_COMMENT)
+            ->whereIn('object_id', $commentIds)
+            ->whereIn('id', EmailLog::query()
+                ->whereNotNull('notification_id')
+                ->whereIn('status', [EmailLog::STATUS_SENT, EmailLog::STATUS_AMBIGUOUS])
+                ->select('notification_id'))
+            ->pluck('object_id');
+
+        return $partis->mapWithKeys(fn ($id) => [(string) $id => true])->all();
     }
 
     /** Le SuperAdmin qui a modere, s'il y en a un. */
@@ -175,6 +231,21 @@ class EntraideComment extends Model
      */
     public static function purgerPourAnnonceSupprimee(Service|ServiceRequest $annonce): int
     {
+        // TASK-1934 C4.d — les fichiers joints partent du disque AVANT la purge
+        // des lignes (la base les retirerait seule, pas le disque).
+        $chemins = EntraideCommentFile::query()
+            ->where('organization_id', $annonce->organization_id)
+            ->whereIn('entraide_comment_id', static::withTrashed()
+                ->where('organization_id', $annonce->organization_id)
+                ->where('commentable_type', $annonce->getMorphClass())
+                ->where('commentable_id', $annonce->getKey())
+                ->select('id'))
+            ->pluck('path');
+
+        if ($chemins->isNotEmpty()) {
+            Storage::disk('public')->delete($chemins->all());
+        }
+
         return (int) static::withTrashed()
             ->where('organization_id', $annonce->organization_id)
             ->where('commentable_type', $annonce->getMorphClass())

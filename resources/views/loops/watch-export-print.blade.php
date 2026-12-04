@@ -61,7 +61,7 @@
                         <td>{{ $item->information }}</td>
                         <td>{{ $item->impact }}</td>
                         <td>{{ $item->source_url }}</td>
-                        <td>{{ $item->author?->name ?? __('veille.author_unknown') }}</td>
+                        <td>{{ $item->author?->fullName ?? __('veille.author_unknown') }}</td>
                     </tr>
                 @endforeach
             </tbody>

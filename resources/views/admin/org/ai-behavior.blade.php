@@ -199,7 +199,7 @@
 
             @if($doctrine)
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-4" data-behavior-doctrine-meta>
-                    {{ __('ai.behavior_doctrine_active_meta', ['author' => $doctrine->author?->name ?? '—', 'date' => $doctrine->activated_at?->format('d/m/Y H:i') ?? '—']) }}
+                    {{ __('ai.behavior_doctrine_active_meta', ['author' => $doctrine->author?->fullName ?? '—', 'date' => $doctrine->activated_at?->format('d/m/Y H:i') ?? '—']) }}
                 </p>
             @else
                 <p class="text-sm text-gray-600 dark:text-gray-300 mb-4" data-behavior-doctrine-empty>{{ __('ai.behavior_doctrine_none') }}</p>
@@ -279,7 +279,7 @@
                                     <tr class="border-t border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300" data-behavior-history-row="{{ $version->version }}" data-behavior-history-status="{{ $version->status }}">
                                         <td class="py-1 pr-4 font-mono">v{{ $version->version }}</td>
                                         <td class="py-1 pr-4">{{ $version->isActive() ? __('ai.behavior_history_status_active') : __('ai.behavior_history_status_superseded') }}</td>
-                                        <td class="py-1 pr-4">{{ $version->author?->name ?? '—' }}</td>
+                                        <td class="py-1 pr-4">{{ $version->author?->fullName ?? '—' }}</td>
                                         <td class="py-1 pr-4 font-mono">{{ $version->activated_at?->format('d/m/Y H:i') ?? $version->created_at?->format('d/m/Y H:i') ?? '—' }}</td>
                                     </tr>
                                 @endforeach

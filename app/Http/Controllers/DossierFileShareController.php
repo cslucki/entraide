@@ -95,7 +95,7 @@ class DossierFileShareController extends Controller
                     return [
                         'id' => $share->id,
                         'user_id' => $share->user_id,
-                        'name' => $visible ? $share->user?->name : __('profile.deactivated_user'),
+                        'name' => $visible ? $share->user?->fullName : __('profile.deactivated_user'),
                         'first_name' => $visible ? $share->user?->first_name : null,
                         // TASK-1695 (point 1 de Cyril) — le VISAGE, pour
                         // l'apercu « partage avec qui ».

@@ -304,7 +304,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2 text-xs">
                                 <x-veille.categorie :category="$veille->category" />
-                                <span class="ml-auto shrink-0 truncate text-gray-400 dark:text-gray-500">{{ $veille->author?->name ?? __('veille.author_unknown') }}</span>
+                                <span class="ml-auto shrink-0 truncate text-gray-400 dark:text-gray-500">{{ $veille->author?->publicDisplayName() ?? __('veille.author_unknown') }}</span>
                             </div>
 
                             @if(filled($veille->subject))

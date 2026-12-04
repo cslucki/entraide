@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
@@ -129,6 +130,8 @@ class BulkEmailSend extends Model
         'event_count',
         'newcomer_count',
         'newcomer_since',
+        // TASK-1934 C1 — nommer les arrivants par leur nom complet.
+        'newcomer_full_names',
         // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
         'organization_template',
         // TASK-1925 R2 — options d'une relance ciblee.
@@ -147,6 +150,7 @@ class BulkEmailSend extends Model
         'blog_count' => 'integer',
         'event_count' => 'integer',
         'newcomer_count' => 'integer',
+        'newcomer_full_names' => 'boolean',
         'organization_template' => 'boolean',
         'reminder_options' => 'array',
     ];
@@ -162,7 +166,7 @@ class BulkEmailSend extends Model
     }
 
     /** TASK-1883 — organisations ciblees ; vide = toutes. */
-    public function organizations(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'bulk_email_send_organizations');
     }

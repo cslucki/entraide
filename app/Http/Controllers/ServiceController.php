@@ -68,7 +68,7 @@ class ServiceController extends Controller
             'description' => Str::limit(strip_tags(Str::markdown($service->description, ['html_input' => 'strip', 'allow_unsafe_links' => false])), 160),
             'provider' => [
                 '@type' => 'Person',
-                'name' => $service->user->name,
+                'name' => $service->user->publicDisplayName(),
                 'url' => route('profile.show', $service->user->profileRouteKey()),
             ],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

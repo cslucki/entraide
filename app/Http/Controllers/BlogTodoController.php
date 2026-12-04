@@ -345,7 +345,7 @@ class BlogTodoController extends Controller
         return [
             'id' => $thread->id,
             'user_id' => $thread->user_id,
-            'sender_name' => $thread->user?->name,
+            'sender_name' => $thread->user?->publicDisplayName(),
             'body' => $thread->body,
             'created_at' => $thread->created_at->toISOString(),
             'created_at_human' => $thread->created_at->diffForHumans(),

@@ -2246,6 +2246,18 @@ class AdminController extends Controller
                 'inscrit_le' => $user->created_at?->format('d/m/Y'),
                 'derniere_connexion' => $derniereConnexion ? Carbon::parse($derniereConnexion)->format('d/m/Y H:i') : null,
                 'note' => $user->rating ? number_format((float) $user->rating, 1).'/5' : null,
+                // TASK-1934 C6 — « Se connecter sous » depuis la Fiche : les MEMES
+                // gardes que `loginAsUser()` (et que le partiel des messages) —
+                // le lien n'est offert que la ou il aboutira, et dit pourquoi sinon.
+                'connexion_sous' => [
+                    'possible' => $user->id !== auth()->id() && ! $user->banned_at && ! $user->is_admin,
+                    'raison' => match (true) {
+                        $user->id === auth()->id() => __('admin.login_as_self'),
+                        (bool) $user->banned_at => __('admin.login_as_banned'),
+                        (bool) $user->is_admin => __('admin.login_as_admin'),
+                        default => null,
+                    },
+                ],
             ],
             'boucles_rejointes' => $bouclesRejointes,
             'contributions' => [
