@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -61,6 +62,8 @@ class EntraideComment extends Model
         'commentable_type',
         'commentable_id',
         'user_id',
+        // TASK-1934 C4 — le commentaire racine d'une reponse (nul au premier niveau).
+        'parent_id',
         'content',
         'is_approved',
         'moderated_by',
@@ -81,6 +84,18 @@ class EntraideComment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** TASK-1934 C4 — le commentaire auquel celui-ci repond (racine), s'il y en a un. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** TASK-1934 C4 — les reponses a ce commentaire racine, de la plus ancienne a la plus recente. */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->where('is_approved', true)->oldest();
     }
 
     public function organization(): BelongsTo

@@ -98,6 +98,11 @@ class EntraideComments extends Component
 
     public ?string $dernierPublie = null;
 
+    /** TASK-1934 C4 — le commentaire racine auquel on repond, et le texte de la reponse. */
+    public ?string $repondreA = null;
+
+    public string $reponse = '';
+
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
 
@@ -186,13 +191,95 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->content);
+        $commentaire = $this->creer($annonce, $this->content, null);
 
         $this->content = '';
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
 
         $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * TASK-1934 C4 — ouvrir le champ de reponse sous un commentaire. Une
+     * reponse a une reponse se range sous le meme commentaire RACINE : le fil
+     * n'a qu'un niveau.
+     */
+    public function startReply(string $commentId): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
+        $this->reponse = '';
+        $this->resetErrorBag('reponse');
+    }
+
+    public function cancelReply(): void
+    {
+        $this->repondreA = null;
+        $this->reponse = '';
+        $this->resetErrorBag('reponse');
+    }
+
+    public function addReply(): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+        abort_if($this->repondreA === null, 422);
+
+        $racine = $this->racinePour($annonce, $this->repondreA);
+
+        $this->validate(['reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
+
+        $cle = 'entraide-comment:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($cle, self::ECRITURES_PAR_MINUTE)) {
+            $this->addError('reponse', __('entraide.commentaires.trop_rapide', ['secondes' => RateLimiter::availableIn($cle)]));
+
+            return;
+        }
+
+        RateLimiter::hit($cle, 60);
+
+        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id);
+
+        $this->reponse = '';
+        $this->repondreA = null;
+        $this->confirmation = __('entraide.commentaires.reponse_publiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire RACINE d'un commentaire de CETTE annonce (frontiere de
+     * tenant reposee) : lui-meme s'il est de premier niveau, son parent sinon.
+     */
+    private function racinePour(Service|ServiceRequest $annonce, string $commentId): EntraideComment
+    {
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->first();
+
+        abort_if($commentaire === null, 404);
+
+        if ($commentaire->parent_id === null) {
+            return $commentaire;
+        }
+
+        $racine = EntraideComment::query()->whereKey($commentaire->parent_id)->first();
+        abort_if($racine === null, 404);
+
+        return $racine;
     }
 
     public function deleteComment(string $commentId): void
@@ -227,6 +314,11 @@ class EntraideComments extends Component
 
         // Supprime le COMMENTAIRE, jamais l'annonce (CDC §4). `SoftDeletes` :
         // la ligne reste, elle cesse d'etre rendue.
+        // TASK-1934 C4 — supprimer un commentaire racine retire aussi ses reponses.
+        if ($commentaire->parent_id === null) {
+            EntraideComment::query()->where('parent_id', $commentaire->id)->delete();
+        }
+
         $commentaire->delete();
 
         // Une confirmation qui survivrait a la suppression mentirait.
@@ -247,7 +339,7 @@ class EntraideComments extends Component
      * annulerait un commentaire valide, et qu'une notification serait emise pour
      * une ecriture encore annulable.
      */
-    private function creer(Service|ServiceRequest $annonce, string $contenu): EntraideComment
+    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId): EntraideComment
     {
         $commentaire = DB::transaction(fn () => EntraideComment::create([
             // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
@@ -255,6 +347,7 @@ class EntraideComments extends Component
             'commentable_type' => $annonce->getMorphClass(),
             'commentable_id' => $annonce->getKey(),
             'user_id' => auth()->id(),
+            'parent_id' => $parentId,
             'content' => $contenu,
             'is_approved' => true,
         ]));
@@ -343,7 +436,8 @@ class EntraideComments extends Component
     {
         return EntraideComment::query()
             ->pourAnnonce($annonce)
-            ->with('user')
+            ->whereNull('parent_id')
+            ->with(['user', 'replies.user'])
             ->get();
     }
 
@@ -357,7 +451,8 @@ class EntraideComments extends Component
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
             'commentaires' => $commentaires,
-            'total' => $commentaires->count(),
+            // Le total compte les reponses aussi : ce sont des commentaires.
+            'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
         ]);
     }
 }

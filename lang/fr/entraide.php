@@ -99,6 +99,13 @@ return [
         'vide' => 'Aucun commentaire pour l’instant. Sois la première personne à aider.',
         'publie' => 'Ton commentaire est publié.',
         'voir_mon_commentaire' => 'Voir mon commentaire',
+        // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
+        'repondre' => 'Répondre',
+        'annuler' => 'Annuler',
+        'reponse_a' => 'Réponse à :nom',
+        'reponse_placeholder' => 'Ta réponse…',
+        'publier_reponse' => 'Publier ma réponse',
+        'reponse_publiee' => 'Ta réponse est publiée.',
         'supprimer' => 'Supprimer',
         'confirmer_suppression' => 'Supprimer ce commentaire ?',
 
