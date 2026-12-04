@@ -74,6 +74,25 @@
                 <x-markdown-wysiwyg-editor name="entraide-comment-content" format="markdown" wire-model="content" :value="$content"
                     :placeholder="__('entraide.commentaires.placeholder')" rows="3" :invalid="$errors->has('content')" />
             </div>
+            <div class="mt-2 flex flex-wrap items-center gap-2" data-entraide-comment-file>
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13"/></svg>
+                    {{ __('entraide.commentaires.joindre') }}
+                    <input type="file" wire:model="piece" class="sr-only" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx" data-entraide-comment-file-input="piece">
+                </label>
+                @if($piece)
+                <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200" data-entraide-comment-file-chip>
+                    <span class="truncate">{{ $piece->getClientOriginalName() }}</span>
+                    <button type="button" wire:click="retirerPiece('piece')" title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }}"
+                            class="text-gray-400 hover:text-red-600">&times;</button>
+                </span>
+                @endif
+                <span wire:loading wire:target="piece" class="text-xs text-gray-500">{{ __('entraide.commentaires.envoi_fichier') }}</span>
+                <span class="text-xs text-gray-400">{{ __('entraide.commentaires.fichier_aide') }}</span>
+            </div>
+            @error('piece')
+            <p class="mt-1 text-xs text-red-500" data-entraide-comment-file-error>{{ $message }}</p>
+            @enderror
             @error('content')
             <p class="mt-1 text-xs text-red-500" data-entraide-comment-error>{{ $message }}</p>
             @enderror
@@ -119,6 +138,25 @@
                         <x-markdown-wysiwyg-editor name="entraide-reply-content" format="markdown" wire-model="reponse" :value="$reponse"
                             :placeholder="__('entraide.commentaires.reponse_placeholder')" rows="3" :invalid="$errors->has('reponse')" />
                     </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-2" data-entraide-comment-file>
+                        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13"/></svg>
+                            {{ __('entraide.commentaires.joindre') }}
+                            <input type="file" wire:model="pieceReponse" class="sr-only" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx" data-entraide-comment-file-input="pieceReponse">
+                        </label>
+                        @if($pieceReponse)
+                        <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200" data-entraide-comment-file-chip>
+                            <span class="truncate">{{ $pieceReponse->getClientOriginalName() }}</span>
+                            <button type="button" wire:click="retirerPiece('pieceReponse')" title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }}"
+                                    class="text-gray-400 hover:text-red-600">&times;</button>
+                        </span>
+                        @endif
+                        <span wire:loading wire:target="pieceReponse" class="text-xs text-gray-500">{{ __('entraide.commentaires.envoi_fichier') }}</span>
+                        <span class="text-xs text-gray-400">{{ __('entraide.commentaires.fichier_aide') }}</span>
+                    </div>
+                    @error('pieceReponse')
+                    <p class="mt-1 text-xs text-red-500" data-entraide-comment-file-error>{{ $message }}</p>
+                    @enderror
                     @error('reponse')
                     <p class="mt-1 text-xs text-red-500" data-entraide-reply-error>{{ $message }}</p>
                     @enderror

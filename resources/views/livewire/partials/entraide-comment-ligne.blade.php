@@ -62,6 +62,25 @@
                  data-entraide-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
             @endif
 
+            {{-- TASK-1934 C4.d — les fichiers joints : image en vignette, autre fichier en pastille. --}}
+            @if($commentaire->files->isNotEmpty())
+            <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
+                @foreach($commentaire->files as $fichier)
+                    @if($fichier->estUneImage())
+                    <a href="{{ $fichier->url() }}" target="_blank" rel="noopener" data-entraide-comment-file="{{ $fichier->id }}">
+                        <img src="{{ $fichier->url() }}" alt="{{ $fichier->original_name }}" loading="lazy" class="max-h-40 rounded-lg border border-gray-200 object-cover dark:border-gray-700">
+                    </a>
+                    @else
+                    <a href="{{ $fichier->url() }}" target="_blank" rel="noopener" data-entraide-comment-file="{{ $fichier->id }}"
+                       class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-gray-50 dark:border-gray-700 dark:text-indigo-300 dark:hover:bg-gray-700">
+                        <svg class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                        <span class="truncate">{{ $fichier->original_name }}</span>
+                    </a>
+                    @endif
+                @endforeach
+            </div>
+            @endif
+
             <div class="mt-1 flex items-center gap-1 -ml-2">
                 @if($ouverte)
                 <button type="button" wire:click="startReply('{{ $commentaire->id }}')"

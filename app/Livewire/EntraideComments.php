@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\EntraideComment;
+use App\Models\EntraideCommentFile;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -79,6 +81,8 @@ use Ramsey\Uuid\Uuid;
  */
 class EntraideComments extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public string $annonceId;
 
@@ -86,6 +90,11 @@ class EntraideComments extends Component
     public string $annonceType;
 
     public string $content = '';
+
+    /** TASK-1934 C4.d — le fichier joint au commentaire, et celui de la reponse. */
+    public $piece = null;
+
+    public $pieceReponse = null;
 
     /**
      * Le message de confirmation du CDC §2, et l'identifiant du commentaire
@@ -181,6 +190,7 @@ class EntraideComments extends Component
 
         $this->validate([
             'content' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'piece' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
         ]);
 
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
@@ -197,9 +207,10 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->content, null);
+        $commentaire = $this->creer($annonce, $this->content, null, $this->piece);
 
         $this->content = '';
+        $this->piece = null;
         $this->viderEditeur('entraide-comment-content');
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
@@ -316,6 +327,20 @@ class EntraideComments extends Component
         $this->js('window.location.reload()');
     }
 
+    /** TASK-1934 C4.d — retirer le fichier choisi avant l'envoi. */
+    public function retirerPiece(string $quel = 'piece'): void
+    {
+        if ($quel === 'pieceReponse') {
+            $this->pieceReponse = null;
+            $this->resetErrorBag('pieceReponse');
+
+            return;
+        }
+
+        $this->piece = null;
+        $this->resetErrorBag('piece');
+    }
+
     public function cancelReply(): void
     {
         $this->repondreA = null;
@@ -333,7 +358,10 @@ class EntraideComments extends Component
 
         $racine = $this->racinePour($annonce, $this->repondreA);
 
-        $this->validate(['reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
+        $this->validate([
+            'reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'pieceReponse' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
+        ]);
 
         $cle = 'entraide-comment:'.auth()->id();
 
@@ -345,9 +373,10 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id);
+        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->pieceReponse);
 
         $this->reponse = '';
+        $this->pieceReponse = null;
         $this->repondreA = null;
         $this->confirmation = __('entraide.commentaires.reponse_publiee');
         $this->dernierPublie = (string) $commentaire->id;
@@ -438,18 +467,34 @@ class EntraideComments extends Component
      * annulerait un commentaire valide, et qu'une notification serait emise pour
      * une ecriture encore annulable.
      */
-    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId): EntraideComment
+    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, mixed $fichier = null): EntraideComment
     {
-        $commentaire = DB::transaction(fn () => EntraideComment::create([
-            // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
-            'organization_id' => $annonce->organization_id,
-            'commentable_type' => $annonce->getMorphClass(),
-            'commentable_id' => $annonce->getKey(),
-            'user_id' => auth()->id(),
-            'parent_id' => $parentId,
-            'content' => $contenu,
-            'is_approved' => true,
-        ]));
+        $commentaire = DB::transaction(function () use ($annonce, $contenu, $parentId, $fichier) {
+            $commentaire = EntraideComment::create([
+                // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
+                'organization_id' => $annonce->organization_id,
+                'commentable_type' => $annonce->getMorphClass(),
+                'commentable_id' => $annonce->getKey(),
+                'user_id' => auth()->id(),
+                'parent_id' => $parentId,
+                'content' => $contenu,
+                'is_approved' => true,
+            ]);
+
+            // TASK-1934 C4.d — le fichier joint, range sous l'Organization de
+            // l'ANNONCE, dans la meme transaction que le commentaire.
+            if ($fichier !== null) {
+                $commentaire->files()->create([
+                    'organization_id' => $annonce->organization_id,
+                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
+                    'original_name' => $fichier->getClientOriginalName(),
+                    'mime_type' => $fichier->getMimeType(),
+                    'size' => (int) $fichier->getSize(),
+                ]);
+            }
+
+            return $commentaire;
+        });
 
         $this->prevenirLAuteur($annonce, $commentaire);
         $this->prevenirLAuteurDuCommentaire($annonce, $commentaire);
@@ -613,7 +658,7 @@ class EntraideComments extends Component
         return EntraideComment::query()
             ->pourAnnonce($annonce)
             ->whereNull('parent_id')
-            ->with(['user', 'replies.user'])
+            ->with(['user', 'files', 'replies.user', 'replies.files'])
             ->get();
     }
 

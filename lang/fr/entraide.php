@@ -101,6 +101,11 @@ return [
         'voir_mon_commentaire' => 'Voir mon commentaire',
         // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
         'repondre' => 'Répondre',
+        // TASK-1934 C4.d — pièce jointe.
+        'joindre' => 'Joindre un fichier',
+        'retirer_piece' => 'Retirer le fichier',
+        'envoi_fichier' => 'Envoi du fichier…',
+        'fichier_aide' => 'Images, PDF, Word ou Excel, 10 Mo au plus.',
         // TASK-1934 C4.e — l'auteur de la demande la clôture quand les commentaires l'ont résolue.
         'cloturer' => 'Clôturer cette demande',
         'cloturer_motif' => 'Car les commentaires ont résolu ma demande.',
