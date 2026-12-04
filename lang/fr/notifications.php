@@ -27,6 +27,9 @@ return [
     'target_unreachable' => "Cet élément n'est plus accessible.",
     'open' => 'Ouvrir',
     'unread_badge' => 'Non lue',
+    // TASK-1934 C2 — l'etat apres le geste, sans recharger la page.
+    'read_badge' => 'Lu',
+    'all_read' => 'Toutes lues',
 
     // Les libelles par cle du catalogue. Les points de la cle deviennent des
     // tirets bas : `loop.invitation` -> `keys.loop_invitation`.

@@ -27,6 +27,9 @@ return [
     'target_unreachable' => 'This item is no longer available.',
     'open' => 'Open',
     'unread_badge' => 'Unread',
+    // TASK-1934 C2 — the state after the gesture, without reloading the page.
+    'read_badge' => 'Read',
+    'all_read' => 'All read',
 
     // Labels per catalogue key. Dots in the key become underscores:
     // `loop.invitation` -> `keys.loop_invitation`.
