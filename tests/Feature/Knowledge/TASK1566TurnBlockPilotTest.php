@@ -147,10 +147,10 @@ class TASK1566TurnBlockPilotTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.knowledge.max_distance' => 0.60,
             'ai.knowledge.retrieval_trace.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
     }

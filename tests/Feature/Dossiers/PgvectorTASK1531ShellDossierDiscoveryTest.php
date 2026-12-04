@@ -78,12 +78,12 @@ class PgvectorTASK1531ShellDossierDiscoveryTest extends TestCase
             'ai.providers.openrouter.models.embeddings.default' => 'openai/text-embedding-3-small',
             'ai.providers.openrouter.models.embeddings.dimensions' => 1536,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$organization->id],
             'ai.knowledge.max_distance' => 1.0,
             'ai.shell.enabled' => true,
             'ai.clarify.enabled' => true,
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($organization->id);
 
         Http::preventStrayRequests();
         Embeddings::fake(fn (EmbeddingsPrompt $prompt): array => array_map(fn (): array => $this->vector(0.0), $prompt->inputs))

@@ -47,7 +47,6 @@ class TASK1594AiLabHygieneResetTest extends TestCase
         OrganizationAiSetting::factory()->create(['organization_id' => $lab->id, 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => 'sk-lab-1594']);
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $lab->id],
             'ai.default_for_embeddings' => 'openrouter',
             'ai.caching.embeddings.cache' => false,
             'ai.providers.openrouter.driver' => 'openrouter',
@@ -55,6 +54,7 @@ class TASK1594AiLabHygieneResetTest extends TestCase
             'ai.providers.openrouter.models.embeddings.default' => 'openai/text-embedding-3-small',
             'ai.providers.openrouter.models.embeddings.dimensions' => config('database.default') === 'pgsql' ? 1536 : 8,
         ]);
+        $this->ouvreLaRechercheSemantique($lab->id);
         Embeddings::fake(fn (EmbeddingsPrompt $prompt): array => array_map(fn (int $i): array => array_fill(0, $prompt->dimensions, ($i + 1) / 10), array_keys($prompt->inputs)))->preventStrayEmbeddings();
     }
 

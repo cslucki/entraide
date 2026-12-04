@@ -467,10 +467,7 @@ class TASK1221NervousSystemConvergenceTest extends TestCase
     private function enableSemanticGate(Organization $organization): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', array_unique(array_merge(
-            config('ai.dossiers.semantic_search.organization_ids', []),
-            [$organization->id],
-        )));
+        $this->ouvreLaRechercheSemantique($organization);
     }
 
     private function fakeEmbeddings(): void

@@ -339,13 +339,8 @@ class TASK1200SdkEmbeddingsInstrumentationTest extends TestCase
 
     private function enableGate(Organization $organization): void
     {
-        $ids = array_unique(array_merge(
-            config('ai.dossiers.semantic_search.organization_ids', []),
-            [$organization->id],
-        ));
-
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', $ids);
+        $this->ouvreLaRechercheSemantique($organization);
     }
 
     private function configureEmbeddingsProvider(): void

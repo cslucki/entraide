@@ -103,10 +103,10 @@ class TASK1580ProjectionTest extends TestCase
             'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.knowledge.retrieval_trace.enabled' => true,
             'ai.chatloop.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         // Par defaut : deux VRAIS chunks (fichier + article), la reponse cite le premier.
         $fichier = $this->chunkFichier();

@@ -134,12 +134,12 @@ class TASK1568ExecutionPathTest extends TestCase
             'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.chatloop.enabled' => true,
             'ai.chatloop.min_summary_words' => 0,
             'ai.shell.enabled' => true,
             'ai.clarify.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         // La recherche documentaire rend UNE source du Dossier demande, quel
         // qu'il soit : ce qui est mesure ici est le NOM du chemin, jamais le

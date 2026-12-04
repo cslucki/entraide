@@ -103,9 +103,9 @@ class TASK1595LoopChatDossiersCanonicalEngineTest extends TestCase
             'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.chatloop.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $rend = function (string $orgId, array $dossierIds): array {

@@ -206,10 +206,7 @@ class TASK1406KnowledgeInfraCtaTest extends TestCase
     private function enableSemanticSearchFor(Organization ...$organizations): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', array_map(
-            fn (Organization $o): string => (string) $o->id,
-            $organizations
-        ));
+        $this->ouvreLaRechercheSemantique(...$organizations);
     }
 
     private function usableCredential(

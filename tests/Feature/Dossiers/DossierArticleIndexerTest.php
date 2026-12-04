@@ -423,7 +423,7 @@ class DossierArticleIndexerTest extends TestCase
     private function enableGate(Organization $organization, bool $enabled = true): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', $enabled);
-        config()->set('ai.dossiers.semantic_search.organization_ids', [$organization->id]);
+        $this->ouvreLaRechercheSemantique($organization->id);
     }
 
     private function fakeEmbeddings(): void

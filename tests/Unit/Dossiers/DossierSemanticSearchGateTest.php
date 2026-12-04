@@ -3,91 +3,85 @@
 namespace Tests\Unit\Dossiers;
 
 use App\Models\Organization;
+use App\Models\OrganizationAiSetting;
 use App\Services\Dossiers\DossierSemanticSearchGate;
 use Tests\TestCase;
 
+/**
+ * TASK-1933 — la porte ne connait plus que le plafond de la plateforme et la
+ * case `organization_ai_settings.semantic_search_enabled`. La liste de
+ * l'environnement n'est plus lue.
+ */
 class DossierSemanticSearchGateTest extends TestCase
 {
-    public function test_it_is_disabled_when_global_flag_is_false(): void
+    public function test_it_is_disabled_when_global_flag_is_false_even_if_the_box_is_ticked(): void
     {
-        $this->configureGate(enabled: false, organizationIds: ['org-1']);
+        $organization = $this->organizationWithBox(true);
+        config()->set('ai.dossiers.semantic_search.enabled', false);
 
-        $this->assertFalse($this->gate()->isEnabledFor('org-1'));
+        $this->assertFalse($this->gate()->isEnabledFor((string) $organization->id));
     }
 
-    public function test_it_is_disabled_when_allowlist_is_empty(): void
+    public function test_it_is_disabled_without_a_setting_row(): void
     {
-        $this->configureGate(enabled: true, organizationIds: []);
+        config()->set('ai.dossiers.semantic_search.enabled', true);
+        $organization = Organization::factory()->create();
 
-        $this->assertFalse($this->gate()->isEnabledFor('org-1'));
+        $this->assertFalse($this->gate()->isEnabledFor((string) $organization->id));
     }
 
-    public function test_it_is_disabled_when_organization_is_absent_from_allowlist(): void
+    public function test_it_is_disabled_when_the_box_is_unticked(): void
     {
-        $this->configureGate(enabled: true, organizationIds: ['org-2']);
+        config()->set('ai.dossiers.semantic_search.enabled', true);
+        $organization = $this->organizationWithBox(false);
 
-        $this->assertFalse($this->gate()->isEnabledFor('org-1'));
+        $this->assertFalse($this->gate()->isEnabledFor((string) $organization->id));
     }
 
-    public function test_it_is_enabled_when_organization_is_present(): void
+    public function test_it_is_enabled_when_the_box_is_ticked(): void
     {
-        $this->configureGate(enabled: true, organizationIds: ['org-1']);
+        config()->set('ai.dossiers.semantic_search.enabled', true);
+        $organization = $this->organizationWithBox(true);
 
-        $this->assertTrue($this->gate()->isEnabledFor('org-1'));
+        $this->assertTrue($this->gate()->isEnabledFor((string) $organization->id));
     }
 
-    public function test_it_supports_multiple_organization_ids(): void
+    public function test_it_does_not_enable_another_organization(): void
     {
-        $this->configureGate(enabled: true, organizationIds: ['org-1', 'org-2', 'org-3']);
+        config()->set('ai.dossiers.semantic_search.enabled', true);
+        $this->organizationWithBox(true);
+        $other = Organization::factory()->create();
 
-        $this->assertTrue($this->gate()->isEnabledFor('org-2'));
+        $this->assertFalse($this->gate()->isEnabledFor((string) $other->id));
     }
 
-    public function test_it_normalizes_spaces_and_case_from_array_config(): void
+    public function test_the_environment_list_no_longer_opens_anything(): void
     {
-        $this->configureGate(enabled: true, organizationIds: ['  ABC-123  ']);
-
-        $this->assertTrue($this->gate()->isEnabledFor('abc-123'));
-    }
-
-    public function test_it_normalizes_comma_separated_string_config(): void
-    {
-        $this->configureGate(enabled: true, organizationIds: ' org-1, ORG-2 , ');
-
-        $this->assertTrue($this->gate()->isEnabledFor('org-2'));
-    }
-
-    public function test_it_does_not_compare_organization_slugs(): void
-    {
-        $this->configureGate(enabled: true, organizationIds: ['pilot-organization-slug']);
-
-        $this->assertFalse($this->gate()->isEnabledFor('00000000-0000-0000-0000-000000000001'));
-    }
-
-    public function test_it_resolves_an_explicit_slug_allowlist_to_the_organization_id(): void
-    {
+        config()->set('ai.dossiers.semantic_search.enabled', true);
         $organization = Organization::factory()->create(['slug' => 'artscilab-demo']);
-        $this->configureGate(enabled: true, organizationIds: []);
-        config()->set('ai.dossiers.semantic_search.organization_slugs', [' ARTSCILAB-DEMO ']);
-
-        $this->assertTrue($this->gate()->isEnabledFor($organization->id));
-    }
-
-    public function test_slug_allowlist_does_not_enable_another_organization(): void
-    {
-        Organization::factory()->create(['slug' => 'artscilab-demo']);
-        $other = Organization::factory()->create(['slug' => 'other-tenant']);
-        $this->configureGate(enabled: true, organizationIds: []);
+        config()->set('ai.dossiers.semantic_search.organization_ids', [(string) $organization->id]);
         config()->set('ai.dossiers.semantic_search.organization_slugs', ['artscilab-demo']);
 
-        $this->assertFalse($this->gate()->isEnabledFor($other->id));
+        $this->assertFalse($this->gate()->isEnabledFor((string) $organization->id));
     }
 
-    private function configureGate(bool $enabled, array|string $organizationIds): void
+    public function test_an_identifier_that_is_not_a_uuid_is_closed_without_querying(): void
     {
-        config()->set('ai.dossiers.semantic_search.enabled', $enabled);
-        config()->set('ai.dossiers.semantic_search.organization_ids', $organizationIds);
-        config()->set('ai.dossiers.semantic_search.organization_slugs', []);
+        config()->set('ai.dossiers.semantic_search.enabled', true);
+
+        $this->assertFalse($this->gate()->isEnabledFor('org-1'));
+        $this->assertFalse($this->gate()->isEnabledFor(''));
+    }
+
+    private function organizationWithBox(bool $ticked): Organization
+    {
+        $organization = Organization::factory()->create();
+        OrganizationAiSetting::factory()->create([
+            'organization_id' => $organization->id,
+            'semantic_search_enabled' => $ticked,
+        ]);
+
+        return $organization;
     }
 
     private function gate(): DossierSemanticSearchGate

@@ -132,9 +132,9 @@ class TASK1309DocumentaryOverviewTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new FakeOverviewSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);
@@ -796,14 +796,7 @@ class TASK1309DocumentaryOverviewTest extends TestCase
      */
     private function withoutIndexing(callable $callback)
     {
-        $enabled = config('ai.dossiers.semantic_search.organization_ids');
-        config(['ai.dossiers.semantic_search.organization_ids' => []]);
-
-        try {
-            return $callback();
-        } finally {
-            config(['ai.dossiers.semantic_search.organization_ids' => $enabled]);
-        }
+        return $callback();
     }
 }
 

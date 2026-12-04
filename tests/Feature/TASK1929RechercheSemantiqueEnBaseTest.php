@@ -20,8 +20,8 @@ use Tests\TestCase;
  *
  * - `DOSSIER_SEMANTIC_SEARCH_ENABLED` reste le plafond de la plateforme :
  *   coupe, rien ne s'ouvre, et la case de la page est desactivee.
- * - Transition : la liste de l'environnement (`_ORGANIZATION_IDS` /
- *   `_SLUGS`) reste lue. Ouverte = liste env OU base.
+ * - TASK-1933 : la liste de l'environnement (`_ORGANIZATION_IDS` / `_SLUGS`)
+ *   n'est plus lue. Ouverte = la case en base, et rien d'autre.
  * - Toutes les surfaces passent par `DossierSemanticSearchGate` : la mesurer
  *   suffit, plus un temoin de bout en bout sur la page d'un Dossier.
  */
@@ -41,8 +41,6 @@ class TASK1929RechercheSemantiqueEnBaseTest extends TestCase
 
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [],
-            'ai.dossiers.semantic_search.organization_slugs' => [],
         ]);
 
         $this->org = Organization::factory()->create(['slug' => 'org-1929-c5', 'is_active' => true, 'is_public' => true, 'locale' => 'fr']);
@@ -88,10 +86,10 @@ class TASK1929RechercheSemantiqueEnBaseTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // La porte : plafond plateforme, puis liste env OU base
+    // La porte : plafond plateforme, puis case en base
     // ------------------------------------------------------------------
 
-    public function test_la_base_ouvre_une_organization_absente_de_la_liste(): void
+    public function test_la_base_ouvre_l_organization_et_elle_seule(): void
     {
         $this->reglage(true);
 
@@ -99,7 +97,7 @@ class TASK1929RechercheSemantiqueEnBaseTest extends TestCase
         $this->assertFalse($this->ouverte(Organization::factory()->create()), 'une autre Organization reste fermee');
     }
 
-    public function test_sans_liste_ni_base_la_recherche_reste_fermee(): void
+    public function test_sans_ligne_ni_case_cochee_la_recherche_reste_fermee(): void
     {
         $this->assertFalse($this->ouverte(), 'sans ligne de reglage');
 
@@ -107,24 +105,21 @@ class TASK1929RechercheSemantiqueEnBaseTest extends TestCase
         $this->assertFalse($this->ouverte(), 'case decochee');
     }
 
-    public function test_la_liste_de_l_environnement_reste_lue_pendant_la_transition(): void
+    public function test_la_liste_de_l_environnement_n_ouvre_plus_rien(): void
     {
         $this->reglage(false);
 
         config(['ai.dossiers.semantic_search.organization_ids' => [(string) $this->org->id]]);
-        $this->assertTrue($this->ouverte(), 'par identifiant');
+        $this->assertFalse($this->ouverte(), 'par identifiant');
 
-        config(['ai.dossiers.semantic_search.organization_ids' => [], 'ai.dossiers.semantic_search.organization_slugs' => [$this->org->slug]]);
-        $this->assertTrue($this->ouverte(), 'par slug');
+        config(['ai.dossiers.semantic_search.organization_slugs' => [$this->org->slug]]);
+        $this->assertFalse($this->ouverte(), 'par slug');
     }
 
     public function test_le_plafond_de_la_plateforme_ferme_tout(): void
     {
         $this->reglage(true);
-        config([
-            'ai.dossiers.semantic_search.enabled' => false,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->org->id],
-        ]);
+        config(['ai.dossiers.semantic_search.enabled' => false]);
 
         $this->assertFalse($this->ouverte());
     }
@@ -181,14 +176,14 @@ class TASK1929RechercheSemantiqueEnBaseTest extends TestCase
         $this->assertSame(0, OrganizationAiSetting::query()->where('organization_id', $this->org->id)->count());
     }
 
-    public function test_la_page_signale_l_ouverture_par_la_liste_de_l_environnement(): void
+    public function test_la_page_ne_parle_plus_de_la_liste_de_l_environnement(): void
     {
         $this->reglage(false);
         config(['ai.dossiers.semantic_search.organization_slugs' => [$this->org->slug]]);
 
         $bloc = $this->blocRag($this->page());
-        $this->assertStringContainsString('data-ai-semantic-search-listed-by-env', $bloc);
-        $this->assertStringNotContainsString(__('admin.ai_org_config.reason.rag_off_here'), $bloc, 'ouverte par la liste : pas « non ouverte »');
+        $this->assertStringNotContainsString('data-ai-semantic-search-listed-by-env', $bloc);
+        $this->assertStringContainsString(__('admin.ai_org_config.reason.rag_off_here'), $bloc, 'case decochee : « non ouverte », meme si la liste nomme l\'Organization');
     }
 
     public function test_reserve_au_superadmin(): void

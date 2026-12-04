@@ -191,12 +191,12 @@ class PgvectorTASK1534DerivedKnowledgeRetrievalTest extends TestCase
             'ai.providers.openrouter.models.embeddings.default' => 'openai/text-embedding-3-small',
             'ai.providers.openrouter.models.embeddings.dimensions' => 1536,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai.knowledge.max_distance' => 1.0,
             'ai.shell.enabled' => true,
             'ai.clarify.enabled' => true,
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
 

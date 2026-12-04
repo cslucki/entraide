@@ -306,10 +306,7 @@ class TASK1216FileIngestionTest extends TestCase
         string $mime = 'text/plain',
     ): array {
         $org = Organization::factory()->create();
-        config()->set(
-            'ai.dossiers.semantic_search.organization_ids',
-            array_unique(array_merge(config('ai.dossiers.semantic_search.organization_ids', []), [$org->id])),
-        );
+        $this->ouvreLaRechercheSemantique($org);
         $owner = User::factory()->create(['organization_id' => $org->id]);
         $dossier = Dossier::create([
             'organization_id' => $org->id,

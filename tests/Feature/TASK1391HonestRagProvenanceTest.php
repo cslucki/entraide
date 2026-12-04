@@ -14,6 +14,7 @@ use App\Services\Ai\DTO\KnowledgeAnswer;
 use App\Services\Ai\LoopKnowledgeAnswerService;
 use App\Services\Dossiers\DossierSemanticSearchService;
 use App\Services\LoopService;
+use App\Services\LoopTypeSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -83,7 +84,7 @@ class TASK1391HonestRagProvenanceTest extends TestCase
         // TASK-1679 : le document racine ne nait plus a la creation que si le
         // preset du type active `core.manifesto`. Ces tests dependent du
         // document racine lui-meme : on le remet au socle des types employes.
-        $settings = app(\App\Services\LoopTypeSettingsService::class);
+        $settings = app(LoopTypeSettingsService::class);
         foreach (['general', 'project'] as $type) {
             $settings->save($type, array_merge($settings->cardsFor($type), ['core.manifesto']), $settings->isAvailable($type));
         }
@@ -112,9 +113,9 @@ class TASK1391HonestRagProvenanceTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new FakeDossierSemanticSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

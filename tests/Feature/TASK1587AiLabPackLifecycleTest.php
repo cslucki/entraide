@@ -238,7 +238,6 @@ class TASK1587AiLabPackLifecycleTest extends TestCase
         OrganizationAiSetting::factory()->create(['organization_id' => $organization->id, 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => 'sk-lab-1587']);
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $organization->id],
             'ai.default_for_embeddings' => 'openrouter',
             'ai.caching.embeddings.cache' => false,
             'ai.providers.openrouter.driver' => 'openrouter',
@@ -246,6 +245,7 @@ class TASK1587AiLabPackLifecycleTest extends TestCase
             'ai.providers.openrouter.models.embeddings.default' => 'openai/text-embedding-3-small',
             'ai.providers.openrouter.models.embeddings.dimensions' => config('database.default') === 'pgsql' ? 1536 : 8,
         ]);
+        $this->ouvreLaRechercheSemantique($organization->id);
         $textes = [];
         Embeddings::fake(function (EmbeddingsPrompt $prompt) use (&$textes): array {
             $textes = [...$textes, ...$prompt->inputs];

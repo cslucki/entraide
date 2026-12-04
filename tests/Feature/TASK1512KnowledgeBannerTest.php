@@ -46,13 +46,13 @@ class TASK1512KnowledgeBannerTest extends TestCase
 
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_slugs' => ['org-t1512'],
             'ai.default_for_embeddings' => 'openrouter',
         ]);
 
         $this->organization = Organization::factory()->create([
             'slug' => 'org-t1512', 'is_active' => true, 'is_public' => true, 'locale' => 'fr',
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization);
 
         $this->admin = User::factory()->create(['organization_id' => $this->organization->id]);
         $this->organization->update(['admin_id' => $this->admin->id]);

@@ -91,9 +91,9 @@ class TASK1531ShellDossierDiscoveryTest extends TestCase
             'ai.shell.enabled' => true,
             'ai.clarify.enabled' => true,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai.knowledge.max_distance' => 1.0,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
 
