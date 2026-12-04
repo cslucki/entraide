@@ -2920,7 +2920,6 @@ return [
         'semantic_search_toggle_label' => 'Recherche sémantique ouverte pour cette Organization',
         'semantic_search_saved' => 'Recherche sémantique : réglage enregistré pour cette Organization.',
         'semantic_search_platform_off' => 'Recherche sémantique coupée pour toute la plateforme (DOSSIER_SEMANTIC_SEARCH_ENABLED = false) : rien ne s\'ouvre ici tant que ce plafond est coupé.',
-        'semantic_search_listed_by_env' => 'Ouverte aussi par la liste de l\'environnement (DOSSIER_SEMANTIC_SEARCH_ORGANIZATION_IDS ou _SLUGS), lue pendant la transition : décocher ici ne la ferme pas tant que l\'Organization y figure.',
         'platform_page_title' => 'Réglages par Organization',
         'platform_page_hint' => 'Le socle IA, le Blog, l\'agent du profil, l\'assistant BouclePro IA, le Shell Welcome et le classement des sources se règlent sur la page « IA par Organization » de chaque Organization.',
         'org_screen' => [

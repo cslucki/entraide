@@ -88,7 +88,6 @@ class TASK1582DoctrineStripTest extends TestCase
             'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.knowledge.retrieval_trace.enabled' => true,
             'ai.knowledge.max_distance' => 0.6,
             'ai.knowledge.rerank.enabled' => false,
@@ -97,6 +96,7 @@ class TASK1582DoctrineStripTest extends TestCase
             'ai.shell.enabled' => true,
             'ai.clarify.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $recherche->shouldReceive('representativeChunksAcrossDossiers')->andReturn([])->byDefault();

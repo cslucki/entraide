@@ -113,8 +113,8 @@ class TASK1558InspectorCliTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
     }

@@ -88,7 +88,6 @@ class TASK1591LabRunnerTest extends TestCase
         OrganizationAiSetting::factory()->create(['organization_id' => $this->lab->id, 'provider' => 'openrouter', 'model' => 'openai/gpt-4o-mini', 'api_key' => 'sk-lab-1591']);
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->lab->id],
             'ai.default_for_embeddings' => 'openrouter',
             'ai.caching.embeddings.cache' => false,
             'ai.providers.openrouter.driver' => 'openrouter',
@@ -98,6 +97,7 @@ class TASK1591LabRunnerTest extends TestCase
             'ai_pricing.overrides' => [], 'ai.knowledge.retrieval_trace.enabled' => true,
             'ai.chatloop.enabled' => true, 'ai.chatloop.min_summary_words' => 0,
         ]);
+        $this->ouvreLaRechercheSemantique($this->lab->id);
         Embeddings::fake(fn (EmbeddingsPrompt $prompt): array => array_map(fn (int $i): array => array_fill(0, $prompt->dimensions, ($i + 1) / 10), array_keys($prompt->inputs)))->preventStrayEmbeddings();
 
         $this->reponses = ['La responsable du projet Helios est Nadia Ferreira [S1].'];

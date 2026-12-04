@@ -116,9 +116,9 @@ class TASK1533AiContextInspectorTest extends TestCase
             'ai.providers.openai.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openai',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id, $this->otherOrganization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id, $this->otherOrganization->id);
 
         $this->search = new Task1533FakeSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

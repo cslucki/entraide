@@ -75,9 +75,9 @@ class TASK1532AdminKnowledgeSearchPolicyTest extends TestCase
             'ai.providers.openai.driver' => 'openai',
             'ai.providers.openai.key' => 'platform-key',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
 

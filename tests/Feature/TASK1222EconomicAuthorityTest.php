@@ -641,10 +641,7 @@ class TASK1222EconomicAuthorityTest extends TestCase
     private function enableSemanticGate(): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', array_unique(array_merge(
-            config('ai.dossiers.semantic_search.organization_ids', []),
-            [$this->organization->id],
-        )));
+        $this->ouvreLaRechercheSemantique($this->organization);
     }
 
     private function fakeEmbeddings(): void

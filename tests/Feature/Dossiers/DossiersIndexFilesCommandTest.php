@@ -35,8 +35,7 @@ class DossiersIndexFilesCommandTest extends TestCase
         $other = Organization::factory()->create(['slug' => 'other-org']);
 
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', []);
-        config()->set('ai.dossiers.semantic_search.organization_slugs', ['main']);
+        $this->ouvreLaRechercheSemantique($main);
 
         $gate = app(DossierSemanticSearchGate::class);
 

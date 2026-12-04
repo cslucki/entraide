@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\LoopAiSummaryCard;
+use App\Models\AiProviderInvocation;
 use App\Models\Dossier;
 use App\Models\DossierChunk;
 use App\Models\DossierFile;
@@ -14,6 +16,7 @@ use App\Models\User;
 use App\Services\Dossiers\DossierFileIndexer;
 use App\Services\Dossiers\OrganizationRagOverview;
 use App\Support\Ai\AiEconomicGuard;
+use App\Support\Ai\AiEconomicVerdict;
 use App\Support\Ai\AiRefusedException;
 use App\Support\AiLab\LabPreconditions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,7 +97,7 @@ class TASK1819RateLimitTest extends TestCase
         return User::factory()->create(['organization_id' => $organization->id]);
     }
 
-    private function authorize(Organization $organization, ?User $user = null): \App\Support\Ai\AiEconomicVerdict
+    private function authorize(Organization $organization, ?User $user = null): AiEconomicVerdict
     {
         return $this->guard->authorize($organization, 'test.process', 'openrouter', 'unpriced', 1000.0, 1000, $user);
     }
@@ -266,12 +269,12 @@ class TASK1819RateLimitTest extends TestCase
             $this->authorize($organization, $user);
         }
 
-        $ledgerAvant = \App\Models\AiProviderInvocation::query()->count();
+        $ledgerAvant = AiProviderInvocation::query()->count();
 
         $refus = $this->authorize($organization, $user);
 
         $this->assertFalse($refus->allowed);
-        $this->assertSame($ledgerAvant, \App\Models\AiProviderInvocation::query()->count(), 'Aucune ligne de ledger sur un refus de debit.');
+        $this->assertSame($ledgerAvant, AiProviderInvocation::query()->count(), 'Aucune ligne de ledger sur un refus de debit.');
         Http::assertNothingSent();
     }
 
@@ -355,7 +358,7 @@ class TASK1819RateLimitTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(\App\Livewire\LoopAiSummaryCard::class, ['loop' => $loop])
+        Livewire::test(LoopAiSummaryCard::class, ['loop' => $loop])
             ->call('generate')
             ->assertSet('errorCode', AiRefusedException::CODE_RATE_LIMITED)
             ->assertSet('loop.id', $loop->id); // le composant garde son etat, pas de crash Livewire
@@ -382,10 +385,7 @@ class TASK1819RateLimitTest extends TestCase
         config()->set('ai.providers.openai.models.embeddings.dimensions', $this->embeddingDimensions());
 
         $organization = Organization::factory()->create();
-        config()->set(
-            'ai.dossiers.semantic_search.organization_ids',
-            array_unique(array_merge(config('ai.dossiers.semantic_search.organization_ids', []), [$organization->id])),
-        );
+        $this->ouvreLaRechercheSemantique($organization);
 
         $owner = User::factory()->create(['organization_id' => $organization->id]);
         $dossier = Dossier::create([
@@ -497,7 +497,7 @@ class TASK1819RateLimitTest extends TestCase
         // qui a embedde une question juste avant).
         $this->guard->authorizeEmbeddings($organization);
 
-        $ledgerAvant = \App\Models\AiProviderInvocation::query()->count();
+        $ledgerAvant = AiProviderInvocation::query()->count();
 
         $retour = app(DossierFileIndexer::class)->synchronize(
             (string) $organization->id,
@@ -512,7 +512,7 @@ class TASK1819RateLimitTest extends TestCase
         $this->assertTrue(Storage::disk('dossier_files')->exists($path));
         $this->assertNotNull(DossierFile::query()->find($file->id), 'La ligne DossierFile doit survivre a un refus de debit.');
         // Aucun appel provider, aucune ligne fictive au ledger.
-        $this->assertSame($ledgerAvant, \App\Models\AiProviderInvocation::query()->count());
+        $this->assertSame($ledgerAvant, AiProviderInvocation::query()->count());
         Http::assertNothingSent();
     }
 

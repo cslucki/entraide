@@ -189,8 +189,8 @@ class TASK1236DoctrineVersionTraceabilityTest extends TestCase
 
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         LoopKnowledgeAgent::fake([new TextResponse('Reponse [S1].', new Usage(20, 10), new Meta('openai', 'gpt-4o-mini'))]);
 

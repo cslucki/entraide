@@ -13,6 +13,7 @@ use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use App\Services\Dossiers\DossierSemanticSearchService;
 use App\Services\LoopService;
+use App\Services\LoopTypeSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -70,7 +71,7 @@ class TASK1297UnifiedAiPersistenceTest extends TestCase
         // TASK-1679 : le document racine ne nait plus a la creation que si le
         // preset du type active `core.manifesto`. Ces tests mesurent la source
         // structurelle `dossier.manifest`, qui en depend : on le remet au socle.
-        $settings = app(\App\Services\LoopTypeSettingsService::class);
+        $settings = app(LoopTypeSettingsService::class);
         $settings->save('general', array_merge($settings->cardsFor('general'), ['core.manifesto']), $settings->isAvailable('general'));
 
         $loopService = new LoopService;
@@ -99,9 +100,9 @@ class TASK1297UnifiedAiPersistenceTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new FakeKnowledgeSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

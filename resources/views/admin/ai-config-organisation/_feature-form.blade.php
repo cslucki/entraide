@@ -152,9 +152,6 @@
             @if($_ragSansReglage)
                 <p class="text-xs text-amber-700 dark:text-amber-300" data-ai-semantic-search-requires-socle>{{ __('admin.ai_org_config.feature_requires_socle') }}</p>
             @endif
-            @if($forms['semanticSearchListedByEnv'])
-                <p class="text-xs text-gray-500 dark:text-gray-400" data-ai-semantic-search-listed-by-env>{{ __('admin.ai_org_config.semantic_search_listed_by_env') }}</p>
-            @endif
         </form>
         @break
 

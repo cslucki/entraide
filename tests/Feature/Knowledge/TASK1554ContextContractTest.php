@@ -303,8 +303,8 @@ class TASK1554ContextContractTest extends TestCase
         // rapporte. C'est une absence, pas une porte fermee.
         config([
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->rechercheRendant([]);
 

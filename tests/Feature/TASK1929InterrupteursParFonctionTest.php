@@ -437,7 +437,8 @@ class TASK1929InterrupteursParFonctionTest extends TestCase
         $url = route('organization.dossiers.show', ['organization' => $this->org->slug, 'dossier' => $dossier]);
         // « Interroger ce Dossier » vit derriere le pilote de recherche
         // semantique : ouvert ici, sinon son absence ne prouverait rien.
-        config(['ai.dossiers.semantic_search.enabled' => true, 'ai.dossiers.semantic_search.organization_ids' => [(string) $this->org->id]]);
+        config(['ai.dossiers.semantic_search.enabled' => true]);
+        $this->ouvreLaRechercheSemantique($this->org);
 
         $allume = $this->page($url);
         $this->assertStringContainsString('data-ai-insights-block', $allume);

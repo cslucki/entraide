@@ -126,13 +126,13 @@ class TASK1565RetrievalTraceTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             // Le seuil REEL de production : c'est lui qui vide le bassin sur le
             // cas ENRICA, et le figer ici empeche un `.env` de banc de
             // transformer ce test en mesure d'autre chose.
             'ai.knowledge.max_distance' => 0.60,
             'ai.knowledge.retrieval_trace.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
     }

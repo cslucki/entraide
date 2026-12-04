@@ -61,10 +61,8 @@ class AdminAiOrganizationConfigController extends Controller
                 'rerankCanBeEnabled' => $rerank->canBeEnabledFor($organization),
                 'rerankPlatformEnabled' => $rerank->platformEnabled(),
                 'rerankLastChange' => $rerank->lastChange($organization),
-                // TASK-1929 correctif 5 : la case RAG, son plafond et la liste
-                // env encore lue pendant la transition.
+                // TASK-1929 correctif 5 : la case RAG et son plafond.
                 'semanticSearchPlatformEnabled' => $semanticSearch->platformEnabled(),
-                'semanticSearchListedByEnv' => $semanticSearch->listedByEnvironment((string) $organization->id),
             ],
         ]);
     }

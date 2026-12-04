@@ -120,9 +120,9 @@ class TASK1543TemporalDeltaTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-should-not-be-used',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new FakeDossierSemanticSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

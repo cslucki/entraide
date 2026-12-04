@@ -2,7 +2,6 @@
 
 namespace App\Services\Dossiers;
 
-use App\Models\Organization;
 use App\Models\OrganizationAiSetting;
 use Illuminate\Support\Str;
 
@@ -11,12 +10,11 @@ use Illuminate\Support\Str;
  * Organization ? Toutes les surfaces (indexation, recherche, reponse,
  * assistant, FAB, ecrans d'administration) posent la question ICI.
  *
- * TASK-1929 correctif 5 (decision Q5) :
+ * TASK-1929 correctif 5 (decision Q5), TASK-1933 :
  * - `DOSSIER_SEMANTIC_SEARCH_ENABLED` reste le plafond de la plateforme ;
- * - ouverte = liste de l'environnement (`_ORGANIZATION_IDS` / `_SLUGS`) OU
- *   `organization_ai_settings.semantic_search_enabled`, reglee sur la page
- *   « IA par Organization ». La liste env est une TRANSITION : elle sera
- *   retiree dans une TASK suivante, une fois ses valeurs PROD posees en base.
+ * - ouverte = `organization_ai_settings.semantic_search_enabled`, reglee sur
+ *   la page « IA par Organization ». La liste de l'environnement
+ *   (`_ORGANIZATION_IDS` / `_SLUGS`), lue pendant la transition, est retiree.
  */
 class DossierSemanticSearchGate
 {
@@ -26,39 +24,13 @@ class DossierSemanticSearchGate
             return false;
         }
 
-        return $this->listedByEnvironment($organizationId) || $this->enabledInDatabase($organizationId);
+        return $this->enabledInDatabase($organizationId);
     }
 
     /** Le plafond de la plateforme (`DOSSIER_SEMANTIC_SEARCH_ENABLED`). */
     public function platformEnabled(): bool
     {
         return (bool) config('ai.dossiers.semantic_search.enabled', false);
-    }
-
-    /**
-     * L'Organization figure dans la liste de l'environnement (transition).
-     * Ne lit pas le plafond : la page le dit a part.
-     */
-    public function listedByEnvironment(string $organizationId): bool
-    {
-        $organizationId = $this->normalize($organizationId);
-
-        if ($organizationId === '') {
-            return false;
-        }
-
-        foreach ($this->configuredOrganizationIds() as $allowedId) {
-            if ($organizationId === $allowedId) {
-                return true;
-            }
-        }
-
-        $slugs = $this->configuredOrganizationSlugs();
-
-        return $slugs !== [] && Organization::query()
-            ->whereKey($organizationId)
-            ->whereIn('slug', $slugs)
-            ->exists();
     }
 
     /**
@@ -75,52 +47,5 @@ class DossierSemanticSearchGate
             ->where('organization_id', $organizationId)
             ->where('semantic_search_enabled', true)
             ->exists();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function configuredOrganizationIds(): array
-    {
-        $ids = config('ai.dossiers.semantic_search.organization_ids', []);
-
-        if (is_string($ids)) {
-            $ids = explode(',', $ids);
-        }
-
-        if (! is_array($ids)) {
-            return [];
-        }
-
-        return array_values(array_filter(
-            array_map(fn (mixed $id): string => $this->normalize((string) $id), $ids),
-            fn (string $id): bool => $id !== ''
-        ));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    private function configuredOrganizationSlugs(): array
-    {
-        $slugs = config('ai.dossiers.semantic_search.organization_slugs', []);
-
-        if (is_string($slugs)) {
-            $slugs = explode(',', $slugs);
-        }
-
-        if (! is_array($slugs)) {
-            return [];
-        }
-
-        return array_values(array_filter(
-            array_map(fn (mixed $slug): string => $this->normalize((string) $slug), $slugs),
-            fn (string $slug): bool => $slug !== ''
-        ));
-    }
-
-    private function normalize(string $organizationId): string
-    {
-        return mb_strtolower(trim($organizationId));
     }
 }

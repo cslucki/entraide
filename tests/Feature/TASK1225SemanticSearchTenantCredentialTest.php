@@ -66,7 +66,7 @@ class TASK1225SemanticSearchTenantCredentialTest extends TestCase
         ]);
 
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', [$this->organization->id]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
         config()->set('ai.default_for_embeddings', 'openai');
         config()->set('ai.caching.embeddings.cache', false);
         config()->set('ai.providers.openai.driver', 'openai');

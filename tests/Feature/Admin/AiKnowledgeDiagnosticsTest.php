@@ -225,10 +225,7 @@ class AiKnowledgeDiagnosticsTest extends TestCase
             'ai.providers.openrouter.models.embeddings.dimensions' => 1536,
             'ai.dossiers.semantic_search.enabled' => true,
         ]);
-        config(['ai.dossiers.semantic_search.organization_ids' => array_unique(array_merge(
-            (array) config('ai.dossiers.semantic_search.organization_ids', []),
-            [(string) $organization->id],
-        ))]);
+        $this->ouvreLaRechercheSemantique($organization);
     }
 
     private function loop(Organization $organization, User $creator, string $name): Loop
