@@ -28,11 +28,37 @@
                 <time datetime="{{ $commentaire->created_at->toIso8601String() }}" class="text-xs text-gray-400">
                     · {{ $commentaire->created_at->diffForHumans() }}
                 </time>
+                @if($commentaire->edited_at)
+                <span class="text-xs italic text-gray-400" data-entraide-comment-edited>· {{ __('entraide.commentaires.modifie') }}</span>
+                @endif
             </div>
 
             {{-- `{{ }}` : le texte d'un membre est ECHAPPE par Blade (protection XSS). --}}
+            @if(($modifierId ?? null) === (string) $commentaire->id)
+            {{-- TASK-1934 C4.b — modification en place, tant que l'email n'est pas parti. --}}
+            <div class="mt-1" data-entraide-comment-edit-form="{{ $commentaire->id }}">
+                <textarea wire:model="modifierTexte" rows="3" data-entraide-comment-edit-input x-init="$el.focus()"
+                          maxlength="{{ \App\Models\EntraideComment::CONTENU_MAX }}"
+                          aria-label="{{ __('entraide.commentaires.modifier') }}"
+                          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 text-sm resize-y"></textarea>
+                @error('modifierTexte')
+                <p class="mt-1 text-xs text-red-500" data-entraide-comment-edit-error>{{ $message }}</p>
+                @enderror
+                <div class="mt-2 flex items-center justify-end gap-2">
+                    <button type="button" wire:click="cancelEdit" data-entraide-comment-edit-cancel
+                            class="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 rounded-full transition">
+                        {{ __('entraide.commentaires.annuler') }}
+                    </button>
+                    <button type="button" wire:click="saveEdit" wire:loading.attr="disabled" data-entraide-comment-edit-save
+                            class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-full transition">
+                        {{ __('entraide.commentaires.enregistrer') }}
+                    </button>
+                </div>
+            </div>
+            @else
             <p class="mt-0.5 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words"
                data-entraide-comment-body>{{ $commentaire->content }}</p>
+            @endif
 
             <div class="mt-1 flex items-center gap-1 -ml-2">
                 @if($ouverte)
@@ -41,6 +67,14 @@
                         data-entraide-comment-reply-start="{{ $commentaire->id }}"
                         class="{{ $classeIcone }}">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
+                </button>
+                @endif
+                @if(isset($modifiables[(string) $commentaire->id]) && ($modifierId ?? null) !== (string) $commentaire->id)
+                <button type="button" wire:click="startEdit('{{ $commentaire->id }}')"
+                        title="{{ __('entraide.commentaires.modifier') }}" aria-label="{{ __('entraide.commentaires.modifier') }}"
+                        data-entraide-comment-edit-start="{{ $commentaire->id }}"
+                        class="{{ $classeIcone }}">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>
                 </button>
                 @endif
                 @if($peutSupprimer)

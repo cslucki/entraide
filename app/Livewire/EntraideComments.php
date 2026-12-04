@@ -103,6 +103,11 @@ class EntraideComments extends Component
 
     public string $reponse = '';
 
+    /** TASK-1934 C4.b — le commentaire en cours de modification, et son nouveau texte. */
+    public ?string $modifierId = null;
+
+    public string $modifierTexte = '';
+
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
 
@@ -215,6 +220,71 @@ class EntraideComments extends Component
         $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
         $this->reponse = '';
         $this->resetErrorBag('reponse');
+    }
+
+    /**
+     * TASK-1934 C4.b — modifier SON commentaire, tant que l'email de
+     * notification n'est pas parti (journal des emails). Auteur seulement :
+     * un SuperAdmin modere en supprimant, il ne reecrit pas la parole d'autrui.
+     */
+    public function startEdit(string $commentId): void
+    {
+        $commentaire = $this->commentaireModifiable($commentId);
+
+        $this->modifierId = (string) $commentaire->id;
+        $this->modifierTexte = (string) $commentaire->content;
+        $this->resetErrorBag('modifierTexte');
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->resetErrorBag('modifierTexte');
+    }
+
+    public function saveEdit(): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+
+        $this->validate(['modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
+
+        $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->confirmation = __('entraide.commentaires.modifiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire de l'auteur connecte, sur CETTE annonce, dont l'email n'est
+     * pas parti. 404 si ce n'est pas le sien, 403 si l'email est deja parti.
+     */
+    private function commentaireModifiable(string $commentId): EntraideComment
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        abort_if($commentaire === null, 404);
+        abort_if(isset(EntraideComment::emailDejaParti([(string) $commentaire->id])[(string) $commentaire->id]), 403);
+
+        return $commentaire;
     }
 
     public function cancelReply(): void
@@ -441,6 +511,21 @@ class EntraideComments extends Component
             ->get();
     }
 
+    /**
+     * @param  Collection<int, EntraideComment>  $racines
+     * @return array<string, true>
+     */
+    private function modifiablesParMoi(Collection $racines): array
+    {
+        $miens = $racines->flatMap(fn (EntraideComment $c) => collect([$c])->concat($c->replies))
+            ->filter(fn (EntraideComment $c) => (string) $c->user_id === (string) auth()->id())
+            ->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        $partis = EntraideComment::emailDejaParti($miens);
+
+        return collect($miens)->reject(fn (string $id) => isset($partis[$id]))->mapWithKeys(fn (string $id) => [$id => true])->all();
+    }
+
     public function render()
     {
         $annonce = $this->annonce();
@@ -450,6 +535,8 @@ class EntraideComments extends Component
             'annonce' => $annonce,
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
+            // TASK-1934 C4.b — mes commentaires dont l'email n'est pas parti : ceux que je peux modifier.
+            'modifiables' => $this->modifiablesParMoi($commentaires),
             'commentaires' => $commentaires,
             // Le total compte les reponses aussi : ce sont des commentaires.
             'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),

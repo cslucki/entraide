@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Traits\HasOrganizationId;
+use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -65,6 +66,8 @@ class EntraideComment extends Model
         // TASK-1934 C4 — le commentaire racine d'une reponse (nul au premier niveau).
         'parent_id',
         'content',
+        // TASK-1934 C4.b — date de la derniere modification par l'auteur.
+        'edited_at',
         'is_approved',
         'moderated_by',
         'moderated_at',
@@ -72,6 +75,7 @@ class EntraideComment extends Model
 
     protected $casts = [
         'is_approved' => 'boolean',
+        'edited_at' => 'datetime',
         'moderated_at' => 'datetime',
     ];
 
@@ -101,6 +105,36 @@ class EntraideComment extends Model
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    /**
+     * TASK-1934 C4.b — parmi ces commentaires, ceux dont l'email de
+     * notification est DEJA parti : au moins une ligne du journal
+     * (`email_logs`, lue sur `/admin/email-logs`) envoyee ou d'issue inconnue
+     * pour la notification que ce commentaire a produite. Un envoi echoue ne
+     * compte pas : rien n'est parti, le texte peut encore changer.
+     *
+     * Une seule requete pour tout un fil.
+     *
+     * @param  array<int, string>  $commentIds
+     * @return array<string, true> identifiant de commentaire => true
+     */
+    public static function emailDejaParti(array $commentIds): array
+    {
+        if ($commentIds === []) {
+            return [];
+        }
+
+        $partis = MemberNotification::query()
+            ->where('object_type', NotificationCatalogue::OBJECT_ENTRAIDE_COMMENT)
+            ->whereIn('object_id', $commentIds)
+            ->whereIn('id', EmailLog::query()
+                ->whereNotNull('notification_id')
+                ->whereIn('status', [EmailLog::STATUS_SENT, EmailLog::STATUS_AMBIGUOUS])
+                ->select('notification_id'))
+            ->pluck('object_id');
+
+        return $partis->mapWithKeys(fn ($id) => [(string) $id => true])->all();
     }
 
     /** Le SuperAdmin qui a modere, s'il y en a un. */
