@@ -118,7 +118,9 @@ class MarkdownWysiwygEditorTest extends TestCase
             ->get(route('services.show', $service));
 
         $response->assertOk();
-        $response->assertDontSee('data-tiptap-container', false);
+        // La DESCRIPTION est rendue, pas editee : aucun editeur n'est lie au champ `description`.
+        // (TASK-1934 C4.d : le champ de commentaire, lui, porte desormais un editeur TipTap.)
+        $response->assertDontSee('id="description"', false);
         // Rendered HTML contains proper tags
         $response->assertSee('Test heading', false);
         $response->assertSee('bold', false);
