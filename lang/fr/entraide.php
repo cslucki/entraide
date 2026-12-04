@@ -101,6 +101,10 @@ return [
         'voir_mon_commentaire' => 'Voir mon commentaire',
         // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
         'repondre' => 'Répondre',
+        // TASK-1934 C4.e — l'auteur de la demande la clôture quand les commentaires l'ont résolue.
+        'cloturer' => 'Clôturer cette demande',
+        'cloturer_motif' => 'Car les commentaires ont résolu ma demande.',
+        'cloturer_confirmer' => 'Clôturer cette demande ? Elle sera marquée comme pourvue et ne prendra plus de commentaires.',
         'modifier' => 'Modifier',
         'enregistrer' => 'Enregistrer',
         'modifie' => 'modifié',
