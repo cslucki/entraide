@@ -84,9 +84,10 @@ class TASK1588InspectorTestFlowHotfixTest extends TestCase
         config([
             'ai.providers.openrouter.driver' => 'openrouter', 'ai.providers.openrouter.key' => 'platform-key', 'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [], 'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id], 'ai.knowledge.retrieval_trace.enabled' => true,
+            'ai.knowledge.retrieval_trace.enabled' => true,
             'ai.chatloop.enabled' => true, 'ai.fab.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $recherche->shouldReceive('representativeChunksAcrossDossiers')->andReturn([])->byDefault();

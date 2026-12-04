@@ -2,11 +2,14 @@
 
 namespace Tests;
 
+use App\Models\Organization;
+use App\Services\Dossiers\DossierSemanticSearchGate;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Tests\Support\RechercheSemantiqueDeTest;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -54,5 +57,22 @@ abstract class TestCase extends BaseTestCase
         // Le tripwire tests/Unit/Architecture/HttpTransportIsolationTest.php
         // fige ce constat : la garde couvre donc TOUS les transports.
         Http::preventStrayRequests();
+
+        // TASK-1933 — porte du RAG de test : voir RechercheSemantiqueDeTest.
+        $this->app->singleton(DossierSemanticSearchGate::class, fn () => new RechercheSemantiqueDeTest);
+    }
+
+    /**
+     * Ouvre la recherche semantique (RAG) pour ces Organizations, sans ligne en
+     * base. Le plafond `ai.dossiers.semantic_search.enabled` reste a poser par
+     * le test.
+     */
+    protected function ouvreLaRechercheSemantique(Organization|string ...$organizations): void
+    {
+        $gate = $this->app->make(DossierSemanticSearchGate::class);
+
+        foreach ($organizations as $organization) {
+            $gate->ouvre($organization);
+        }
     }
 }

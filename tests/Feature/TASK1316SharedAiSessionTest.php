@@ -141,11 +141,11 @@ class TASK1316SharedAiSessionTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id, $this->otherOrganization->id],
             'ai_pricing.overrides' => [],
             'ai.chatloop.enabled' => true,
             'ai.chatloop.min_summary_words' => 0,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id, $this->otherOrganization->id);
 
         $this->search = new FakeSharedSessionSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

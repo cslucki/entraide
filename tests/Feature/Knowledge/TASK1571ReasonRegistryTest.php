@@ -83,8 +83,8 @@ class TASK1571ReasonRegistryTest extends TestCase
             'ai.providers.openrouter.driver' => 'openrouter', 'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter', 'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $recherche->shouldReceive('representativeChunksAcrossDossiers')->andReturn([])->byDefault();

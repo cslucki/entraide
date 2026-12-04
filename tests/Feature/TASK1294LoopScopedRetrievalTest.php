@@ -16,6 +16,7 @@ use App\Models\OrganizationAiSetting;
 use App\Models\User;
 use App\Services\Dossiers\DossierSemanticSearchService;
 use App\Services\LoopService;
+use App\Services\LoopTypeSettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -79,7 +80,7 @@ class TASK1294LoopScopedRetrievalTest extends TestCase
         // TASK-1679 : le document racine ne nait plus a la creation que si le
         // preset du type active `core.manifesto`. Ces tests dependent du
         // document racine lui-meme : on le remet au socle des types employes.
-        $settings = app(\App\Services\LoopTypeSettingsService::class);
+        $settings = app(LoopTypeSettingsService::class);
         foreach (['general', 'project'] as $type) {
             $settings->save($type, array_merge($settings->cardsFor($type), ['core.manifesto']), $settings->isAvailable($type));
         }
@@ -104,8 +105,8 @@ class TASK1294LoopScopedRetrievalTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new Task1294FakeSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

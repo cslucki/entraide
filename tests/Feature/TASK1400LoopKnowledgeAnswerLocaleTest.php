@@ -120,9 +120,9 @@ class TASK1400LoopKnowledgeAnswerLocaleTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organisationEn->id, $this->organisationFr->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organisationEn->id, $this->organisationFr->id);
 
         $this->recherche = new SondeRecherche;
         $this->app->instance(DossierSemanticSearchService::class, $this->recherche);
@@ -284,7 +284,7 @@ class TASK1400LoopKnowledgeAnswerLocaleTest extends TestCase
         // garde serait alors verte pour la mauvaise raison.
         $organisation = $boucle->organization()->firstOrFail();
         app()->instance('current_organization', $organisation);
-        config(['ai.dossiers.semantic_search.organization_ids' => [$organisation->id]]);
+        $this->ouvreLaRechercheSemantique($organisation->id);
 
         $this->recherche->lignes = [$this->ligne($boucle)];
 

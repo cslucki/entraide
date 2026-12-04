@@ -141,6 +141,6 @@ class DossierSemanticSearchServiceTest extends TestCase
     private function enableGate(string $organizationId): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', [$organizationId]);
+        $this->ouvreLaRechercheSemantique($organizationId);
     }
 }

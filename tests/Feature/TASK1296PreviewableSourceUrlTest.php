@@ -72,9 +72,9 @@ class TASK1296PreviewableSourceUrlTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Http::preventStrayRequests();
     }

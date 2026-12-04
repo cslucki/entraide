@@ -137,10 +137,10 @@ class TASK1229UserAiCreditTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->orgA->id, $this->orgB->id],
             'ai.chatloop.min_summary_words' => 0,
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->orgA->id, $this->orgB->id);
         AiConfig::set('default_provider', 'openrouter');
         AiConfig::set('default_model', 'openai/gpt-4o-mini');
 

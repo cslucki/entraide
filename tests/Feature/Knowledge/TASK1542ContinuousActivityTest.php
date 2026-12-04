@@ -108,11 +108,11 @@ class TASK1542ContinuousActivityTest extends TestCase
             'ai.providers.openrouter.models.embeddings.default' => 'openai/text-embedding-3-small',
             'ai.providers.openrouter.models.embeddings.dimensions' => 1536,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai.knowledge.conversation.quiet_minutes' => self::CALME,
             'ai.knowledge.conversation.max_learning_delay_minutes' => self::PLAFOND,
             'ai_pricing.overrides' => [],
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         Embeddings::fake(fn (EmbeddingsPrompt $prompt): array => array_map(
             fn (): array => array_fill(0, 1536, 0.01),

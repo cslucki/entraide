@@ -124,11 +124,11 @@ class TASK1570EarlyStopTurnTest extends TestCase
             'ai.default_for_embeddings' => 'openrouter',
             'ai_pricing.overrides' => [],
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.knowledge.retrieval_trace.enabled' => true,
             'ai.chatloop.enabled' => true,
             'ai.chatloop.min_summary_words' => 0,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $recherche->shouldReceive('representativeChunksAcrossDossiers')->andReturn([])->byDefault();

@@ -87,9 +87,9 @@ class TASK1575ExplainTruthLabelsTest extends TestCase
             'ai_pricing.overrides' => [],
             'ai.chatloop.enabled' => true,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [(string) $this->organization->id],
             'ai.knowledge.retrieval_trace.enabled' => true,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $recherche = $this->mock(DossierSemanticSearchService::class);
         $recherche->shouldReceive('representativeChunksAcrossDossiers')->andReturn([])->byDefault();

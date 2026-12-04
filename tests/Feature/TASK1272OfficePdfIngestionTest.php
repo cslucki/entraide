@@ -492,10 +492,7 @@ class TASK1272OfficePdfIngestionTest extends TestCase
     private function organizationAndDossier(string $visibility = Dossier::VISIBILITY_PRIVATE): array
     {
         $org = Organization::factory()->create();
-        config()->set(
-            'ai.dossiers.semantic_search.organization_ids',
-            array_unique(array_merge(config('ai.dossiers.semantic_search.organization_ids', []), [$org->id])),
-        );
+        $this->ouvreLaRechercheSemantique($org);
         $owner = User::factory()->create(['organization_id' => $org->id]);
         $dossier = Dossier::create([
             'organization_id' => $org->id,

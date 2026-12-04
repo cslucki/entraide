@@ -291,7 +291,7 @@ class DossierSemanticSearchInterfaceTest extends TestCase
     private function enableSemanticSearchFor(Organization $organization): void
     {
         config()->set('ai.dossiers.semantic_search.enabled', true);
-        config()->set('ai.dossiers.semantic_search.organization_ids', [$organization->id]);
+        $this->ouvreLaRechercheSemantique($organization->id);
     }
 
     /**

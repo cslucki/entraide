@@ -116,11 +116,11 @@ class TASK1309HybridIaDossiersTest extends TestCase
             'ai.providers.openrouter.key' => 'platform-key',
             'ai.default_for_embeddings' => 'openrouter',
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id],
             'ai_pricing.overrides' => [],
             'ai.chatloop.enabled' => true,
             'ai.chatloop.min_summary_words' => 0,
         ]);
+        $this->ouvreLaRechercheSemantique($this->organization->id);
 
         $this->search = new FakeHybridModeSearch;
         $this->app->instance(DossierSemanticSearchService::class, $this->search);

@@ -163,7 +163,8 @@ class TASK1231AiFabTest extends TestCase
         ]);
         $url = route('organization.dossiers.show', ['organization' => $this->organization->slug, 'dossier' => $dossier->id]);
 
-        config(['ai.dossiers.semantic_search.enabled' => true, 'ai.dossiers.semantic_search.organization_ids' => [$this->organization->id]]);
+        config(['ai.dossiers.semantic_search.enabled' => true]);
+        $this->ouvreLaRechercheSemantique($this->organization);
         $context = $this->contextFor($this->member, $url);
         $this->assertSame('dossier', $context['page']);
         $this->assertSame([AiFabContext::ACTION_DOSSIER_SEARCH], array_column($context['actions'], 'key'));
