@@ -41,14 +41,6 @@ return [
     'dossiers' => [
         'semantic_search' => [
             'enabled' => (bool) env('DOSSIER_SEMANTIC_SEARCH_ENABLED', false),
-            'organization_ids' => array_values(array_filter(array_map(
-                'trim',
-                explode(',', (string) env('DOSSIER_SEMANTIC_SEARCH_ORGANIZATION_IDS', '')),
-            ))),
-            'organization_slugs' => array_values(array_filter(array_map(
-                'trim',
-                explode(',', (string) env('DOSSIER_SEMANTIC_SEARCH_ORGANIZATION_SLUGS', '')),
-            ))),
             'limit' => 5,
         ],
     ],

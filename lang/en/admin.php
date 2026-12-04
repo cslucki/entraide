@@ -2868,7 +2868,6 @@ return [
         'semantic_search_toggle_label' => 'Semantic search open for this Organization',
         'semantic_search_saved' => 'Semantic search: setting saved for this Organization.',
         'semantic_search_platform_off' => 'Semantic search is off for the whole platform (DOSSIER_SEMANTIC_SEARCH_ENABLED = false): nothing opens here while this ceiling is off.',
-        'semantic_search_listed_by_env' => 'Also opened by the environment list (DOSSIER_SEMANTIC_SEARCH_ORGANIZATION_IDS or _SLUGS), still read during the transition: unticking here does not close it while the Organization is listed.',
         'platform_page_title' => 'Per-Organization settings',
         'platform_page_hint' => 'The AI foundation, Blog, profile agent, BouclePro AI assistant, Shell Welcome and source ranking are set on each Organization\'s « AI by Organization » page.',
         'org_screen' => [

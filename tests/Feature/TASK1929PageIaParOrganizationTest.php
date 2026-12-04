@@ -46,8 +46,6 @@ class TASK1929PageIaParOrganizationTest extends TestCase
             'ai.fab.enabled' => true,
             'ai.shell.enabled' => true,
             'ai.dossiers.semantic_search.enabled' => true,
-            'ai.dossiers.semantic_search.organization_ids' => [],
-            'ai.dossiers.semantic_search.organization_slugs' => [],
         ]);
     }
 
@@ -141,11 +139,11 @@ class TASK1929PageIaParOrganizationTest extends TestCase
     }
 
     /**
-     * TASK-1929 correctif 5 (Q5) : hors liste env et case decochee, le RAG
+     * TASK-1929 correctif 5 (Q5) : case decochee, le RAG
      * est « coupe ici » et se regle sur la page (il etait « pilote par
      * l'environnement » jusqu'au correctif 4).
      */
-    public function test_organization_hors_liste_rag_est_coupee_ici_et_se_regle_sur_la_page(): void
+    public function test_organization_case_decochee_rag_est_coupee_ici_et_se_regle_sur_la_page(): void
     {
         OrganizationAiSetting::factory()->create(['organization_id' => $this->org->id]);
 
