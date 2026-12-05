@@ -96,14 +96,16 @@ class TASK1935P14PlusieursFichiersParCommentaireTest extends TestCase
             ->assertCount('pieces', EntraideCommentFile::FICHIERS_MAX)
             ->assertHasErrors('pieces')
             ->assertSee(EntraideCommentFile::FICHIERS_MAX.' fichiers au plus par commentaire')
-            // Liste pleine : les boutons d'ajout s'effacent.
-            ->assertDontSeeHtml('data-entraide-comment-add="photo"');
+            // Liste pleine : les boutons d'ajout sont MASQUÉS, mais restent dans la page (P21 : leur
+            // champ de fichier doit pouvoir signaler la fin de l'envoi, sinon « Publier » reste grisé).
+            ->assertSeeHtml('<span class="hidden" data-entraide-comment-add-group>')
+            ->assertSeeHtml('data-entraide-comment-add="photo"');
 
         $premier = $composant->get('pieces')[0];
         $composant->call('retirerPiece', 'pieces', $premier->getFilename())
             ->assertCount('pieces', EntraideCommentFile::FICHIERS_MAX - 1)
             ->assertHasNoErrors()
-            ->assertSeeHtml('data-entraide-comment-add="photo"');
+            ->assertDontSeeHtml('<span class="hidden" data-entraide-comment-add-group>');
 
         // Le fichier retiré est CELUI visé, pas « le premier rang » de la liste qui suit.
         $this->assertNotContains($premier->getClientOriginalName(), array_map(fn ($f) => $f->getClientOriginalName(), $composant->get('pieces')));

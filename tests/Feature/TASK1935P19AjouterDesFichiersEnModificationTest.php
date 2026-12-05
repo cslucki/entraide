@@ -100,10 +100,11 @@ class TASK1935P19AjouterDesFichiersEnModificationTest extends TestCase
 
         // 4 gardés + 1 ajouté = 5 : les boutons d'ajout du formulaire de modification s'effacent
         // (seuls restent ceux du formulaire de publication, plus haut).
-        $this->assertSame(1, substr_count($composant->html(), 'data-entraide-comment-add="photo"'));
+        // (masqués, pas retirés : P21) — ceux du formulaire de publication, plus haut, restent visibles.
+        $this->assertSame(1, substr_count($composant->html(), '<span class="hidden" data-entraide-comment-add-group>'));
 
         $composant->call('retirerFichierExistant', $existants[0]->id);
-        $this->assertSame(2, substr_count($composant->html(), 'data-entraide-comment-add="photo"'));
+        $this->assertSame(0, substr_count($composant->html(), '<span class="hidden" data-entraide-comment-add-group>'));
 
         $composant
             ->set('piecesModif', [UploadedFile::fake()->create('c.pdf', 5, 'application/pdf')])

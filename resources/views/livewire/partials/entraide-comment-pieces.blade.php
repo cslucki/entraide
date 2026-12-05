@@ -39,7 +39,12 @@
     @endif
 
     <div class="flex flex-wrap items-center gap-2">
-        @unless($plein)
+        {{-- TASK-1935 P21 (bug signale par Cyril, 05/12) — liste pleine : les boutons sont MASQUES,
+             jamais retires de la page. C'est le champ de fichier du bouton qui emet la fin de l'envoi
+             (`livewire-upload-finish`) ; retire au 5e fichier, il disparaissait AVANT de l'emettre,
+             `envoi` restait vrai et « Publier » / « Enregistrer » restait grise — meme apres avoir
+             retire des fichiers. D'ou l'impression d'une limite a 4. --}}
+        <span class="{{ $plein ? 'hidden' : 'contents' }}" data-entraide-comment-add-group>
         <label class="{{ $classeBouton }}" data-entraide-comment-add="photo">
             <svg class="h-4 w-4 text-gray-500 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             {{ __('entraide.commentaires.photo') }}
@@ -55,7 +60,7 @@
             {{ __('entraide.commentaires.fichiers') }}
             <input type="file" wire:model="{{ $propriete }}" class="sr-only" accept="{{ \App\Models\EntraideCommentFile::pourAttributAccept() }}" multiple>
         </label>
-        @endunless
+        </span>
         <span wire:loading wire:target="{{ $propriete }}" class="text-xs text-gray-500 dark:text-gray-400">{{ __('entraide.commentaires.envoi_fichier') }}</span>
         <span class="text-xs text-gray-400" data-entraide-comment-file-help>
             {{ $plein ? __('entraide.commentaires.fichiers_plein', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) : __('entraide.commentaires.fichier_aide', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) }}
