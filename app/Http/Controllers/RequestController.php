@@ -19,6 +19,7 @@ use App\Services\ServiceRequestLifecycle;
 use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Entraide\AnnonceSlug;
 use App\Support\Entraide\EntraidesRealisees;
 use App\Support\Entraide\MessageSysteme;
 use App\Support\Feed\FeedEventCatalogue;
@@ -43,10 +44,19 @@ class RequestController extends Controller
         private readonly HelpRequestHandoff $handoff,
     ) {}
 
-    public function show(ServiceRequest $request): View
+    /**
+     * TASK-1935 P12 — `$request` est le SEGMENT de l'adresse : l'identifiant de la demande, ou son
+     * slug dans l'Organization courante. Plus de liaison implicite par identifiant ici : c'est
+     * `AnnonceSlug::resoudre()` qui trouve la demande, et une arrivee par identifiant est
+     * redirigee vers l'adresse par slug.
+     */
+    public function show(string $request): View|RedirectResponse
     {
         $organization = currentOrganization();
-        if (! $organization || $request->organization_id !== $organization->id) {
+        $segment = $request;
+        $request = AnnonceSlug::resoudre(ServiceRequest::class, $segment, $organization?->id);
+
+        if (! $organization || ! $request instanceof ServiceRequest) {
             abort(404);
         }
 
@@ -54,6 +64,10 @@ class RequestController extends Controller
 
         if ($request->user?->banned_at !== null) {
             abort(404);
+        }
+
+        if ($canonique = AnnonceSlug::redirectionCanonique($request, $segment, 'request')) {
+            return $canonique;
         }
 
         $ogTitle = $request->title;
@@ -108,7 +122,7 @@ class RequestController extends Controller
         return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants', 'commentairesDAutrui', 'bouclesLiees'));
     }
 
-    public function orgShow(string $org, ServiceRequest $request): View
+    public function orgShow(string $org, string $request): View|RedirectResponse
     {
         return $this->show($request);
     }
@@ -302,6 +316,9 @@ class RequestController extends Controller
             'deadline' => $data['deadline'] ?? null,
             'status' => 'open',
         ]);
+
+        // TASK-1935 P12 — l'adresse lisible de la demande, fixee a la creation.
+        AnnonceSlug::attribuer($serviceRequest);
 
         // TASK-1752 — le Flux apprend la publication.
         //

@@ -66,6 +66,16 @@ class ServiceRequest extends Model
         ];
     }
 
+    /**
+     * TASK-1935 P12 — le segment d'adresse de la page PUBLIQUE : le slug s'il existe, sinon
+     * l'identifiant. Meme idee que `User::profileRouteKey()` ; `getRouteKey()` n'est PAS
+     * surcharge (voir `AnnonceSlug`).
+     */
+    public function publicRouteKey(): string
+    {
+        return $this->slug ?: (string) $this->id;
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');

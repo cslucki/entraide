@@ -18,6 +18,7 @@ use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\OrganizationAiSocle;
+use App\Support\Entraide\AnnonceSlug;
 use App\Support\Entraide\Atelier;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -35,10 +36,17 @@ use Intervention\Image\Laravel\Facades\Image;
 
 class ServiceController extends Controller
 {
-    public function show(Service $service): View|RedirectResponse
+    /**
+     * TASK-1935 P12 — `$service` est le SEGMENT de l'adresse : l'identifiant de la proposition, ou
+     * son slug dans l'Organization courante (`AnnonceSlug`, meme mecanisme que les demandes).
+     */
+    public function show(string $service): View|RedirectResponse
     {
         $organization = currentOrganization();
-        if (! $organization || $service->organization_id !== $organization->id) {
+        $segment = $service;
+        $service = AnnonceSlug::resoudre(Service::class, $segment, $organization?->id);
+
+        if (! $organization || ! $service instanceof Service) {
             abort(404);
         }
 
@@ -51,6 +59,10 @@ class ServiceController extends Controller
 
         if ($service->user?->banned_at !== null) {
             abort(404);
+        }
+
+        if ($canonique = AnnonceSlug::redirectionCanonique($service, $segment, 'service')) {
+            return $canonique;
         }
 
         $isFavorited = auth()->check() && auth()->user()->hasFavorited($service->id);
@@ -91,7 +103,7 @@ class ServiceController extends Controller
         return view('services.show', compact('service', 'isFavorited', 'isPaused', 'ogTitle', 'ogDescription', 'ogImage', 'jsonLd', 'echangeActif'));
     }
 
-    public function orgShow(string $org, Service $service): View|RedirectResponse
+    public function orgShow(string $org, string $service): View|RedirectResponse
     {
         return $this->show($service);
     }
@@ -367,6 +379,9 @@ class ServiceController extends Controller
             'min_participants' => $data['min_participants'] ?? null,
             'status' => 'active',
         ]);
+
+        // TASK-1935 P12 — l'adresse lisible de la proposition, fixee a la creation.
+        AnnonceSlug::attribuer($service);
 
         // TASK-1752 — le Flux apprend la publication.
         //

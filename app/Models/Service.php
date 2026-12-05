@@ -35,6 +35,12 @@ class Service extends Model
         'status',
     ];
 
+    /** TASK-1935 P12 — le slug s'il existe, sinon l'identifiant (voir `AnnonceSlug`). */
+    public function publicRouteKey(): string
+    {
+        return $this->slug ?: (string) $this->id;
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');

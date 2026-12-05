@@ -803,7 +803,9 @@ Route::middleware('auth')->group(function () {
 // Le commentaire « Public ... used by Explorer » qui les couvrait ne suffisait
 // pas : l'Explorer lui-meme est member-only depuis TASK-1479, et « Public »
 // designe le tenant resolu, pas le lecteur autorise (docs/05, « Public != global »).
-Route::get('/services/{service}', [ServiceController::class, 'show'])->middleware(['auth', 'organization.member'])->name('services.show')->whereUuid('service');
+// TASK-1935 P12 — plus de `whereUuid` : le segment est l'identifiant OU le slug de l'annonce
+// (`AnnonceSlug`). `/services/create` et `/requests/create` sont declarees plus haut : elles priment.
+Route::get('/services/{service}', [ServiceController::class, 'show'])->middleware(['auth', 'organization.member'])->name('services.show');
 Route::get('/requests/{request}', [RequestController::class, 'show'])->middleware(['auth', 'organization.member'])->name('requests.show');
 // TASK-1479 (P0 privacy, extension arbitree par MASTER) — « profil public »
 // veut dire visible des AUTRES MEMBRES de l'Organization, pas ouvert au Web
@@ -2423,8 +2425,9 @@ Route::prefix('/org/{organization}')
         // un membre de l'Organization B obtenait 200 sur la fiche d'un Service de
         // l'Organization A. Les deux gardes sont necessaires et un sabotage le
         // prouve : `auth` seul laisserait ce cross-tenant AUTHENTIFIE ouvert.
-        Route::get('/services/{service}', [ServiceController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('services.show')->whereUuid('service');
-        Route::get('/requests/{request}', [RequestController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('requests.show')->whereUuid('request');
+        // TASK-1935 P12 — identifiant OU slug (`AnnonceSlug`) : plus de `whereUuid`.
+        Route::get('/services/{service}', [ServiceController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('services.show');
+        Route::get('/requests/{request}', [RequestController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('requests.show');
         // TASK-1693 bug Z — le segment accepte un SLUG ou un identifiant.
         //
         // `whereUuid('user')` faisait rendre 404 a « marie-dupont » AVANT meme
