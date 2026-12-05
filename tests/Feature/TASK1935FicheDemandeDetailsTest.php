@@ -86,4 +86,13 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         app()->setLocale('en');
         $this->assertSame('11/23/26 at 4:45 PM', DateAffichee::courte(Carbon::parse('2026-11-23 15:45:00', 'UTC')));
     }
+
+    /** P9 — sous la durée, les points seuls : plus de « de temps partagé ». */
+    public function test_p9_la_fiche_ne_dit_plus_de_temps_partage(): void
+    {
+        $html = $this->fiche();
+
+        $this->assertStringNotContainsString('de temps partagé', $html);
+        $this->assertMatchesRegularExpression('#<p class="text-xs text-gray-500">\s*30–60 pts\s*</p>#', $html);
+    }
 }

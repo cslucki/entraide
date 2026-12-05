@@ -71,7 +71,7 @@ return [
         'solde' => 'Your available time: :temps',
         // Le sous-titre du grand nombre : c'est lui qui porte les points, pour
         // que le TEMPS reste la premiere chose qu'on lit (arbitrage Q8).
-        'sous_titre' => '{1}of shared time · :points pt|[2,*]of shared time · :points pts',
+        'sous_titre' => '{1}:points pt|[2,*]:points pts',
         'sous_titre_offert' => 'a helping hand, offered',
     ],
 

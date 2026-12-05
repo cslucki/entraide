@@ -77,7 +77,9 @@ return [
         'solde' => 'Ton temps disponible : :temps',
         // Le sous-titre du grand nombre : c'est lui qui porte les points, pour
         // que le TEMPS reste la premiere chose qu'on lit (arbitrage Q8).
-        'sous_titre' => '{1}de temps partagé · :points pt|[2,*]de temps partagé · :points pts',
+        // TASK-1935 P9 (demande Cyril, 05/12) — « de temps partagé » retiré : la durée est déjà
+        // écrite juste au-dessus, il ne reste que son équivalent en points.
+        'sous_titre' => '{1}:points pt|[2,*]:points pts',
         'sous_titre_offert' => 'un coup de main offert',
     ],
 
