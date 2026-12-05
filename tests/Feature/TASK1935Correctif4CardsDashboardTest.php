@@ -66,11 +66,14 @@ class TASK1935Correctif4CardsDashboardTest extends TestCase
 
     public function test_l_etat_n_est_plus_une_pastille_collee_au_bouton(): void
     {
-        $this->demande('open', 'Ouverte une');
+        $this->demande('open', 'Demande active une');
         $this->demande('closed', 'Pourvue une');
         $html = $this->dashboard();
 
-        // L'état se lit « ● Ouverte » : un point + le mot, jamais une pastille arrondie à fond coloré.
+        // L'état se lit « ● En cours » (TASK-1935 P4 : plus « Ouverte ») : un point + le mot, jamais
+        // une pastille arrondie à fond coloré.
+        $this->assertMatchesRegularExpression('#data-dashboard-request-state="open">\s*<span[^>]*></span>\s*En cours\s*</span>#s', $html);
+        $this->assertStringNotContainsString('Ouverte', strip_tags($html));
         $this->assertMatchesRegularExpression('#<span class="inline-flex items-center gap-1\.5 font-medium[^"]*"\s+data-dashboard-request-state="open"#s', $html);
         $this->assertDoesNotMatchRegularExpression('#rounded-full px-2 py-0\.5[^>]*data-dashboard-request-state#s', $html);
 

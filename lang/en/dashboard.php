@@ -102,9 +102,9 @@ return [
         'deleted' => 'Deleted',
     ],
     'mark_fulfilled' => 'Close',
-    'no_open_request' => 'No open request.',
+    'no_open_request' => 'No request in progress.',
     // TASK-1693 bug U — a request's state, carried by the pill.
-    'request_open' => 'Open',
+    'request_open' => 'In progress',
     'request_in_progress' => 'Being handled',
     // TASK-1749 — a request whose work is completed.
     'request_fulfilled' => 'Fulfilled',
@@ -137,7 +137,7 @@ return [
     'onboarding_show_steps' => 'Show the :count steps',
     'onboarding_hide_steps' => 'Hide the steps',
     'onboarding_progress' => ':done of :total',
-    'requests_open_count' => '{0} none open|{1} :count open|[2,*] :count open',
+    'requests_open_count' => '{0} none in progress|{1} :count in progress|[2,*] :count in progress',
     'services_active_count' => '{0} none active|{1} :count active|[2,*] :count active',
     'exchanges_count' => '{1} :count exchange|[2,*] :count exchanges',
     'messages_unread_count' => '{1} :count unread|[2,*] :count unread',

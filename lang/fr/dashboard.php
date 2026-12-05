@@ -108,9 +108,11 @@ return [
     // TASK-1935 C4 (demande Cyril, 05/12) : « Clôturer » remplace « Ma demande est pourvue »,
     // qui se lisait comme une phrase et non comme un geste. Meme libelle sur la card ET la page detail.
     'mark_fulfilled' => 'Clôturer',
-    'no_open_request' => 'Aucune demande ouverte.',
+    'no_open_request' => 'Aucune demande en cours.',
     // TASK-1693 bug U — l'etat d'une demande, porte par la pastille.
-    'request_open' => 'Ouverte',
+    // TASK-1935 P4 (demande Cyril, 05/12) — « Ouverte » fait penser a une place de marche ; une
+    // demande d'entraide qui attend ou recoit de l'aide est « En cours ».
+    'request_open' => 'En cours',
     'request_in_progress' => 'Prise en charge',
     // TASK-1749 — une demande dont la prestation est terminée.
     'request_fulfilled' => 'Pourvue',
@@ -143,7 +145,7 @@ return [
     'onboarding_show_steps' => 'Voir les :count étapes',
     'onboarding_hide_steps' => 'Masquer les étapes',
     'onboarding_progress' => ':done sur :total',
-    'requests_open_count' => '{0} aucune ouverte|{1} :count ouverte|[2,*] :count ouvertes',
+    'requests_open_count' => '{0} aucune en cours|{1} :count en cours|[2,*] :count en cours',
     'services_active_count' => '{0} aucune active|{1} :count active|[2,*] :count actives',
     'exchanges_count' => '{1} :count échange|[2,*] :count échanges',
     'messages_unread_count' => '{1} :count non lu|[2,*] :count non lus',
