@@ -104,29 +104,14 @@
                  data-entraide-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
             @endif
 
-            {{-- TASK-1934 C4.d — les fichiers joints : image en vignette, autre fichier en pastille.
-                 TASK-1935 P15 — pendant sa modification, le formulaire les montre (avec « × ») : pas deux fois. --}}
+            {{-- TASK-1934 C4.d, puis TASK-1935 P20 — les fichiers joints : des carres de 96 px, image ou
+                 fichier (icone et couleur du type) ; image et PDF s'ouvrent dans l'apercu du fil.
+                 Pendant sa modification, le formulaire les montre (avec « × ») : pas deux fois (P15). --}}
             @if($commentaire->files->isNotEmpty() && ($modifierId ?? null) !== (string) $commentaire->id)
-            {{-- TASK-1935 P14 (suite) — `items-start` : a cote d'une image, la pastille d'un PDF
-                 s'etirait a sa hauteur et devenait un ovale. --}}
-            <div class="mt-2 flex flex-wrap items-start gap-2" data-entraide-comment-files>
+            <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
                 @foreach($commentaire->files as $fichier)
-                    @if($fichier->estUneImage())
-                    {{-- TASK-1935 (demande Cyril, 05/12) — l'image s'agrandit DANS la page (pop-up du fil),
-                         plus dans un autre onglet : meme geste que les pieces jointes de la demande. --}}
-                    <button type="button" data-entraide-comment-file="{{ $fichier->id }}" data-entraide-comment-image
-                            x-on:click="imageUrl = @js($fichier->url()); imageAlt = @js($fichier->original_name); imageOpen = true"
-                            title="{{ __('entraide.commentaires.agrandir_image') }}" aria-label="{{ __('entraide.commentaires.agrandir_image') }}"
-                            class="block overflow-hidden rounded-lg border border-gray-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700">
-                        <img src="{{ $fichier->url() }}" alt="{{ $fichier->original_name }}" loading="lazy" class="max-h-40 object-cover">
-                    </button>
-                    @else
-                    <a href="{{ $fichier->url() }}" target="_blank" rel="noopener" data-entraide-comment-file="{{ $fichier->id }}"
-                       class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-gray-50 dark:border-gray-700 dark:text-indigo-300 dark:hover:bg-gray-700">
-                        <svg class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-                        <span class="truncate">{{ $fichier->original_name }}</span>
-                    </a>
-                    @endif
+                    <x-entraide.piece-jointe :url="$fichier->url()" :nom="$fichier->original_name" :mime="$fichier->mime_type"
+                        data-entraide-comment-file="{{ $fichier->id }}" />
                 @endforeach
             </div>
             @endif

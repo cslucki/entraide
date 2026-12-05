@@ -105,43 +105,16 @@
                 </div>
 
                 @if($request->attachments->isNotEmpty())
-                <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ imageOpen: false, imageUrl: null }" x-on:keydown.escape.window="imageOpen = false">
+                {{-- TASK-1935 P20 (demande Cyril, 05/12) — les memes carres que dans les commentaires :
+                     image ou fichier, 96 px, icone et couleur du type ; image et PDF s'ouvrent dans l'apercu. --}}
+                <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ apercu: null }" data-request-attachments>
                     <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ __('requests.show.attachments') }}</h3>
                     <div class="flex flex-wrap gap-3">
                         @foreach($request->attachments as $att)
-                            @if($att->isImage())
-                            <button type="button" @click="imageUrl = @js($att->url); imageOpen = true"
-                               class="group block w-24 h-24 rounded-lg overflow-hidden border border-gray-200 bg-gray-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-offset-gray-800">
-                                 <img src="{{ $att->url }}" alt="{{ $att->original_name }}" class="w-full h-full object-cover">
-                            </button>
-                            @else
-                            <a href="{{ $att->url }}" target="_blank" rel="noopener noreferrer"
-                               class="flex items-center gap-2 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg hover:border-indigo-400 transition text-sm text-gray-700 dark:text-gray-300">
-                                @if($att->iconClass() === 'pdf')
-                                    <span class="text-red-500 text-lg">📄</span>
-                                @elseif($att->iconClass() === 'word')
-                                    <span class="text-blue-500 text-lg">📝</span>
-                                @elseif($att->iconClass() === 'excel')
-                                    <span class="text-green-500 text-lg">📊</span>
-                                @endif
-                                <span class="max-w-[160px] truncate">{{ $att->original_name }}</span>
-                            </a>
-                            @endif
+                            <x-entraide.piece-jointe :url="$att->url" :nom="$att->original_name" :mime="$att->mime_type" data-request-attachment="{{ $att->id }}" />
                         @endforeach
                     </div>
-
-                    <div x-show="imageOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
-                        <div x-show="imageOpen" x-transition.opacity class="absolute inset-0 bg-black/80 backdrop-blur-sm" @click="imageOpen = false"></div>
-
-                        <div x-show="imageOpen" x-transition class="relative max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-white/10">
-                            <button type="button" @click="imageOpen = false" class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white" aria-label="{{ __('ui.close') }}">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                            <img :src="imageUrl" alt="" class="max-h-[88vh] w-full object-contain">
-                        </div>
-                    </div>
+                    <x-entraide.apercu-piece />
                 </div>
                 @endif
 

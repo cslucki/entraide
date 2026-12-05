@@ -79,6 +79,14 @@ return [
     // TASK-1935 P8 — PHP date() syntax: “11/23/26 at 4:45 PM”.
     'date_courte' => 'm/d/y \\a\\t g:i A',
 
+    'pieces' => [
+        'agrandir' => 'Enlarge the image :nom',
+        'ouvrir' => 'Open :nom',
+        'telecharger_nom' => 'Download :nom',
+        'onglet' => 'Open in a tab',
+        'telecharger' => 'Download',
+    ],
+
     'commentaires' => [
         'titre' => 'Comments and suggestions',
         'invite_proposition' => 'Do you have a suggestion or a question to improve this mutual aid offer? Share it with its author.',
@@ -90,7 +98,6 @@ return [
         'publie' => 'Your comment has been posted.',
         'voir_mon_commentaire' => 'View my comment',
         'repondre' => 'Reply',
-        'agrandir_image' => 'Enlarge the image',
         'retirer_piece' => 'Remove the file',
         'fichiers_a_retirer' => '{1}1 file will be removed when you save. “Cancel” keeps it.|[2,*]:count files will be removed when you save. “Cancel” keeps them.',
         'envoi_fichier' => 'Uploading…',

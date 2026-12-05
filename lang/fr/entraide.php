@@ -92,6 +92,15 @@ return [
     // « 23/11/26 à 16:45 ».
     'date_courte' => 'd/m/y à H:i',
 
+    // TASK-1935 P20 — les pièces jointes en visualisation (tuile et aperçu).
+    'pieces' => [
+        'agrandir' => 'Agrandir l’image :nom',
+        'ouvrir' => 'Ouvrir :nom',
+        'telecharger_nom' => 'Télécharger :nom',
+        'onglet' => 'Ouvrir dans un onglet',
+        'telecharger' => 'Télécharger',
+    ],
+
     'commentaires' => [
         'titre' => 'Commentaires et suggestions',
 
@@ -108,8 +117,6 @@ return [
         // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
         'repondre' => 'Répondre',
         // TASK-1934 C4.d — pièce jointe.
-        // TASK-1935 — l'image d'un commentaire s'agrandit dans la page.
-        'agrandir_image' => 'Agrandir l’image',
         'retirer_piece' => 'Retirer le fichier',
         // TASK-1935 P15 — fichiers retirés pendant la modification, effacés à « Enregistrer ».
         'fichiers_a_retirer' => '{1}1 fichier sera retiré à l’enregistrement. « Annuler » le garde.|[2,*]:count fichiers seront retirés à l’enregistrement. « Annuler » les garde.',
