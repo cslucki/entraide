@@ -238,7 +238,7 @@ return [
     'back_to_services' => 'Back to my services',
     'edit_service' => 'Edit',
     'edit_request' => 'Edit',
-    'messages_link' => 'View conversation',
+    'messages_link' => 'Private messages',
 
     // TASK-1507 — SuperAdmin dashboard, across every organization.
     'platform_title' => 'Platform dashboard',

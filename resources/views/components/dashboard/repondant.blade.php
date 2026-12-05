@@ -20,12 +20,14 @@
             </p>
         </div>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2">
         {{ $slot }}
         {{-- TASK-1935 P3 — le lien vers la conversation n'est offert qu'a qui y participe : la page
              publique de la demande montre cette ligne a des membres qui n'y ont pas acces. --}}
         @if($conversation)
-        <a href="{{ $conversation }}" class="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-300">{{ __('dashboard.messages_link') }}</a>
+        {{-- TASK-1935 P6 (demande Cyril, 05/12) — un BOUTON « Messagerie privée », plus le lien
+             « Voir la conversation ». --}}
+        <x-bento.btn variant="soft" :href="$conversation" data-respondent-conversation>{{ __('dashboard.messages_link') }}</x-bento.btn>
         @endif
     </div>
 </div>

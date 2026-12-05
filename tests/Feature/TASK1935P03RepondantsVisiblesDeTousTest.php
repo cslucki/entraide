@@ -99,6 +99,12 @@ class TASK1935P03RepondantsVisiblesDeTousTest extends TestCase
             $this->assertStringContainsString('data-respondent="'.$echange->id.'"', $html, $statut);
             $this->assertStringContainsString($this->fil($echange), $html, 'conversation offerte à l\'aidé : '.$statut);
         }
+        // TASK-1935 P6 — la conversation s'ouvre par un BOUTON « Messagerie privée », plus par le
+        // lien « Voir la conversation ».
+        $this->assertSame(count($this->echanges), substr_count($html, 'data-respondent-conversation="'));
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote($this->fil($this->echanges['accepted']), '#').'"\s+data-respondent-conversation[^>]*data-bento-btn="soft"[^>]*>Messagerie privée</a>#', $html);
+        $this->assertStringNotContainsString('Voir la conversation', $html);
+
         // « Reprendre » : offert sur la proposition déclinée, et elle seule.
         $this->assertSame(1, substr_count($html, 'data-request-respondent-resume'));
         $this->assertStringContainsString(

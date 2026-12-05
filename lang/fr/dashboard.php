@@ -249,7 +249,8 @@ return [
     'back_to_services' => 'Retour à mes propositions',
     'edit_service' => 'Modifier',
     'edit_request' => 'Modifier',
-    'messages_link' => 'Voir la conversation',
+    // TASK-1935 P6 — le bouton vers le fil prive de l'echange.
+    'messages_link' => 'Messagerie privée',
 
     // TASK-1507 — tableau de bord SuperAdmin, toutes organisations confondues.
     'platform_title' => 'Tableau de bord de la plateforme',
