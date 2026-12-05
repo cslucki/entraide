@@ -1,4 +1,4 @@
-@props(['echange', 'personne', 'conversation'])
+@props(['echange', 'personne', 'conversation' => null])
 {{-- TASK-1916 C2 — un repondant (aidant d'une demande, aide d'une proposition),
      le meme sur les deux pages detail du tableau de bord : la personne, le
      montant, OU EN EST l'echange, et ses gestes (`$slot`) a cote du lien vers
@@ -22,6 +22,10 @@
     </div>
     <div class="flex items-center gap-3">
         {{ $slot }}
+        {{-- TASK-1935 P3 — le lien vers la conversation n'est offert qu'a qui y participe : la page
+             publique de la demande montre cette ligne a des membres qui n'y ont pas acces. --}}
+        @if($conversation)
         <a href="{{ $conversation }}" class="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-300">{{ __('dashboard.messages_link') }}</a>
+        @endif
     </div>
 </div>

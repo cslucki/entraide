@@ -65,7 +65,25 @@ class RequestController extends Controller
             ? Transaction::echangeActif(auth()->id(), null, $request->id)
             : null;
 
-        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif'));
+        // TASK-1935 P3 (demande Cyril, 05/12) — « tout le monde doit voir la liste des repondants »,
+        // comme sur le detail du tableau de bord, et l'aide y garde ses boutons.
+        //
+        // L'auteur voit TOUTES les propositions (comme sur son tableau de bord). Les autres membres
+        // voient les personnes dont l'aide est proposee, en cours ou terminee — pas celles dont la
+        // proposition a ete declinee ou annulee : afficher « Proposition declinee » a cote d'un nom,
+        // a toute l'Organization, n'aiderait personne. Chacun voit toujours SA propre ligne.
+        $moi = auth()->id();
+        $repondants = $request->transactions()
+            ->with('seller')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Transaction $echange): bool => $moi === $request->user_id
+                || $moi === $echange->seller_id
+                || in_array($echange->status, ['pending', 'accepted', 'buyer_done', 'completed'], true))
+            ->values();
+
+        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants'));
     }
 
     public function orgShow(string $org, ServiceRequest $request): View

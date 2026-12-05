@@ -226,6 +226,38 @@
                 </div>
                 @endif
                 @endauth
+
+                {{-- TASK-1935 P3 (demande Cyril, 05/12) — les personnes aidantes, visibles de tous.
+
+                     La meme ligne que sur le detail du tableau de bord (`x-dashboard.repondant`) :
+                     la personne, le temps, ou en est l'echange. L'aide y retrouve ses gestes
+                     (« Reprendre » une proposition declinee) ; la conversation n'est offerte qu'a
+                     ses deux participants. Ce que chacun voit est decide par le controleur. --}}
+                @if(($repondants ?? collect())->isNotEmpty())
+                <div class="mt-6 border-t border-gray-100 pt-5 dark:border-gray-700" data-request-respondents>
+                    <h3 class="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">{{ trans_choice('dashboard.helpers', $repondants->count()) }}</h3>
+                    <div class="space-y-3">
+                        @foreach($repondants as $_echange)
+                        @php
+                            $_participe = auth()->check() && in_array(auth()->id(), [$request->user_id, $_echange->seller_id], true);
+                            $_fil = $_participe
+                                ? ($_reqOrgSlug && Route::has('organization.messages.show')
+                                    ? route('organization.messages.show', ['organization' => $_reqOrgSlug, 'transaction' => $_echange])
+                                    : route('messages.show', $_echange))
+                                : null;
+                        @endphp
+                        <x-dashboard.repondant :echange="$_echange" :personne="$_echange->seller" :conversation="$_fil">
+                            @can('resume', $_echange)
+                            <form method="POST" action="{{ $_reqOrgSlug && Route::has('organization.transactions.resume') ? route('organization.transactions.resume', ['organization' => $_reqOrgSlug, 'transaction' => $_echange]) : route('transactions.resume', $_echange) }}" data-request-respondent-resume>
+                                @csrf @method('PATCH')
+                                <button type="submit" class="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700">{{ __('messages.actions.resume') }}</button>
+                            </form>
+                            @endcan
+                        </x-dashboard.repondant>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             </div>
         </div>
 
