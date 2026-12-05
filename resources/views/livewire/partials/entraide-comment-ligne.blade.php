@@ -68,9 +68,14 @@
             <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
                 @foreach($commentaire->files as $fichier)
                     @if($fichier->estUneImage())
-                    <a href="{{ $fichier->url() }}" target="_blank" rel="noopener" data-entraide-comment-file="{{ $fichier->id }}">
-                        <img src="{{ $fichier->url() }}" alt="{{ $fichier->original_name }}" loading="lazy" class="max-h-40 rounded-lg border border-gray-200 object-cover dark:border-gray-700">
-                    </a>
+                    {{-- TASK-1935 (demande Cyril, 05/12) — l'image s'agrandit DANS la page (pop-up du fil),
+                         plus dans un autre onglet : meme geste que les pieces jointes de la demande. --}}
+                    <button type="button" data-entraide-comment-file="{{ $fichier->id }}" data-entraide-comment-image
+                            x-on:click="imageUrl = @js($fichier->url()); imageAlt = @js($fichier->original_name); imageOpen = true"
+                            title="{{ __('entraide.commentaires.agrandir_image') }}" aria-label="{{ __('entraide.commentaires.agrandir_image') }}"
+                            class="block overflow-hidden rounded-lg border border-gray-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-gray-700">
+                        <img src="{{ $fichier->url() }}" alt="{{ $fichier->original_name }}" loading="lazy" class="max-h-40 object-cover">
+                    </button>
                     @else
                     <a href="{{ $fichier->url() }}" target="_blank" rel="noopener" data-entraide-comment-file="{{ $fichier->id }}"
                        class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:bg-gray-50 dark:border-gray-700 dark:text-indigo-300 dark:hover:bg-gray-700">

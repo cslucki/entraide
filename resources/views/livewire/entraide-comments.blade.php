@@ -15,7 +15,9 @@
      {{-- TASK-1934 C4 — apres « Publier » ou « Publier ma reponse », la page defile
           d'elle-meme jusqu'au commentaire ecrit et le met brievement en evidence ;
           plus de lien « Voir mon commentaire ». --}}
-     x-data
+     {{-- TASK-1935 — `imageOpen` / `imageUrl` : le pop-up d'image du fil (en bas de ce bloc). --}}
+     x-data="{ imageOpen: false, imageUrl: null, imageAlt: '' }"
+     x-on:keydown.escape.window="imageOpen = false"
      x-on:entraide-comment-added.window="
         const id = $event.detail.id ?? $event.detail[0]?.id;
         setTimeout(() => {
@@ -168,4 +170,21 @@
         @endforeach
     </ul>
     @endif
+
+    {{-- TASK-1935 (demande Cyril, 05/12) — le pop-up d'une image jointe a un commentaire : elle
+         s'ouvre dans la page, au lieu d'un autre onglet. Meme fenetre que les pieces jointes de la
+         demande (`requests/show`). L'etat vit sur la racine : le `wire:poll` ne le referme pas. --}}
+    <div x-show="imageOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true"
+         aria-label="{{ __('entraide.commentaires.agrandir_image') }}" data-entraide-comment-lightbox>
+        <div x-show="imageOpen" x-transition.opacity class="absolute inset-0 bg-black/80 backdrop-blur-sm" x-on:click="imageOpen = false"></div>
+
+        <div x-show="imageOpen" x-transition class="relative max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-white/10">
+            <button type="button" x-on:click="imageOpen = false" data-entraide-comment-lightbox-close
+                    class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white"
+                    aria-label="{{ __('ui.close') }}">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+            <img x-bind:src="imageUrl" x-bind:alt="imageAlt" class="max-h-[88vh] w-full object-contain">
+        </div>
+    </div>
 </div>

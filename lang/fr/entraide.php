@@ -109,6 +109,8 @@ return [
         'repondre' => 'Répondre',
         // TASK-1934 C4.d — pièce jointe.
         'joindre' => 'Joindre un fichier',
+        // TASK-1935 — l'image d'un commentaire s'agrandit dans la page.
+        'agrandir_image' => 'Agrandir l’image',
         'retirer_piece' => 'Retirer le fichier',
         'envoi_fichier' => 'Envoi du fichier…',
         'fichier_aide' => 'Images, PDF, Word ou Excel, 10 Mo au plus.',

@@ -91,6 +91,7 @@ return [
         'voir_mon_commentaire' => 'View my comment',
         'repondre' => 'Reply',
         'joindre' => 'Attach a file',
+        'agrandir_image' => 'Enlarge the image',
         'retirer_piece' => 'Remove the file',
         'envoi_fichier' => 'Uploading the file…',
         'fichier_aide' => 'Images, PDF, Word or Excel, up to 10 MB.',
