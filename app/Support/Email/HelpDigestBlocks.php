@@ -136,11 +136,12 @@ final class HelpDigestBlocks
      *
      * TASK-1923 — `$arrivesDepuis` : debut de la periode des nouveaux
      * arrivants (null : les 7 derniers jours) ; `$destinataire` : le membre
-     * qui recoit l'email, retire de sa propre liste.
+     * qui recoit l'email, retire de sa propre liste. TASK-1934 C1 —
+     * `$nomsComplets` : « Prenom NOM » au lieu de « Prenom I. ».
      */
-    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null, ?int $nArrivants = null, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null, array $bouclesExclues = []): string
+    public function developper(string $html, Organization $organization, string $langue, ?int $nDemandes = null, ?int $nPropositions = null, ?int $nBillets = null, ?int $nEvenements = null, ?int $nArrivants = null, ?CarbonInterface $arrivesDepuis = null, ?User $destinataire = null, array $bouclesExclues = [], bool $nomsComplets = false): string
     {
-        $html = preg_replace_callback(self::MOTIF, function (array $m) use ($organization, $langue, $nDemandes, $nPropositions, $nBillets, $nEvenements, $nArrivants, $arrivesDepuis, $destinataire) {
+        $html = preg_replace_callback(self::MOTIF, function (array $m) use ($organization, $langue, $nDemandes, $nPropositions, $nBillets, $nEvenements, $nArrivants, $arrivesDepuis, $destinataire, $nomsComplets) {
             $type = $m[1];
             $n = match ($type) {
                 self::DEMANDES => $nDemandes,
@@ -161,7 +162,7 @@ final class HelpDigestBlocks
             }
 
             if ($type === self::ARRIVANTS) {
-                return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en', $titre);
+                return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en', $titre, $nomsComplets);
             }
 
             return $this->bloc($organization, $langue, $type, $n, $titre);
@@ -213,7 +214,7 @@ final class HelpDigestBlocks
         }
 
         $lignes = $elements->map(function ($element) use ($organization, $type) {
-            $url = $this->url($organization, $type, (string) $element->id);
+            $url = $this->url($organization, $type, (string) ($element->slug ?: $element->id));
             $auteur = trim((string) ($element->user?->first_name ?: $element->user?->name));
             // Les descriptions sont saisies en Markdown : rendu puis texte brut,
             // sinon `**gras**` et `\*` arrivent tels quels dans le courriel.
@@ -356,20 +357,20 @@ final class HelpDigestBlocks
     }
 
     /**
-     * TASK-1923 — « Ils viennent de nous rejoindre » : « Prenom I. » (lien vers
+     * TASK-1923 — « Ils viennent de nous rejoindre » : « Prenom I. » (ou « Prenom NOM » si `$nomsComplets` ; lien vers
      * le profil), ville, slogan ; au-dela de N, « … et N autres » vers la vue
      * « Nouveaux arrives » de l'annuaire. Titre de section COMPRIS : personne
      * a montrer, rien du tout.
      *
      * @param  array{montres: Collection<int, User>, autres: int}  $arrivants
      */
-    private function blocArrivants(Organization $organization, array $arrivants, bool $fr, string $titre): string
+    private function blocArrivants(Organization $organization, array $arrivants, bool $fr, string $titre, bool $nomsComplets = false): string
     {
         if ($arrivants['montres']->isEmpty()) {
             return '';
         }
 
-        $lignes = $arrivants['montres']->map(function (User $membre) use ($organization) {
+        $lignes = $arrivants['montres']->map(function (User $membre) use ($organization, $nomsComplets) {
             $url = $organization->is_default
                 ? route('profile.show', ['user' => $membre->profileRouteKey()])
                 : route('organization.profile.show', ['organization' => $organization->slug, 'user' => $membre->profileRouteKey()]);
@@ -377,7 +378,7 @@ final class HelpDigestBlocks
             $slogan = Str::limit(trim(preg_replace('/\s+/u', ' ', strip_tags((string) $membre->slogan))), 140);
 
             return '<li style="margin:0 0 12px">'
-                .'<a href="'.e($url).'" style="font-weight:600">'.e($membre->publicShortName()).'</a>'
+                .'<a href="'.e($url).'" style="font-weight:600">'.e($nomsComplets ? $membre->publicDisplayName() : $membre->publicShortName()).'</a>'
                 .($ville !== '' ? ' <span style="color:#6b7280">— '.e($ville).'</span>' : '')
                 .($slogan !== '' ? '<br><span style="color:#374151">'.e($slogan).'</span>' : '')
                 .'</li>';

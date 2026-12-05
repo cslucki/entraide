@@ -273,7 +273,8 @@ class T983BlogLoopCardTest extends TestCase
         $response->assertStatus(201);
         $response->assertJsonStructure(['message' => ['id', 'body', 'sender_name', 'created_at_human']]);
         $response->assertJsonPath('message.body', 'Hello from blog card!');
-        $response->assertJsonPath('message.sender_name', $this->owner->name);
+        // TASK-1934 C5 : l'expediteur est nomme « Prenom NOM », plus le seul nom de famille.
+        $response->assertJsonPath('message.sender_name', $this->owner->publicDisplayName());
 
         $this->assertDatabaseHas('loop_messages', [
             'loop_id' => $this->loop->id,

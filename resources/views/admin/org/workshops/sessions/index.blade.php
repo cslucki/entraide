@@ -37,7 +37,7 @@
                         <td class="px-3 py-2 text-xs">{{ $row->timezone }}</td>
                         <td class="px-3 py-2 text-xs text-gray-500">{{ $row->location ?? '—' }}</td>
                         <td class="px-3 py-2 text-xs tabular-nums">{{ $row->capacity ?? '—' }}</td>
-                        <td class="px-3 py-2 text-xs text-gray-500">{{ $row->author?->name ?? '—' }}</td>
+                        <td class="px-3 py-2 text-xs text-gray-500">{{ $row->author?->fullName ?? '—' }}</td>
                         <td class="px-3 py-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 @unless($row->isCancelled())

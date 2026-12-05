@@ -952,7 +952,7 @@ class TransactionController extends Controller
                 // l'APPORTE. Les colonnes gardent leurs noms de marketplace en
                 // base ; l'export, lui, parle d'entraide.
                 $recoitLAide = $transaction->buyer_id === $user->id;
-                $avec = $recoitLAide ? $transaction->seller->name : $transaction->buyer->name;
+                $avec = $recoitLAide ? $transaction->seller->fullName : $transaction->buyer->fullName;
                 $points = $transaction->points_agreed ?? $transaction->points_proposed;
 
                 fputcsv($handle, [

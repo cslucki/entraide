@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class MessageController extends Controller
@@ -20,7 +21,7 @@ class MessageController extends Controller
      * @param  string|null  $filtre  Pastille active (§5.2.2) ; `null` = toutes.
      * @param  string|null  $garder  Un echange a NE JAMAIS masquer, meme hors filtre.
      */
-    private function loadConversations(?string $filtre = null, ?string $garder = null): array
+    private function loadConversations(?string $filtre = null, ?string $garder = null, ?string $annonce = null): array
     {
         $user = auth()->user();
         $organization = currentOrganization();
@@ -30,6 +31,13 @@ class MessageController extends Controller
                 ->orWhere('seller_id', $user->id);
         })
             ->when($organization, fn ($query) => $query->where('organization_id', $organization->id))
+            // TASK-1935 P26 — les seules conversations d'UNE annonce (demande ou proposition) : ses
+            // aidants ou ses aides. Reste borne aux echanges de la personne (au-dessus) ; la
+            // conversation ouverte n'est jamais masquee.
+            ->when($annonce, fn ($query) => $query->where(fn ($q) => $q
+                ->where('request_id', $annonce)
+                ->orWhere('service_id', $annonce)
+                ->when($garder, fn ($q) => $q->orWhere('id', $garder))))
             ->with(['buyer', 'seller', 'service', 'serviceRequest', 'messages' => fn ($q) => $q->latest('created_at')->limit(1)])
             ->orderByDesc('updated_at')
             ->get();
@@ -71,10 +79,40 @@ class MessageController extends Controller
     public function index(Request $request): View
     {
         $filtre = $this->filtreDemande($request);
-        [$transactions, $unreadCounts] = $this->loadConversations($filtre);
+        $annonce = $this->annonceDemandee($request);
+        [$transactions, $unreadCounts] = $this->loadConversations($filtre, null, $annonce['id'] ?? null);
         $activeTransaction = null;
 
-        return view('messages.index', compact('transactions', 'activeTransaction', 'unreadCounts', 'filtre'));
+        return view('messages.index', compact('transactions', 'activeTransaction', 'unreadCounts', 'filtre', 'annonce'));
+    }
+
+    /**
+     * TASK-1935 P26 (demande Cyril, 05/12) — « Voir les conversations » depuis la fiche d'une demande ou
+     * d'une proposition : la Messagerie restreinte aux conversations de CETTE annonce.
+     *
+     * L'annonce n'est retenue que si la personne y a au moins un echange : ni titre devoile pour un
+     * identifiant quelconque, ni liste vidée en silence (« un filtre inconnu ne filtre rien »).
+     *
+     * @return array{id: string, titre: string}|null
+     */
+    private function annonceDemandee(Request $request): ?array
+    {
+        $id = (string) $request->query('annonce', '');
+        if (! Str::isUuid($id)) {
+            return null;
+        }
+
+        $user = auth()->user();
+        $echange = Transaction::query()
+            ->where(fn ($q) => $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id))
+            ->where(fn ($q) => $q->where('request_id', $id)->orWhere('service_id', $id))
+            ->when(currentOrganization(), fn ($q, $org) => $q->where('organization_id', $org->id))
+            ->with(['service', 'serviceRequest'])
+            ->first();
+
+        $titre = $echange?->serviceRequest?->title ?? $echange?->service?->title;
+
+        return $titre !== null ? ['id' => $id, 'titre' => (string) $titre] : null;
     }
 
     /** Un filtre inconnu ne filtre RIEN — il ne vide pas l'ecran en silence. */
@@ -95,9 +133,10 @@ class MessageController extends Controller
         }
 
         $filtre = $this->filtreDemande(request());
-        [$transactions, $unreadCounts] = $this->loadConversations($filtre, $transaction->id);
+        $annonce = $this->annonceDemandee(request());
+        [$transactions, $unreadCounts] = $this->loadConversations($filtre, $transaction->id, $annonce['id'] ?? null);
 
-        return view('messages.index', compact('transactions', 'transaction', 'unreadCounts', 'filtre'));
+        return view('messages.index', compact('transactions', 'transaction', 'unreadCounts', 'filtre', 'annonce'));
     }
 
     public function orgShow(string $org, Transaction $transaction): View|RedirectResponse

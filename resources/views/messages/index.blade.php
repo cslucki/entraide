@@ -158,8 +158,10 @@
             // TASK-1755 — l'URL d'une pastille, dans la surface courante. Un
             // echange ouvert est conserve dans l'URL : changer de filtre ne doit
             // pas fermer la conversation qu'on lit.
-            $_filtreUrl = function (string $f) use ($_messagesRoute) {
-                $params = $f === 'tous' ? [] : ['filtre' => $f];
+            // TASK-1935 P26 — le filtre « annonce » suit les pastilles et les conversations.
+            $_annonceParams = ! empty($annonce) ? ['annonce' => $annonce['id']] : [];
+            $_filtreUrl = function (string $f) use ($_messagesRoute, $_annonceParams) {
+                $params = array_merge($f === 'tous' ? [] : ['filtre' => $f], $_annonceParams);
                 if (isset($transaction)) {
                     return $_messagesRoute('messages.show', 'organization.messages.show', array_merge(['transaction' => $transaction], $params));
                 }
@@ -172,6 +174,7 @@
             {{-- Mobile: conversation list when no thread selected --}}
             <div class="md:hidden flex-1 flex flex-col min-h-0 @isset($transaction) hidden @endisset">
                 <x-conversation.filtres :actif="$filtre ?? null" :url="$_filtreUrl" />
+                <x-conversation.filtre-annonce :annonce="$annonce ?? null" :toutes="$_messagesRoute('messages.index', 'organization.messages.index', ! empty($filtre) && $filtre !== 'tous' ? ['filtre' => $filtre] : [])" />
                 <div class="flex-1 overflow-y-auto">
                     @forelse($transactions as $conv)
                         {{-- TASK-1755 — UN composant, deux volets. Ce balisage
@@ -181,7 +184,7 @@
                              liste groupee rendra CE composant sous un en-tete. --}}
                         <x-conversation.list-line
                             :conv="$conv"
-                            :href="$_messagesRoute('messages.show', 'organization.messages.show', ['transaction' => $conv])"
+                            :href="$_messagesRoute('messages.show', 'organization.messages.show', array_merge(['transaction' => $conv], $_annonceParams))"
                             :actif="isset($transaction) && $transaction->id === $conv->id"
                             :nonLus="$unreadCounts[$conv->id] ?? 0" />
                     @empty
@@ -219,6 +222,7 @@
                 <div class="pt-4 border-b border-gray-200 dark:border-gray-700">
                     <h2 class="px-4 pb-3 font-semibold text-gray-900 dark:text-gray-100">{{ __('messages.title') }}</h2>
                     <x-conversation.filtres :actif="$filtre ?? null" :url="$_filtreUrl" />
+                <x-conversation.filtre-annonce :annonce="$annonce ?? null" :toutes="$_messagesRoute('messages.index', 'organization.messages.index', ! empty($filtre) && $filtre !== 'tous' ? ['filtre' => $filtre] : [])" />
                 </div>
                 <div class="flex-1 overflow-y-auto">
                     @forelse($transactions as $conv)
@@ -229,7 +233,7 @@
                              liste groupee rendra CE composant sous un en-tete. --}}
                         <x-conversation.list-line
                             :conv="$conv"
-                            :href="$_messagesRoute('messages.show', 'organization.messages.show', ['transaction' => $conv])"
+                            :href="$_messagesRoute('messages.show', 'organization.messages.show', array_merge(['transaction' => $conv], $_annonceParams))"
                             :actif="isset($transaction) && $transaction->id === $conv->id"
                             :nonLus="$unreadCounts[$conv->id] ?? 0" />
                     @empty
@@ -279,9 +283,9 @@
                             @endif
                             <p class="text-xs text-gray-500 truncate">
                                 @if($transaction->service)
-                                <a href="{{ $_messagesRoute('services.show', 'organization.services.show', ['service' => $transaction->service]) }}" class="hover:underline text-indigo-500">{{ $transaction->service->title }}</a>
+                                <a href="{{ $_messagesRoute('services.show', 'organization.services.show', ['service' => $transaction->service->publicRouteKey()]) }}" class="hover:underline text-indigo-500">{{ $transaction->service->title }}</a>
                                 @elseif($transaction->serviceRequest)
-                                <a href="{{ $_messagesRoute('requests.show', 'organization.requests.show', ['request' => $transaction->serviceRequest]) }}" class="hover:underline text-indigo-500">{{ $transaction->serviceRequest->title }}</a>
+                                <a href="{{ $_messagesRoute('requests.show', 'organization.requests.show', ['request' => $transaction->serviceRequest->publicRouteKey()]) }}" class="hover:underline text-indigo-500">{{ $transaction->serviceRequest->title }}</a>
                                 @endif
                             </p>
                         </div>

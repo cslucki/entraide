@@ -149,7 +149,7 @@ class LoopMessageService
      * `afterCommit()` : rien ne part avant que le message soit reellement
      * ecrit.
      */
-    private function notifierLaDemandeDAide(Loop $loop, User $auteur, LoopMessage $message): void
+    private function notifierLaDemandeDAide(Loop $loop, User $auteur, LoopMessage $message, bool $sansEmail = false): void
     {
         $destinataires = User::query()
             ->whereIn(
@@ -225,6 +225,17 @@ class LoopMessageService
         $emetteur = app(NotificationEmitter::class);
 
         foreach ($destinataires as $destinataire) {
+            $canaux = $verdicts[(string) $destinataire->id] ?? null;
+
+            // TASK-1935 P2 (demande Cyril, 05/12) — une demande reliee a une Boucle APRES sa
+            // publication est annoncee « sans email : juste un push PWA + notification App ».
+            // Le verdict de l'email est donc force a `false` pour CETTE emission ; l'in-app et
+            // le Push gardent le verdict de la personne. Le planificateur lit ce tableau avant
+            // toute preference (`NotificationDeliveryPlanner::preferenceAutorise()`).
+            if ($sansEmail) {
+                $canaux = array_merge($canaux ?? [], [NotificationCatalogue::CHANNEL_EMAIL => false]);
+            }
+
             $emetteur->emit(
                 notificationKey: NotificationCatalogue::LOOP_HELP_REQUEST_CREATED,
                 organization: (string) $loop->organization_id,
@@ -236,7 +247,7 @@ class LoopMessageService
                 objectType: NotificationCatalogue::OBJECT_LOOP,
                 objectId: (string) $loop->getKey(),
                 actor: $auteur,
-                canauxAutorises: $verdicts[(string) $destinataire->id] ?? null,
+                canauxAutorises: $canaux,
             );
         }
     }
@@ -382,6 +393,7 @@ class LoopMessageService
         Loop $loop,
         User $sender,
         ServiceRequest $request,
+        bool $sansEmail = false,
     ): LoopMessage {
         $this->assertCanSend($loop, $sender);
 
@@ -393,7 +405,7 @@ class LoopMessageService
             throw new \RuntimeException('The service request cannot be projected into this loop.');
         }
 
-        return DB::transaction(function () use ($loop, $sender, $request) {
+        return DB::transaction(function () use ($loop, $sender, $request, $sansEmail) {
             $message = LoopMessage::create([
                 'loop_id' => $loop->id,
                 'sender_id' => $sender->id,
@@ -406,7 +418,7 @@ class LoopMessageService
                 'organization_id' => $loop->organization_id,
             ]);
 
-            $this->notifierLaDemandeDAide($loop, $sender, $message);
+            $this->notifierLaDemandeDAide($loop, $sender, $message, $sansEmail);
 
             event(new LoopMessageCreated($message));
 

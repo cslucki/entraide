@@ -10,6 +10,7 @@ use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\HelpDigestBlocks;
 use App\Support\Email\RelancesCiblees;
 use App\Support\Email\SystemEmailTemplateResolver;
@@ -553,6 +554,7 @@ class BulkEmailSendService
                 'event_count' => (int) ($data['event_count'] ?? 0),
                 'newcomer_count' => (int) ($data['newcomer_count'] ?? 0),
                 'newcomer_since' => $data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER,
+                'newcomer_full_names' => (bool) ($data['newcomer_full_names'] ?? false),
                 // TASK-1924 L5 — envoyee depuis l'admin d'une organisation : son modele.
                 'organization_template' => (bool) ($data['organization_template'] ?? false),
                 'status' => BulkEmailSend::STATUS_DRAFT,
@@ -755,7 +757,7 @@ class BulkEmailSendService
         ];
         $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
 
-        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user);
+        $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user, nomsComplets: (bool) $send->newcomer_full_names);
         $html = $this->emailer->interpolate($html, $vars, $cles);
 
         return [
@@ -767,7 +769,7 @@ class BulkEmailSendService
                 'html' => $html,
                 'marque' => (string) $org->name,
                 'marqueUrl' => $vars['explorer_url'],
-            ] + \App\Support\Email\HabillageOrganisation::pour($org, 'weekly_help_digest', $langue)),
+            ] + HabillageOrganisation::pour($org, 'weekly_help_digest', $langue)),
             'unsubscribe_url' => $desinscription,
             // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
             'simple' => $html,

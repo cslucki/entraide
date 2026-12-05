@@ -163,8 +163,9 @@ return [
     'org_admin_status_active' => 'Actif',
     'org_admin_status_paused' => 'En pause',
     'org_admin_status_deleted' => 'Supprimé',
-    'org_admin_status_open' => 'Ouverte',
-    'org_admin_status_in_progress' => 'En cours',
+    // TASK-1935 P4 (suite, decision Cyril 05/12) — meme vocabulaire que cote membre : une demande
+    // ouverte est « En cours ». L'ancienne option de filtre `in_progress` est retiree.
+    'org_admin_status_open' => 'En cours',
     'org_admin_status_closed' => 'Clôturée',
     'org_admin_filter' => 'Filtrer',
     'org_admin_clear' => 'Effacer',
@@ -188,7 +189,7 @@ return [
     'org_admin_no_requests' => 'Aucune demande trouvée.',
     'org_admin_no_transactions' => 'Aucune transaction trouvée.',
     'org_admin_before' => 'Avant le',
-    'org_admin_request_status_open' => 'Ouverte',
+    'org_admin_request_status_open' => 'En cours',
     'org_admin_request_status_in_progress' => 'En cours',
     'org_admin_request_status_closed' => 'Clôturée',
     'org_admin_confirm_close' => 'Clôturer cette demande ?',

@@ -384,10 +384,10 @@ class LoopMarketplaceCard extends Component
 
         if ($slug) {
             return route($offre ? 'organization.services.show' : 'organization.requests.show',
-                ['organization' => $slug, $offre ? 'service' : 'request' => $cible]);
+                ['organization' => $slug, $offre ? 'service' : 'request' => $cible->publicRouteKey()]);
         }
 
-        return route($offre ? 'services.show' : 'requests.show', $cible);
+        return route($offre ? 'services.show' : 'requests.show', $cible->publicRouteKey());
     }
 
     private function service(): LoopMarketplaceService

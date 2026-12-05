@@ -41,6 +41,21 @@
                     <a :href="profile?.identite?.email ? ('mailto:' + profile.identite.email) : null"
                        class="text-xs text-gray-500 dark:text-gray-400 truncate hover:underline hover:text-indigo-600 dark:hover:text-indigo-400"
                        x-text="profile?.identite?.email ?? ''"></a>
+                    {{-- TASK-1934 C6 (demande Cyril, 04/12) — « Se connecter sous », en haut
+                         de la Fiche, comme sur `/admin/users` : meme POST, memes refus.
+                         Le lien n'apparait que s'il aboutira ; sinon la raison est dite. --}}
+                    <template x-if="profile?.identite?.connexion_sous?.possible">
+                        <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)" class="mt-1">
+                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                            <button type="submit" data-profile-login-as
+                                    class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                {{ __('admin.login_as_action') }}
+                            </button>
+                        </form>
+                    </template>
+                    <template x-if="profile && profile.identite.connexion_sous && ! profile.identite.connexion_sous.possible">
+                        <p class="mt-1 text-xs text-gray-400" data-profile-login-as-unavailable x-text="profile.identite.connexion_sous.raison"></p>
+                    </template>
                 </div>
                 <button type="button" @click="profileOpen = false"
                     class="flex-shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-sm">
@@ -201,6 +216,7 @@
             profileLoading: false,
             profileError: false,
             profileName: '',
+            profileId: null,
             profile: null,
 
             async openProfile(id, name) {
@@ -208,6 +224,7 @@
                 this.profileLoading = true;
                 this.profileError = false;
                 this.profileName = name;
+                this.profileId = id;
                 // Remis a null a CHAQUE ouverture : sinon la fiche afficherait un
                 // instant les chiffres du membre precedent, ce qui est pire qu'un
                 // ecran vide sur un ecran d'administration.

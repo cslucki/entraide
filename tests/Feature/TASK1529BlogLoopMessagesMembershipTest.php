@@ -115,7 +115,8 @@ class TASK1529BlogLoopMessagesMembershipTest extends TestCase
         $messages = $response->json('loops.0.messages');
         $this->assertCount(1, $messages, 'Un membre actif doit continuer a lire les messages.');
         $this->assertSame($body, $messages[0]['body']);
-        $this->assertSame($this->author->name, $messages[0]['sender_name']);
+        // TASK-1934 C5 : « Prenom NOM », plus le seul nom de famille.
+        $this->assertSame($this->author->publicDisplayName(), $messages[0]['sender_name']);
     }
 
     /**

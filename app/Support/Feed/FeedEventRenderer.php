@@ -249,11 +249,11 @@ final class FeedEventRenderer
             // Verifie contre `route:list`, jamais devine.
             $objet instanceof ServiceRequest => self::route('organization.requests.show', [
                 'organization' => $organizationSlug,
-                'request' => $objet->getKey(),
+                'request' => $objet->publicRouteKey(),
             ]),
             $objet instanceof Service => self::route('organization.services.show', [
                 'organization' => $organizationSlug,
-                'service' => $objet->getKey(),
+                'service' => $objet->publicRouteKey(),
             ]),
             $objet instanceof User => self::route('organization.profile.show', [
                 'organization' => $organizationSlug,
@@ -349,11 +349,11 @@ final class FeedEventRenderer
         $cible = $lien->authorIsGone() ? null : $lien->target();
 
         if ($cible instanceof Service) {
-            return self::route('organization.services.show', ['organization' => $organizationSlug, 'service' => $cible->getKey()]);
+            return self::route('organization.services.show', ['organization' => $organizationSlug, 'service' => $cible->publicRouteKey()]);
         }
 
         if ($cible instanceof ServiceRequest) {
-            return self::route('organization.requests.show', ['organization' => $organizationSlug, 'request' => $cible->getKey()]);
+            return self::route('organization.requests.show', ['organization' => $organizationSlug, 'request' => $cible->publicRouteKey()]);
         }
 
         return self::lienDeBoucle($lien->loop_id, $organizationSlug);

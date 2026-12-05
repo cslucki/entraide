@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\EntraideComment;
+use App\Models\EntraideCommentFile;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
@@ -14,8 +15,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -78,6 +82,8 @@ use Ramsey\Uuid\Uuid;
  */
 class EntraideComments extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public string $annonceId;
 
@@ -85,6 +91,21 @@ class EntraideComments extends Component
     public string $annonceType;
 
     public string $content = '';
+
+    /**
+     * TASK-1934 C4.d, puis TASK-1935 P14 (demande Cyril, 05/12) — les fichiers
+     * joints au commentaire, et ceux de la reponse : PLUSIEURS, images ou non.
+     *
+     * Les trois boutons de la vue (« Photo », « Prendre photo », « Fichiers »)
+     * ecrivent dans la MEME liste : Livewire AJOUTE chaque selection a la
+     * precedente (`_finishUpload`, `$append`). `updatedPieces()` trie ensuite.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $pieces = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $piecesReponse = [];
 
     /**
      * Le message de confirmation du CDC §2, et l'identifiant du commentaire
@@ -97,6 +118,34 @@ class EntraideComments extends Component
     public string $confirmation = '';
 
     public ?string $dernierPublie = null;
+
+    /** TASK-1934 C4 — le commentaire racine auquel on repond, et le texte de la reponse. */
+    public ?string $repondreA = null;
+
+    public string $reponse = '';
+
+    /** TASK-1934 C4.b — le commentaire en cours de modification, et son nouveau texte. */
+    public ?string $modifierId = null;
+
+    public string $modifierTexte = '';
+
+    /**
+     * TASK-1935 P15 (demande Cyril, 05/12) — les fichiers du commentaire en
+     * cours de modification que l'auteur a retires. Rien ne part avant
+     * « Enregistrer » : « Annuler » les rend tous.
+     *
+     * @var array<int, string>
+     */
+    public array $fichiersARetirer = [];
+
+    /**
+     * TASK-1935 P19 (demande Cyril, 05/12) — les fichiers AJOUTES pendant la
+     * modification (memes trois boutons qu'a la publication). Le plafond porte
+     * sur le total : fichiers gardes + fichiers ajoutes.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $piecesModif = [];
 
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
@@ -170,6 +219,7 @@ class EntraideComments extends Component
 
         $this->validate([
             'content' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            ...$this->reglesDesPieces('pieces'),
         ]);
 
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
@@ -186,13 +236,338 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->content);
+        $commentaire = $this->creer($annonce, $this->content, null, $this->pieces);
 
         $this->content = '';
+        $this->pieces = [];
+        $this->viderEditeur('entraide-comment-content');
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
 
         $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * TASK-1934 C4 — ouvrir le champ de reponse sous un commentaire. Une
+     * reponse a une reponse se range sous le meme commentaire RACINE : le fil
+     * n'a qu'un niveau.
+     */
+    public function startReply(string $commentId): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
+        $this->reponse = '';
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['reponse', 'piecesReponse']);
+        $this->ouvrirEditeur('[data-entraide-reply-compose]');
+    }
+
+    /**
+     * TASK-1934 C4.b — modifier SON commentaire. TASK-1935 P18 : a tout moment
+     * (plus de verrou « email deja parti »), sans renvoyer d'email. Auteur seulement :
+     * un SuperAdmin modere en supprimant, il ne reecrit pas la parole d'autrui.
+     */
+    public function startEdit(string $commentId): void
+    {
+        $commentaire = $this->commentaireModifiable($commentId);
+
+        $this->modifierId = (string) $commentaire->id;
+        $this->modifierTexte = (string) $commentaire->content;
+        $this->fichiersARetirer = [];
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
+        $this->ouvrirEditeur('[data-entraide-comment-edit-form]');
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->fichiersARetirer = [];
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
+    }
+
+    /**
+     * TASK-1935 P19 — combien de fichiers le commentaire en cours de
+     * modification peut encore recevoir : le plafond moins ceux qu'il garde.
+     */
+    private function placePourLaModification(): int
+    {
+        if ($this->modifierId === null) {
+            return 0;
+        }
+
+        $gardes = EntraideCommentFile::query()
+            ->where('entraide_comment_id', $this->modifierId)
+            ->whereNotIn('id', $this->fichiersARetirer)
+            ->count();
+
+        return max(0, EntraideCommentFile::FICHIERS_MAX - $gardes);
+    }
+
+    public function updatedPiecesModif(): void
+    {
+        abort_if($this->modifierId === null, 422);
+        $this->commentaireModifiable($this->modifierId);
+
+        $this->trierLesPieces('piecesModif', $this->placePourLaModification());
+    }
+
+    /**
+     * TASK-1935 P15 — retirer un fichier du commentaire en cours de
+     * modification. Seulement un fichier de CE commentaire, que son auteur
+     * peut encore modifier (`commentaireModifiable` : 404 / 403 sinon).
+     */
+    public function retirerFichierExistant(string $fichierId): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+        abort_unless($commentaire->files()->whereKey($fichierId)->exists(), 404);
+
+        if (! in_array($fichierId, $this->fichiersARetirer, true)) {
+            $this->fichiersARetirer[] = $fichierId;
+        }
+    }
+
+    public function saveEdit(): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+
+        $this->validate([
+            'modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'piecesModif' => ['array', 'max:'.$this->placePourLaModification()],
+            'piecesModif.*' => self::regleDUnePiece(),
+        ]);
+
+        // TASK-1935 P15 — les fichiers retires partent avec l'enregistrement : les
+        // lignes dans la meme transaction que le texte, le disque APRES (un
+        // fichier efface du disque pour une ecriture annulee serait perdu).
+        $chemins = DB::transaction(function () use ($commentaire): array {
+            $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+
+            $retires = $commentaire->files()->whereKey($this->fichiersARetirer)->get();
+            $commentaire->files()->whereKey($retires->modelKeys())->delete();
+
+            // TASK-1935 P19 — les fichiers ajoutes, sous l'Organization du commentaire.
+            foreach ($this->piecesModif as $fichier) {
+                $commentaire->files()->create([
+                    'organization_id' => $commentaire->organization_id,
+                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
+                    'original_name' => $fichier->getClientOriginalName(),
+                    'mime_type' => $fichier->getMimeType(),
+                    'size' => (int) $fichier->getSize(),
+                ]);
+            }
+
+            return $retires->pluck('path')->all();
+        });
+
+        if ($chemins !== []) {
+            Storage::disk('public')->delete($chemins);
+        }
+
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->fichiersARetirer = [];
+        $this->piecesModif = [];
+        $this->confirmation = __('entraide.commentaires.modifiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire de l'auteur connecte, sur CETTE annonce. 404 si ce n'est
+     * pas le sien ; 403 si l'annonce ne prend plus de commentaires.
+     */
+    private function commentaireModifiable(string $commentId): EntraideComment
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        abort_if($commentaire === null, 404);
+
+        // TASK-1935 P18 (demande Cyril, 05/12) — plus de verrou « email deja parti » : l'auteur
+        // modifie son commentaire quand il veut, et la modification ne renvoie AUCUN email
+        // (`saveEdit()` n'emet rien).
+
+        return $commentaire;
+    }
+
+    /** TASK-1935 P14 — une selection vient de s'ajouter : on trie la liste. */
+    public function updatedPieces(): void
+    {
+        $this->trierLesPieces('pieces');
+    }
+
+    public function updatedPiecesReponse(): void
+    {
+        $this->trierLesPieces('piecesReponse');
+    }
+
+    /**
+     * TASK-1935 P14 — un fichier refuse (type, poids) n'entre pas dans la
+     * liste, et on le NOMME : avec plusieurs fichiers, « un fichier est
+     * refuse » ne dit pas lequel. Au-dela du plafond, les premiers sont gardes.
+     * Meme idiome que `ImagesMultiples` (Messagerie).
+     */
+    private function trierLesPieces(string $propriete, int $max = EntraideCommentFile::FICHIERS_MAX): void
+    {
+        $refuses = [];
+        $gardes = [];
+
+        foreach ((array) $this->{$propriete} as $fichier) {
+            if (! $fichier instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
+            if (validator(['piece' => $fichier], ['piece' => self::regleDUnePiece()])->fails()) {
+                $refuses[] = $fichier->getClientOriginalName();
+
+                continue;
+            }
+
+            $gardes[] = $fichier;
+        }
+
+        $this->resetErrorBag($propriete);
+
+        if ($refuses !== []) {
+            $this->addError($propriete, trans_choice('entraide.commentaires.fichiers_refuses', count($refuses), ['noms' => implode(', ', $refuses)]));
+        }
+
+        if (count($gardes) > $max) {
+            $gardes = array_slice($gardes, 0, $max);
+            $this->addError($propriete, __('entraide.commentaires.fichiers_max', ['max' => EntraideCommentFile::FICHIERS_MAX]));
+        }
+
+        $this->{$propriete} = $gardes;
+    }
+
+    /** @return array<int, string> la regle d'UN fichier joint */
+    private static function regleDUnePiece(): array
+    {
+        return ['file', 'mimes:'.EntraideCommentFile::MIMES, 'max:'.EntraideCommentFile::TAILLE_MAX_KO];
+    }
+
+    /**
+     * Revalidation serveur a la publication : la liste a deja ete triee a la
+     * selection, ceci est la garde qui compte.
+     *
+     * @return array<string, mixed>
+     */
+    private function reglesDesPieces(string $propriete): array
+    {
+        return [
+            $propriete => ['array', 'max:'.EntraideCommentFile::FICHIERS_MAX],
+            $propriete.'.*' => self::regleDUnePiece(),
+        ];
+    }
+
+    /**
+     * TASK-1934 C4.d — retirer un fichier choisi avant l'envoi. TASK-1935 P14 :
+     * vise par le nom de son fichier TEMPORAIRE, pas par son rang — deux clics
+     * rapides sur deux « × » retireraient sinon le mauvais (le rang du second
+     * a change entre-temps).
+     */
+    public function retirerPiece(string $propriete, string $fichierTemporaire): void
+    {
+        abort_unless(in_array($propriete, ['pieces', 'piecesReponse', 'piecesModif'], true), 404);
+
+        $this->{$propriete} = array_values(array_filter(
+            $this->{$propriete},
+            fn ($fichier) => ! $fichier instanceof TemporaryUploadedFile || $fichier->getFilename() !== $fichierTemporaire,
+        ));
+        $this->resetErrorBag($propriete);
+    }
+
+    public function cancelReply(): void
+    {
+        $this->repondreA = null;
+        $this->reponse = '';
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['reponse', 'piecesReponse']);
+    }
+
+    public function addReply(): void
+    {
+        abort_unless(auth()->check(), 403);
+
+        $annonce = $this->annonce();
+        abort_unless($this->ouverteAuxCommentaires($annonce), 403);
+        abort_if($this->repondreA === null, 422);
+
+        $racine = $this->racinePour($annonce, $this->repondreA);
+
+        $this->validate([
+            'reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            ...$this->reglesDesPieces('piecesReponse'),
+        ]);
+
+        $cle = 'entraide-comment:'.auth()->id();
+
+        if (RateLimiter::tooManyAttempts($cle, self::ECRITURES_PAR_MINUTE)) {
+            $this->addError('reponse', __('entraide.commentaires.trop_rapide', ['secondes' => RateLimiter::availableIn($cle)]));
+
+            return;
+        }
+
+        RateLimiter::hit($cle, 60);
+
+        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->piecesReponse);
+
+        $this->reponse = '';
+        $this->piecesReponse = [];
+        $this->repondreA = null;
+        $this->confirmation = __('entraide.commentaires.reponse_publiee');
+        $this->dernierPublie = (string) $commentaire->id;
+
+        $this->dispatch('entraide-comment-added', id: (string) $commentaire->id);
+    }
+
+    /**
+     * Le commentaire RACINE d'un commentaire de CETTE annonce (frontiere de
+     * tenant reposee) : lui-meme s'il est de premier niveau, son parent sinon.
+     */
+    private function racinePour(Service|ServiceRequest $annonce, string $commentId): EntraideComment
+    {
+        $commentaire = EntraideComment::query()
+            ->whereKey($commentId)
+            ->where('organization_id', $annonce->organization_id)
+            ->where('commentable_type', $annonce->getMorphClass())
+            ->where('commentable_id', $annonce->getKey())
+            ->where('is_approved', true)
+            ->first();
+
+        abort_if($commentaire === null, 404);
+
+        if ($commentaire->parent_id === null) {
+            return $commentaire;
+        }
+
+        $racine = EntraideComment::query()->whereKey($commentaire->parent_id)->first();
+        abort_if($racine === null, 404);
+
+        return $racine;
     }
 
     public function deleteComment(string $commentId): void
@@ -227,6 +602,11 @@ class EntraideComments extends Component
 
         // Supprime le COMMENTAIRE, jamais l'annonce (CDC §4). `SoftDeletes` :
         // la ligne reste, elle cesse d'etre rendue.
+        // TASK-1934 C4 — supprimer un commentaire racine retire aussi ses reponses.
+        if ($commentaire->parent_id === null) {
+            EntraideComment::query()->where('parent_id', $commentaire->id)->delete();
+        }
+
         $commentaire->delete();
 
         // Une confirmation qui survivrait a la suppression mentirait.
@@ -247,19 +627,38 @@ class EntraideComments extends Component
      * annulerait un commentaire valide, et qu'une notification serait emise pour
      * une ecriture encore annulable.
      */
-    private function creer(Service|ServiceRequest $annonce, string $contenu): EntraideComment
+    /** @param  array<int, TemporaryUploadedFile>  $fichiers */
+    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, array $fichiers = []): EntraideComment
     {
-        $commentaire = DB::transaction(fn () => EntraideComment::create([
-            // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
-            'organization_id' => $annonce->organization_id,
-            'commentable_type' => $annonce->getMorphClass(),
-            'commentable_id' => $annonce->getKey(),
-            'user_id' => auth()->id(),
-            'content' => $contenu,
-            'is_approved' => true,
-        ]));
+        $commentaire = DB::transaction(function () use ($annonce, $contenu, $parentId, $fichiers) {
+            $commentaire = EntraideComment::create([
+                // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
+                'organization_id' => $annonce->organization_id,
+                'commentable_type' => $annonce->getMorphClass(),
+                'commentable_id' => $annonce->getKey(),
+                'user_id' => auth()->id(),
+                'parent_id' => $parentId,
+                'content' => $contenu,
+                'is_approved' => true,
+            ]);
+
+            // TASK-1934 C4.d — les fichiers joints, ranges sous l'Organization de
+            // l'ANNONCE, dans la meme transaction que le commentaire.
+            foreach ($fichiers as $fichier) {
+                $commentaire->files()->create([
+                    'organization_id' => $annonce->organization_id,
+                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
+                    'original_name' => $fichier->getClientOriginalName(),
+                    'mime_type' => $fichier->getMimeType(),
+                    'size' => (int) $fichier->getSize(),
+                ]);
+            }
+
+            return $commentaire;
+        });
 
         $this->prevenirLAuteur($annonce, $commentaire);
+        $this->prevenirLAuteurDuCommentaire($annonce, $commentaire);
 
         return $commentaire;
     }
@@ -283,6 +682,14 @@ class EntraideComments extends Component
     private function prevenirLAuteur(Service|ServiceRequest $annonce, EntraideComment $commentaire): void
     {
         if ((string) $annonce->user_id === (string) auth()->id()) {
+            return;
+        }
+
+        // TASK-1934 C4.c — l'auteur de l'annonce, s'il est aussi l'auteur du
+        // commentaire auquel on repond, recoit le message « reponse a votre
+        // commentaire » (`prevenirLAuteurDuCommentaire`) : un seul email.
+        if ($commentaire->parent_id !== null
+            && (string) EntraideComment::query()->whereKey($commentaire->parent_id)->value('user_id') === (string) $annonce->user_id) {
             return;
         }
 
@@ -319,6 +726,70 @@ class EntraideComments extends Component
     }
 
     /**
+     * TASK-1934 C4.c — une REPONSE previent aussi l'auteur du commentaire
+     * auquel elle repond (l'aidant quand l'aide repond, et inversement), avec
+     * le gabarit « Reponse a votre commentaire ». Memes garde-fous que
+     * `prevenirLAuteur()` : personne ne se previent soi-meme, et le destinataire
+     * doit etre de l'Organization. Quand l'auteur de l'annonce est aussi l'auteur
+     * du commentaire, il n'y a qu'un seul message (celui-ci, le plus precis).
+     */
+    private function prevenirLAuteurDuCommentaire(Service|ServiceRequest $annonce, EntraideComment $reponse): void
+    {
+        if ($reponse->parent_id === null) {
+            return;
+        }
+
+        $parent = EntraideComment::query()->whereKey($reponse->parent_id)->first();
+        $destinataire = $parent?->user_id ? User::find($parent->user_id) : null;
+
+        if ($destinataire === null
+            || (string) $destinataire->id === (string) auth()->id()
+            || (string) $destinataire->organization_id !== (string) $annonce->organization_id) {
+            return;
+        }
+
+        $acteur = auth()->user();
+
+        try {
+            app(NotificationEmitter::class)->emit(
+                notificationKey: NotificationCatalogue::ENTRAIDE_COMMENT_CREATED,
+                organization: (string) $annonce->organization_id,
+                recipient: $destinataire,
+                eventId: $this->identifiantEvenement($reponse, (string) $destinataire->id),
+                objectType: NotificationCatalogue::objectTypeFor(NotificationCatalogue::ENTRAIDE_COMMENT_CREATED),
+                objectId: (string) $reponse->id,
+                actor: $acteur !== null && (string) $acteur->organization_id === (string) $annonce->organization_id ? $acteur : null,
+            );
+        } catch (NotificationEmissionConflict) {
+            // Deja prevenu de CETTE reponse : un rejeu, pas une anomalie.
+        } catch (\Throwable $echec) {
+            Log::warning('TASK-1934 notification de reponse a un commentaire d entraide non emise', [
+                'entraide_comment_id' => $reponse->id,
+                'raison' => $echec->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * TASK-1934 C4.d — l'editeur TipTap est dans un conteneur `wire:ignore` :
+     * Livewire ne repeint pas son contenu. Apres un envoi reussi, on le vide
+     * par l'evenement que l'editeur ecoute.
+     */
+    private function viderEditeur(string $nom): void
+    {
+        $this->js("document.dispatchEvent(new CustomEvent('bp:markdown-editor:set-content', { detail: { name: '".$nom."', markdown: '' } }))");
+    }
+
+    /**
+     * TASK-1934 C4.d — un editeur injecte APRES le chargement (champ de reponse,
+     * de modification) s'initialise a la demande, puis prend le focus.
+     */
+    private function ouvrirEditeur(string $conteneur): void
+    {
+        $this->js("setTimeout(() => { document.dispatchEvent(new CustomEvent('bp:markdown-editor:init')); document.querySelector('".$conteneur." [data-tiptap-container]')?._tiptapEditor?.commands.focus(); }, 80)");
+    }
+
+    /**
      * L'identite de l'EVENEMENT, derivee de la cle et du commentaire.
      *
      * `uuid5` DETERMINISTE, meme idiome que `BlogComments` : rejouer le meme
@@ -330,11 +801,15 @@ class EntraideComments extends Component
      * commentaire aurait un identifiant DIFFERENT : le contrat de
      * `NotificationEmitter` l'exige explicitement.
      */
-    private function identifiantEvenement(EntraideComment $commentaire): string
+    private function identifiantEvenement(EntraideComment $commentaire, ?string $destinataireId = null): string
     {
+        // TASK-1934 C4.c — le destinataire entre dans le nom quand ce n'est pas
+        // l'auteur de l'annonce : un meme commentaire peut prevenir deux
+        // personnes, chacune avec SON evenement. Sans destinataire, l'identifiant
+        // reste celui d'avant (rejeu idempotent).
         return (string) Uuid::uuid5(
             Uuid::NAMESPACE_URL,
-            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id,
+            'bouclepro:notification:'.NotificationCatalogue::ENTRAIDE_COMMENT_CREATED.':'.$commentaire->id.($destinataireId !== null ? ':'.$destinataireId : ''),
         );
     }
 
@@ -343,8 +818,23 @@ class EntraideComments extends Component
     {
         return EntraideComment::query()
             ->pourAnnonce($annonce)
-            ->with('user')
+            ->whereNull('parent_id')
+            ->with(['user', 'files', 'replies.user', 'replies.files'])
             ->get();
+    }
+
+    /**
+     * @param  Collection<int, EntraideComment>  $racines
+     * @return array<string, true>
+     */
+    private function modifiablesParMoi(Collection $racines): array
+    {
+        $miens = $racines->flatMap(fn (EntraideComment $c) => collect([$c])->concat($c->replies))
+            ->filter(fn (EntraideComment $c) => (string) $c->user_id === (string) auth()->id())
+            ->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        // TASK-1935 P18 — tous les miens, que l'email soit parti ou non.
+        return collect($miens)->mapWithKeys(fn (string $id) => [$id => true])->all();
     }
 
     public function render()
@@ -356,8 +846,13 @@ class EntraideComments extends Component
             'annonce' => $annonce,
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
+            // TASK-1934 C4.b / TASK-1935 P18 — mes commentaires : ceux que je peux modifier.
+            'modifiables' => $this->modifiablesParMoi($commentaires),
+            // TASK-1935 P19 — ce que le commentaire en cours de modification peut encore recevoir.
+            'placeModif' => $this->placePourLaModification(),
             'commentaires' => $commentaires,
-            'total' => $commentaires->count(),
+            // Le total compte les reponses aussi : ce sont des commentaires.
+            'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
         ]);
     }
 }

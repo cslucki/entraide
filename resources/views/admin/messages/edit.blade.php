@@ -53,9 +53,9 @@
                             {{ $message->loop->name ?? '—' }}
                         @else
                             <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">{{ __('admin.message_edit_exchange') }}</span>
-                            {{ $message->transaction?->buyer?->name ?? '?' }}
+                            {{ $message->transaction?->buyer?->fullName ?? '?' }}
                             <span class="text-gray-400">&harr;</span>
-                            {{ $message->transaction?->seller?->name ?? '?' }}
+                            {{ $message->transaction?->seller?->fullName ?? '?' }}
                         @endif
                     </dd>
                 </div>

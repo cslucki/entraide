@@ -4199,8 +4199,8 @@ class LoopChat extends Component
 
         return $requests->mapWithKeys(function (ServiceRequest $request) use ($slug): array {
             $url = $slug && Route::has('organization.requests.show')
-                ? route('organization.requests.show', ['organization' => $slug, 'request' => $request])
-                : route('requests.show', $request);
+                ? route('organization.requests.show', ['organization' => $slug, 'request' => $request->publicRouteKey()])
+                : route('requests.show', $request->publicRouteKey());
 
             return [$request->id => $url];
         })->all();

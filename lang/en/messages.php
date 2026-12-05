@@ -6,6 +6,9 @@ return [
     // TASK-1703 — le sous-titre de la barre haute de la messagerie.
     'conversation_count' => '{0}No conversation|{1}1 conversation|[2,*]:count conversations',
     'no_conversations' => 'No conversations',
+    'annonce_filtre' => 'Conversations about:',
+    'toutes_conversations' => 'All',
+    'voir_conversations' => 'See the conversations',
     'back_to_conversations' => 'Back to conversations',
     'select_conversation' => 'Select a conversation',
     'direct_conversation' => 'Discussion',
@@ -83,6 +86,7 @@ return [
         // TASK-1916 C2 — several helpers per request.
         'echange_repris' => '🔄 The exchange resumes: the offer is pending again.',
         'demande_pourvue' => 'The request has been fulfilled. This exchange is therefore closed — thank you for your offer.',
+        'demande_modifiee' => '✏️ :prenom edited their request.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     'sens' => [

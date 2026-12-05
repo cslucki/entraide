@@ -41,6 +41,7 @@ use App\Services\Users\Exceptions\UserDeletionBlockedException;
 use App\Services\Users\PasswordResetAccountResolver;
 use App\Services\Users\UserDeletionExecutor;
 use App\Services\UserSlugService;
+use App\Support\Database\SqlAccentFold;
 use App\Support\Devices\DeviceKind;
 use App\Support\Entraide\ReviewModeration;
 use App\Support\Images\ImageVariantService;
@@ -65,6 +66,11 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\Response;
 
 class AdminController extends Controller
 {
@@ -100,9 +106,15 @@ class AdminController extends Controller
 
     // ── Users ────────────────────────────────────────────────────────────────
 
-    public function users(Request $request): View
+    /**
+     * TASK-1935 correctif 3 — la liste des utilisateurs (recherche, statut, Organizations, tri),
+     * SANS pagination ni relations : partagee par l'ecran et par son export Excel.
+     *
+     * @return Builder<User>
+     */
+    private function requeteUtilisateurs(Request $request): Builder
     {
-        $query = User::with(['organization'])->withCount(['services', 'buyerTransactions', 'sellerTransactions', 'reviewsReceived']);
+        $query = User::query();
 
         // TASK-1788 correctif 08 — la recherche ne tenait pas compte de la CASSE.
         //
@@ -144,24 +156,32 @@ class AdminController extends Controller
                 // garde de verification etait introuvable : l'ecran n'exposait
                 // ni l'etat ni le moyen de le chercher.
                 'unverified' => $query->whereNull('email_verified_at'),
+                // TASK-1935 correctif 3 — le compteur « Nouveaux ce mois » devient cliquable :
+                // meme borne que `userListStats()` (`created_at >= debut du mois`).
+                'new' => $query->where('created_at', '>=', now()->startOfMonth()),
                 default => null,
             };
         }
 
-        // TASK-1683 BUG-06 — garde de FORME avant comparaison : `organization_id`
-        // est une colonne `uuid`, et PostgreSQL leve `22P02` (500) sur une
-        // chaine forgee, la ou l'ecran doit simplement ne rien filtrer. SQLite
-        // compare comme du texte : sans cette garde, le defaut n'apparaitrait
-        // qu'en production (meme famille que AdminLoopController::index).
-        if ($request->filled('organization_id') && Str::isUuid($request->organization_id)) {
-            $query->where('organization_id', $request->organization_id);
+        // TASK-1683 BUG-06 — garde de FORME avant comparaison (`organization_id` est une colonne
+        // `uuid` : PostgreSQL leve `22P02` sur une chaine forgee). TASK-1935 correctif 3 : on peut
+        // COMBINER plusieurs Organizations (`organization_id[]=a&organization_id[]=b`) ; la forme
+        // simple `organization_id=a` des liens existants reste acceptee.
+        $organizationIds = $this->organisationsFiltrees($request);
+        if ($organizationIds !== []) {
+            $query->whereIn('organization_id', $organizationIds);
         }
 
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
 
         match ($request->sort) {
-            'name' => $query->orderBy('first_name', $direction)->orderBy('name', $direction),
-            'email' => $query->orderBy('email', $direction),
+            // TASK-1935 correctif 3 — l'ordre du dictionnaire : accents et casse ignores
+            // (« Aïché » avant « Axel »). Le tri brut en dernier rend l'ordre deterministe.
+            'name' => $query
+                ->orderByRaw(SqlAccentFold::expression('users.first_name').' '.$direction)
+                ->orderByRaw(SqlAccentFold::expression('users.name').' '.$direction)
+                ->orderBy('first_name', $direction)->orderBy('name', $direction),
+            'email' => $query->orderByRaw(SqlAccentFold::expression('users.email').' '.$direction)->orderBy('email', $direction),
             'created_at' => $query->orderBy('created_at', $direction),
             'points_balance' => $query->orderBy('points_balance', $direction),
             'services_count' => $query->orderBy('services_count', $direction),
@@ -170,27 +190,54 @@ class AdminController extends Controller
             ),
             'rating' => $query->orderBy('rating', $direction),
             'status' => $query->orderByRaw('banned_at IS NULL '.($direction === 'asc' ? 'ASC' : 'DESC').', banned_at '.$direction),
-            'organization_id' => $query->orderBy(
-                Organization::select('name')->whereColumn('id', 'users.organization_id')->limit(1),
-                $direction
+            'organization_id' => $query->orderByRaw(
+                SqlAccentFold::expression('(select name from organizations where organizations.id = users.organization_id limit 1)').' '.$direction
             ),
             default => $query->latest(),
         };
 
+        return $query;
+    }
+
+    /**
+     * TASK-1935 correctif 3 — les Organizations demandees par `organization_id` (valeur simple ou
+     * tableau), dans leur ordre, dedoublonnees, formes d'UUID seulement.
+     *
+     * @return list<string>
+     */
+    private function organisationsFiltrees(Request $request): array
+    {
+        return collect(is_array($request->input('organization_id')) ? $request->input('organization_id') : [$request->input('organization_id')])
+            ->filter(fn ($id) => is_string($id) && Str::isUuid($id))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function users(Request $request): View
+    {
+        // TASK-1935 correctif 3 : la recherche, les filtres et le tri sont factorises dans
+        // `requeteUtilisateurs()`, pour que l'export Excel porte EXACTEMENT la meme vue.
+        $query = $this->requeteUtilisateurs($request)
+            ->with(['organization'])
+            ->withCount(['services', 'buyerTransactions', 'sellerTransactions', 'reviewsReceived']);
+
         $users = $query->paginate(20)->withQueryString();
         $organizations = Organization::where('is_active', true)->orderBy('name')->get();
 
-        // TASK-1683 BUG-06 — l'Organization filtree, pour nommer l'ecran et
-        // borner les compteurs. Lue APRES la garde de forme : `organizations.id`
-        // est une colonne `uuid`, et PostgreSQL leve `22P02` (500) sur une
-        // chaine forgee la ou il faut un simple ecran vide. SQLite, lui,
-        // compare comme du texte : le defaut ne se verrait qu'en production.
-        $scopedOrganization = $request->filled('organization_id') && Str::isUuid($request->organization_id)
-            ? Organization::find($request->organization_id)
-            : null;
+        // TASK-1683 BUG-06 — les Organizations filtrees, pour nommer l'ecran et borner les
+        // compteurs. Lues APRES la garde de forme (voir `organisationsFiltrees()`).
+        // TASK-1935 correctif 3 : une ou PLUSIEURS ; `$scopedOrganization` reste l'unique
+        // Organization quand il n'y en a qu'une (lien vers sa fiche), null sinon.
+        $organizationIds = $this->organisationsFiltrees($request);
+        $scopedOrganizations = $organizationIds === []
+            ? collect()
+            : Organization::whereIn('id', $organizationIds)->orderBy('name')->get();
+        $scopedOrganization = $scopedOrganizations->count() === 1 ? $scopedOrganizations->first() : null;
 
-        return view('admin.users', compact('users', 'organizations', 'scopedOrganization') + [
-            'stats' => $this->userListStats($scopedOrganization?->id),
+        return view('admin.users', compact('users', 'organizations', 'scopedOrganization', 'scopedOrganizations') + [
+            'selectedOrganizationIds' => $scopedOrganizations->pluck('id')->all(),
+            'stats' => $this->userListStats($scopedOrganizations->pluck('id')->all()),
             // TASK-1795 correctif 9 — la repartition par Organization. Volontairement
             // NON bornee par `$scopedOrganization` : filtrer sur une Organization ne
             // doit pas faire disparaitre les autres tuiles, qui servent justement a
@@ -294,7 +341,8 @@ class AdminController extends Controller
         ])->all();
     }
 
-    private function userListStats(?string $organizationId = null): array
+    /** @param  list<string>  $organizationIds  vide = toute la plateforme */
+    private function userListStats(array $organizationIds = []): array
     {
         // Deux pieges de moteur evites ici, tous deux deja payes sur ce depot :
         //  - `count(*) FILTER (...)` est du PostgreSQL pur ;
@@ -302,7 +350,7 @@ class AdminController extends Controller
         //    la colonne est un vrai `boolean`.
         // Le predicat NU (`case when is_admin then ...`) est valide dans les deux.
         $row = User::query()
-            ->when($organizationId, fn ($q) => $q->where('organization_id', $organizationId))
+            ->when($organizationIds !== [], fn ($q) => $q->whereIn('organization_id', $organizationIds))
             ->toBase()->selectRaw(
                 'count(*) as total,'
                 .' sum(case when banned_at is null and is_available then 1 else 0 end) as disponibles,'
@@ -325,6 +373,71 @@ class AdminController extends Controller
             'nouveaux' => (int) $row->nouveaux,
             'non_verifies' => (int) $row->non_verifies,
         ];
+    }
+
+    /**
+     * TASK-1935 correctif 3 (demande Cyril, 05/12) — export Excel de la VUE EN COURS de
+     * `/admin/users` : memes recherche, statut, Organizations (une ou plusieurs) et tri que l'ecran
+     * (`requeteUtilisateurs()`), sur TOUS les comptes correspondants et non la seule page.
+     *
+     * Toutes les cellules sont ecrites comme TEXTE explicite : un nom ou une adresse qui commencerait
+     * par `=`, `+`, `-` ou `@` n'est jamais interprete comme une formule (injection de formule).
+     * Borne de securite : un export n'est pas un dump de base.
+     */
+    public function exportUsers(Request $request): Response
+    {
+        $users = $this->requeteUtilisateurs($request)
+            ->with('organization')
+            ->withCount(['services', 'buyerTransactions', 'sellerTransactions'])
+            ->limit(5000)
+            ->get();
+
+        $colonnes = (array) __('admin.users_export_columns');
+        $lignes = [array_values($colonnes)];
+
+        foreach ($users as $u) {
+            $lignes[] = [
+                (string) $u->first_name,
+                (string) $u->name,
+                (string) $u->email,
+                (string) ($u->organization?->name ?? ''),
+                $u->banned_at !== null
+                    ? __('admin.users_export_status_disabled')
+                    : ($u->is_available ? __('admin.users_export_status_available') : __('admin.users_export_status_unavailable')),
+                $u->is_admin ? __('admin.users_export_yes') : __('admin.users_export_no'),
+                (string) (int) $u->points_balance,
+                (string) $u->services_count,
+                (string) ($u->buyer_transactions_count + $u->seller_transactions_count),
+                $u->rating !== null ? (string) $u->rating : '',
+                $u->email_verified_at !== null ? __('admin.users_export_yes') : __('admin.users_export_no'),
+                $u->created_at?->format('d/m/Y') ?? '',
+            ];
+        }
+
+        $classeur = new Spreadsheet;
+        $feuille = $classeur->getActiveSheet();
+        $feuille->setTitle(Str::limit((string) __('admin.users_export_sheet'), 31, ''));
+
+        foreach ($lignes as $r => $valeurs) {
+            foreach ($valeurs as $c => $valeur) {
+                $feuille->getCell([$c + 1, $r + 1])->setValueExplicit((string) $valeur, DataType::TYPE_STRING);
+            }
+        }
+
+        $derniere = Coordinate::stringFromColumnIndex(count($colonnes));
+        $feuille->getStyle("A1:{$derniere}1")->getFont()->setBold(true);
+        $feuille->freezePane('A2');
+        foreach (range(1, count($colonnes)) as $i) {
+            $feuille->getColumnDimensionByColumn($i)->setAutoSize(true);
+        }
+
+        $organisations = Organization::whereIn('id', $this->organisationsFiltrees($request))->orderBy('name')->pluck('name');
+        $nomFichier = Str::slug(__('admin.users_export_file').' '.$organisations->join(' ')).'-'.now()->format('Y-m-d');
+
+        return response()->streamDownload(function () use ($classeur) {
+            (new Xlsx($classeur))->save('php://output');
+            $classeur->disconnectWorksheets();
+        }, $nomFichier.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function editUser(User $user): View
@@ -2246,6 +2359,18 @@ class AdminController extends Controller
                 'inscrit_le' => $user->created_at?->format('d/m/Y'),
                 'derniere_connexion' => $derniereConnexion ? Carbon::parse($derniereConnexion)->format('d/m/Y H:i') : null,
                 'note' => $user->rating ? number_format((float) $user->rating, 1).'/5' : null,
+                // TASK-1934 C6 — « Se connecter sous » depuis la Fiche : les MEMES
+                // gardes que `loginAsUser()` (et que le partiel des messages) —
+                // le lien n'est offert que la ou il aboutira, et dit pourquoi sinon.
+                'connexion_sous' => [
+                    'possible' => $user->id !== auth()->id() && ! $user->banned_at && ! $user->is_admin,
+                    'raison' => match (true) {
+                        $user->id === auth()->id() => __('admin.login_as_self'),
+                        (bool) $user->banned_at => __('admin.login_as_banned'),
+                        (bool) $user->is_admin => __('admin.login_as_admin'),
+                        default => null,
+                    },
+                ],
             ],
             'boucles_rejointes' => $bouclesRejointes,
             'contributions' => [

@@ -77,7 +77,7 @@ final class FlowchartExchanges
                 $service->description,
                 $service->user?->name,
                 $service->category?->displayName('explorer'),
-                $this->url('organization.services.show', 'services.show', $organization, 'service', $service->id),
+                $this->url('organization.services.show', 'services.show', $organization, 'service', $service->publicRouteKey()),
             ))
             ->values();
     }
@@ -106,7 +106,7 @@ final class FlowchartExchanges
                 $demande->description,
                 $demande->user?->name,
                 $demande->category?->displayName('explorer'),
-                $this->url('organization.requests.show', 'requests.show', $organization, 'request', $demande->id),
+                $this->url('organization.requests.show', 'requests.show', $organization, 'request', $demande->publicRouteKey()),
             ))
             ->values();
     }

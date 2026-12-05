@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * TASK-1786 — un commentaire depose sous une proposition de service ou une
@@ -61,7 +63,11 @@ class EntraideComment extends Model
         'commentable_type',
         'commentable_id',
         'user_id',
+        // TASK-1934 C4 — le commentaire racine d'une reponse (nul au premier niveau).
+        'parent_id',
         'content',
+        // TASK-1934 C4.b — date de la derniere modification par l'auteur.
+        'edited_at',
         'is_approved',
         'moderated_by',
         'moderated_at',
@@ -69,6 +75,7 @@ class EntraideComment extends Model
 
     protected $casts = [
         'is_approved' => 'boolean',
+        'edited_at' => 'datetime',
         'moderated_at' => 'datetime',
     ];
 
@@ -81,6 +88,24 @@ class EntraideComment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** TASK-1934 C4 — le commentaire auquel celui-ci repond (racine), s'il y en a un. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** TASK-1934 C4.d — les fichiers joints a ce commentaire. */
+    public function files(): HasMany
+    {
+        return $this->hasMany(EntraideCommentFile::class, 'entraide_comment_id')->oldest();
+    }
+
+    /** TASK-1934 C4 — les reponses a ce commentaire racine, de la plus ancienne a la plus recente. */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->where('is_approved', true)->oldest();
     }
 
     public function organization(): BelongsTo
@@ -175,6 +200,21 @@ class EntraideComment extends Model
      */
     public static function purgerPourAnnonceSupprimee(Service|ServiceRequest $annonce): int
     {
+        // TASK-1934 C4.d — les fichiers joints partent du disque AVANT la purge
+        // des lignes (la base les retirerait seule, pas le disque).
+        $chemins = EntraideCommentFile::query()
+            ->where('organization_id', $annonce->organization_id)
+            ->whereIn('entraide_comment_id', static::withTrashed()
+                ->where('organization_id', $annonce->organization_id)
+                ->where('commentable_type', $annonce->getMorphClass())
+                ->where('commentable_id', $annonce->getKey())
+                ->select('id'))
+            ->pluck('path');
+
+        if ($chemins->isNotEmpty()) {
+            Storage::disk('public')->delete($chemins->all());
+        }
+
         return (int) static::withTrashed()
             ->where('organization_id', $annonce->organization_id)
             ->where('commentable_type', $annonce->getMorphClass())

@@ -71,11 +71,24 @@ return [
         'solde' => 'Your available time: :temps',
         // Le sous-titre du grand nombre : c'est lui qui porte les points, pour
         // que le TEMPS reste la premiere chose qu'on lit (arbitrage Q8).
-        'sous_titre' => '{1}of shared time · :points pt|[2,*]of shared time · :points pts',
+        'sous_titre' => '{1}:points pt|[2,*]:points pts',
         'sous_titre_offert' => 'a helping hand, offered',
     ],
 
     // TASK-1786 — "Comments and suggestions" under a mutual aid listing.
+    // TASK-1935 P8 — PHP date() syntax: “11/23/26 at 4:45 PM”.
+    'date_courte' => 'm/d/y \\a\\t g:i A',
+
+    'pieces' => [
+        'agrandir' => 'Enlarge the image :nom',
+        'ouvrir' => 'Open :nom',
+        'telecharger_nom' => 'Download :nom',
+        'onglet' => 'Open in a tab',
+        'telecharger' => 'Download',
+        'precedente' => 'Previous image',
+        'suivante' => 'Next image',
+    ],
+
     'commentaires' => [
         'titre' => 'Comments and suggestions',
         'invite_proposition' => 'Do you have a suggestion or a question to improve this mutual aid offer? Share it with its author.',
@@ -86,6 +99,26 @@ return [
         'vide' => 'No comments yet. Be the first to help.',
         'publie' => 'Your comment has been posted.',
         'voir_mon_commentaire' => 'View my comment',
+        'repondre' => 'Reply',
+        'retirer_piece' => 'Remove the file',
+        'fichiers_a_retirer' => '{1}1 file will be removed when you save. “Cancel” keeps it.|[2,*]:count files will be removed when you save. “Cancel” keeps them.',
+        'envoi_fichier' => 'Uploading…',
+        'photo' => 'Photo',
+        'prendre_photo' => 'Take photo',
+        'fichiers' => 'Files',
+        'fichier_aide' => 'Up to :max files: images, PDF, Word or Excel, 10 MB each.',
+        'fichiers_plein' => ':max files is the maximum. Remove one to add another.',
+        'fichiers_max' => 'Up to :max files per comment: the others were not added.',
+        'fichiers_refuses' => '{1}:noms was not added: only images, PDF, Word and Excel files up to 10 MB are accepted.|[2,*]:noms were not added: only images, PDF, Word and Excel files up to 10 MB are accepted.',
+        'modifier' => 'Edit',
+        'enregistrer' => 'Save',
+        'modifie' => 'edited',
+        'modifiee' => 'Your comment has been updated.',
+        'annuler' => 'Cancel',
+        'reponse_a' => 'Reply to :nom',
+        'reponse_placeholder' => 'Your reply…',
+        'publier_reponse' => 'Post my reply',
+        'reponse_publiee' => 'Your reply has been posted.',
         'supprimer' => 'Delete',
         'confirmer_suppression' => 'Delete this comment?',
         'fermee_proposition' => 'This offer is no longer active: comments remain readable.',
