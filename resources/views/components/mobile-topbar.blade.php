@@ -129,7 +129,8 @@
         } elseif (request()->routeIs('services.edit', 'organization.services.edit')) {
             $routeTitle = __('services.edit.heading');
         } elseif (request()->routeIs('requests.show', 'organization.requests.show')) {
-            $routeTitle = __('explorer.help_requests');
+            // TASK-1935 P7 — « Entraide », la page vers laquelle le retour ramene.
+            $routeTitle = __('navigation.exchanges');
         } elseif (request()->routeIs('requests.create', 'organization.requests.create')) {
             $routeTitle = __('navigation.make_request', ['request' => __('navigation.services')]);
         } elseif (request()->routeIs('requests.edit', 'organization.requests.edit')) {
