@@ -175,9 +175,11 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
 
     /**
      * P11 — sur ordinateur la catégorie figurait deux fois (barre du haut et au-dessus du titre) :
-     * la barre porte désormais les boucles où la demande est diffusée, avec l'icône « Boucle ».
+     * elle n'y figure plus qu'une fois, remplacée par les boucles où la demande est diffusée.
+     * P16 (demande Cyril, 05/12) — ces boucles sont SOUS le titre, sur téléphone comme sur
+     * ordinateur, et plus dans la barre du haut.
      */
-    public function test_p11_la_barre_du_haut_porte_les_boucles_liees_et_plus_la_categorie(): void
+    public function test_p16_les_boucles_liees_sont_sous_le_titre_et_la_categorie_une_seule_fois(): void
     {
         $categorie = Category::query()->findOrFail($this->demande->category_id);
         $publique = $this->boucle('Veille collaborative', 'public');
@@ -193,21 +195,19 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         // Un membre quelconque : la boucle publique par son nom, la privée sans son nom.
         $html = $this->fiche($this->visiteur);
         $this->assertSame(1, substr_count($html, e($categorie->displayName('transactions'))), 'la catégorie ne figure plus qu\'une fois');
-        preg_match('#data-request-loops="topbar">(.*?)</div>#s', $html, $barre);
-        $this->assertNotEmpty($barre, 'les boucles sont dans la barre du haut');
-        $this->assertSame(2, substr_count($barre[1], 'data-entraide-boucle'));
-        $this->assertStringContainsString('<circle cx="12" cy="12" r="8"/>', $barre[1], 'l\'icône « Boucle »');
-        $this->assertStringContainsString('Veille collaborative', $barre[1]);
-        $this->assertStringContainsString('Boucle privée', $barre[1]);
+        preg_match('#</h1>\s*(?:\{\{--.*?--\}\}\s*)?<div class="[^"]*" data-request-loops>(.*?)</div>#s', $html, $sousLeTitre);
+        $this->assertNotEmpty($sousLeTitre, 'les boucles sont juste sous le titre');
+        $this->assertSame(2, substr_count($sousLeTitre[1], 'data-entraide-boucle'));
+        $this->assertSame(2, substr_count($html, 'data-entraide-boucle'), 'un seul endroit : ni la barre du haut, ni au-dessus du titre');
+        $this->assertStringNotContainsString('md:hidden', $sousLeTitre[1], 'téléphone ET ordinateur');
+        $this->assertStringContainsString('<circle cx="12" cy="12" r="8"/>', $sousLeTitre[1], 'l\'icône « Boucle »');
+        $this->assertStringContainsString('Veille collaborative', $sousLeTitre[1]);
+        $this->assertStringContainsString('Boucle privée', $sousLeTitre[1]);
         $this->assertStringNotContainsString('Cercle fermé', $html, 'le nom d\'une boucle privée n\'est pas donné à qui n\'en est pas membre');
 
         // L'aidé, membre des deux : les deux noms.
         $pourLAide = $this->fiche($this->aide);
         $this->assertStringContainsString('Cercle fermé', $pourLAide);
-
-        // Sur téléphone (barre absente), elles se lisent dans la carte, et là seulement.
-        $this->assertSame(2, substr_count($pourLAide, 'data-request-loops="card"'));
-        $this->assertMatchesRegularExpression('#<span class="[^"]*md:hidden[^"]*"[^>]*data-request-loops="card"#', $pourLAide);
     }
 
     public function test_p11_sans_boucle_la_barre_ne_porte_rien(): void

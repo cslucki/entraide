@@ -29,16 +29,8 @@
         {{-- TASK-1935 P7 (demande Cyril, 05/12) — « Entraide » : le nom de la page vers laquelle la
              fleche ramene (l'entree du menu), plus « Demandes d'entraide ». --}}
         <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-request-topbar-title>{{ __('navigation.exchanges') }}</span>
-        {{-- TASK-1935 P11 (demande Cyril, 05/12) — la categorie figurait DEUX fois sur ordinateur (ici
-             et au-dessus du titre). Ici, a sa place : la ou les Boucles ou la demande est diffusee,
-             avec l'icone « Boucle », comme dans l'explorateur. --}}
-        @if(! empty($bouclesLiees))
-        <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5" data-request-loops="topbar">
-            @foreach($bouclesLiees as $_boucle)
-                <x-entraide.boucle-badge :boucle="$_boucle" />
-            @endforeach
-        </div>
-        @endif
+        {{-- TASK-1935 P11 avait mis ici les Boucles liees, a la place de la categorie en double ;
+             P16 (demande Cyril, 05/12) les descend sous le titre de la demande. --}}
     </div>
 
     <x-page-container width="7xl">
@@ -54,12 +46,16 @@
                         @if($request->skill)
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" data-request-skill>{{ $request->skill->name }}</span>
                         @endif
-                        {{-- TASK-1935 P11 — sur telephone la barre du haut de l'ordinateur n'existe pas :
-                             les Boucles se lisent ici, et ici seulement (`md:hidden`), jamais deux fois. --}}
-                        @foreach($bouclesLiees ?? [] as $_boucle)
-                            <x-entraide.boucle-badge :boucle="$_boucle" class="md:hidden" data-request-loops="card" />
-                        @endforeach
                         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $request->title }}</h1>
+                        {{-- TASK-1935 P16 (demande Cyril, 05/12) — les Boucles ou la demande est diffusee, avec
+                             l'icone « Boucle », SOUS le titre ; un seul endroit, telephone et ordinateur. --}}
+                        @if(! empty($bouclesLiees))
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5" data-request-loops>
+                            @foreach($bouclesLiees as $_boucle)
+                                <x-entraide.boucle-badge :boucle="$_boucle" />
+                            @endforeach
+                        </div>
+                        @endif
                     </div>
                     {{-- TASK-1754 §9.1 — le TEMPS en premier. La demande porte une
                          FOURCHETTE : on formate les deux bornes, sinon « 90–120 »
