@@ -64,10 +64,17 @@
                     <img src="{{ $request->user->avatar_url }}" class="w-10 h-10 rounded-full" alt="">
                     <div>
                         <a href="{{ $_reqProfileHref }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600">{{ $request->user->fullName }}</a>
-                        <div class="flex items-center gap-3 text-xs text-gray-500">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
                             <span>{{ __('marketplace.delivery.' . $request->delivery_mode) }}</span>
                             @if($request->deadline)
                             <span>⏰ {{ __('requests.show.before', ['date' => $request->deadline->format('d/m/Y')]) }}</span>
+                            @endif
+                            {{-- TASK-1935 P10 (demande Cyril, 05/12) — QUAND la demande a ete diffusee, et quand
+                                 elle a ete modifiee pour la derniere fois si elle l'a ete depuis : qui a commente
+                                 ou propose son aide avant sait ainsi que le texte a pu changer. --}}
+                            <time datetime="{{ $request->created_at->toIso8601String() }}" data-request-published>{{ __('requests.show.published_on', ['date' => \App\Support\Entraide\DateAffichee::courte($request->created_at)]) }}</time>
+                            @if($request->edited_at)
+                            <time datetime="{{ $request->edited_at->toIso8601String() }}" data-request-edited>{{ __('requests.show.edited_on', ['date' => \App\Support\Entraide\DateAffichee::courte($request->edited_at)]) }}</time>
                             @endif
                         </div>
                     </div>

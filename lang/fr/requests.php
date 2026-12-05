@@ -64,6 +64,9 @@ return [
         'propose_help' => 'Proposer mon aide',
         'your_balance' => 'Ton solde : :points pts',
         'before' => 'Avant le :date',
+        // TASK-1935 P10 — dates de diffusion et de dernière modification.
+        'published_on' => 'Publiée le :date',
+        'edited_on' => 'Modifiée le :date',
     ],
 
     'edit' => [

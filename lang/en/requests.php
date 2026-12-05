@@ -63,6 +63,8 @@ return [
         'propose_help' => 'Propose my help',
         'your_balance' => 'Your balance: :points pts',
         'before' => 'Before :date',
+        'published_on' => 'Posted on :date',
+        'edited_on' => 'Edited on :date',
     ],
 
     'edit' => [

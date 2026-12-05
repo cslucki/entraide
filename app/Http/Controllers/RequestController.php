@@ -486,10 +486,17 @@ class RequestController extends Controller
             'budget_max' => $data['budget_max'] ?? null,
             'deadline' => $data['deadline'] ?? null,
         ]);
-        $modifiee = $modifiee || $request->isDirty();
+        // TASK-1935 P10 — une piece jointe retiree ou ajoutee date aussi la modification
+        // (`edited_at`) ; les champs de la demande, eux, sont dates par le modele.
+        $piecesChangees = $modifiee || $httpRequest->hasFile('attachments');
+        $modifiee = $piecesChangees || $request->isDirty();
+
+        if ($piecesChangees) {
+            $request->edited_at = now();
+        }
+
         $request->save();
 
-        $modifiee = $modifiee || $httpRequest->hasFile('attachments');
         $this->storeAttachments($httpRequest, $request);
 
         if ($modifiee) {

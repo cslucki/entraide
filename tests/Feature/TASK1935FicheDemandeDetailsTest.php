@@ -10,8 +10,10 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Entraide\DateAffichee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -94,5 +96,55 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
 
         $this->assertStringNotContainsString('de temps partagé', $html);
         $this->assertMatchesRegularExpression('#<p class="text-xs text-gray-500">\s*30–60 pts\s*</p>#', $html);
+    }
+
+    /** P10 — la fiche date la diffusion, et la dernière modification du CONTENU s'il y en a eu une. */
+    public function test_p10_la_fiche_date_la_diffusion_et_la_derniere_modification(): void
+    {
+        $this->demande->forceFill(['created_at' => Carbon::parse('2026-11-04 09:12:00', 'UTC')])->saveQuietly();
+
+        $html = $this->fiche();
+        $this->assertStringContainsString('Publiée le 04/11/26 à 10:12', $html);
+        $this->assertStringNotContainsString('data-request-edited', $html, 'jamais modifiée : pas de date de modification');
+
+        // Clôturer puis rouvrir change le statut, pas le contenu : toujours « jamais modifiée ».
+        $this->demande->update(['status' => 'closed']);
+        $this->demande->update(['status' => 'open']);
+        $this->assertNull($this->demande->fresh()->edited_at);
+
+        // L'auteur modifie le texte : la modification est datée, quel que soit le chemin (règle du modèle).
+        Carbon::setTestNow(Carbon::parse('2026-12-05 11:25:00', 'UTC'));
+        $this->actingAs($this->aide)->put(route('organization.requests.update', [$this->org->slug, $this->demande]), [
+            'title' => $this->demande->title,
+            'description' => str_repeat('Une description modifiée après coup, assez longue pour la règle. ', 3),
+            'category_id' => $this->demande->category_id,
+            'delivery_mode' => $this->demande->delivery_mode,
+            'budget_min' => 30,
+            'budget_max' => 60,
+        ])->assertSessionHasNoErrors();
+        Carbon::setTestNow();
+
+        $this->assertTrue(Carbon::parse('2026-12-05 11:25:00', 'UTC')->equalTo($this->demande->fresh()->edited_at));
+        $html = $this->fiche();
+        $this->assertStringContainsString('Publiée le 04/11/26 à 10:12', $html);
+        $this->assertStringContainsString('Modifiée le 05/12/26 à 12:25', $html);
+    }
+
+    /** P10 — ajouter une pièce jointe, sans toucher au texte, date aussi la modification. */
+    public function test_p10_une_piece_jointe_ajoutee_date_la_modification(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->aide)->put(route('organization.requests.update', [$this->org->slug, $this->demande]), [
+            'title' => $this->demande->title,
+            'description' => $this->demande->description,
+            'category_id' => $this->demande->category_id,
+            'delivery_mode' => $this->demande->delivery_mode,
+            'budget_min' => 30,
+            'budget_max' => 60,
+            'attachments' => [UploadedFile::fake()->image('photo.jpg')],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNotNull($this->demande->fresh()->edited_at);
     }
 }
