@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Livewire\EntraideComments;
 use App\Models\Category;
 use App\Models\EntraideComment;
+use App\Models\Loop;
+use App\Models\LoopMember;
+use App\Models\LoopMessage;
 use App\Models\Organization;
 use App\Models\ServiceRequest;
 use App\Models\User;
@@ -146,5 +149,63 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertNotNull($this->demande->fresh()->edited_at);
+    }
+
+    /**
+     * P11 — sur ordinateur la catégorie figurait deux fois (barre du haut et au-dessus du titre) :
+     * la barre porte désormais les boucles où la demande est diffusée, avec l'icône « Boucle ».
+     */
+    public function test_p11_la_barre_du_haut_porte_les_boucles_liees_et_plus_la_categorie(): void
+    {
+        $categorie = Category::query()->findOrFail($this->demande->category_id);
+        $publique = $this->boucle('Veille collaborative', 'public');
+        $privee = $this->boucle('Cercle fermé', 'private');
+        foreach ([$publique, $privee] as $boucle) {
+            LoopMessage::create([
+                'loop_id' => $boucle->id, 'sender_id' => $this->aide->id, 'organization_id' => $this->org->id,
+                'body' => 'Demande', 'type' => 'help_request',
+                'metadata' => ['projection_type' => 'service_request', 'service_request_id' => $this->demande->id],
+            ]);
+        }
+
+        // Un membre quelconque : la boucle publique par son nom, la privée sans son nom.
+        $html = $this->fiche($this->visiteur);
+        $this->assertSame(1, substr_count($html, e($categorie->displayName('transactions'))), 'la catégorie ne figure plus qu\'une fois');
+        preg_match('#data-request-loops="topbar">(.*?)</div>#s', $html, $barre);
+        $this->assertNotEmpty($barre, 'les boucles sont dans la barre du haut');
+        $this->assertSame(2, substr_count($barre[1], 'data-entraide-boucle'));
+        $this->assertStringContainsString('<circle cx="12" cy="12" r="8"/>', $barre[1], 'l\'icône « Boucle »');
+        $this->assertStringContainsString('Veille collaborative', $barre[1]);
+        $this->assertStringContainsString('Boucle privée', $barre[1]);
+        $this->assertStringNotContainsString('Cercle fermé', $html, 'le nom d\'une boucle privée n\'est pas donné à qui n\'en est pas membre');
+
+        // L'aidé, membre des deux : les deux noms.
+        $pourLAide = $this->fiche($this->aide);
+        $this->assertStringContainsString('Cercle fermé', $pourLAide);
+
+        // Sur téléphone (barre absente), elles se lisent dans la carte, et là seulement.
+        $this->assertSame(2, substr_count($pourLAide, 'data-request-loops="card"'));
+        $this->assertMatchesRegularExpression('#<span class="[^"]*md:hidden[^"]*"[^>]*data-request-loops="card"#', $pourLAide);
+    }
+
+    public function test_p11_sans_boucle_la_barre_ne_porte_rien(): void
+    {
+        $html = $this->fiche();
+
+        $this->assertStringNotContainsString('data-request-loops', $html);
+        $this->assertStringNotContainsString('data-entraide-boucle', $html);
+    }
+
+    private function boucle(string $nom, string $visibilite): Loop
+    {
+        $boucle = Loop::factory()->create([
+            'organization_id' => $this->org->id, 'created_by' => $this->aide->id, 'status' => 'active', 'name' => $nom, 'visibility' => $visibilite,
+        ]);
+        LoopMember::create([
+            'loop_id' => $boucle->id, 'user_id' => $this->aide->id, 'organization_id' => $this->org->id,
+            'role' => 'owner', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        return $boucle;
     }
 }

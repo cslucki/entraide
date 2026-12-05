@@ -19,6 +19,7 @@ use App\Services\ServiceRequestLifecycle;
 use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Entraide\EntraidesRealisees;
 use App\Support\Entraide\MessageSysteme;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -95,7 +96,16 @@ class RequestController extends Controller
                 ->where('user_id', '!=', $request->user_id)
                 ->exists();
 
-        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants', 'commentairesDAutrui'));
+        // TASK-1935 P11 — les Boucles ou la demande est diffusee, avec la regle de l'explorateur :
+        // le nom d'une Boucle privee n'est donne qu'a ses membres.
+        $bouclesLiees = EntraidesRealisees::boucles(
+            (string) $request->organization_id,
+            collect([(string) $request->id]),
+            collect(),
+            auth()->user(),
+        )['d:'.$request->id] ?? [];
+
+        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants', 'commentairesDAutrui', 'bouclesLiees'));
     }
 
     public function orgShow(string $org, ServiceRequest $request): View
