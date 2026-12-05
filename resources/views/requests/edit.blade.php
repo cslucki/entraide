@@ -175,6 +175,63 @@
                     class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500">
             </div>
 
+            {{-- TASK-1935 P2 (demande Cyril, 05/12) — relier la demande a une ou plusieurs Boucles
+                 APRES sa publication. Cocher une Boucle y diffuse la demande ; ses membres recoivent
+                 une notification dans l'application et sur leur telephone, SANS email.
+                 Une Boucle ou la demande est deja diffusee (ou en attente, ou refusee) est montree
+                 cochee et verrouillee : on voit ou la demande en est, on ne la renvoie pas. --}}
+            @php
+                $_relaisCoches = collect(old('relay_loop_ids', []))->map(fn ($id) => (string) $id)->all();
+                $_relaisDirects = ($relayLoopsDirect ?? collect())->all();
+            @endphp
+            @if($request->status !== 'closed')
+            <fieldset class="mb-8" data-relay-loops>
+                <legend class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('requests.edit.relay_label') }} <span class="font-normal text-gray-400">{{ __('requests.edit.optional') }}</span></legend>
+                @if($relayLoops->isEmpty())
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('requests.relay_loops_none_available') }}</p>
+                @else
+                    <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('requests.edit.relay_help') }}</p>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        @foreach($relayLoops as $relayLoop)
+                            @php
+                                $_idBoucle = (string) $relayLoop->id;
+                                $_etat = in_array($_idBoucle, $bouclesDiffusees, true) ? 'diffusee'
+                                    : (in_array($_idBoucle, $bouclesEnAttente, true) ? 'attente'
+                                    : (in_array($_idBoucle, $bouclesRefusees, true) ? 'refusee' : 'libre'));
+                            @endphp
+                            <label @class(['flex items-start gap-3 rounded-lg border px-3 py-2.5 transition',
+                                           'cursor-pointer border-gray-200 bg-white hover:border-indigo-300 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-500 dark:has-[:checked]:bg-indigo-900/30' => $_etat === 'libre',
+                                           'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-700/40' => $_etat !== 'libre'])
+                                   data-relay-loop-state="{{ $_etat }}">
+                                @if($_etat === 'libre')
+                                <input type="checkbox" name="relay_loop_ids[]" value="{{ $relayLoop->id }}" data-relay-loop="{{ $relayLoop->id }}"
+                                       @checked(in_array($_idBoucle, $_relaisCoches, true))
+                                       class="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900">
+                                @else
+                                <input type="checkbox" disabled @checked($_etat !== 'refusee') data-relay-loop="{{ $relayLoop->id }}"
+                                       class="mt-0.5 rounded border-gray-300 text-gray-400 dark:border-gray-600 dark:bg-gray-900">
+                                @endif
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium text-gray-900 dark:text-gray-100">{{ $relayLoop->name }}</span>
+                                    @if($_etat === 'diffusee')
+                                        <span class="block text-xs text-emerald-700 dark:text-emerald-400">{{ __('requests.edit.relay_already') }}</span>
+                                    @elseif($_etat === 'attente')
+                                        <span class="block text-xs text-amber-700 dark:text-amber-400">{{ __('requests.edit.relay_pending') }}</span>
+                                    @elseif($_etat === 'refusee')
+                                        <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('requests.edit.relay_rejected') }}</span>
+                                    @elseif(! in_array($_idBoucle, $_relaisDirects, true))
+                                        <span class="block text-xs text-amber-700 dark:text-amber-400" data-relay-loop-approval>{{ __('requests.relay_needs_approval') }}</span>
+                                    @endif
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                @error('relay_loop_ids')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+                @error('relay_loop_ids.*')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror
+            </fieldset>
+            @endif
+
             <div class="flex gap-3">
                 <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">{{ __('requests.edit.save') }}</button>
                 <a href="{{ $_reqOrgSlug ? route('organization.dashboard.requests', ['organization' => $_reqOrgSlug]) : route('dashboard.requests') }}" class="px-6 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">{{ __('requests.edit.cancel') }}</a>

@@ -62,6 +62,13 @@ return [
 
     'edit' => [
         'heading' => 'Demande d\'aide',
+        // TASK-1935 P2 — relier la demande a des Boucles depuis la modification.
+        'relay_label' => 'Diffuser dans des Boucles',
+        'relay_help' => 'Coche une Boucle pour y diffuser ta demande. Ses membres reçoivent une notification dans l’application et sur leur téléphone, sans email. Dans une Boucle dont tu n’es pas propriétaire, l’envoi attend sa validation.',
+        'relay_already' => 'Déjà diffusée dans cette Boucle',
+        'relay_pending' => 'En attente de validation du propriétaire',
+        'relay_rejected' => 'Envoi refusé par le propriétaire',
+        'relay_failed' => 'La demande est mise à jour, mais son annonce dans une Boucle n’a pas pu être publiée.',
         'description' => 'Description *',
         'category' => 'Catégorie *',
         'delivery_mode' => 'Comment se passe l’aide ? *',

@@ -62,6 +62,12 @@ return [
 
     'edit' => [
         'heading' => 'Help request',
+        'relay_label' => 'Share in Loops',
+        'relay_help' => 'Check a Loop to share your request there. Its members get a notification in the app and on their phone, with no email. In a Loop you do not own, sending waits for the owner’s approval.',
+        'relay_already' => 'Already shared in this Loop',
+        'relay_pending' => 'Waiting for the owner’s approval',
+        'relay_rejected' => 'Sending declined by the owner',
+        'relay_failed' => 'The request is updated, but its announcement in a Loop could not be published.',
         'description' => 'Description *',
         'category' => 'Category *',
         'delivery_mode' => 'How does the help happen? *',

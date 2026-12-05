@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Loop;
+use App\Models\LoopHelpRequestRelay;
+use App\Models\LoopMessage;
 use App\Models\Organization;
 use App\Models\RequestAttachment;
 use App\Models\ServiceRequest;
@@ -353,7 +355,49 @@ class RequestController extends Controller
         $categories = Category::where('organization_id', $organization->id)->with(['pointGuidelines', 'skills'])->get();
         $request->load(['attachments']);
 
-        return view('requests.edit', compact('request', 'categories', 'organization'));
+        // TASK-1935 P2 — relier la demande a des Boucles depuis la modification.
+        $user = request()->user();
+        $relayLoops = $this->relayLoopsFor($organization, $user);
+        $relayLoopsDirect = $this->relais->idsEnvoiDirect($user, $relayLoops);
+        [$bouclesDiffusees, $bouclesEnAttente, $bouclesRefusees] = $this->bouclesDejaDemandees($request);
+
+        return view('requests.edit', compact(
+            'request', 'categories', 'organization',
+            'relayLoops', 'relayLoopsDirect', 'bouclesDiffusees', 'bouclesEnAttente', 'bouclesRefusees',
+        ));
+    }
+
+    /**
+     * TASK-1935 P2 — ou cette demande en est avec les Boucles : celles ou elle est DEJA diffusee
+     * (un message `help_request` y porte son identifiant), celles ou l'envoi ATTEND la validation
+     * du proprietaire, celles ou il a ete REFUSE. Le formulaire les montre cochees et verrouillees ;
+     * `update()` ne les renvoie jamais une seconde fois.
+     *
+     * @return array{0: list<string>, 1: list<string>, 2: list<string>}
+     */
+    private function bouclesDejaDemandees(ServiceRequest $demande): array
+    {
+        $diffusees = LoopMessage::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $demande->organization_id)
+            ->where('type', 'help_request')
+            ->where('metadata->projection_type', 'service_request')
+            ->where('metadata->service_request_id', (string) $demande->id)
+            ->pluck('loop_id')
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $relais = LoopHelpRequestRelay::query()
+            ->where('service_request_id', $demande->id)
+            ->whereIn('status', [LoopHelpRequestRelay::STATUS_PENDING, LoopHelpRequestRelay::STATUS_REJECTED])
+            ->get(['loop_id', 'status']);
+
+        $ids = fn (string $statut): array => $relais->where('status', $statut)
+            ->pluck('loop_id')->map(fn ($id) => (string) $id)->unique()->values()->all();
+
+        return [$diffusees, $ids(LoopHelpRequestRelay::STATUS_PENDING), $ids(LoopHelpRequestRelay::STATUS_REJECTED)];
     }
 
     public function update(Request $httpRequest, ServiceRequest $request): RedirectResponse
@@ -371,6 +415,21 @@ class RequestController extends Controller
         ]);
 
         $data = $httpRequest->validate($rules, [], __('marketplace.validation_attributes'));
+
+        // TASK-1935 P2 — les Boucles cochees, gardees seulement si la personne en est membre
+        // active. Verifie AVANT toute ecriture : un champ cache se modifie.
+        $user = $httpRequest->user();
+        $idsBoucles = collect($data['relay_loop_ids'] ?? [])
+            ->push($data['relay_loop_id'] ?? null)
+            ->filter()
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values();
+        $relayLoops = $this->relayLoopsAmong($idsBoucles, $organization, $user);
+
+        if ($relayLoops->count() !== $idsBoucles->count()) {
+            throw ValidationException::withMessages(['relay_loop_ids' => __('requests.relay_loop_invalid')]);
+        }
 
         // TASK-1935 P1 — on retient si QUELQUE CHOSE a change (texte, temps, pieces jointes) :
         // les aidants ne sont prevenus que d'une vraie modification, pas d'un formulaire
@@ -407,11 +466,40 @@ class RequestController extends Controller
             $this->prevenirLesAidants($request);
         }
 
+        // TASK-1935 P2 (demande Cyril, 05/12) — relier la demande a une ou plusieurs Boucles
+        // depuis la modification : elle y est diffusee (message dans la Boucle), SANS email —
+        // « juste un push PWA + notification App ». Seules les Boucles NOUVELLES partent : une
+        // Boucle ou la demande est deja diffusee, en attente ou refusee n'est jamais renvoyee.
+        // Une demande pourvue ne se diffuse plus.
+        $envoi = null;
+        if ($relayLoops->isNotEmpty() && $request->status !== 'closed') {
+            $dejaDemandees = array_merge(...$this->bouclesDejaDemandees($request));
+            $nouvelles = $relayLoops->reject(fn (Loop $boucle) => in_array((string) $boucle->id, $dejaDemandees, true))->values();
+
+            if ($nouvelles->isNotEmpty()) {
+                $envoi = $this->relais->envoyer($request, $user, $nouvelles, sansEmail: true);
+            }
+        }
+
         $redirectRoute = $organization && Route::has('organization.dashboard.requests')
             ? route('organization.dashboard.requests', ['organization' => $organization->slug])
             : route('dashboard.requests');
 
-        return redirect($redirectRoute)->with('success', __('requests.notification.updated'));
+        $message = __('requests.notification.updated');
+
+        if ($envoi !== null && $envoi['envoyees']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_sent_to', ['loops' => $envoi['envoyees']->pluck('boucle.name')->implode(', ')]);
+        }
+
+        if ($envoi !== null && $envoi['en_attente']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_pending_for', ['loops' => $envoi['en_attente']->pluck('name')->implode(', ')]);
+        }
+
+        $response = redirect($redirectRoute)->with('success', $message);
+
+        return $envoi !== null && $envoi['echecs']->isNotEmpty()
+            ? $response->with('warning', __('requests.edit.relay_failed'))
+            : $response;
     }
 
     /**
