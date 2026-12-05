@@ -104,6 +104,14 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
+        // TASK-1935 C5 — pour chaque demande, la personne avec qui une entraide est ACCEPTEE
+        // (ou terminee cote acheteur) : la ligne de la demande le dit, sans requete de plus —
+        // `$exchanges` porte deja les deux participants.
+        $entraideParDemande = $exchanges
+            ->filter(static fn (Transaction $tx): bool => $tx->request_id !== null && in_array($tx->status, ['accepted', 'buyer_done'], true))
+            ->mapWithKeys(static fn (Transaction $tx): array => [$tx->request_id => $tx->getOtherParticipant($user)])
+            ->all();
+
         $recentMessages = Transaction::where(function ($q) use ($user) {
             $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
         })->whereIn('status', ['pending', 'accepted', 'buyer_done'])
@@ -245,7 +253,7 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'user',
-            'myServices', 'myRequests', 'exchanges', 'recentMessages',
+            'myServices', 'myRequests', 'exchanges', 'recentMessages', 'entraideParDemande',
             'referralCode', 'referralLink', 'sentReferralsCount', 'activatedReferralsCount', 'referralPointsEarned',
             'aiProfile', 'onboardingSteps', 'requestCreateUrl',
             'aiProfileDisabled', 'subscriptionsEnabled',
