@@ -194,9 +194,12 @@ final class EntraidesRealisees
      * membres actifs (arbitrage Cyril du 29/11) : les autres lisent « Boucle
      * privee », une seule fois meme si la fiche en compte plusieurs.
      *
+     * TASK-1935 P11 — publique : la page d'une demande affiche les memes Boucles, avec la meme
+     * regle de confidentialite (`RequestController::show()`).
+     *
      * @return array<string, list<array{nom: ?string, prive: bool}>>
      */
-    private static function boucles(string $organisationId, Collection $idsDemandes, Collection $idsPropositions, ?User $lecteur): array
+    public static function boucles(string $organisationId, Collection $idsDemandes, Collection $idsPropositions, ?User $lecteur): array
     {
         if ($idsDemandes->isEmpty() && $idsPropositions->isEmpty()) {
             return [];

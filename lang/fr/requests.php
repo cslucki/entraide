@@ -45,6 +45,12 @@ return [
         'back' => 'Retour à l\'explorateur',
         'edit' => 'Modifier',
         'relaunch' => 'Relancer une demande similaire',
+        // TASK-1935 P5 — les deux « Clôturer » de l'aidé, sous les pièces jointes.
+        'close' => 'Clôturer',
+        'close_question' => 'Ta demande est pourvue ?',
+        'close_comments' => 'Clôturer : les commentaires ont suffi',
+        'close_comments_question' => 'Les commentaires ont résolu ta demande ?',
+        'close_yes' => 'Oui, clôturer',
         'points' => 'points',
         'attachments' => 'Pièces jointes',
         'report_button' => 'Signaler cette demande',
@@ -58,10 +64,20 @@ return [
         'propose_help' => 'Proposer mon aide',
         'your_balance' => 'Ton solde : :points pts',
         'before' => 'Avant le :date',
+        // TASK-1935 P10 — dates de diffusion et de dernière modification.
+        'published_on' => 'Publiée le :date',
+        'edited_on' => 'Modifiée le :date',
     ],
 
     'edit' => [
         'heading' => 'Demande d\'aide',
+        // TASK-1935 P2 — relier la demande a des Boucles depuis la modification.
+        'relay_label' => 'Diffuser dans des Boucles',
+        'relay_help' => 'Coche une Boucle pour y diffuser ta demande. Ses membres reçoivent une notification dans l’application et sur leur téléphone, sans email. Dans une Boucle dont tu n’es pas propriétaire, l’envoi attend sa validation.',
+        'relay_already' => 'Déjà diffusée dans cette Boucle',
+        'relay_pending' => 'En attente de validation du propriétaire',
+        'relay_rejected' => 'Envoi refusé par le propriétaire',
+        'relay_failed' => 'La demande est mise à jour, mais son annonce dans une Boucle n’a pas pu être publiée.',
         'description' => 'Description *',
         'category' => 'Catégorie *',
         'delivery_mode' => 'Comment se passe l’aide ? *',

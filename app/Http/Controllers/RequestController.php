@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Loop;
+use App\Models\LoopHelpRequestRelay;
+use App\Models\LoopMessage;
 use App\Models\Organization;
 use App\Models\RequestAttachment;
 use App\Models\ServiceRequest;
@@ -16,6 +18,9 @@ use App\Services\ServiceRequestLifecycle;
 use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Entraide\AnnonceSlug;
+use App\Support\Entraide\FicheAnnonce;
+use App\Support\Entraide\MessageSysteme;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\HelpRequestHandoff;
@@ -38,10 +43,19 @@ class RequestController extends Controller
         private readonly HelpRequestHandoff $handoff,
     ) {}
 
-    public function show(ServiceRequest $request): View
+    /**
+     * TASK-1935 P12 — `$request` est le SEGMENT de l'adresse : l'identifiant de la demande, ou son
+     * slug dans l'Organization courante. Plus de liaison implicite par identifiant ici : c'est
+     * `AnnonceSlug::resoudre()` qui trouve la demande, et une arrivee par identifiant est
+     * redirigee vers l'adresse par slug.
+     */
+    public function show(string $request): View|RedirectResponse
     {
         $organization = currentOrganization();
-        if (! $organization || $request->organization_id !== $organization->id) {
+        $segment = $request;
+        $request = AnnonceSlug::resoudre(ServiceRequest::class, $segment, $organization?->id);
+
+        if (! $organization || ! $request instanceof ServiceRequest) {
             abort(404);
         }
 
@@ -51,21 +65,15 @@ class RequestController extends Controller
             abort(404);
         }
 
-        $ogTitle = $request->title;
-        $ogDescription = Str::limit(strip_tags($request->description), 160);
-        $ogImage = null;
+        if ($canonique = AnnonceSlug::redirectionCanonique($request, $segment, 'request')) {
+            return $canonique;
+        }
 
-        // TASK-1754 (§4.2a) — meme defaut cote DEMANDES (« Proposer mon aide »).
-        // L'enonce de Cyril ne citait que le cote propositions ; la recette a
-        // montre que le cul-de-sac existait identiquement ici.
-        $echangeActif = auth()->check()
-            ? Transaction::echangeActif(auth()->id(), null, $request->id)
-            : null;
-
-        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif'));
+        // TASK-1935 P24 — les donnees de la fiche, communes a la page de suivi du tableau de bord.
+        return view('requests.show', FicheAnnonce::demande($request));
     }
 
-    public function orgShow(string $org, ServiceRequest $request): View
+    public function orgShow(string $org, string $request): View|RedirectResponse
     {
         return $this->show($request);
     }
@@ -260,6 +268,9 @@ class RequestController extends Controller
             'status' => 'open',
         ]);
 
+        // TASK-1935 P12 — l'adresse lisible de la demande, fixee a la creation.
+        AnnonceSlug::attribuer($serviceRequest);
+
         // TASK-1752 — le Flux apprend la publication.
         //
         // `rescue()` : l'objet EST cree a ce stade. Le geste metier ne doit
@@ -352,7 +363,49 @@ class RequestController extends Controller
         $categories = Category::where('organization_id', $organization->id)->with(['pointGuidelines', 'skills'])->get();
         $request->load(['attachments']);
 
-        return view('requests.edit', compact('request', 'categories', 'organization'));
+        // TASK-1935 P2 — relier la demande a des Boucles depuis la modification.
+        $user = request()->user();
+        $relayLoops = $this->relayLoopsFor($organization, $user);
+        $relayLoopsDirect = $this->relais->idsEnvoiDirect($user, $relayLoops);
+        [$bouclesDiffusees, $bouclesEnAttente, $bouclesRefusees] = $this->bouclesDejaDemandees($request);
+
+        return view('requests.edit', compact(
+            'request', 'categories', 'organization',
+            'relayLoops', 'relayLoopsDirect', 'bouclesDiffusees', 'bouclesEnAttente', 'bouclesRefusees',
+        ));
+    }
+
+    /**
+     * TASK-1935 P2 — ou cette demande en est avec les Boucles : celles ou elle est DEJA diffusee
+     * (un message `help_request` y porte son identifiant), celles ou l'envoi ATTEND la validation
+     * du proprietaire, celles ou il a ete REFUSE. Le formulaire les montre cochees et verrouillees ;
+     * `update()` ne les renvoie jamais une seconde fois.
+     *
+     * @return array{0: list<string>, 1: list<string>, 2: list<string>}
+     */
+    private function bouclesDejaDemandees(ServiceRequest $demande): array
+    {
+        $diffusees = LoopMessage::query()
+            ->withoutGlobalScopes()
+            ->where('organization_id', $demande->organization_id)
+            ->where('type', 'help_request')
+            ->where('metadata->projection_type', 'service_request')
+            ->where('metadata->service_request_id', (string) $demande->id)
+            ->pluck('loop_id')
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $relais = LoopHelpRequestRelay::query()
+            ->where('service_request_id', $demande->id)
+            ->whereIn('status', [LoopHelpRequestRelay::STATUS_PENDING, LoopHelpRequestRelay::STATUS_REJECTED])
+            ->get(['loop_id', 'status']);
+
+        $ids = fn (string $statut): array => $relais->where('status', $statut)
+            ->pluck('loop_id')->map(fn ($id) => (string) $id)->unique()->values()->all();
+
+        return [$diffusees, $ids(LoopHelpRequestRelay::STATUS_PENDING), $ids(LoopHelpRequestRelay::STATUS_REJECTED)];
     }
 
     public function update(Request $httpRequest, ServiceRequest $request): RedirectResponse
@@ -371,16 +424,37 @@ class RequestController extends Controller
 
         $data = $httpRequest->validate($rules, [], __('marketplace.validation_attributes'));
 
+        // TASK-1935 P2 — les Boucles cochees, gardees seulement si la personne en est membre
+        // active. Verifie AVANT toute ecriture : un champ cache se modifie.
+        $user = $httpRequest->user();
+        $idsBoucles = collect($data['relay_loop_ids'] ?? [])
+            ->push($data['relay_loop_id'] ?? null)
+            ->filter()
+            ->map(fn ($id) => (string) $id)
+            ->unique()
+            ->values();
+        $relayLoops = $this->relayLoopsAmong($idsBoucles, $organization, $user);
+
+        if ($relayLoops->count() !== $idsBoucles->count()) {
+            throw ValidationException::withMessages(['relay_loop_ids' => __('requests.relay_loop_invalid')]);
+        }
+
+        // TASK-1935 P1 — on retient si QUELQUE CHOSE a change (texte, temps, pieces jointes) :
+        // les aidants ne sont prevenus que d'une vraie modification, pas d'un formulaire
+        // renvoye tel quel.
+        $modifiee = false;
+
         if (! empty($data['delete_attachments'])) {
             $attachmentsToDelete = RequestAttachment::whereIn('id', $data['delete_attachments'])
                 ->where('service_request_id', $request->id)->get();
             foreach ($attachmentsToDelete as $attachment) {
                 Storage::disk('public')->delete($attachment->path);
                 $attachment->delete();
+                $modifiee = true;
             }
         }
 
-        $request->update([
+        $request->fill([
             'title' => $data['title'],
             'description' => $data['description'],
             'category_id' => $data['category_id'],
@@ -390,14 +464,77 @@ class RequestController extends Controller
             'budget_max' => $data['budget_max'] ?? null,
             'deadline' => $data['deadline'] ?? null,
         ]);
+        // TASK-1935 P10 — une piece jointe retiree ou ajoutee date aussi la modification
+        // (`edited_at`) ; les champs de la demande, eux, sont dates par le modele.
+        $piecesChangees = $modifiee || $httpRequest->hasFile('attachments');
+        $modifiee = $piecesChangees || $request->isDirty();
+
+        if ($piecesChangees) {
+            $request->edited_at = now();
+        }
+
+        $request->save();
 
         $this->storeAttachments($httpRequest, $request);
+
+        if ($modifiee) {
+            $this->prevenirLesAidants($request);
+        }
+
+        // TASK-1935 P2 (demande Cyril, 05/12) — relier la demande a une ou plusieurs Boucles
+        // depuis la modification : elle y est diffusee (message dans la Boucle), SANS email —
+        // « juste un push PWA + notification App ». Seules les Boucles NOUVELLES partent : une
+        // Boucle ou la demande est deja diffusee, en attente ou refusee n'est jamais renvoyee.
+        // Une demande pourvue ne se diffuse plus.
+        $envoi = null;
+        if ($relayLoops->isNotEmpty() && $request->status !== 'closed') {
+            $dejaDemandees = array_merge(...$this->bouclesDejaDemandees($request));
+            $nouvelles = $relayLoops->reject(fn (Loop $boucle) => in_array((string) $boucle->id, $dejaDemandees, true))->values();
+
+            if ($nouvelles->isNotEmpty()) {
+                $envoi = $this->relais->envoyer($request, $user, $nouvelles, sansEmail: true);
+            }
+        }
 
         $redirectRoute = $organization && Route::has('organization.dashboard.requests')
             ? route('organization.dashboard.requests', ['organization' => $organization->slug])
             : route('dashboard.requests');
 
-        return redirect($redirectRoute)->with('success', __('requests.notification.updated'));
+        $message = __('requests.notification.updated');
+
+        if ($envoi !== null && $envoi['envoyees']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_sent_to', ['loops' => $envoi['envoyees']->pluck('boucle.name')->implode(', ')]);
+        }
+
+        if ($envoi !== null && $envoi['en_attente']->isNotEmpty()) {
+            $message .= ' '.__('requests.relay_pending_for', ['loops' => $envoi['en_attente']->pluck('name')->implode(', ')]);
+        }
+
+        $response = redirect($redirectRoute)->with('success', $message);
+
+        return $envoi !== null && $envoi['echecs']->isNotEmpty()
+            ? $response->with('warning', __('requests.edit.relay_failed'))
+            : $response;
+    }
+
+    /**
+     * TASK-1935 P1 (demande Cyril, 05/12) — « s'il modifie, les aidants sont informes en message
+     * prive, exemple "Cyril a modifie sa demande" ».
+     *
+     * Un message SYSTEME est ecrit dans le fil de chaque echange encore vivant sur cette demande
+     * (en attente, accepte, termine cote aide) : c'est la que l'aidant lit ce qui le concerne, et
+     * le compteur de non-lus le signale. Les echanges refuses, annules ou termines ne sont pas
+     * touches : leur histoire est close. Aucun email n'est envoye — un message systeme n'en
+     * declenche pas.
+     */
+    private function prevenirLesAidants(ServiceRequest $demande): void
+    {
+        $prenom = $demande->user?->publicFirstName() ?? '';
+
+        Transaction::where('request_id', $demande->id)
+            ->whereIn('status', ['pending', 'accepted', 'buyer_done'])
+            ->get()
+            ->each(static fn (Transaction $echange) => MessageSysteme::ecrire($echange, 'demande_modifiee', ['prenom' => $prenom]));
     }
 
     public function destroy(ServiceRequest $request): RedirectResponse

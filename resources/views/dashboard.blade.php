@@ -47,108 +47,106 @@
 
         <x-user-dashboard-nav class="mb-8" />
 
-        <!-- Onboarding accordion -->
-        @php $stepsDoneCount = collect($onboardingSteps)->filter(fn($s) => $s['status'] === 'done')->count(); @endphp
-        {{-- TASK-1693 bug AJ — le panneau d'accueil DISPARAIT quand il n'a plus
-             rien a demander.
-             Il guide une installation ; une fois celle-ci faite il n'enseigne
-             plus rien et occupe le haut du tableau de bord a perpetuite. La
-             condition porte sur CE QUI RESTE et non sur un compte fige : une
-             etape « verrouillee mais vendable » (profil IA avec abonnements)
-             n'est pas faite, donc le panneau reste — il y a encore un geste
-             possible. --}}
-        {{-- TASK-1725 (demande Cyril, 29/10) — l'accueil arrive DEPLOYE.
+        <!-- Parcours d'accueil -->
+        @php
+            $stepsTotal = count($onboardingSteps);
+            $stepsDoneCount = collect($onboardingSteps)->filter(fn ($s) => $s['status'] === 'done')->count();
+            // La prochaine etape : la premiere « a faire » ; a defaut la premiere qui n'est pas
+            // faite (une etape verrouillee mais vendable garde son lien vers l'offre).
+            $nextStep = collect($onboardingSteps)->first(fn ($s) => $s['status'] === 'todo')
+                ?? collect($onboardingSteps)->first(fn ($s) => $s['status'] !== 'done');
+            $_anneau = 2 * M_PI * 20;
+        @endphp
+        {{-- TASK-1935 C5 (demande Cyril, 05/12) — le parcours d'accueil en UNE LIGNE (bento « Vedette »).
 
-             La card etait pliee : la premiere chose qu'un nouvel arrivant voyait
-             de son parcours etait un titre et un chevron, et il fallait deviner
-             qu'il y avait quelque chose dessous. Les etapes sont la raison d'etre
-             de cette card — les cacher derriere un clic en annulait l'effet.
+             Ce qui change : le panneau deploye sur toute la hauteur devient un bandeau qui montre
+             l'avancement (anneau « 1/3 »), LA prochaine etape et SON bouton. La liste complete
+             reste a un clic (« Voir les 3 etapes »), sur place, sans changer d'ecran.
 
-             Aucune condition a ajouter : cette card n'existe DEJA que tant que
-             l'accueil n'est pas termine (le `@if` juste au-dessus). « Deploye si
-             l'onboarding n'est pas fini » et « deploye » sont donc la meme chose
-             ici, et la seconde forme ne peut pas se desynchroniser de la
-             premiere. Le repli reste possible a la main. --}}
-        @if($stepsDoneCount < count($onboardingSteps))
-        <div x-data="{ open: true }" class="mb-8 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <button type="button" @click="open = !open"
-                class="w-full flex items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div data-onboarding-total="{{ count($onboardingSteps) }}" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-xs font-bold">
-                        {{-- TASK-1693 bug AG — le total se COMPTE : une etape
-                             retiree (profil IA sans IA ni abonnement) ne doit
-                             plus figurer au denominateur, sinon la progression
-                             annonce une cible inatteignable. --}}
-                        {{ $stepsDoneCount }}/{{ count($onboardingSteps) }}
-                    </div>
-                    <div class="min-w-0">
-                        {{-- TASK-1788 correctif 03 — une seule ligne desormais.
-                             « Votre progression dans la boucle » est RETIREE sur
-                             demande de Cyril ; la cle `onboarding_title` reste
-                             definie dans les deux langues, ce correctif etant un
-                             changement de texte et non un menage de lexique. --}}
-                        <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">{{ __('dashboard.onboarding_badge') }}</p>
-                    </div>
+             Ce qui ne change pas :
+             - TASK-1693 bug AJ — le panneau DISPARAIT quand il n'a plus rien a demander. La
+               condition porte sur ce qui RESTE : une etape « verrouillee mais vendable » (agent
+               IA avec abonnements) n'est pas faite, donc le panneau reste.
+             - TASK-1693 bug AG — le total se COMPTE (`data-onboarding-total`) : une etape retiree
+               ne figure plus au denominateur.
+             - TASK-1725 (Cyril, 29/10) — rien d'essentiel n'est cache derriere un chevron : la
+               prochaine etape et son bouton sont visibles d'emblee. C'est le detail des AUTRES
+               etapes qui se deplie.
+             - TASK-1788 correctif 03 — le libelle est « Parcours d'accueil », sans phrase de
+               progression en dessous. --}}
+        @if($stepsDoneCount < $stepsTotal && $nextStep)
+        <section x-data="{ open: false }" data-onboarding-total="{{ $stepsTotal }}" data-onboarding-banner
+                 class="mb-6 overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-white shadow-sm dark:border-indigo-800/70 dark:from-indigo-950/40 dark:via-gray-800 dark:to-gray-800 dark:shadow-none">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-4 px-5 py-4 sm:px-6">
+                <svg class="h-14 w-14 shrink-0" viewBox="0 0 48 48" role="img"
+                     aria-label="{{ __('dashboard.onboarding_progress', ['done' => $stepsDoneCount, 'total' => $stepsTotal]) }}">
+                    <circle cx="24" cy="24" r="20" fill="none" stroke-width="5" class="stroke-indigo-100 dark:stroke-gray-700" />
+                    <circle cx="24" cy="24" r="20" fill="none" stroke-width="5" stroke-linecap="round" class="stroke-emerald-500"
+                            stroke-dasharray="{{ number_format($_anneau * $stepsDoneCount / max($stepsTotal, 1), 1, '.', '') }} {{ number_format($_anneau, 1, '.', '') }}"
+                            transform="rotate(-90 24 24)" />
+                    <text x="24" y="28.5" text-anchor="middle" class="fill-gray-900 text-[13px] font-extrabold dark:fill-gray-100">{{ $stepsDoneCount }}/{{ $stepsTotal }}</text>
+                </svg>
+                <div class="min-w-0 flex-1 basis-64">
+                    <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">{{ __('dashboard.onboarding_badge') }}</h2>
+                    <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+                        {{ __('dashboard.onboarding_next') }}
+                        <strong class="font-semibold text-gray-900 dark:text-gray-100">{{ $nextStep['title'] }}</strong>.
+                        {{ $nextStep['description'] }}
+                    </p>
                 </div>
-                <svg x-show="!open" class="h-5 w-5 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" x-cloak><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                <svg x-show="open" class="h-5 w-5 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" /></svg>
-            </button>
-            {{-- `x-cloak` RETIRE : il masque l'element jusqu'au demarrage d'Alpine, ce
-                 qui etait juste quand l'etat initial etait « plie ». Maintenant que
-                 l'etat initial est « deploye », le garder ferait disparaitre les
-                 etapes le temps du chargement, puis les ferait surgir. Le meme
-                 echange a ete fait sur les deux chevrons juste au-dessus. --}}
-            <div x-show="open" class="divide-y divide-gray-100 dark:divide-gray-700 border-t border-gray-100 dark:border-gray-700">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    @if($nextStep['cta_url'])
+                    <x-bento.btn :variant="$nextStep['status'] === 'todo' ? 'primary' : 'soft'" size="lg" :href="$nextStep['cta_url']" data-onboarding-next="{{ $nextStep['key'] }}">{{ $nextStep['cta_label'] }}</x-bento.btn>
+                    @endif
+                    <x-bento.btn variant="ghost" size="lg" x-on:click="open = !open" x-bind:aria-expanded="open.toString()" data-onboarding-toggle>
+                        <span x-show="!open">{{ __('dashboard.onboarding_show_steps', ['count' => $stepsTotal]) }}</span>
+                        <span x-show="open" x-cloak>{{ __('dashboard.onboarding_hide_steps') }}</span>
+                    </x-bento.btn>
+                </div>
+            </div>
+            {{-- Le detail des etapes : des traits de 1 px entre les cellules (grille a `gap-px`
+                 sur un fond de la couleur du trait), en clair comme en sombre. --}}
+            <div x-show="open" x-cloak data-onboarding-steps
+                 @class(['grid gap-px border-t border-indigo-100 bg-indigo-100 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-2',
+                         'lg:grid-cols-3' => $stepsTotal === 3,
+                         'lg:grid-cols-4' => $stepsTotal >= 4])>
                 @foreach($onboardingSteps as $step)
-                <div class="px-5 sm:px-6 py-4 flex items-start gap-3 @if($step['status'] === 'done') bg-green-50/30 dark:bg-green-950/10 @endif">
-                    <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full
-                        @if($step['status'] === 'done')
-                            bg-green-600 text-white
-                        @elseif($step['status'] === 'disabled')
-                            bg-gray-200 text-gray-400 dark:bg-gray-700 dark:text-gray-500
-                        @else
-                            bg-white text-gray-400 ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700
-                        @endif">
-                        @if($step['status'] === 'done')
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
-                        @elseif($step['status'] === 'disabled')
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-                        @else
-                        <span class="h-2 w-2 rounded-full bg-current"></span>
-                        @endif
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                                <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $step['title'] }}</h3>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $step['description'] }}</p>
-                            </div>
-                            <span class="inline-flex w-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-medium
-                                @if($step['status'] === 'done')
-                                    bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300
-                                @elseif($step['status'] === 'disabled')
-                                    bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400
-                                @else
-                                    bg-white text-gray-600 ring-1 ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700
-                                @endif">
-                                {{ $step['status_label'] }}
-                            </span>
-                        </div>
-                        @if($step['cta_url'])
-                        <a href="{{ $step['cta_url'] }}" class="mt-2 inline-flex items-center text-xs font-medium
-                            @if($step['status'] === 'disabled') text-gray-500 cursor-not-allowed @else text-indigo-600 hover:text-indigo-700 hover:underline dark:text-indigo-400 dark:hover:text-indigo-300 @endif">
-                            {{ $step['cta_label'] }}
-                        </a>
-                        @else
-                        <span class="mt-2 inline-flex items-center text-xs font-medium text-gray-400">
-                            {{ $step['cta_label'] }}
+                @php
+                    $_fait = $step['status'] === 'done';
+                    $_verrou = $step['status'] === 'disabled';
+                @endphp
+                <div class="flex flex-col items-start gap-2 bg-white p-4 dark:bg-gray-800" data-onboarding-step="{{ $step['key'] }}">
+                    <div class="flex items-center gap-2.5">
+                        <span @class(['flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                                      'bg-emerald-500 text-white' => $_fait,
+                                      'bg-gray-200 text-gray-400 dark:bg-gray-700 dark:text-gray-500' => $_verrou,
+                                      'text-gray-600 ring-1 ring-inset ring-gray-300 dark:text-gray-300 dark:ring-gray-600' => ! $_fait && ! $_verrou])>
+                            @if($_fait)
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            @elseif($_verrou)
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
+                            @else
+                            {{ $loop->iteration }}
+                            @endif
                         </span>
-                        @endif
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $step['title'] }}</h3>
                     </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $step['description'] }}</p>
+                    <p @class(['inline-flex items-center gap-1.5 text-xs font-medium',
+                               'text-emerald-700 dark:text-emerald-400' => $_fait,
+                               'text-gray-500 dark:text-gray-400' => ! $_fait])>
+                        <span @class(['h-1.5 w-1.5 rounded-full', 'bg-emerald-500' => $_fait, 'bg-gray-400' => ! $_fait]) aria-hidden="true"></span>
+                        {{ $step['status_label'] }}
+                    </p>
+                    @if($step['cta_url'])
+                    <x-bento.btn class="mt-auto" :variant="$_fait || $_verrou ? 'ghost' : ($step['key'] === $nextStep['key'] ? 'primary' : 'soft')" :href="$step['cta_url']">{{ $step['cta_label'] }}</x-bento.btn>
+                    @else
+                    <span class="mt-auto text-xs font-medium text-gray-400">{{ $step['cta_label'] }}</span>
+                    @endif
                 </div>
                 @endforeach
             </div>
-        </div>
+        </section>
         @endif
 
         @if(session('success'))
@@ -194,316 +192,306 @@
         </div>
         @endif
 
-        <div class="grid md:grid-cols-2 gap-6">
-            {{-- TASK-1725 (demande Cyril, 29/10) — une card VIDE ne s'affiche pas.
+        {{-- ═══════════════════════════════════════════════════════════════════════════
+             TASK-1935 C5 (demande Cyril, 05/12) — le tableau de bord en bento « Vedette ».
 
-                 ## Ce que cela renverse, et pourquoi ce n'est pas un retour en arriere
+             Choisi par Cyril parmi cinq maquettes : « Mes demandes » prend la grande tuile
+             (c'est la que ca bouge), « Entraide en cours » et « Messagerie » s'empilent a
+             droite, « Mes propositions » passe en bande dessous. Sur telephone tout s'empile :
+             demandes, propositions, entraide, messagerie (`order-*`).
 
-                 TASK-1693 bug T avait pose l'inverse — « la card est desormais la,
-                 pleine ou vide » — et son test le dit encore. Le defaut d'alors
-                 etait que la forme du tableau dependait du ROLE pour une MEME
-                 donnee : deux cards chez l'acheteur, une seule chez le vendeur.
-                 La regle posee ici est d'une autre nature — la forme suit « ai-je
-                 quelque chose a voir » — et elle s'applique aux QUATRE cards de la
-                 meme facon. L'asymetrie corrigee en T1693 ne revient donc pas.
+             Deux consignes de Cyril gouvernent tout le bloc :
+             - « pas de liens simples, je veux des boutons » : chaque geste est un
+               `<x-bento.btn>` (un `<a>` pour naviguer, un `<button>` pour agir) ;
+             - « attention au respect du light mode » : chaque couleur a sa valeur claire ET
+               sa valeur sombre.
 
-                 ## Ce que cela achete
+             Regles heritees, toujours en vigueur :
+             - TASK-1749 — « Mes demandes » et « Mes propositions » sont la QUOI QU'IL ARRIVE
+               (vides, elles portent leur appel a l'action) ; TASK-1725 — « Entraide » et
+               « Messagerie » ne paraissent que si elles ont de quoi remplir une ligne.
+             - TASK-1693 bug T — UNE seule tuile d'echanges, l'etat porte par chaque ligne.
+             - TASK-1693 bugs AK/AO — un ascenseur au-dela d'un seuil, pour qu'une longue liste
+               ne repousse pas le reste. Le seuil suit la forme de chaque tuile (voir chacune).
+             - TASK-1935 C4 — l'etat est un point + un mot, jamais une pastille ; « Clôturer »
+               avec confirmation ; « Entraide » = vraies entraides seulement.
+             Les cards ne se replient plus : dans une grille ou les hauteurs se repondent, une
+             tuile repliee laisserait un trou. Elles sont donc toujours ouvertes.
+             ═══════════════════════════════════════════════════════════════════════════ --}}
+        @php
+            $_tuile = 'rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:shadow-none';
+            $_compteur = 'text-sm font-medium tabular-nums text-gray-500 dark:text-gray-400';
+            $_colonneDroite = count($exchanges) > 0 || count($recentMessages) > 0;
+            $_nbOuvertes = $myRequests->where('status', '!=', 'closed')->count();
+            $_moi = auth()->id();
+            // Non lu = le dernier message vient de l'autre (ou du systeme) et n'a pas ete lu :
+            // la meme regle que le compteur de la messagerie (`MessageController`).
+            $_estNonLu = fn ($tx) => ($m = $tx->messages->first()) !== null && $m->read_at === null && $m->sender_id !== $_moi;
+            $_nbNonLus = $recentMessages->filter($_estNonLu)->count();
+        @endphp
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5" data-dashboard-bento="vedette">
 
-                 Un nouvel arrivant ne voit plus que son On-boarding : quatre cards
-                 vides lui annoncaient surtout qu'il n'avait rien fait. Cyril,
-                 29/10 : « le nouvel utilisateur n'aura qu'On-boarding dans le
-                 tableau de bord, c'est mieux ».
-
-                 Le test de condition est le MEME que celui du `@forelse` a
-                 l'interieur : la card parait si et seulement si sa liste a de quoi
-                 remplir une ligne. Deux conditions differentes auraient produit une
-                 card visible et vide, ou une liste masquee dans une card ouverte.
-
-                 ## TASK-1749 — cette regle ne vaut PLUS pour les deux premieres
-
-                 « Mes propositions d'aide » et « Mes demandes d'aide » sont
-                 desormais rendues quoi qu'il arrive (demande Cyril, 04/11). La
-                 regle ci-dessus ne gouverne donc plus que les cards ECHANGES et
-                 MESSAGES — celles qui ne portent aucun geste a declencher. --}}
-            {{-- TASK-1749 (demande Cyril, 04/11) — ces deux cards sont la QUOI
-                 QU'IL ARRIVE.
-
-                 TASK-1725 les conditionnait a `count(...) > 0` : une card vide
-                 disparaissait, pour qu'un nouvel arrivant ne voie que son
-                 On-boarding. L'effet constate etait l'inverse de l'intention —
-                 quelqu'un dont les propositions sont inactives et les demandes
-                 fermees perdait les deux portes qui lui servent le plus.
-
-                 Le `@empty` du `@forelse` reprend son role : la card parait,
-                 vide, et son appel a l'action y est. Les deux autres cards
-                 (echanges, messages) gardent la regle de T1725 : elles ne
-                 portent aucun geste a declencher, seulement de l'historique. --}}
-            <!-- Services -->
-            <div x-data="{ open: true }" data-dashboard-card="services" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-                    <button type="button" @click="open = !open" class="flex min-w-0 items-center gap-2 text-left font-semibold text-gray-900 dark:text-gray-100">
-                        <span class="truncate">{{ __('dashboard.my_services') }}</span>
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                    </button>
-                    <div class="flex shrink-0 items-center gap-3">
-                        <a href="{{ $_dashRoute('dashboard.services') }}" class="text-xs text-indigo-600 hover:underline">{{ __('dashboard.view_all') }}</a>
-                        {{-- TASK-1693 bug AL — « Nouveau » est le geste le plus
-                             utile de la card : il portait le meme poids visuel que
-                             « Voir tout », en lien souligne de 12 px. --}}
-                        <a href="{{ $_dashServicesCreateHref }}" data-dashboard-new="services"
-                           class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 whitespace-nowrap">+ {{ __('dashboard.new') }}</a>
-                    </div>
-                </div>
-                {{-- TASK-1693 bugs AK puis AO — un ascenseur au-dela de 4
-                         elements : la card s'ouvre desormais seule, et une liste
-                         longue repousserait tout le reste du tableau de bord sous
-                         la ligne de flottaison.
-                         La hauteur laisse voir un 5e element coupe — c'est ce qui
-                         DIT qu'il y a de la suite. --}}
-                    <div x-show="open" x-cloak data-dashboard-list
-                         @class(['divide-y divide-gray-100 dark:divide-gray-700',
-                                  'max-h-64 overflow-y-auto' => count($myServices) > 4])>
-                    @forelse($myServices as $service)
-                    <div class="px-5 py-3 flex items-start gap-2">
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{{ $service->title }}</p>
-                            <p class="text-xs text-gray-500">{{ $service->points_cost }} pts · {{ $service->category->displayName('transactions') }}</p>
-                        </div>
-                        <div class="flex gap-3 flex-shrink-0 items-center">
-                            <a href="{{ $_dashRoute('services.edit', ['service' => $service]) }}" class="text-xs text-gray-500 hover:text-indigo-600 whitespace-nowrap">{{ __('dashboard.edit') }}</a>
-                            <form method="POST" action="{{ $_dashRoute('services.destroy', ['service' => $service]) }}" x-data="{ asked: false }">
-                                @csrf @method('DELETE')
-                                <template x-if="!asked">
-                                    <button type="button" @click="asked = true" class="text-xs text-red-500 hover:text-red-700 whitespace-nowrap">{{ __('dashboard.delete') }}</button>
-                                </template>
-                                <template x-if="asked">
-                                    <span class="flex flex-wrap gap-x-1 items-center text-xs">
-                                        <span class="text-gray-500 whitespace-nowrap">{{ __('dashboard.sure') }}</span>
-                                        <button type="submit" class="text-red-600 font-semibold hover:underline whitespace-nowrap">{{ __('dashboard.yes') }}</button>
-                                        <button type="button" @click="asked = false" class="text-gray-400 hover:underline whitespace-nowrap">{{ __('dashboard.no') }}</button>
-                                    </span>
-                                </template>
-                            </form>
-                        </div>
-                    </div>
-                    @empty
-                    <p class="px-5 py-8 text-sm text-gray-400 text-center">{!! __('dashboard.no_active_service') !!}<br><a href="{{ $_dashServicesCreateHref }}" class="text-indigo-600 hover:underline">{{ __('dashboard.create_service') }}</a></p>
-                    @endforelse
-                </div>
-            </div>
-
-            <!-- Requests -->
-
-            <div x-data="{ open: true }" data-dashboard-card="requests" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-                    <button type="button" @click="open = !open" class="flex min-w-0 items-center gap-2 text-left font-semibold text-gray-900 dark:text-gray-100">
-                        <span class="truncate">{{ __('dashboard.my_requests') }}</span>
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                    </button>
-                    <div class="flex shrink-0 items-center gap-3">
-                        <a href="{{ $_dashRoute('dashboard.requests') }}" class="text-xs text-indigo-600 hover:underline">{{ __('dashboard.view_all') }}</a>
-                        <a href="{{ $requestCreateUrl }}" data-dashboard-new="requests"
-                           class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 whitespace-nowrap">+ {{ __('dashboard.new') }}</a>
-                    </div>
-                </div>
-                {{-- TASK-1693 bugs AK puis AO — un ascenseur au-dela de 4
-                         elements : la card s'ouvre desormais seule, et une liste
-                         longue repousserait tout le reste du tableau de bord sous
-                         la ligne de flottaison.
-                         La hauteur laisse voir un 5e element coupe — c'est ce qui
-                         DIT qu'il y a de la suite. --}}
-                    <div x-show="open" x-cloak data-dashboard-list
-                         @class(['divide-y divide-gray-100 dark:divide-gray-700',
-                                  'max-h-64 overflow-y-auto' => count($myRequests) > 4])>
+            {{-- ── Mes demandes : la tuile vedette ─────────────────────────────────── --}}
+            <section data-dashboard-card="requests" @class([$_tuile, 'order-1 flex flex-col', 'lg:col-span-7' => $_colonneDroite, 'lg:col-span-12' => ! $_colonneDroite])>
+                <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pb-2 pt-5">
+                    <h2 class="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">{{ __('dashboard.my_requests') }}</h2>
+                    <span class="{{ $_compteur }}">{{ trans_choice('dashboard.requests_open_count', $_nbOuvertes, ['count' => $_nbOuvertes]) }}</span>
+                </header>
+                {{-- Ascenseur au-dela de 6 demandes : la tuile est haute (elle longe deux tuiles),
+                     elle en montre donc davantage que les autres avant de defiler. --}}
+                <div data-dashboard-list @class(['flex-1 space-y-0.5 px-2 pb-2', 'max-h-[26rem] overflow-y-auto' => count($myRequests) > 6])>
                     @forelse($myRequests as $req)
-                    {{-- TASK-1749 — TROIS etats, et plus deux.
-                         `$reqPourvue` doit etre lu AVANT `$reqPriseEnCharge`
-                         partout : une demande close n'est ni « ouverte » ni
-                         « prise en charge ». --}}
+                    {{-- TASK-1749 — TROIS etats. `$reqPourvue` se lit AVANT `$reqPriseEnCharge` :
+                         une demande close n'est ni « ouverte » ni « prise en charge ». --}}
                     @php
                         $reqPourvue = $req->status === 'closed';
                         $reqPriseEnCharge = $req->status === 'in_progress';
+                        $_aidant = $entraideParDemande[$req->id] ?? null;
                     @endphp
-                    <div class="px-5 py-3 flex items-start gap-2" data-dashboard-request="{{ $req->id }}">
-                        <div class="min-w-0 flex-1">
-                            <a href="{{ $_dashRoute('requests.show', ['request' => $req]) }}" class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate hover:text-indigo-600">{{ $req->title }}</a>
-                            <p class="text-xs text-gray-500">{{ $req->budget_min }}{{ $req->budget_max ? '–'.$req->budget_max : '+' }} pts</p>
-                        </div>
-                        {{-- TASK-1693 bug U — la pastille dit l'etat, puisque la
-                             card porte desormais les deux. --}}
-                        {{-- TASK-1749 — la pastille etait BINAIRE : tout ce qui
-                             n'etait pas `in_progress` s'affichait « Ouverte ».
-                             Ajouter `closed` sans la reecrire aurait donc
-                             annonce « Ouverte » sur une demande pourvue.
-
-                             Gris pour « pourvue » : la demande n'appelle plus
-                             aucun geste, elle ne doit pas tirer l'oeil comme un
-                             etat vivant. --}}
-                        <span class="shrink-0 rounded-full px-2 py-0.5 text-xs
-                            @if($reqPourvue) bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300
-                            @elseif($reqPriseEnCharge) bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300
-                            @else bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 @endif"
-                              data-dashboard-request-state="{{ $req->status }}">
-                            @if($reqPourvue)
-                                {{ __('dashboard.request_fulfilled') }}
-                            @elseif($reqPriseEnCharge)
-                                {{ __('dashboard.request_in_progress') }}
-                            @else
-                                {{ __('dashboard.request_open') }}
-                            @endif
-                        </span>
-                        {{-- « Fermer » n'est offert que sur une demande encore
-                             OUVERTE. Fermer une demande deja prise en charge
-                             laisserait une proposition en attente pointant sur
-                             une demande close, sans rien dire a la personne qui
-                             l'a faite : ce serait offrir un geste dont la
-                             consequence n'est pas nommee. --}}
-                        {{-- TASK-1749 — `! $reqPourvue` ajoute. Sans lui, « Fermer »
-                             restait offert sur une demande DEJA close : un geste
-                             sans effet, propose au seul endroit ou il ne veut
-                             plus rien dire. --}}
-                        {{-- TASK-1916 C2 — « Ma demande est pourvue » est offert tant
-                             que la demande n'est pas pourvue, aidant accepte ou non :
-                             les propositions encore en attente sont declinees AVEC un
-                             message dans leur fil (`ServiceRequestLifecycle::
-                             markFulfilled()`), ce qui leve la reserve ci-dessus. --}}
-                        @if(! $reqPourvue)
-                        <form method="POST" action="{{ $_dashRoute('requests.destroy', ['request' => $req]) }}" class="flex-shrink-0" x-data="{ asked: false }"
-                              data-dashboard-request-close="{{ $req->id }}">
-                            @csrf @method('DELETE')
-                            <template x-if="!asked">
-                                <button type="button" @click="asked = true" class="text-xs text-red-500 hover:text-red-700 whitespace-nowrap">{{ __('dashboard.mark_fulfilled') }}</button>
-                            </template>
-                            <template x-if="asked">
-                                <span class="flex flex-wrap gap-x-1 items-center text-xs">
-                                    <span class="text-gray-500 whitespace-nowrap">{{ __('dashboard.sure') }}</span>
-                                    <button type="submit" class="text-red-600 font-semibold hover:underline whitespace-nowrap">{{ __('dashboard.yes') }}</button>
-                                    <button type="button" @click="asked = false" class="text-gray-400 hover:underline whitespace-nowrap">{{ __('dashboard.no') }}</button>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-3 transition hover:bg-gray-50 dark:hover:bg-gray-700/40 sm:flex-nowrap" data-dashboard-request="{{ $req->id }}">
+                        <div class="min-w-0 flex-1 basis-full sm:basis-0">
+                            <p @class(['line-clamp-2 text-[15px] leading-snug',
+                                       'font-semibold text-gray-900 dark:text-gray-100' => ! $reqPourvue,
+                                       'font-medium text-gray-500 dark:text-gray-400' => $reqPourvue])>{{ $req->title }}</p>
+                            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                <span class="inline-flex items-center gap-1.5 font-medium
+                                    @if($reqPourvue) text-gray-500 dark:text-gray-400
+                                    @elseif($reqPriseEnCharge) text-orange-700 dark:text-orange-300
+                                    @else text-emerald-700 dark:text-emerald-400 @endif"
+                                      data-dashboard-request-state="{{ $req->status }}">
+                                    <span class="h-1.5 w-1.5 rounded-full
+                                        @if($reqPourvue) bg-gray-400
+                                        @elseif($reqPriseEnCharge) bg-orange-500
+                                        @else bg-emerald-500 @endif" aria-hidden="true"></span>
+                                    @if($reqPourvue)
+                                        {{ __('dashboard.request_fulfilled') }}
+                                    @elseif($reqPriseEnCharge)
+                                        {{ __('dashboard.request_in_progress') }}
+                                    @else
+                                        {{ __('dashboard.request_open') }}
+                                    @endif
                                 </span>
-                            </template>
-                        </form>
-                        @endif
-                    </div>
-                    @empty
-                    <p class="px-5 py-8 text-sm text-gray-400 text-center">{!! __('dashboard.no_open_request') !!}<br><a href="{{ $requestCreateUrl }}" class="text-indigo-600 hover:underline">{{ __('dashboard.ask_help') }}</a></p>
-                    @endforelse
-                </div>
-            </div>
-
-            @if(count($exchanges) > 0)
-            {{-- TASK-1693 bug T — UNE seule card « Échanges ».
-
-                 Deux cards se chevauchaient : un echange dont j'etais
-                 acheteur et qui etait accepte figurait dans les deux, meme
-                 titre, meme lien. Et la premiere se masquant quand elle etait
-                 vide, le tableau de bord changeait de FORME selon la personne.
-
-                 L'etat est desormais porte par la PASTILLE de chaque ligne au
-                 lieu du titre de deux cards qu'il fallait savoir distinguer. --}}
-            <div x-data="{ open: true }" data-dashboard-card="exchanges" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-dashboard-exchanges>
-                {{-- TASK-1693 bug AM — l'en-tete reprend la forme des autres
-                     cards : le bouton de repli cesse d'occuper toute la largeur
-                     pour laisser place a « Nouveau ».
-                     Un lien ne peut pas vivre DANS un bouton — c'est invalide en
-                     HTML et le navigateur le deplace hors de son parent (lecon
-                     du bug AA). Les deux sont donc POSES COTE A COTE. --}}
-                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-                    <button type="button" @click="open = !open" class="flex min-w-0 items-center gap-2 text-left font-semibold text-gray-900 dark:text-gray-100">
-                        <span class="truncate">{{ __('dashboard.exchanges') }}</span>
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                    </button>
-                    <div class="flex shrink-0 items-center gap-3">
-                        {{-- Un echange NAIT d'une rencontre : le geste « nouveau »
-                             est donc d'aller EXPLORER ce que la boucle propose, il
-                             n'existe pas de formulaire de creation directe. --}}
-                        <a href="{{ $_dashRoute('explorer') }}" data-dashboard-new="exchanges"
-                           class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 whitespace-nowrap">+ {{ __('dashboard.new') }}</a>
-                    </div>
-                </div>
-                {{-- TASK-1693 bugs AK puis AO — un ascenseur au-dela de 4
-                         elements : la card s'ouvre desormais seule, et une liste
-                         longue repousserait tout le reste du tableau de bord sous
-                         la ligne de flottaison.
-                         La hauteur laisse voir un 5e element coupe — c'est ce qui
-                         DIT qu'il y a de la suite. --}}
-                    <div x-show="open" x-cloak data-dashboard-list
-                         @class(['divide-y divide-gray-100 dark:divide-gray-700',
-                                  'max-h-64 overflow-y-auto' => count($exchanges) > 4])>
-                    @forelse($exchanges as $tx)
-                    @php
-                        $other = auth()->id() === $tx->buyer_id ? $tx->seller : $tx->buyer;
-                        // Tant que rien n'est accepte, le montant CONVENU n'existe
-                        // pas encore : la card d'origine allait le chercher au
-                        // mauvais endroit et affichait « 0 pts » sur toute
-                        // proposition en attente.
-                        $points = $tx->points_agreed ?? $tx->points_proposed;
-                    @endphp
-                    <a href="{{ $_dashRoute('messages.show', ['transaction' => $tx]) }}"
-                       data-dashboard-exchange="{{ $tx->id }}"
-                       class="px-5 py-3 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <img src="{{ $other->avatar_url }}" class="w-8 h-8 rounded-full flex-shrink-0 self-start sm:self-center" alt="">
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{{ $tx->subject }}</p>
-                            <p class="text-xs text-gray-500">{{ __('dashboard.with_member', ['name' => $other->full_name]) }} · {{ $points }} pts</p>
+                                <span class="tabular-nums">{{ $req->budget_min }}{{ $req->budget_max ? '–'.$req->budget_max : '+' }} pts</span>
+                                {{-- L'entraide ACCEPTEE se dit sur la demande qui l'a fait naitre : plus
+                                     besoin d'aller la chercher dans une autre tuile. --}}
+                                @if(! $reqPourvue && $_aidant)
+                                <span class="inline-flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400" data-dashboard-request-entraide="{{ $req->id }}">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                    {{ __('dashboard.exchange_with', ['name' => $_aidant->publicDisplayName()]) }}
+                                </span>
+                                @endif
+                            </p>
                         </div>
-                        <span class="text-xs px-2 py-0.5 rounded-full flex-shrink-0 self-start sm:self-center
-                            {{ match($tx->status) {
-                                'pending'    => 'bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300',
-                                'accepted'   => 'bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300',
-                                'buyer_done' => 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300',
-                                default      => 'bg-gray-100 text-gray-600',
-                            } }}">{{ $tx->status_label }}</span>
-                    </a>
+                        <div class="ml-auto flex shrink-0 items-center gap-2">
+                            {{-- TASK-1916 C2 — « Clôturer » est offert tant que la demande n'est pas pourvue :
+                                 les propositions en attente sont declinees AVEC un message
+                                 (`ServiceRequestLifecycle::markFulfilled()`). --}}
+                            @if(! $reqPourvue)
+                            <form method="POST" action="{{ $_dashRoute('requests.destroy', ['request' => $req]) }}" class="flex items-center gap-2" x-data="{ asked: false }"
+                                  data-dashboard-request-close="{{ $req->id }}">
+                                @csrf @method('DELETE')
+                                <template x-if="!asked">
+                                    <x-bento.btn variant="ok" x-on:click="asked = true">{{ __('dashboard.mark_fulfilled') }}</x-bento.btn>
+                                </template>
+                                <template x-if="asked">
+                                    <span class="flex items-center gap-2">
+                                        <span class="whitespace-nowrap text-xs font-semibold text-gray-600 dark:text-gray-300">{{ __('dashboard.close_question') }}</span>
+                                        <x-bento.btn variant="ok-solid" type="submit">{{ __('dashboard.yes') }}</x-bento.btn>
+                                        <x-bento.btn variant="ghost" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                    </span>
+                                </template>
+                            </form>
+                            @else
+                            {{-- TASK-1749 — une demande pourvue ne se modifie pas : on en relance une similaire. --}}
+                            <x-bento.btn variant="ghost" :href="$requestCreateUrl.'?relancer='.$req->id" data-dashboard-request-relaunch="{{ $req->id }}">{{ __('dashboard.relaunch') }}</x-bento.btn>
+                            @endif
+                            <x-bento.btn variant="ghost" :href="$_dashRoute('requests.show', ['request' => $req->publicRouteKey()])" data-dashboard-request-open="{{ $req->id }}">{{ __('dashboard.open') }}</x-bento.btn>
+                        </div>
+                    </div>
                     @empty
-                    {{-- La card reste VISIBLE quand elle est vide : un tableau
-                         de bord dont la forme change selon le contenu se relit
-                         mal d'une fois sur l'autre. --}}
-                    <p class="px-5 py-8 text-sm text-gray-400 text-center">{{ __('dashboard.no_exchange') }}</p>
+                    <p class="px-3 py-8 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('dashboard.no_open_request') }}</p>
                     @endforelse
                 </div>
-            </div>
-            @endif
+                <footer class="mt-auto flex flex-wrap gap-3 border-t border-gray-100 px-5 py-4 dark:border-gray-700">
+                    <x-bento.btn variant="primary" size="lg" :href="$requestCreateUrl" data-dashboard-new="requests">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                        {{ __('dashboard.new_request') }}
+                    </x-bento.btn>
+                    @if(count($myRequests) > 0)
+                    <x-bento.btn variant="ghost" size="lg" :href="$_dashRoute('dashboard.requests')" data-dashboard-all="requests">{{ trans_choice('dashboard.all_my_requests', count($myRequests), ['count' => count($myRequests)]) }}</x-bento.btn>
+                    @endif
+                </footer>
+            </section>
 
-            <!-- Messagerie -->
-            @if(count($recentMessages) > 0)
-            <div x-data="{ open: true }" data-dashboard-card="messages" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-                    <button type="button" @click="open = !open" class="flex min-w-0 items-center gap-2 text-left font-semibold text-gray-900 dark:text-gray-100">
-                        <span class="truncate">{{ __('dashboard.recent_messages') }}</span>
-                        <svg :class="open ? 'rotate-180' : ''" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-                    </button>
-                    <div class="flex shrink-0 items-center gap-3">
-                        <a href="{{ $_dashRoute('messages.index') }}" class="text-xs text-indigo-600 hover:underline">{{ __('dashboard.view_all') }}</a>
-                        <a href="{{ $_dashRoute('messages.index') }}" data-dashboard-new="messages"
-                           class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 whitespace-nowrap">+ {{ __('dashboard.new') }}</a>
+            {{-- ── Colonne de droite : Entraide en cours, puis Messagerie ──────────── --}}
+            @if($_colonneDroite)
+            <div class="order-3 flex flex-col gap-4 lg:order-2 lg:col-span-5 lg:gap-5">
+
+                @if(count($exchanges) > 0)
+                {{-- TASK-1693 bug T — UNE seule tuile d'echanges ; TASK-1935 C4 — de vraies
+                     entraides seulement (les conversations directes sont dans « Messagerie »). --}}
+                <section data-dashboard-card="exchanges" data-dashboard-exchanges class="{{ $_tuile }} flex flex-col">
+                    <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pb-2 pt-5">
+                        <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">{{ __('dashboard.exchanges') }}</h2>
+                        <span class="{{ $_compteur }}">{{ trans_choice('dashboard.exchanges_count', count($exchanges), ['count' => count($exchanges)]) }}</span>
+                    </header>
+                    <div data-dashboard-list @class(['space-y-2 px-3 pb-3', 'max-h-64 overflow-y-auto' => count($exchanges) > 4])>
+                        @foreach($exchanges as $tx)
+                        @php
+                            $other = $_moi === $tx->buyer_id ? $tx->seller : $tx->buyer;
+                            // Tant que rien n'est accepte, le montant CONVENU n'existe pas encore :
+                            // on montre le montant propose, jamais « 0 pts ».
+                            $points = $tx->points_agreed ?? $tx->points_proposed;
+                        @endphp
+                        <div data-dashboard-exchange="{{ $tx->id }}" class="rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-700/40">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ $other->avatar_url }}" class="h-9 w-9 shrink-0 rounded-full" alt="">
+                                <div class="min-w-0 flex-1">
+                                    <p class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-100">{{ $tx->subject }}</p>
+                                    <p class="mt-0.5 flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
+                                        <span>{{ __('dashboard.with_member', ['name' => $other->full_name]) }}</span>
+                                        <span class="tabular-nums">{{ $points }} pts</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-medium
+                                    {{ match($tx->status) {
+                                        'pending' => 'text-orange-700 dark:text-orange-300',
+                                        'accepted' => 'text-blue-700 dark:text-blue-300',
+                                        'buyer_done' => 'text-purple-700 dark:text-purple-300',
+                                        default => 'text-gray-600 dark:text-gray-300',
+                                    } }}" data-dashboard-exchange-state="{{ $tx->status }}">
+                                    <span class="h-1.5 w-1.5 rounded-full
+                                        {{ match($tx->status) {
+                                            'pending' => 'bg-orange-500',
+                                            'accepted' => 'bg-blue-500',
+                                            'buyer_done' => 'bg-purple-500',
+                                            default => 'bg-gray-400',
+                                        } }}" aria-hidden="true"></span>
+                                    {{ $tx->status_label }}
+                                </span>
+                                <x-bento.btn variant="soft" :href="$_dashRoute('messages.show', ['transaction' => $tx])">{{ __('dashboard.open_exchange') }}</x-bento.btn>
+                            </div>
+                        </div>
+                        @endforeach
                     </div>
-                </div>
-                {{-- TASK-1693 bugs AK puis AO — un ascenseur au-dela de 4
-                         elements : la card s'ouvre desormais seule, et une liste
-                         longue repousserait tout le reste du tableau de bord sous
-                         la ligne de flottaison.
-                         La hauteur laisse voir un 5e element coupe — c'est ce qui
-                         DIT qu'il y a de la suite. --}}
-                    <div x-show="open" x-cloak data-dashboard-list
-                         @class(['divide-y divide-gray-100 dark:divide-gray-700',
-                                  'max-h-64 overflow-y-auto' => count($recentMessages) > 4])>
-                    @forelse($recentMessages as $tx)
-                    @php $other = auth()->id() === $tx->buyer_id ? $tx->seller : $tx->buyer; $lastMsg = $tx->messages->first(); @endphp
-                    <a href="{{ $_dashRoute('messages.show', ['transaction' => $tx]) }}" class="px-5 py-3 flex items-center gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
-                        <img src="{{ $other->avatar_url }}" class="w-8 h-8 rounded-full flex-shrink-0 self-start sm:self-center" alt="">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ $other->publicDisplayName() }}</p>
-                            @if($lastMsg)
-                            <p class="text-xs text-gray-400 truncate">{{ Str::limit($lastMsg->body, 45) }}</p>
+                    {{-- Un echange NAIT d'une rencontre : le geste « nouveau » est d'aller EXPLORER. --}}
+                    <footer class="mt-auto flex flex-wrap gap-3 border-t border-gray-100 px-5 py-3.5 dark:border-gray-700">
+                        <x-bento.btn variant="ghost" size="md" :href="$_dashRoute('explorer')" data-dashboard-new="exchanges">{{ __('dashboard.explore_ads') }}</x-bento.btn>
+                    </footer>
+                </section>
+                @endif
+
+                @if(count($recentMessages) > 0)
+                <section data-dashboard-card="messages" class="{{ $_tuile }} flex flex-col">
+                    <header class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pb-2 pt-5">
+                        <div class="flex min-w-fit flex-1 items-baseline gap-x-3">
+                            <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">{{ __('dashboard.recent_messages') }}</h2>
+                            @if($_nbNonLus > 0)
+                            <span class="{{ $_compteur }}" data-dashboard-unread="{{ $_nbNonLus }}">{{ trans_choice('dashboard.messages_unread_count', $_nbNonLus, ['count' => $_nbNonLus]) }}</span>
                             @endif
                         </div>
-                    </a>
-                    @empty
-                    <p class="px-5 py-8 text-sm text-gray-400 text-center">{{ __('dashboard.no_recent_message') }}</p>
-                    @endforelse
-                </div>
+                        <x-bento.btn variant="primary" size="md" :href="$_dashRoute('messages.index')" data-dashboard-new="messages">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                            {{ __('dashboard.write_message') }}
+                        </x-bento.btn>
+                    </header>
+                    {{-- Quatre conversations, sans ascenseur : dans une tuile de la colonne de droite, une
+                         5e ligne coupee dans une zone qui defile se lisait comme un defaut. Le reste est
+                         a un bouton (« Toute la messagerie »). Le compteur de non-lus, lui, porte sur
+                         toutes les conversations recentes. --}}
+                    <div data-dashboard-list class="space-y-0.5 px-2 pb-2">
+                        @foreach($recentMessages->take(4) as $tx)
+                        @php
+                            $other = $_moi === $tx->buyer_id ? $tx->seller : $tx->buyer;
+                            $lastMsg = $tx->messages->first();
+                            $_nonLu = $_estNonLu($tx);
+                        @endphp
+                        <div class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-gray-50 dark:hover:bg-gray-700/40" data-dashboard-conversation="{{ $tx->id }}">
+                            <img src="{{ $other->avatar_url }}" class="h-9 w-9 shrink-0 rounded-full" alt="">
+                            <div class="min-w-0 flex-1">
+                                <p @class(['flex items-center gap-2 text-sm text-gray-900 dark:text-gray-100', 'font-bold' => $_nonLu, 'font-medium' => ! $_nonLu])>
+                                    <span class="truncate">{{ $other->publicDisplayName() }}</span>
+                                    @if($_nonLu)
+                                    <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" role="img" aria-label="{{ __('dashboard.unread') }}"></span>
+                                    @endif
+                                </p>
+                                @if($lastMsg)
+                                <p @class(['truncate text-xs', 'text-gray-600 dark:text-gray-300' => $_nonLu, 'text-gray-400' => ! $_nonLu])>{{ Str::limit($lastMsg->body, 45) }}</p>
+                                @endif
+                            </div>
+                            @if($_nonLu)
+                            <x-bento.btn variant="soft" :href="$_dashRoute('messages.show', ['transaction' => $tx])">{{ __('dashboard.reply') }}</x-bento.btn>
+                            @else
+                            <x-bento.btn variant="ghost" :href="$_dashRoute('messages.show', ['transaction' => $tx])">{{ __('dashboard.open') }}</x-bento.btn>
+                            @endif
+                        </div>
+                        @endforeach
+                    </div>
+                    <footer class="mt-auto flex flex-wrap gap-3 border-t border-gray-100 px-5 py-3.5 dark:border-gray-700">
+                        <x-bento.btn variant="ghost" size="md" :href="$_dashRoute('messages.index')" data-dashboard-all="messages">{{ __('dashboard.all_messages') }}</x-bento.btn>
+                    </footer>
+                </section>
+                @endif
             </div>
             @endif
+
+            {{-- ── Mes propositions : une bande de tuiles ──────────────────────────── --}}
+            <section data-dashboard-card="services" class="{{ $_tuile }} order-2 lg:order-3 lg:col-span-12">
+                {{-- Le bloc du titre ne retrecit jamais sous son contenu (`min-w-fit`) : sur telephone ce
+                     sont les BOUTONS qui passent a la ligne, pas le titre qui se casse en deux. --}}
+                <header class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pb-3 pt-5">
+                    <div class="flex min-w-fit flex-1 items-baseline gap-x-3">
+                        <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">{{ __('dashboard.my_services') }}</h2>
+                        <span class="{{ $_compteur }}">{{ trans_choice('dashboard.services_active_count', count($myServices), ['count' => count($myServices)]) }}</span>
+                    </div>
+                    @if(count($myServices) > 0)
+                    <x-bento.btn variant="ghost" size="md" :href="$_dashRoute('dashboard.services')" data-dashboard-all="services">{{ __('dashboard.view_all') }}</x-bento.btn>
+                    @endif
+                    <x-bento.btn variant="primary" size="md" :href="$_dashServicesCreateHref" data-dashboard-new="services">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                        {{ __('dashboard.new_service') }}
+                    </x-bento.btn>
+                </header>
+                {{-- Ascenseur au-dela de 6 propositions : deux rangees de trois restent entieres,
+                     la troisieme depasse — c'est ce qui DIT qu'il y a de la suite. --}}
+                <div class="px-5 pb-5">
+                    <div data-dashboard-list @class(['grid gap-3 sm:grid-cols-2 lg:grid-cols-3', 'max-h-[21rem] overflow-y-auto pr-1' => count($myServices) > 6])>
+                        @forelse($myServices as $service)
+                        <article class="flex min-w-0 flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3.5 dark:border-gray-700 dark:bg-gray-700/40" data-dashboard-service="{{ $service->id }}">
+                            {{-- TASK-1935 P25 — le titre mene a la fiche (la page de suivi, comme « Voir tout »). --}}
+                            <a href="{{ $_dashRoute('dashboard.services.detail', ['service' => $service->publicRouteKey()]) }}" class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300" data-dashboard-service-open>{{ $service->title }}</a>
+                            <p class="flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
+                                <span class="tabular-nums">{{ $service->points_cost }} pts</span>
+                                <span>{{ $service->category->displayName('transactions') }}</span>
+                            </p>
+                            <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                                <x-bento.btn variant="ghost" :href="$_dashRoute('services.edit', ['service' => $service])">{{ __('dashboard.edit') }}</x-bento.btn>
+                                {{-- TASK-1935 P25 — « Desactiver » (et non plus « Supprimer ») : la proposition se
+                                     reactive depuis « Voir tout ». --}}
+                                <form method="POST" action="{{ $_dashRoute('services.status', ['service' => $service]) }}" class="flex items-center gap-2" x-data="{ asked: false }" data-dashboard-service-deactivate>
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="status" value="paused">
+                                    <template x-if="!asked">
+                                        <x-bento.btn variant="ghost" x-on:click="asked = true">{{ __('dashboard.deactivate') }}</x-bento.btn>
+                                    </template>
+                                    <template x-if="asked">
+                                        <span class="flex items-center gap-2">
+                                            <span class="whitespace-nowrap text-xs font-semibold text-gray-600 dark:text-gray-300">{{ __('dashboard.deactivate_question') }}</span>
+                                            <x-bento.btn variant="primary" type="submit">{{ __('dashboard.yes') }}</x-bento.btn>
+                                            <x-bento.btn variant="ghost" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                        </span>
+                                    </template>
+                                </form>
+                            </div>
+                        </article>
+                        @empty
+                        <p class="col-span-full py-6 text-center text-sm text-gray-500 dark:text-gray-400">{{ __('dashboard.no_active_service') }}</p>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
         </div>
         {{-- TASK-1749 — le bloc « rien pour l'instant » de T1725 est RETIRE.
 

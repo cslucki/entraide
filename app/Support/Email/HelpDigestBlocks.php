@@ -214,7 +214,7 @@ final class HelpDigestBlocks
         }
 
         $lignes = $elements->map(function ($element) use ($organization, $type) {
-            $url = $this->url($organization, $type, (string) $element->id);
+            $url = $this->url($organization, $type, (string) ($element->slug ?: $element->id));
             $auteur = trim((string) ($element->user?->first_name ?: $element->user?->name));
             // Les descriptions sont saisies en Markdown : rendu puis texte brut,
             // sinon `**gras**` et `\*` arrivent tels quels dans le courriel.

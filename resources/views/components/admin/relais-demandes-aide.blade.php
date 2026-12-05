@@ -12,7 +12,7 @@
     $_urlRefuser = fn ($r) => $_org
         ? route('organization.help-relays.reject', ['organization' => $_org->slug, 'relay' => $r->id])
         : route('admin.requests-moderation.reject', ['relay' => $r->id]);
-    $_urlDemande = fn ($r) => route('organization.requests.show', ['organization' => $r->organization?->slug ?? $_org?->slug, 'request' => $r->service_request_id]);
+    $_urlDemande = fn ($r) => route('organization.requests.show', ['organization' => $r->organization?->slug ?? $_org?->slug, 'request' => $r->serviceRequest?->publicRouteKey() ?? $r->service_request_id]);
     $_total = $total ?? $relais->count();
 @endphp
 <div {{ $attributes->merge(['class' => 'bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5']) }}

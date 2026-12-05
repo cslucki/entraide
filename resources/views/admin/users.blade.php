@@ -32,41 +32,51 @@
          Il est le SEUL cliquable, et ce n'est pas une incohérence : « Nouveaux
          ce mois » n'a aucun filtre correspondant, et en inventer un pour
          uniformiser l'apparence dépasserait la demande. --}}
+    {{-- TASK-1935 correctif 3 (demande Cyril, 05/12) — TOUS les compteurs sont cliquables.
+
+         Chacun mene au filtre de statut correspondant (« Comptes » = tous, sans filtre de statut ;
+         « Nouveaux ce mois » = le filtre `new`, ajoute pour l'occasion). Le lien PRESERVE la
+         selection d'Organizations (une ou plusieurs) et laisse tomber le reste (recherche, tri,
+         page) : un chiffre et la liste qu'il ouvre doivent se correspondre, et ce chiffre ne suit pas
+         le statut courant (doctrine TASK-1640 : « combien y en a-t-il », pas « combien en vois-je »).
+         Une seule Organization garde la forme `organization_id=<uuid>` des liens existants ; deux ou
+         plus passent en `organization_id[]=`. La tuile du filtre courant est marquee. --}}
     @php
-        $unverifiedUrl = route('admin.users', array_filter([
-            'status' => 'unverified',
-            'organization_id' => request('organization_id'),
-        ]));
+        $organisationsParam = fn (array $ids) => match (count($ids)) {
+            0 => [],
+            1 => ['organization_id' => array_values($ids)[0]],
+            default => ['organization_id' => array_values($ids)],
+        };
+        $statutCourant = (string) request('status');
     @endphp
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5" data-users-stats>
         @foreach([
-            ['label' => __('admin.users_stat_total'), 'value' => $stats['total'], 'accent' => 'text-gray-900 dark:text-gray-100', 'dot' => 'bg-gray-300 dark:bg-gray-600', 'url' => null],
-            ['label' => __('admin.users_stat_available'), 'value' => $stats['disponibles'], 'accent' => 'text-emerald-600 dark:text-emerald-400', 'dot' => 'bg-emerald-500', 'url' => null],
-            ['label' => __('admin.users_stat_admins'), 'value' => $stats['admins'], 'accent' => 'text-purple-600 dark:text-purple-400', 'dot' => 'bg-purple-500', 'url' => null],
-            ['label' => __('admin.users_stat_banned'), 'value' => $stats['bannis'], 'accent' => 'text-red-600 dark:text-red-400', 'dot' => 'bg-red-500', 'url' => null],
-            ['label' => __('admin.users_stat_new'), 'value' => $stats['nouveaux'], 'accent' => 'text-indigo-600 dark:text-indigo-400', 'dot' => 'bg-indigo-500', 'url' => null],
-            ['label' => __('admin.users_stat_unverified'), 'value' => $stats['non_verifies'], 'accent' => 'text-amber-600 dark:text-amber-400', 'dot' => 'bg-amber-500', 'url' => $unverifiedUrl],
+            ['key' => 'total', 'status' => '', 'label' => __('admin.users_stat_total'), 'value' => $stats['total'], 'accent' => 'text-gray-900 dark:text-gray-100', 'dot' => 'bg-gray-300 dark:bg-gray-600'],
+            ['key' => 'available', 'status' => 'available', 'label' => __('admin.users_stat_available'), 'value' => $stats['disponibles'], 'accent' => 'text-emerald-600 dark:text-emerald-400', 'dot' => 'bg-emerald-500'],
+            ['key' => 'admin', 'status' => 'admin', 'label' => __('admin.users_stat_admins'), 'value' => $stats['admins'], 'accent' => 'text-purple-600 dark:text-purple-400', 'dot' => 'bg-purple-500'],
+            ['key' => 'banned', 'status' => 'banned', 'label' => __('admin.users_stat_banned'), 'value' => $stats['bannis'], 'accent' => 'text-red-600 dark:text-red-400', 'dot' => 'bg-red-500'],
+            ['key' => 'new', 'status' => 'new', 'label' => __('admin.users_stat_new'), 'value' => $stats['nouveaux'], 'accent' => 'text-indigo-600 dark:text-indigo-400', 'dot' => 'bg-indigo-500'],
+            ['key' => 'unverified', 'status' => 'unverified', 'label' => __('admin.users_stat_unverified'), 'value' => $stats['non_verifies'], 'accent' => 'text-amber-600 dark:text-amber-400', 'dot' => 'bg-amber-500'],
         ] as $stat)
-        @if($stat['url'])
-        <a href="{{ $stat['url'] }}"
-           title="{{ __('admin.users_stat_unverified_hint') }}"
-           data-users-stat-unverified
-           class="relative overflow-hidden rounded-xl border border-amber-200 dark:border-amber-800/60 bg-white dark:bg-gray-800 px-4 py-3 shadow-sm transition hover:border-amber-400 hover:shadow focus:outline-none focus:ring-2 focus:ring-amber-500">
+        @php
+            $active = $statutCourant === $stat['status'];
+            $url = route('admin.users', array_filter(['status' => $stat['status']] + $organisationsParam($selectedOrganizationIds)));
+        @endphp
+        <a href="{{ $url }}"
+           title="{{ $stat['key'] === 'unverified' ? __('admin.users_stat_unverified_hint') : __('admin.users_stat_filter_hint', ['label' => $stat['label']]) }}"
+           data-users-stat="{{ $stat['key'] }}"
+           @if($stat['key'] === 'unverified') data-users-stat-unverified @endif
+           @if($active) aria-current="true" @endif
+           class="relative overflow-hidden rounded-xl border px-4 py-3 shadow-sm transition hover:shadow focus:outline-none focus:ring-2 focus:ring-indigo-500
+                  {{ $active
+                     ? 'border-indigo-400 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30'
+                     : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-indigo-300' }}">
             <div class="flex items-center gap-2 mb-1">
                 <span class="w-1.5 h-1.5 rounded-full {{ $stat['dot'] }}"></span>
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 truncate">{{ $stat['label'] }}</span>
             </div>
             <p class="text-2xl font-bold tabular-nums {{ $stat['accent'] }}">{{ number_format($stat['value'], 0, ',', ' ') }}</p>
         </a>
-        @else
-        <div class="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 shadow-sm">
-            <div class="flex items-center gap-2 mb-1">
-                <span class="w-1.5 h-1.5 rounded-full {{ $stat['dot'] }}"></span>
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 truncate">{{ $stat['label'] }}</span>
-            </div>
-            <p class="text-2xl font-bold tabular-nums {{ $stat['accent'] }}">{{ number_format($stat['value'], 0, ',', ' ') }}</p>
-        </div>
-        @endif
         @endforeach
     </div>
 
@@ -92,9 +102,14 @@
         @foreach($organizations as $organisation)
         @php
             $compte = $comptesParOrganization[$organisation->id] ?? ['total' => 0, 'actifs' => 0];
-            $estFiltree = $scopedOrganization?->id === $organisation->id;
+            $estFiltree = in_array($organisation->id, $selectedOrganizationIds, true);
+            // TASK-1935 correctif 3 — un clic AJOUTE l'Organization a la selection (ou la RETIRE
+            // si elle y est deja) : « OFSH » puis « BouclePro » affiche les deux ensemble.
+            $selectionSuivante = $estFiltree
+                ? array_values(array_diff($selectedOrganizationIds, [$organisation->id]))
+                : array_values(array_merge($selectedOrganizationIds, [$organisation->id]));
         @endphp
-        <a href="{{ route('admin.users', array_filter(array_merge(request()->except(['page', 'organization_id']), $estFiltree ? [] : ['organization_id' => $organisation->id]))) }}"
+        <a href="{{ route('admin.users', array_filter(array_merge(request()->except(['page', 'organization_id']), $organisationsParam($selectionSuivante)))) }}"
            data-users-org-counter="{{ $organisation->id }}"
            title="{{ $estFiltree ? __('admin.users_org_counter_clear') : __('admin.users_org_counter_filter', ['name' => $organisation->name]) }}"
            class="relative overflow-hidden rounded-xl border px-4 py-3 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-indigo-500
@@ -113,17 +128,18 @@
     </div>
     @endif
 
-    @if($scopedOrganization)
-    {{-- TASK-1683 BUG-07 — la ligne de portee offre les DEUX sorties : elargir
-         a toutes les organisations, et revenir a l'Organization d'ou l'on
-         vient. Le NOM porte ce retour — une seule poignee, pas un second
-         lien qui ferait doublon (lecon BUG-04). Le nom reste interpole par
-         Blade, donc echappe : il vient d'une saisie d'administration. --}}
-    <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">
+    @if($scopedOrganizations->isNotEmpty())
+    {{-- TASK-1683 BUG-07 — la ligne de portee offre les DEUX sorties : elargir a toutes les
+         organisations, et revenir a l'Organization d'ou l'on vient (le NOM porte ce retour : une
+         seule poignee). TASK-1935 correctif 3 : une OU PLUSIEURS Organizations ; le lien vers la
+         fiche n'existe que pour une seule. Les noms restent interpoles par Blade, donc echappes. --}}
+    <p class="mb-4 text-xs text-gray-500 dark:text-gray-400" data-users-scope>
         {{ __('admin.users_stats_scoped_prefix') }}
-        <a href="{{ route('admin.organizations.edit', $scopedOrganization) }}"
-           class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
-            {{ $scopedOrganization->name }}</a>.
+        @foreach($scopedOrganizations as $organisationFiltree)
+        @if($scopedOrganization)
+        <a href="{{ route('admin.organizations.edit', $organisationFiltree) }}"
+           class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $organisationFiltree->name }}</a>@else<span class="font-medium text-gray-700 dark:text-gray-200">{{ $organisationFiltree->name }}</span>@endif{{ $loop->last ? '.' : ',' }}
+        @endforeach
         <a href="{{ route('admin.users') }}" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
             {{ __('admin.users_stats_scope_all') }}
         </a>
@@ -153,19 +169,27 @@
             {{-- TASK-1693 bug B — retrouver les comptes bloques par la garde de
                  verification d'email, qui etaient jusqu'ici introuvables. --}}
             <option value="unverified" {{ request('status') === 'unverified' ? 'selected' : '' }}>Email non vérifié</option>
+            <option value="new" {{ request('status') === 'new' ? 'selected' : '' }}>{{ __('admin.users_status_new') }}</option>
         </select>
-        <select name="organization_id" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm">
-            <option value="">{{ __('admin.users_org_all') }}</option>
-            @foreach($organizations as $org)
-            <option value="{{ $org->id }}" {{ request('organization_id') == $org->id ? 'selected' : '' }}>
-                {{ $org->name }}
-            </option>
-            @endforeach
-        </select>
+        {{-- TASK-1935 correctif 3 — le choix d'Organizations se fait par les tuiles ci-dessus (clics
+             cumulables). Le formulaire de recherche/statut ne fait que CONSERVER la selection. --}}
+        @foreach($selectedOrganizationIds as $idOrganisationFiltree)
+        <input type="hidden" name="organization_id{{ count($selectedOrganizationIds) > 1 ? '[]' : '' }}" value="{{ $idOrganisationFiltree }}">
+        @endforeach
+        @if(request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}">@endif
+        @if(request('direction'))<input type="hidden" name="direction" value="{{ request('direction') }}">@endif
         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">Filtrer</button>
         @if(request()->hasAny(['search', 'status', 'organization_id', 'sort']))
         <a href="{{ route('admin.users') }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700">Effacer</a>
         @endif
+        {{-- TASK-1935 correctif 3 — l'export Excel de la VUE EN COURS : memes recherche, statut,
+             Organizations et tri, tous les comptes correspondants (pas seulement la page). --}}
+        <a href="{{ route('admin.users.export', request()->except('page')) }}"
+           data-users-export
+           title="{{ __('admin.users_export_hint') }}"
+           class="px-4 py-2 border border-emerald-300 dark:border-emerald-700 rounded-lg text-sm font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20">
+            {{ __('admin.users_export_button') }}
+        </a>
     </form>
 
     @php

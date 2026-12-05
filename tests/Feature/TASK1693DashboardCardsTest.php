@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -88,7 +89,7 @@ class TASK1693DashboardCardsTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        \App\Models\Transaction::factory()->create([
+        Transaction::factory()->create([
             'organization_id' => $this->organization->id,
             'buyer_id' => $this->membre->id,
             'seller_id' => $autre->id,
@@ -104,7 +105,15 @@ class TASK1693DashboardCardsTest extends TestCase
             ->getContent();
     }
 
-    /** LE defaut signale : les quatre cards arrivent OUVERTES. */
+    /**
+     * LE defaut signale : les quatre cards arrivent OUVERTES.
+     *
+     * TASK-1935 C5 (bento « Vedette », choisi par Cyril le 05/12) — elles ne sont
+     * plus repliables du tout : dans une grille ou les hauteurs se repondent, une
+     * tuile repliee laisserait un trou. « Arriver ouverte » devient donc « ne pas
+     * pouvoir etre fermee » : la liste de chaque card est rendue sans condition
+     * d'affichage.
+     */
     public function test_every_card_arrives_open(): void
     {
         $this->peupleLesQuatreCards();
@@ -112,39 +121,38 @@ class TASK1693DashboardCardsTest extends TestCase
         $html = $this->page();
 
         foreach (['services', 'requests', 'exchanges', 'messages'] as $card) {
-            $this->assertMatchesRegularExpression(
-                '/x-data="\{ open: true \}" data-dashboard-card="'.$card.'"/',
-                $html,
-                "la card {$card} doit arriver ouverte",
-            );
+            $this->assertStringContainsString('data-dashboard-card="'.$card.'"', $html, "la card {$card} doit etre rendue");
         }
 
-        // AUCUNE card repliee. Deux versions precedentes de cette assertion
-        // etaient trop larges : « plus aucun `open: false` dans la page »
-        // emportait le panneau d'accueil, puis les menus, le FAB et les
-        // listes deroulantes du gabarit, qui s'ouvrent legitimement fermes.
-        // La mesure porte donc sur l'ATTELAGE `open` + `data-dashboard-card`.
+        $this->assertSame(4, substr_count($html, 'data-dashboard-list'), 'une liste par card');
+        // AUCUNE liste n'est soumise a un etat de repli.
+        $this->assertDoesNotMatchRegularExpression('/x-show="[^"]*"[^>]*data-dashboard-list/', $html);
         $this->assertStringNotContainsString('{ open: false }" data-dashboard-card', $html);
     }
 
-    /** Quatre elements ou moins : AUCUN ascenseur, la card respire. */
-    public function test_four_items_or_fewer_get_no_scroller(): void
+    /**
+     * Sous le seuil : AUCUN ascenseur, la tuile respire.
+     *
+     * TASK-1935 C5 — le seuil suit la forme de la tuile. « Mes propositions » est une
+     * bande de trois tuiles par rangee : deux rangees (6) restent entieres.
+     */
+    public function test_six_services_or_fewer_get_no_scroller(): void
     {
-        Service::factory()->count(4)->forUser($this->membre)->create([
+        Service::factory()->count(6)->forUser($this->membre)->create([
             'organization_id' => $this->organization->id,
         ]);
 
-        $this->assertStringNotContainsString('max-h-64 overflow-y-auto', $this->page());
+        $this->assertDoesNotMatchRegularExpression('/data-dashboard-list\s+class="[^"]*overflow-y-auto/', $this->page());
     }
 
-    /** Au-dela de 4, l'ascenseur apparait. */
-    public function test_more_than_four_items_get_a_scroller(): void
+    /** Au-dela du seuil, l'ascenseur apparait. */
+    public function test_more_than_six_services_get_a_scroller(): void
     {
-        Service::factory()->count(5)->forUser($this->membre)->create([
+        Service::factory()->count(7)->forUser($this->membre)->create([
             'organization_id' => $this->organization->id,
         ]);
 
-        $this->assertStringContainsString('max-h-64 overflow-y-auto', $this->page());
+        $this->assertMatchesRegularExpression('/data-dashboard-list\s+class="[^"]*max-h-\[21rem\] overflow-y-auto/', $this->page());
     }
 
     /**
@@ -155,17 +163,29 @@ class TASK1693DashboardCardsTest extends TestCase
      */
     public function test_the_scroller_is_per_card(): void
     {
-        Service::factory()->count(5)->forUser($this->membre)->create([
+        Service::factory()->count(7)->forUser($this->membre)->create([
             'organization_id' => $this->organization->id,
         ]);
         ServiceRequest::factory()->forUser($this->membre)->create([
             'organization_id' => $this->organization->id,
         ]);
 
-        $html = $this->page();
+        $this->assertSame(1, preg_match_all('/data-dashboard-list\s+class="[^"]*overflow-y-auto/', $this->page()),
+            'une seule card est bornee : celle qui depasse son seuil');
+    }
 
-        $this->assertSame(1, substr_count($html, 'max-h-64 overflow-y-auto'),
-            'une seule card est bornee : celle qui porte plus de 4 elements');
+    /** « Mes demandes », la tuile vedette, en montre davantage avant de defiler (seuil : 6). */
+    public function test_the_hero_requests_tile_scrolls_beyond_six(): void
+    {
+        ServiceRequest::factory()->count(6)->forUser($this->membre)->create([
+            'organization_id' => $this->organization->id,
+        ]);
+        $this->assertDoesNotMatchRegularExpression('/data-dashboard-list\s+class="[^"]*overflow-y-auto/', $this->page());
+
+        ServiceRequest::factory()->forUser($this->membre)->create([
+            'organization_id' => $this->organization->id,
+        ]);
+        $this->assertMatchesRegularExpression('/data-dashboard-list\s+class="[^"]*max-h-\[26rem\] overflow-y-auto/', $this->page());
     }
 
     // ── Les boutons « Nouveau » (bugs AL et AM) ──────────────────────────────

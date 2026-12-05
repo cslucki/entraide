@@ -9,7 +9,12 @@ use App\Models\MemberAiProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
+use App\Support\Ai\AiSurfaceGate;
+use App\Support\Entraide\AnnonceSlug;
+use App\Support\Entraide\FicheAnnonce;
 use App\Support\Onboarding\MemberOnboardingSteps;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
@@ -94,10 +99,21 @@ class DashboardController extends Controller
         // porte par le titre de deux cards qu'il fallait savoir distinguer.
         $exchanges = Transaction::where(function ($q) use ($user) {
             $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
-        })->whereIn('status', ['pending', 'accepted', 'buyer_done'])
+        })->notDirectConversation()
+            // TASK-1935 C4 : « Entraide en cours » ne montre que de vraies entraides ; les
+            // conversations directes restent dans « Messagerie ».
+            ->whereIn('status', ['pending', 'accepted', 'buyer_done'])
             ->with(['buyer', 'seller', 'service', 'serviceRequest'])
             ->latest()
             ->get();
+
+        // TASK-1935 C5 — pour chaque demande, la personne avec qui une entraide est ACCEPTEE
+        // (ou terminee cote acheteur) : la ligne de la demande le dit, sans requete de plus —
+        // `$exchanges` porte deja les deux participants.
+        $entraideParDemande = $exchanges
+            ->filter(static fn (Transaction $tx): bool => $tx->request_id !== null && in_array($tx->status, ['accepted', 'buyer_done'], true))
+            ->mapWithKeys(static fn (Transaction $tx): array => [$tx->request_id => $tx->getOtherParticipant($user)])
+            ->all();
 
         $recentMessages = Transaction::where(function ($q) use ($user) {
             $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
@@ -107,7 +123,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $aiProfile = app(\App\Support\Ai\AiSurfaceGate::class)->memberAgentAvailableFor($organization)
+        $aiProfile = app(AiSurfaceGate::class)->memberAgentAvailableFor($organization)
             ? MemberAiProfile::forUser($user)->forOrganization($organization)->first()
             : null;
 
@@ -156,7 +172,7 @@ class DashboardController extends Controller
         // ignorait « Activer les fonctions IA pour cette organisation ». Une
         // Organization dont l'IA etait eteinte proposait donc une etape
         // d'accueil que le serveur allait refuser.
-        $aiProfileDisabled = ! app(\App\Support\Ai\AiSurfaceGate::class)
+        $aiProfileDisabled = ! app(AiSurfaceGate::class)
             ->memberAgentAvailableFor($organization);
         $subscriptionsEnabled = $organization->subscriptions_enabled;
 
@@ -240,7 +256,7 @@ class DashboardController extends Controller
 
         return view('dashboard', compact(
             'user',
-            'myServices', 'myRequests', 'exchanges', 'recentMessages',
+            'myServices', 'myRequests', 'exchanges', 'recentMessages', 'entraideParDemande',
             'referralCode', 'referralLink', 'sentReferralsCount', 'activatedReferralsCount', 'referralPointsEarned',
             'aiProfile', 'onboardingSteps', 'requestCreateUrl',
             'aiProfileDisabled', 'subscriptionsEnabled',
@@ -278,8 +294,8 @@ class DashboardController extends Controller
      * Card Demande-Offre (`loop_marketplace_links`). Deux requetes pour la
      * page, tenant explicite.
      *
-     * @param  \Illuminate\Support\Collection<int, string>  $demandeIds
-     * @return array<string, \Illuminate\Support\Collection<int, Loop>>
+     * @param  Collection<int, string>  $demandeIds
+     * @return array<string, Collection<int, Loop>>
      */
     private function bouclesDesDemandes($demandeIds, string $organizationId): array
     {
@@ -324,11 +340,20 @@ class DashboardController extends Controller
             ->all();
     }
 
-    public function requestDetail(ServiceRequest $serviceRequest): View
+    /**
+     * TASK-1935 P23 (signale par Cyril, 05/12) — la page de suivi de SA demande s'ouvre aussi
+     * par le slug, comme la page publique (P12) ; une arrivee par l'identifiant est redirigee
+     * (301) vers le slug. `AnnonceSlug::resoudre()` cherche DANS l'Organization courante.
+     */
+    public function requestDetail(string $serviceRequest): View|RedirectResponse
     {
         $organization = currentOrganization();
+        $segment = $serviceRequest;
+        $serviceRequest = AnnonceSlug::resoudre(ServiceRequest::class, $segment, $organization?->id);
 
-        if (! $organization || $serviceRequest->organization_id !== $organization->id) {
+        // Garde de RESSOURCE (TASK1483) : l'annonce appartient a l'Organization visitee. `resoudre()` la borne
+        // deja ; la garde reste ecrite ici, en double, pour qu'un changement de resolution ne l'efface pas.
+        if (! $organization || ! $serviceRequest instanceof ServiceRequest || $serviceRequest->organization_id !== $organization->id) {
             abort(404);
         }
 
@@ -338,12 +363,23 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        // TASK-1916 C2 — le repondant a une demande est l'aidant (`seller`).
-        $serviceRequest->load(['user', 'category', 'skill', 'attachments', 'transactions.seller']);
+        if ($canonique = AnnonceSlug::redirectionCanonique($serviceRequest, $segment, 'serviceRequest')) {
+            return $canonique;
+        }
 
-        $respondents = $serviceRequest->transactions;
+        // TASK-1935 P24 (demande Cyril, 05/12) — la page de suivi est la FICHE de la demande, la meme
+        // que la page publique (commentaires, pieces jointes en carres, personnes aidantes, boutons en
+        // bas). Seule la barre du haut change : elle ramene a « Mes demandes ». `consume.org` retire
+        // `organization` de la route : la vue recoit le slug de l'Organization pour ses liens.
+        $surOrganisation = str_starts_with((string) request()->route()?->getName(), 'organization.');
 
-        return view('dashboard.request-detail', compact('serviceRequest', 'organization', 'respondents'));
+        return view('requests.show', FicheAnnonce::demande($serviceRequest) + [
+            'ficheOrgSlug' => $surOrganisation ? $organization->slug : null,
+            'ficheRetour' => [
+                'href' => $surOrganisation ? route('organization.dashboard.requests', ['organization' => $organization->slug]) : route('dashboard.requests'),
+                'libelle' => __('dashboard.my_requests_page_title'),
+            ],
+        ]);
     }
 
     public function services(): View
@@ -365,11 +401,16 @@ class DashboardController extends Controller
         return view('dashboard.services', compact('services', 'organization'));
     }
 
-    public function serviceDetail(Service $service): View
+    /** TASK-1935 P23 — meme regle pour la page de suivi de SA proposition. */
+    public function serviceDetail(string $service): View|RedirectResponse
     {
         $organization = currentOrganization();
+        $segment = $service;
+        $service = AnnonceSlug::resoudre(Service::class, $segment, $organization?->id);
 
-        if (! $organization || $service->organization_id !== $organization->id) {
+        // Garde de RESSOURCE (TASK1483) : l'annonce appartient a l'Organization visitee. `resoudre()` la borne
+        // deja ; la garde reste ecrite ici, en double, pour qu'un changement de resolution ne l'efface pas.
+        if (! $organization || ! $service instanceof Service || $service->organization_id !== $organization->id) {
             abort(404);
         }
 
@@ -379,11 +420,19 @@ class DashboardController extends Controller
             abort(403);
         }
 
-        // TASK-1916 C2 — `skills` : les sous-categories de competences.
-        $service->load(['user', 'category', 'skills', 'images', 'transactions.buyer']);
+        if ($canonique = AnnonceSlug::redirectionCanonique($service, $segment, 'service')) {
+            return $canonique;
+        }
 
-        $respondents = $service->transactions;
+        // TASK-1935 P24 — la page de suivi est la FICHE de la proposition (meme regle que les demandes).
+        $surOrganisation = str_starts_with((string) request()->route()?->getName(), 'organization.');
 
-        return view('dashboard.service-detail', compact('service', 'organization', 'respondents'));
+        return view('services.show', FicheAnnonce::proposition($service) + [
+            'ficheOrgSlug' => $surOrganisation ? $organization->slug : null,
+            'ficheRetour' => [
+                'href' => $surOrganisation ? route('organization.dashboard.services', ['organization' => $organization->slug]) : route('dashboard.services'),
+                'libelle' => __('dashboard.my_services_page_title'),
+            ],
+        ]);
     }
 }

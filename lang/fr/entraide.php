@@ -77,7 +77,9 @@ return [
         'solde' => 'Ton temps disponible : :temps',
         // Le sous-titre du grand nombre : c'est lui qui porte les points, pour
         // que le TEMPS reste la premiere chose qu'on lit (arbitrage Q8).
-        'sous_titre' => '{1}de temps partagé · :points pt|[2,*]de temps partagé · :points pts',
+        // TASK-1935 P9 (demande Cyril, 05/12) — « de temps partagé » retiré : la durée est déjà
+        // écrite juste au-dessus, il ne reste que son équivalent en points.
+        'sous_titre' => '{1}:points pt|[2,*]:points pts',
         'sous_titre_offert' => 'un coup de main offert',
     ],
 
@@ -86,6 +88,22 @@ return [
     // Le lexique suit la regle du fichier : des personnes qui s'entraident, et
     // le mot « transaction » banni de l'interface membre. Un commentaire
     // n'engage rien, et les textes le disent plutot que de le supposer.
+    // TASK-1935 P8 — format de date de l'entraide (`DateAffichee::courte()`), syntaxe de date() PHP :
+    // « 23/11/26 à 16:45 ».
+    'date_courte' => 'd/m/y à H:i',
+
+    // TASK-1935 P20 — les pièces jointes en visualisation (tuile et aperçu).
+    'pieces' => [
+        'agrandir' => 'Agrandir l’image :nom',
+        'ouvrir' => 'Ouvrir :nom',
+        'telecharger_nom' => 'Télécharger :nom',
+        'onglet' => 'Ouvrir dans un onglet',
+        'telecharger' => 'Télécharger',
+        // TASK-1935 P22 — le diaporama de l'aperçu.
+        'precedente' => 'Image précédente',
+        'suivante' => 'Image suivante',
+    ],
+
     'commentaires' => [
         'titre' => 'Commentaires et suggestions',
 
@@ -102,19 +120,22 @@ return [
         // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
         'repondre' => 'Répondre',
         // TASK-1934 C4.d — pièce jointe.
-        'joindre' => 'Joindre un fichier',
         'retirer_piece' => 'Retirer le fichier',
-        'envoi_fichier' => 'Envoi du fichier…',
-        'fichier_aide' => 'Images, PDF, Word ou Excel, 10 Mo au plus.',
-        // TASK-1934 C4.e — l'auteur de la demande la clôture quand les commentaires l'ont résolue.
-        'cloturer' => 'Clôturer cette demande',
-        'cloturer_motif' => 'Car les commentaires ont résolu ma demande.',
-        'cloturer_confirmer' => 'Clôturer cette demande ? Elle sera marquée comme pourvue et ne prendra plus de commentaires.',
+        // TASK-1935 P15 — fichiers retirés pendant la modification, effacés à « Enregistrer ».
+        'fichiers_a_retirer' => '{1}1 fichier sera retiré à l’enregistrement. « Annuler » le garde.|[2,*]:count fichiers seront retirés à l’enregistrement. « Annuler » les garde.',
+        'envoi_fichier' => 'Envoi en cours…',
+        // TASK-1935 P14 — plusieurs fichiers : « Photo » (galerie), « Prendre photo », « Fichiers ».
+        'photo' => 'Photo',
+        'prendre_photo' => 'Prendre photo',
+        'fichiers' => 'Fichiers',
+        'fichier_aide' => ':max fichiers au plus : images, PDF, Word ou Excel, 10 Mo chacun.',
+        'fichiers_plein' => ':max fichiers : c’est le maximum. Retires-en un pour en ajouter un autre.',
+        'fichiers_max' => ':max fichiers au plus par commentaire : les suivants n’ont pas été ajoutés.',
+        'fichiers_refuses' => '{1}:noms n’a pas été ajouté : seuls les images, PDF, Word et Excel de 10 Mo au plus sont acceptés.|[2,*]:noms n’ont pas été ajoutés : seuls les images, PDF, Word et Excel de 10 Mo au plus sont acceptés.',
         'modifier' => 'Modifier',
         'enregistrer' => 'Enregistrer',
         'modifie' => 'modifié',
         'modifiee' => 'Ton commentaire est modifié.',
-        'non_modifiable' => 'Ce commentaire ne peut plus être modifié : la notification est déjà partie.',
         'annuler' => 'Annuler',
         'reponse_a' => 'Réponse à :nom',
         'reponse_placeholder' => 'Ta réponse…',

@@ -1,11 +1,15 @@
 <x-app-layout :title="$request->title">
     @php
-        $_reqOrgSlug = request()->route('organization');
-        $_reqExplorerHref = ($_reqOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_reqOrgSlug]) : route('explorer')).'?tab=requests';
+        // TASK-1935 P24 — la page de suivi du tableau de bord rend cette meme fiche : elle donne le
+        // slug de l'Organization (`consume.org` l'a retire de la route) et son propre retour.
+        $_reqOrgSlug = $ficheOrgSlug ?? request()->route('organization');
+        $_reqExplorerHref = $ficheRetour['href'] ?? ($_reqOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_reqOrgSlug]) : route('explorer')).'?tab=requests';
         $_reqProfileHref = $_reqOrgSlug && Route::has('organization.profile.show') ? route('organization.profile.show', ['organization' => $_reqOrgSlug, 'user' => $request->user->profileRouteKey()]) : route('profile.show', $request->user->profileRouteKey());
         $_reqReportAction = $_reqOrgSlug && Route::has('organization.reports.request') ? route('organization.reports.request', ['organization' => $_reqOrgSlug, 'serviceRequest' => $request]) : route('reports.request', $request);
         $_reqTxStoreAction = $_reqOrgSlug && Route::has('organization.transactions.store') ? route('organization.transactions.store', ['organization' => $_reqOrgSlug]) : route('transactions.store');
         $_reqEditHref = $_reqOrgSlug && Route::has('organization.requests.edit') ? route('organization.requests.edit', ['organization' => $_reqOrgSlug, 'request' => $request]) : route('requests.edit', $request);
+        // TASK-1935 P5 — « Cloturer » : le meme geste que sur le tableau de bord.
+        $_reqCloseAction = $_reqOrgSlug && Route::has('organization.requests.destroy') ? route('organization.requests.destroy', ['organization' => $_reqOrgSlug, 'request' => $request]) : route('requests.destroy', $request);
         // TASK-1754 §4 — la conversation deja ouverte, dans la surface courante.
         $_reqConversationHref = ($echangeActif ?? null)
             ? ($_reqOrgSlug && Route::has('organization.messages.show')
@@ -24,30 +28,47 @@
         <a href="{{ $_reqExplorerHref }}" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 flex-shrink-0" aria-label="{{ __('requests.show.back') }}">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </a>
-        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('explorer.help_requests') }}</span>
-        <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-medium text-white shrink-0" style="background-color:{{ $request->category->color }}">{{ $request->category->displayName('transactions') }}</span>
+        {{-- TASK-1935 P7 (demande Cyril, 05/12) — « Entraide » : le nom de la page vers laquelle la
+             fleche ramene (l'entree du menu), plus « Demandes d'entraide ». --}}
+        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-request-topbar-title>{{ $ficheRetour['libelle'] ?? __('navigation.exchanges') }}</span>
+        {{-- TASK-1935 P11 avait mis ici les Boucles liees, a la place de la categorie en double ;
+             P16 (demande Cyril, 05/12) les descend sous le titre de la demande. --}}
     </div>
 
     <x-page-container width="7xl">
 
         <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="p-6">
-                <div class="flex items-start justify-between mb-4">
-                    <div class="flex-1">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $request->category->color }}">
-                            {{ $request->category->displayName('transactions') }}
-                        </span>
+                {{-- TASK-1935 P17 (demande Cyril, 05/12) — sur telephone, le bloc du temps a droite
+                     comprimait le titre dans une colonne etroite (« sur deux colonnes ») : il passe SOUS
+                     le titre, qui prend toute la largeur. A partir de `sm`, la disposition d'avant. --}}
+                <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-request-header>
+                    <div class="min-w-0 flex-1">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" data-request-category style="background-color:{{ $request->category->color }}">{{ $request->category->displayName('transactions') }}</span>
                         {{-- TASK-1910 C6 — la sous-categorie choisie. --}}
                         @if($request->skill)
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" data-request-skill>{{ $request->skill->name }}</span>
                         @endif
+                        {{-- TASK-1935 P24 — l'etat, que montrait l'ancienne page de suivi : « En cours » ou
+                             « Pourvue ». --}}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $request->status === 'closed' ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' }}"
+                              data-request-state="{{ $request->status }}">{{ $request->status === 'closed' ? __('dashboard.request_fulfilled') : __('dashboard.request_open') }}</span>
                         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $request->title }}</h1>
+                        {{-- TASK-1935 P16 (demande Cyril, 05/12) — les Boucles ou la demande est diffusee, avec
+                             l'icone « Boucle », SOUS le titre ; un seul endroit, telephone et ordinateur. --}}
+                        @if(! empty($bouclesLiees))
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5" data-request-loops>
+                            @foreach($bouclesLiees as $_boucle)
+                                <x-entraide.boucle-badge :boucle="$_boucle" />
+                            @endforeach
+                        </div>
+                        @endif
                     </div>
                     {{-- TASK-1754 §9.1 — le TEMPS en premier. La demande porte une
                          FOURCHETTE : on formate les deux bornes, sinon « 90–120 »
                          se lirait comme un prix negociable. --}}
-                    <div class="text-right ml-4">
-                        <p class="text-2xl font-bold text-green-600 dark:text-green-400" data-entraide-temps>
+                    <div class="sm:ml-4 sm:flex-shrink-0 sm:text-right" data-request-time>
+                        <p class="text-2xl font-bold text-green-600 dark:text-green-400 sm:whitespace-nowrap" data-entraide-temps>
                             {{ \App\Support\Entraide\TempsPartage::duree($request->budget_min, offertSiZero: false) }}{{ $request->budget_max ? ' – '.\App\Support\Entraide\TempsPartage::duree($request->budget_max, offertSiZero: false) : '+' }}
                         </p>
                         <p class="text-xs text-gray-500">
@@ -60,10 +81,17 @@
                     <img src="{{ $request->user->avatar_url }}" class="w-10 h-10 rounded-full" alt="">
                     <div>
                         <a href="{{ $_reqProfileHref }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600">{{ $request->user->fullName }}</a>
-                        <div class="flex items-center gap-3 text-xs text-gray-500">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
                             <span>{{ __('marketplace.delivery.' . $request->delivery_mode) }}</span>
                             @if($request->deadline)
                             <span>⏰ {{ __('requests.show.before', ['date' => $request->deadline->format('d/m/Y')]) }}</span>
+                            @endif
+                            {{-- TASK-1935 P10 (demande Cyril, 05/12) — QUAND la demande a ete diffusee, et quand
+                                 elle a ete modifiee pour la derniere fois si elle l'a ete depuis : qui a commente
+                                 ou propose son aide avant sait ainsi que le texte a pu changer. --}}
+                            <time datetime="{{ $request->created_at->toIso8601String() }}" data-request-published>{{ __('requests.show.published_on', ['date' => \App\Support\Entraide\DateAffichee::courte($request->created_at)]) }}</time>
+                            @if($request->edited_at)
+                            <time datetime="{{ $request->edited_at->toIso8601String() }}" data-request-edited>{{ __('requests.show.edited_on', ['date' => \App\Support\Entraide\DateAffichee::courte($request->edited_at)]) }}</time>
                             @endif
                         </div>
                     </div>
@@ -81,43 +109,16 @@
                 </div>
 
                 @if($request->attachments->isNotEmpty())
-                <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ imageOpen: false, imageUrl: null }" x-on:keydown.escape.window="imageOpen = false">
+                {{-- TASK-1935 P20 (demande Cyril, 05/12) — les memes carres que dans les commentaires :
+                     image ou fichier, 96 px, icone et couleur du type ; image et PDF s'ouvrent dans l'apercu. --}}
+                <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ apercu: null }" data-request-attachments>
                     <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ __('requests.show.attachments') }}</h3>
-                    <div class="flex flex-wrap gap-3">
+                    <div class="flex flex-wrap gap-3" data-pieces-groupe>
                         @foreach($request->attachments as $att)
-                            @if($att->isImage())
-                            <button type="button" @click="imageUrl = @js($att->url); imageOpen = true"
-                               class="group block w-24 h-24 rounded-lg overflow-hidden border border-gray-200 bg-gray-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-offset-gray-800">
-                                 <img src="{{ $att->url }}" alt="{{ $att->original_name }}" class="w-full h-full object-cover">
-                            </button>
-                            @else
-                            <a href="{{ $att->url }}" target="_blank" rel="noopener noreferrer"
-                               class="flex items-center gap-2 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg hover:border-indigo-400 transition text-sm text-gray-700 dark:text-gray-300">
-                                @if($att->iconClass() === 'pdf')
-                                    <span class="text-red-500 text-lg">📄</span>
-                                @elseif($att->iconClass() === 'word')
-                                    <span class="text-blue-500 text-lg">📝</span>
-                                @elseif($att->iconClass() === 'excel')
-                                    <span class="text-green-500 text-lg">📊</span>
-                                @endif
-                                <span class="max-w-[160px] truncate">{{ $att->original_name }}</span>
-                            </a>
-                            @endif
+                            <x-entraide.piece-jointe :url="$att->url" :nom="$att->original_name" :mime="$att->mime_type" data-request-attachment="{{ $att->id }}" />
                         @endforeach
                     </div>
-
-                    <div x-show="imageOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
-                        <div x-show="imageOpen" x-transition.opacity class="absolute inset-0 bg-black/80 backdrop-blur-sm" @click="imageOpen = false"></div>
-
-                        <div x-show="imageOpen" x-transition class="relative max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-white/10">
-                            <button type="button" @click="imageOpen = false" class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white" aria-label="{{ __('ui.close') }}">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                            <img :src="imageUrl" alt="" class="max-h-[88vh] w-full object-contain">
-                        </div>
-                    </div>
+                    <x-entraide.apercu-piece />
                 </div>
                 @endif
 
@@ -214,18 +215,99 @@
                      demande similaire » : une demande NEUVE, pre-remplie, qui
                      ne reecrit rien. L'ancienne reste le registre de ce qui
                      s'est passe. --}}
-                <div class="border-t border-gray-100 dark:border-gray-700 pt-6 flex gap-3">
+                {{-- TASK-1935 P5 (demande Cyril, 05/12) — les gestes de l'aide, SOUS les pieces jointes :
+                     « Modifier », puis les DEUX « Cloturer », de couleurs differentes.
+
+                     - « Cloturer » (vert) : la demande est pourvue.
+                     - « Cloturer : les commentaires ont suffi » (indigo) : offert des qu'une autre
+                       personne a commente. Il vivait dans le bloc des commentaires (T1934 C4.e).
+
+                     Les deux font le MEME geste (`requests.destroy` → `markFulfilled()`), confirme
+                     en deux temps sans boite de dialogue du navigateur. Des boutons, pas des liens. --}}
+                <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-6 dark:border-gray-700" data-request-owner-actions>
                     @if($request->status === 'closed')
                         <a href="{{ $_reqRelaunchHref }}" data-request-relaunch
                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold transition hover:bg-indigo-700">
                             {{ __('requests.show.relaunch') }}
                         </a>
                     @else
-                        <a href="{{ $_reqEditHref }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">{{ __('requests.show.edit') }}</a>
+                        <x-bento.btn variant="ghost" size="md" :href="$_reqEditHref" data-request-edit>{{ __('requests.show.edit') }}</x-bento.btn>
+
+                        <form method="POST" action="{{ $_reqCloseAction }}" class="flex flex-wrap items-center gap-2" x-data="{ asked: false }" data-request-close>
+                            @csrf @method('DELETE')
+                            <template x-if="!asked">
+                                <x-bento.btn variant="ok-solid" size="md" x-on:click="asked = true">{{ __('requests.show.close') }}</x-bento.btn>
+                            </template>
+                            <template x-if="asked">
+                                <span class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ __('requests.show.close_question') }}</span>
+                                    <x-bento.btn variant="ok-solid" size="md" type="submit">{{ __('requests.show.close_yes') }}</x-bento.btn>
+                                    <x-bento.btn variant="ghost" size="md" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                </span>
+                            </template>
+                        </form>
+
+                        @if($commentairesDAutrui ?? false)
+                        <form method="POST" action="{{ $_reqCloseAction }}" class="flex flex-wrap items-center gap-2" x-data="{ asked: false }" data-request-close-comments>
+                            @csrf @method('DELETE')
+                            <template x-if="!asked">
+                                <x-bento.btn variant="soft" size="md" x-on:click="asked = true">{{ __('requests.show.close_comments') }}</x-bento.btn>
+                            </template>
+                            <template x-if="asked">
+                                <span class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ __('requests.show.close_comments_question') }}</span>
+                                    <x-bento.btn variant="primary" size="md" type="submit">{{ __('requests.show.close_yes') }}</x-bento.btn>
+                                    <x-bento.btn variant="ghost" size="md" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                </span>
+                            </template>
+                        </form>
+                        @endif
                     @endif
                 </div>
                 @endif
                 @endauth
+
+                {{-- TASK-1935 P3 (demande Cyril, 05/12) — les personnes aidantes, visibles de tous.
+
+                     La meme ligne que sur le detail du tableau de bord (`x-dashboard.repondant`) :
+                     la personne, le temps, ou en est l'echange. L'aide y retrouve ses gestes
+                     (« Reprendre » une proposition declinee) ; la conversation n'est offerte qu'a
+                     ses deux participants. Ce que chacun voit est decide par le controleur. --}}
+                @if(($repondants ?? collect())->isNotEmpty())
+                <div class="mt-6 border-t border-gray-100 pt-5 dark:border-gray-700" data-request-respondents>
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ trans_choice('dashboard.helpers', $repondants->count()) }}</h3>
+                        {{-- TASK-1935 P26 — l'auteur ouvre la Messagerie restreinte aux aidants de CETTE demande. --}}
+                        @if(auth()->id() === $request->user_id)
+                        {{-- On ouvre d'abord un echange en cours, sinon le premier. --}}
+                        @php
+                            $_premiereConversation = $repondants->first(fn ($e) => in_array($e->status, ['pending', 'accepted', 'buyer_done'], true)) ?? $repondants->first();
+                        @endphp
+                        <x-bento.btn variant="soft" :href="($_reqOrgSlug && Route::has('organization.messages.show') ? route('organization.messages.show', ['organization' => $_reqOrgSlug, 'transaction' => $_premiereConversation, 'annonce' => $request->id]) : route('messages.show', ['transaction' => $_premiereConversation, 'annonce' => $request->id]))" data-request-conversations>{{ __('messages.voir_conversations') }}</x-bento.btn>
+                        @endif
+                    </div>
+                    <div class="space-y-3">
+                        @foreach($repondants as $_echange)
+                        @php
+                            $_participe = auth()->check() && in_array(auth()->id(), [$request->user_id, $_echange->seller_id], true);
+                            $_fil = $_participe
+                                ? ($_reqOrgSlug && Route::has('organization.messages.show')
+                                    ? route('organization.messages.show', ['organization' => $_reqOrgSlug, 'transaction' => $_echange])
+                                    : route('messages.show', $_echange))
+                                : null;
+                        @endphp
+                        <x-dashboard.repondant :echange="$_echange" :personne="$_echange->seller" :conversation="$_fil">
+                            @can('resume', $_echange)
+                            <form method="POST" action="{{ $_reqOrgSlug && Route::has('organization.transactions.resume') ? route('organization.transactions.resume', ['organization' => $_reqOrgSlug, 'transaction' => $_echange]) : route('transactions.resume', $_echange) }}" data-request-respondent-resume>
+                                @csrf @method('PATCH')
+                                <button type="submit" class="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700">{{ __('messages.actions.resume') }}</button>
+                            </form>
+                            @endcan
+                        </x-dashboard.repondant>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             </div>
         </div>
 

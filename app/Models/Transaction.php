@@ -216,6 +216,20 @@ class Transaction extends Model
     }
 
     /**
+     * TASK-1935 C4 — l'inverse de `scopeDirectConversation` : les VRAIES entraides (un service, une
+     * demande, ou des points en jeu). « Entraide en cours » du tableau de bord montrait aussi les
+     * simples messages prives, qui ne sont pas des entraides (8 lignes sur 9 pour un compte OFSH).
+     */
+    public function scopeNotDirectConversation($query): void
+    {
+        $query->where(function ($q) {
+            $q->whereNotNull('service_id')
+                ->orWhereNotNull('request_id')
+                ->orWhere('points_proposed', '<>', 0);
+        });
+    }
+
+    /**
      * Les transactions qui lient ces deux personnes, dans un sens ou l'autre.
      *
      * Les parentheses explicites sont une ceinture, pas une bretelle : Laravel

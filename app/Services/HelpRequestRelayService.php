@@ -42,7 +42,7 @@ class HelpRequestRelayService
      * @param  Collection<int, Loop>  $boucles
      * @return array{envoyees: Collection<int, array{boucle: Loop, message_id: string}>, en_attente: Collection<int, Loop>, echecs: Collection<int, Loop>}
      */
-    public function envoyer(ServiceRequest $demande, User $auteur, Collection $boucles): array
+    public function envoyer(ServiceRequest $demande, User $auteur, Collection $boucles, bool $sansEmail = false): array
     {
         $envoyees = collect();
         $enAttente = collect();
@@ -51,7 +51,7 @@ class HelpRequestRelayService
         foreach ($boucles as $boucle) {
             try {
                 if ($this->envoieDirectement($auteur, $boucle)) {
-                    $message = $this->loopMessages->sendServiceRequestProjection($boucle, $auteur, $demande);
+                    $message = $this->loopMessages->sendServiceRequestProjection($boucle, $auteur, $demande, $sansEmail);
                     $envoyees->push(['boucle' => $boucle, 'message_id' => (string) $message->id]);
 
                     continue;
@@ -63,6 +63,8 @@ class HelpRequestRelayService
                         'organization_id' => $boucle->organization_id,
                         'requested_by' => $auteur->id,
                         'status' => LoopHelpRequestRelay::STATUS_PENDING,
+                        // TASK-1935 P2 — la consigne « sans email » attend la validation avec le relais.
+                        'without_email' => $sansEmail,
                     ],
                 );
 
@@ -150,6 +152,7 @@ class HelpRequestRelayService
                 $verrouille->loop,
                 $verrouille->requester,
                 $verrouille->serviceRequest,
+                (bool) $verrouille->without_email,
             );
 
             $verrouille->update([

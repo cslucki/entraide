@@ -176,7 +176,7 @@ final class OrganizationDashboardMetrics
             ->map(fn (User $u) => ['kind' => 'member', 'at' => CarbonImmutable::instance($u->created_at), 'user' => $u, 'title' => $u->full_name, 'url' => null]);
 
         $requests = ServiceRequest::withoutGlobalScope(BelongsToOrganizationScope::class)->where('organization_id', $orgId)->with('user')->latest()->limit(5)->get()
-            ->map(fn (ServiceRequest $r) => ['kind' => 'request', 'at' => CarbonImmutable::instance($r->created_at), 'user' => $r->user, 'title' => (string) $r->title, 'url' => route('requests.show', $r)]);
+            ->map(fn (ServiceRequest $r) => ['kind' => 'request', 'at' => CarbonImmutable::instance($r->created_at), 'user' => $r->user, 'title' => (string) $r->title, 'url' => route('requests.show', $r->publicRouteKey())]);
 
         return $members->concat($requests)->sortByDesc('at')->take(8)->values();
     }

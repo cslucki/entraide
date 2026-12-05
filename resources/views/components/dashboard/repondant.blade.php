@@ -1,4 +1,4 @@
-@props(['echange', 'personne', 'conversation'])
+@props(['echange', 'personne', 'conversation' => null])
 {{-- TASK-1916 C2 — un repondant (aidant d'une demande, aide d'une proposition),
      le meme sur les deux pages detail du tableau de bord : la personne, le
      montant, OU EN EST l'echange, et ses gestes (`$slot`) a cote du lien vers
@@ -20,8 +20,14 @@
             </p>
         </div>
     </div>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2">
         {{ $slot }}
-        <a href="{{ $conversation }}" class="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-300">{{ __('dashboard.messages_link') }}</a>
+        {{-- TASK-1935 P3 — le lien vers la conversation n'est offert qu'a qui y participe : la page
+             publique de la demande montre cette ligne a des membres qui n'y ont pas acces. --}}
+        @if($conversation)
+        {{-- TASK-1935 P6 (demande Cyril, 05/12) — un BOUTON « Messagerie privée », plus le lien
+             « Voir la conversation ». --}}
+        <x-bento.btn variant="soft" :href="$conversation" data-respondent-conversation>{{ __('dashboard.messages_link') }}</x-bento.btn>
+        @endif
     </div>
 </div>

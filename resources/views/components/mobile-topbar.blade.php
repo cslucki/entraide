@@ -119,17 +119,21 @@
         } elseif (request()->routeIs('dashboard.requests', 'organization.dashboard.requests')) {
             $routeTitle = __('dashboard.my_requests_page_title');
         } elseif (request()->routeIs('dashboard.services.detail', 'organization.dashboard.services.detail')) {
-            $routeTitle = __('dashboard.service_proposals_title');
+            // TASK-1935 P24 — la page vers laquelle le retour ramene, comme sur ordinateur.
+            $routeTitle = __('dashboard.my_services_page_title');
         } elseif (request()->routeIs('dashboard.requests.detail', 'organization.dashboard.requests.detail')) {
-            $routeTitle = __('dashboard.help_requests_title');
+            // TASK-1935 P24 — la page vers laquelle le retour ramene, comme sur ordinateur.
+            $routeTitle = __('dashboard.my_requests_page_title');
         } elseif (request()->routeIs('services.show', 'organization.services.show')) {
-            $routeTitle = __('explorer.service_proposals');
+            // TASK-1935 P7 (suite) — « Entraide », comme pour une demande.
+            $routeTitle = __('navigation.exchanges');
         } elseif (request()->routeIs('services.create', 'organization.services.create')) {
             $routeTitle = __('marketplace.service_create_heading');
         } elseif (request()->routeIs('services.edit', 'organization.services.edit')) {
             $routeTitle = __('services.edit.heading');
         } elseif (request()->routeIs('requests.show', 'organization.requests.show')) {
-            $routeTitle = __('explorer.help_requests');
+            // TASK-1935 P7 — « Entraide », la page vers laquelle le retour ramene.
+            $routeTitle = __('navigation.exchanges');
         } elseif (request()->routeIs('requests.create', 'organization.requests.create')) {
             $routeTitle = __('navigation.make_request', ['request' => __('navigation.services')]);
         } elseif (request()->routeIs('requests.edit', 'organization.requests.edit')) {
@@ -254,6 +258,10 @@
             // Une seule fleche desormais, celle de la barre du haut, et elle
             // remonte d'UN niveau.
             $backHref = $routeUrl('messages.index', 'organization.messages.index');
+            // TASK-1935 P26 — la liste restreinte a une annonce le reste au retour.
+            if (\Illuminate\Support\Str::isUuid((string) request()->query('annonce'))) {
+                $backHref .= '?annonce='.request()->query('annonce');
+            }
         } elseif (request()->routeIs('messages.*', 'points.*', 'favorites.*', 'profile.*', 'invitations.*', 'agent-ia.*', 'organization.messages.*', 'organization.points.*', 'organization.favorites.*', 'organization.profile.*', 'organization.invitations.*', 'organization.agent-ia.*')) {
             $backHref = auth()->check() ? $routeUrl('dashboard', 'organization.dashboard') : route('home');
         } elseif (request()->routeIs('bug-reports.*', 'organization.bug-reports.*')) {

@@ -30,10 +30,7 @@
 
         <div class="flex flex-wrap gap-1.5">
             @forelse($fiche->boucles as $boucle)
-                <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200" data-entraide-boucle>
-                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
-                    {{ $boucle['prive'] ? __('explorer.completed_loop_private') : $boucle['nom'] }}
-                </span>
+                <x-entraide.boucle-badge :boucle="$boucle" />
             @empty
                 <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-entraide-boucle-aucune>{{ __('dashboard.request_audience_everyone') }}</span>
             @endforelse

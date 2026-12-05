@@ -6,6 +6,10 @@ return [
     // TASK-1703 — le sous-titre de la barre haute de la messagerie.
     'conversation_count' => '{0}Aucune conversation|{1}1 conversation|[2,*]:count conversations',
     'no_conversations' => 'Aucune conversation',
+    // TASK-1935 P26 — la Messagerie restreinte a une annonce.
+    'annonce_filtre' => 'Conversations de :',
+    'toutes_conversations' => 'Toutes',
+    'voir_conversations' => 'Voir les conversations',
     'back_to_conversations' => 'Retour aux conversations',
     'select_conversation' => 'Sélectionne une conversation',
     'direct_conversation' => 'Discussion',
@@ -105,6 +109,8 @@ return [
         // TASK-1916 C2 — plusieurs aidants par demande.
         'echange_repris' => '🔄 L’échange reprend : la proposition est de nouveau en attente.',
         'demande_pourvue' => 'La demande a été pourvue. Cet échange est donc clos — merci de ta proposition.',
+        // TASK-1935 P1
+        'demande_modifiee' => '✏️ :prenom a modifié sa demande.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     // C'est ce qui manquait le plus : la meme personne apparaissait N fois et

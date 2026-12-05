@@ -8,7 +8,7 @@ return [
     'available' => 'Disponible',
     'unavailable' => 'Indisponible',
     'availability_updated' => 'Disponibilité mise à jour.',
-        // TASK-1788 correctif 03 — « Parcours d'accueil » plutot qu'« Onboarding
+    // TASK-1788 correctif 03 — « Parcours d'accueil » plutot qu'« Onboarding
     // beta » : BouclePro est une plateforme d'entraide, pas un produit en
     // rodage. `onboarding_title` reste DEFINIE dans les deux langues bien que
     // plus personne ne l'emploie — la supprimer serait un menage de lexique,
@@ -82,7 +82,7 @@ return [
     'create_ai_profile_body' => 'Configure ton profil pour être mieux orienté par l\'IA et apparaître dans les recherches.',
     'continue' => 'Continuer',
     'configure' => 'Configurer',
-    'my_services' => 'Mes propositions d\'aide',
+    'my_services' => 'Mes propositions',
     'new' => 'Nouveau',
     'new_feminine' => 'Nouvelle',
     'edit' => 'Modifier',
@@ -97,18 +97,23 @@ return [
     'nothing_yet_body' => 'Propose une aide ou formule une demande : ton tableau de bord se remplira au fil de tes échanges.',
     'no_active_service' => 'Aucun service actif.',
     'create_service' => 'Créer un service',
-    'my_requests' => 'Mes demandes d\'aide',
+    'my_requests' => 'Mes demandes',
     'close_request' => 'Fermer',
     // TASK-1916 C2
     'service_status' => [
         'active' => 'Active',
-        'paused' => 'En pause',
+        // TASK-1935 P25 — « Désactivée » : le seul mot pour une proposition masquée.
+        'paused' => 'Désactivée',
         'deleted' => 'Supprimée',
     ],
-    'mark_fulfilled' => 'Ma demande est pourvue',
-    'no_open_request' => 'Aucune demande ouverte.',
+    // TASK-1935 C4 (demande Cyril, 05/12) : « Clôturer » remplace « Ma demande est pourvue »,
+    // qui se lisait comme une phrase et non comme un geste. Meme libelle sur la card ET la page detail.
+    'mark_fulfilled' => 'Clôturer',
+    'no_open_request' => 'Aucune demande en cours.',
     // TASK-1693 bug U — l'etat d'une demande, porte par la pastille.
-    'request_open' => 'Ouverte',
+    // TASK-1935 P4 (demande Cyril, 05/12) — « Ouverte » fait penser a une place de marche ; une
+    // demande d'entraide qui attend ou recoit de l'aide est « En cours ».
+    'request_open' => 'En cours',
     'request_in_progress' => 'Prise en charge',
     // TASK-1749 — une demande dont la prestation est terminée.
     'request_fulfilled' => 'Pourvue',
@@ -136,6 +141,33 @@ return [
     'recent_messages' => 'Messagerie',
     'view_all' => 'Voir tout',
     'no_recent_message' => 'Aucun message récent.',
+    // TASK-1935 C5 — tableau de bord « Vedette » (bento) : compteurs, boutons, parcours en une ligne.
+    'onboarding_next' => 'Prochaine étape :',
+    'onboarding_show_steps' => 'Voir les :count étapes',
+    'onboarding_hide_steps' => 'Masquer les étapes',
+    'onboarding_progress' => ':done sur :total',
+    'requests_open_count' => '{0} aucune en cours|{1} :count en cours|[2,*] :count en cours',
+    'services_active_count' => '{0} aucune active|{1} :count active|[2,*] :count actives',
+    'exchanges_count' => '{1} :count échange|[2,*] :count échanges',
+    'messages_unread_count' => '{1} :count non lu|[2,*] :count non lus',
+    'new_request' => 'Nouvelle demande',
+    'new_service' => 'Nouvelle proposition',
+    'write_message' => 'Écrire',
+    'explore_ads' => 'Explorer les annonces',
+    'all_my_requests' => '{1} Voir ma demande|[2,*] Voir mes :count demandes',
+    'all_messages' => 'Toute la messagerie',
+    'open' => 'Ouvrir',
+    'open_exchange' => 'Ouvrir l’échange',
+    'reply' => 'Répondre',
+    'relaunch' => 'Relancer',
+    'exchange_with' => 'Entraide en cours avec :name',
+    'close_question' => 'Clôturer ?',
+    'delete_question' => 'Supprimer ?',
+    // TASK-1935 P25 — désactiver / réactiver une proposition (plus de « Supprimer » côté membre).
+    'deactivate' => 'Désactiver',
+    'deactivate_question' => 'Désactiver ?',
+    'reactivate' => 'Réactiver',
+    'unread' => 'non lu',
     'points_history' => 'Mes points',
     'dashboard_shortcut' => 'Tableau de bord',
     'ai_agent' => 'Agent IA',
@@ -182,13 +214,13 @@ return [
     // Dashboard list pages
     'view_all_requests' => 'Voir toutes mes demandes',
     'view_all_services' => 'Voir toutes mes propositions',
-    'my_requests_page_title' => 'Mes demandes d\'aide',
+    'my_requests_page_title' => 'Mes demandes',
     // TASK-1885 C6 — a qui s'adresse la demande.
     // Le badge porte le NOM seul (souvent deja « Boucle … ») ; l'infobulle dit le reste.
     'request_audience_loop' => ':name',
     'request_audience_loop_title' => 'Demande posée dans la Boucle « :name »',
     'request_audience_everyone' => 'Tout le monde',
-    'my_services_page_title' => 'Mes propositions d\'aide',
+    'my_services_page_title' => 'Mes propositions',
     'service_proposals_title' => 'Propositions d\'entraide',
     'help_requests_title' => 'Demandes d\'aide',
     'detail_request_title' => 'Détail de la demande',
@@ -222,7 +254,8 @@ return [
     'back_to_services' => 'Retour à mes propositions',
     'edit_service' => 'Modifier',
     'edit_request' => 'Modifier',
-    'messages_link' => 'Voir la conversation',
+    // TASK-1935 P6 — le bouton vers le fil prive de l'echange.
+    'messages_link' => 'Messagerie privée',
 
     // TASK-1507 — tableau de bord SuperAdmin, toutes organisations confondues.
     'platform_title' => 'Tableau de bord de la plateforme',

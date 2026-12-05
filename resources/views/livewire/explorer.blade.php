@@ -268,7 +268,7 @@
                         {{-- TASK-1910 C6 — TOUTE la carte mene au detail : le lien est
                              « etire » sur la carte (pseudo-element `after:inset-0`). Le
                              profil, le favori et les tags passent au-dessus (`relative z-10`). --}}
-                        <a href="{{ $_orgSlug ? route('organization.services.show', ['organization' => $_orgSlug, 'service' => $service]) : route('services.show', $service) }}" class="block p-4 sm:p-5 flex-1 after:absolute after:inset-0 after:content-['']" data-explorer-card-link>
+                        <a href="{{ $_orgSlug ? route('organization.services.show', ['organization' => $_orgSlug, 'service' => $service->publicRouteKey()]) : route('services.show', $service->publicRouteKey()) }}" class="block p-4 sm:p-5 flex-1 after:absolute after:inset-0 after:content-['']" data-explorer-card-link>
                             <div class="flex items-center justify-between mb-3">
                                 <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $service->category->color }}">
                                     {{ $service->category->displayName('transactions') }}
@@ -386,7 +386,7 @@
                             @if($request->skill)
                             <span class="mb-2 inline-block px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded text-xs" data-explorer-request-skill>{{ $request->skill->name }}</span>
                             @endif
-                            <a href="{{ $_orgSlug ? route('organization.requests.show', ['organization' => $_orgSlug, 'request' => $request]) : route('requests.show', $request) }}"
+                            <a href="{{ $_orgSlug ? route('organization.requests.show', ['organization' => $_orgSlug, 'request' => $request->publicRouteKey()]) : route('requests.show', $request->publicRouteKey()) }}"
                                class="block after:absolute after:inset-0 after:content-['']" data-explorer-card-link>
                                 <h3 class="font-semibold text-gray-900 dark:text-gray-100 mb-1 line-clamp-1 hover:text-indigo-600">{{ $request->title }}</h3>
                             </a>

@@ -414,7 +414,7 @@
                         {{-- TASK-1910 C5 — la carte reste un lien ; le bouton « Voir les
                              echanges » vit A COTE (un lien dans un lien est invalide). --}}
                         <div class="flex flex-col rounded-xl border border-gray-200 bg-white transition hover:border-indigo-200 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-700">
-                        <a href="{{ $urlOrg('services.show', ['service' => $service]) }}" class="group block flex-1 p-4">
+                        <a href="{{ $urlOrg('services.show', ['service' => $service->publicRouteKey()]) }}" class="group block flex-1 p-4">
                             <div class="flex items-start justify-between mb-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $service->category->color }}">
                                     {{ $service->category->displayName('transactions') }}
@@ -458,7 +458,7 @@
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
                         @foreach($openRequests as $req)
-                        <a href="{{ $urlOrg('requests.show', ['request' => $req]) }}" class="group block bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md hover:border-green-200 dark:hover:border-green-700 transition">
+                        <a href="{{ $urlOrg('requests.show', ['request' => $req->publicRouteKey()]) }}" class="group block bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-md hover:border-green-200 dark:hover:border-green-700 transition">
                             <div class="flex items-start justify-between mb-2">
                                 <span class="px-2.5 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $req->category->color }}">
                                     {{ $req->category->displayName('transactions') }}
@@ -575,7 +575,7 @@
                                 @if($_avisService && $_avisService->trashed())
                                     <span>{{ $_avisAnnonce->title }} · {{ __('profile.echanges.deleted') }}</span>
                                 @else
-                                    <a href="{{ $_avisService ? $urlOrg('services.show', ['service' => $_avisService->id]) : $urlOrg('requests.show', ['request' => $_avisDemande->id]) }}"
+                                    <a href="{{ $_avisService ? $urlOrg('services.show', ['service' => $_avisService->publicRouteKey()]) : $urlOrg('requests.show', ['request' => $_avisDemande->publicRouteKey()]) }}"
                                        class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ $_avisAnnonce->title }}</a>
                                 @endif
                             </p>

@@ -5,18 +5,20 @@ use App\Http\Middleware\CheckAiProfilesEnabled;
 use App\Http\Middleware\CheckLoopsEnabled;
 use App\Http\Middleware\ConsumeOrgParams;
 use App\Http\Middleware\EnsureInvitationPasswordIsSet;
-use App\Http\Middleware\RequireApprovedAccount;
-use App\Http\Middleware\RequireVerifiedEmail;
-use App\Http\Middleware\EnsureProfileComplete;
-use App\Http\Middleware\EnsureScenarioPersonaContextIsValid;
 use App\Http\Middleware\EnsureOrganizationMember;
 use App\Http\Middleware\EnsureOrganizationMemberExplained;
+use App\Http\Middleware\EnsureProfileComplete;
+use App\Http\Middleware\EnsureScenarioPersonaContextIsValid;
 use App\Http\Middleware\EnsureUserIsNotBanned;
-use App\Http\Middleware\ResolveApiOrganization;
+use App\Http\Middleware\InjectImpersonationBanner;
 use App\Http\Middleware\OrganizationMaintenance;
+use App\Http\Middleware\RequireApprovedAccount;
+use App\Http\Middleware\RequireVerifiedEmail;
+use App\Http\Middleware\ResolveApiOrganization;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\ResolveUrlOrganization;
 use App\Http\Middleware\SetLocale;
+use App\Support\Pwa\PwaInstallContext;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -74,7 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // y rendrait null et l'exemption porterait sur une chaine vide — en
         // silence.
         $middleware->encryptCookies(except: [
-            \App\Support\Pwa\PwaInstallContext::COOKIE_RENONCEMENT,
+            PwaInstallContext::COOKIE_RENONCEMENT,
         ]);
 
         // TASK-1602 — un parcours commence DANS une Organization y reste.
@@ -213,7 +215,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // viser la classe placait cette garde APRES (mesure : elle atterrissait
         // en 15e position, le contrat etant en 5e).
         $middleware->prependToPriorityList(
-            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            AuthenticatesRequests::class,
             OrganizationMaintenance::class,
         );
         // TASK-145: Reorder web group so ResolveUrlOrganization runs BEFORE
@@ -223,6 +225,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // blocked every query with whereRaw('0=1'), causing 404 on model-bound
         // routes like /services/{service}/edit.
         $middleware->group('web', [
+            // TASK-1935 correctif 2 — le bandeau « Connecté sous » sur TOUTES les pages
+            // HTML tant que la session est en mode admin. PREMIER du groupe, donc le plus
+            // externe : il voit aussi les reponses d'erreur produites par un middleware
+            // plus profond (un 404 de liaison de modele, un 403…), qu'un middleware place
+            // en fin de groupe ne verrait jamais. Il ne fait que regarder la reponse finale.
+            InjectImpersonationBanner::class,
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
             StartSession::class,

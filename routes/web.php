@@ -138,7 +138,6 @@ use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyceliumController;
 use App\Http\Controllers\NewsletterSubscriptionController;
-use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\NotificationDeviceController;
 use App\Http\Controllers\NotificationPreferenceController;
@@ -150,6 +149,7 @@ use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PointController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileExchangesController;
+use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
@@ -479,9 +479,9 @@ Route::get('/open-source/github', [OpenSourceController::class, 'github'])->name
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/requests', [DashboardController::class, 'requests'])->name('dashboard.requests');
-    Route::get('/dashboard/requests/{serviceRequest}', [DashboardController::class, 'requestDetail'])->name('dashboard.requests.detail')->whereUuid('serviceRequest');
+    Route::get('/dashboard/requests/{serviceRequest}', [DashboardController::class, 'requestDetail'])->name('dashboard.requests.detail');
     Route::get('/dashboard/services', [DashboardController::class, 'services'])->name('dashboard.services');
-    Route::get('/dashboard/services/{service}', [DashboardController::class, 'serviceDetail'])->name('dashboard.services.detail')->whereUuid('service');
+    Route::get('/dashboard/services/{service}', [DashboardController::class, 'serviceDetail'])->name('dashboard.services.detail');
     Route::get('/flux', OrganizationFeed::class)->name('flux');
     Route::get('/flux/creer', CreateFeedPost::class)->middleware('profile.complete')->name('flux.create');
     Route::get('/flux/mes-annonces', MyFeedPosts::class)->name('flux.my');
@@ -501,6 +501,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
     Route::put('/services/{service}', [ServiceController::class, 'update'])->name('services.update');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+    // TASK-1935 P25 — desactiver / reactiver sa proposition (active <-> paused).
+    Route::patch('/services/{service}/statut', [ServiceController::class, 'changerStatut'])->name('services.status');
 
     // Requests (demandes)
     Route::middleware('profile.complete')->group(function () {
@@ -803,7 +805,9 @@ Route::middleware('auth')->group(function () {
 // Le commentaire « Public ... used by Explorer » qui les couvrait ne suffisait
 // pas : l'Explorer lui-meme est member-only depuis TASK-1479, et « Public »
 // designe le tenant resolu, pas le lecteur autorise (docs/05, « Public != global »).
-Route::get('/services/{service}', [ServiceController::class, 'show'])->middleware(['auth', 'organization.member'])->name('services.show')->whereUuid('service');
+// TASK-1935 P12 — plus de `whereUuid` : le segment est l'identifiant OU le slug de l'annonce
+// (`AnnonceSlug`). `/services/create` et `/requests/create` sont declarees plus haut : elles priment.
+Route::get('/services/{service}', [ServiceController::class, 'show'])->middleware(['auth', 'organization.member'])->name('services.show');
 Route::get('/requests/{request}', [RequestController::class, 'show'])->middleware(['auth', 'organization.member'])->name('requests.show');
 // TASK-1479 (P0 privacy, extension arbitree par MASTER) — « profil public »
 // veut dire visible des AUTRES MEMBRES de l'Organization, pas ouvert au Web
@@ -847,6 +851,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Users
     Route::get('/users', [AdminController::class, 'users'])->name('users');
+    // TASK-1935 correctif 3 — avant toute route `/users/{user}` : `export` n'est pas un identifiant.
+    Route::get('/users/export', [AdminController::class, 'exportUsers'])->name('users.export');
     Route::get('/users/create', [AdminController::class, 'createUser'])->name('users.create');
     Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
     Route::get('/users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
@@ -1982,9 +1988,9 @@ Route::prefix('/org/{organization}')
                 ->group(function () {
                     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
                     Route::get('/dashboard/requests', [DashboardController::class, 'requests'])->name('dashboard.requests');
-                    Route::get('/dashboard/requests/{serviceRequest}', [DashboardController::class, 'requestDetail'])->name('dashboard.requests.detail')->middleware('consume.org')->whereUuid('serviceRequest');
+                    Route::get('/dashboard/requests/{serviceRequest}', [DashboardController::class, 'requestDetail'])->name('dashboard.requests.detail')->middleware('consume.org');
                     Route::get('/dashboard/services', [DashboardController::class, 'services'])->name('dashboard.services');
-                    Route::get('/dashboard/services/{service}', [DashboardController::class, 'serviceDetail'])->name('dashboard.services.detail')->middleware('consume.org')->whereUuid('service');
+                    Route::get('/dashboard/services/{service}', [DashboardController::class, 'serviceDetail'])->name('dashboard.services.detail')->middleware('consume.org');
                 });
             Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -1997,6 +2003,7 @@ Route::prefix('/org/{organization}')
             Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])->middleware('consume.org')->name('services.edit');
             Route::put('/services/{service}', [ServiceController::class, 'update'])->middleware('consume.org')->name('services.update');
             Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->middleware('consume.org')->name('services.destroy');
+            Route::patch('/services/{service}/statut', [ServiceController::class, 'changerStatut'])->middleware('consume.org')->name('services.status');
 
             Route::middleware('profile.complete')->group(function () {
                 Route::get('/requests/create', [RequestController::class, 'create'])->name('requests.create');
@@ -2421,8 +2428,9 @@ Route::prefix('/org/{organization}')
         // un membre de l'Organization B obtenait 200 sur la fiche d'un Service de
         // l'Organization A. Les deux gardes sont necessaires et un sabotage le
         // prouve : `auth` seul laisserait ce cross-tenant AUTHENTIFIE ouvert.
-        Route::get('/services/{service}', [ServiceController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('services.show')->whereUuid('service');
-        Route::get('/requests/{request}', [RequestController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('requests.show')->whereUuid('request');
+        // TASK-1935 P12 — identifiant OU slug (`AnnonceSlug`) : plus de `whereUuid`.
+        Route::get('/services/{service}', [ServiceController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('services.show');
+        Route::get('/requests/{request}', [RequestController::class, 'orgShow'])->middleware(['auth', 'organization.member'])->name('requests.show');
         // TASK-1693 bug Z — le segment accepte un SLUG ou un identifiant.
         //
         // `whereUuid('user')` faisait rendre 404 a « marie-dupont » AVANT meme

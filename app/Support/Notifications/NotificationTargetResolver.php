@@ -575,8 +575,8 @@ class NotificationTargetResolver
         $parametre = $annonce instanceof Service ? 'service' : 'request';
 
         $url = $organization !== null && Route::has($scopee)
-            ? route($scopee, ['organization' => $organization->slug, $parametre => $annonce->getKey()])
-            : route($nue, [$parametre => $annonce->getKey()]);
+            ? route($scopee, ['organization' => $organization->slug, $parametre => $annonce->publicRouteKey()])
+            : route($nue, [$parametre => $annonce->publicRouteKey()]);
 
         // L'ancre vise LE commentaire, pas la section : le CDC §7 demande « un
         // lien d'ancrage vers le commentaire concerne ».

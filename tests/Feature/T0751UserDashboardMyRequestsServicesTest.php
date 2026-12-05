@@ -47,10 +47,13 @@ class T0751UserDashboardMyRequestsServicesTest extends TestCase
             'status' => 'open',
         ]);
 
+        // TASK-1935 C5 — le tableau de bord « Vedette » nomme ce bouton d'apres ce qu'il ouvre
+        // (« Voir ma demande », « Voir mes 3 demandes ») : plus de « Voir tout » generique.
         $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('Voir tout');
+            ->assertSee('data-dashboard-all', false)
+            ->assertSee(trans_choice('dashboard.all_my_requests', 1, ['count' => 1]));
     }
 
     public function test_dashboard_does_not_show_raw_placeholder_mes_services(): void

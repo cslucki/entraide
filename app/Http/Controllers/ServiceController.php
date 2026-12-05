@@ -9,7 +9,6 @@ use App\Models\Service;
 use App\Models\ServiceImage;
 use App\Models\Skill;
 use App\Models\Tag;
-use App\Models\Transaction;
 use App\Services\Ai\AiScenarioFactory;
 use App\Services\Ai\Exceptions\SupervisionException;
 use App\Services\Ai\SupervisionEconomicScope;
@@ -18,7 +17,9 @@ use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Ai\OrganizationAiSocle;
+use App\Support\Entraide\AnnonceSlug;
 use App\Support\Entraide\Atelier;
+use App\Support\Entraide\FicheAnnonce;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Images\ImageVariantService;
@@ -28,17 +29,23 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\View as ViewFacade;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Intervention\Image\Laravel\Facades\Image;
 
 class ServiceController extends Controller
 {
-    public function show(Service $service): View|RedirectResponse
+    /**
+     * TASK-1935 P12 — `$service` est le SEGMENT de l'adresse : l'identifiant de la proposition, ou
+     * son slug dans l'Organization courante (`AnnonceSlug`, meme mecanisme que les demandes).
+     */
+    public function show(string $service): View|RedirectResponse
     {
         $organization = currentOrganization();
-        if (! $organization || $service->organization_id !== $organization->id) {
+        $segment = $service;
+        $service = AnnonceSlug::resoudre(Service::class, $segment, $organization?->id);
+
+        if (! $organization || ! $service instanceof Service) {
             abort(404);
         }
 
@@ -53,45 +60,15 @@ class ServiceController extends Controller
             abort(404);
         }
 
-        $isFavorited = auth()->check() && auth()->user()->hasFavorited($service->id);
-        $isPaused = $service->status === 'paused';
+        if ($canonique = AnnonceSlug::redirectionCanonique($service, $segment, 'service')) {
+            return $canonique;
+        }
 
-        $ogTitle = $service->title;
-        $ogDescription = Str::limit(strip_tags(Str::markdown($service->description, ['html_input' => 'strip', 'allow_unsafe_links' => false])), 160);
-        $ogImage = $service->images->first()
-            ? $service->images->first()->url
-            : null;
-        $jsonLd = json_encode([
-            '@context' => 'https://schema.org',
-            '@type' => 'Service',
-            'name' => $service->title,
-            'description' => Str::limit(strip_tags(Str::markdown($service->description, ['html_input' => 'strip', 'allow_unsafe_links' => false])), 160),
-            'provider' => [
-                '@type' => 'Person',
-                'name' => $service->user->publicDisplayName(),
-                'url' => route('profile.show', $service->user->profileRouteKey()),
-            ],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        ViewFacade::share('ogTitle', $ogTitle);
-        ViewFacade::share('ogDescription', $ogDescription);
-        ViewFacade::share('ogImage', $ogImage);
-        ViewFacade::share('jsonLd', $jsonLd);
-
-        // TASK-1754 (§4.2a) — la vue SAIT qu'un echange est deja en cours.
-        //
-        // Sans cela, la page rendait TOUJOURS le formulaire « Demander cette
-        // aide », le POST partait, et la garde serveur renvoyait un toast rouge
-        // sans aucun chemin vers la conversation existante. Reproduit en recette
-        // le 04/11 : un cul-de-sac.
-        $echangeActif = auth()->check()
-            ? Transaction::echangeActif(auth()->id(), $service->id, null)
-            : null;
-
-        return view('services.show', compact('service', 'isFavorited', 'isPaused', 'ogTitle', 'ogDescription', 'ogImage', 'jsonLd', 'echangeActif'));
+        // TASK-1935 P24 — les donnees de la fiche, communes a la page de suivi du tableau de bord.
+        return view('services.show', FicheAnnonce::proposition($service));
     }
 
-    public function orgShow(string $org, Service $service): View|RedirectResponse
+    public function orgShow(string $org, string $service): View|RedirectResponse
     {
         return $this->show($service);
     }
@@ -368,6 +345,9 @@ class ServiceController extends Controller
             'status' => 'active',
         ]);
 
+        // TASK-1935 P12 — l'adresse lisible de la proposition, fixee a la creation.
+        AnnonceSlug::attribuer($service);
+
         // TASK-1752 — le Flux apprend la publication.
         //
         // `rescue()` : l'objet EST cree a ce stade. Le geste metier ne doit
@@ -584,6 +564,32 @@ class ServiceController extends Controller
         }
 
         return redirect()->route('dashboard')->with('success', __('services.notification.updated'));
+    }
+
+    /**
+     * TASK-1935 P25 (demande Cyril, 05/12) — « Desactiver » remplace « Supprimer » cote membre : la
+     * proposition passe en `paused` (masquee aux autres, visible de son auteur) et se reactive. Memes
+     * gardes que « Modifier » (Organization, `update`). Un echange en cours ne bloque pas : desactiver
+     * masque la proposition sans toucher a l'echange (decision Cyril). Le statut voulu est ENVOYE (pas
+     * une bascule) : un double clic ne la remet pas dans l'autre etat.
+     */
+    public function changerStatut(Request $request, Service $service): RedirectResponse
+    {
+        $organization = currentOrganization();
+        if (! $organization || $service->organization_id !== $organization->id) {
+            abort(404);
+        }
+
+        $this->authorize('update', $service);
+
+        if (! in_array($service->status, ['active', 'paused'], true)) {
+            abort(404);
+        }
+
+        $statut = $request->validate(['status' => 'required|in:active,paused'])['status'];
+        $service->update(['status' => $statut]);
+
+        return redirect()->back()->with('success', __($statut === 'paused' ? 'services.notification.deactivated' : 'services.notification.reactivated'));
     }
 
     public function destroy(Service $service): RedirectResponse

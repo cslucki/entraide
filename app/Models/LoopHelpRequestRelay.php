@@ -33,12 +33,15 @@ class LoopHelpRequestRelay extends Model
         'decided_by',
         'decided_at',
         'loop_message_id',
+        // TASK-1935 P2 — relais demande a la MODIFICATION : diffuse sans email.
+        'without_email',
     ];
 
     protected function casts(): array
     {
         return [
             'decided_at' => 'datetime',
+            'without_email' => 'boolean',
         ];
     }
 
