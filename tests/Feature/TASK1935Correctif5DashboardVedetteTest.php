@@ -133,11 +133,15 @@ class TASK1935Correctif5DashboardVedetteTest extends TestCase
             if (str_contains($lien, 'border-purple-')) {
                 continue;
             }
+            // TASK-1935 P25 — le titre d'une proposition est un lien vers sa fiche, à la demande de Cyril.
+            if (str_contains($lien, 'data-dashboard-service-open')) {
+                continue;
+            }
             $this->assertStringContainsString('data-bento-btn=', $lien, 'un lien simple subsiste : '.$lien);
         }
 
-        // Et chaque geste a son bouton.
-        foreach (['Nouvelle demande', 'Nouvelle proposition', 'Écrire', 'Explorer les annonces', 'Ouvrir l’échange', 'Répondre', 'Relancer', 'Modifier', 'Supprimer', 'Clôturer'] as $libelle) {
+        // Et chaque geste a son bouton (P25 : « Désactiver » remplace « Supprimer »).
+        foreach (['Nouvelle demande', 'Nouvelle proposition', 'Écrire', 'Explorer les annonces', 'Ouvrir l’échange', 'Répondre', 'Relancer', 'Modifier', 'Désactiver', 'Clôturer'] as $libelle) {
             $this->assertMatchesRegularExpression('/data-bento-btn="[a-z-]+">\s*(?:<svg[^>]*>.*?<\/svg>\s*)?'.preg_quote(e($libelle), '/').'\s*<\/(?:a|button)>/s', $html, $libelle);
         }
     }

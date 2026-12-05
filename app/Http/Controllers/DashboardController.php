@@ -351,7 +351,9 @@ class DashboardController extends Controller
         $segment = $serviceRequest;
         $serviceRequest = AnnonceSlug::resoudre(ServiceRequest::class, $segment, $organization?->id);
 
-        if (! $organization || ! $serviceRequest instanceof ServiceRequest) {
+        // Garde de RESSOURCE (TASK1483) : l'annonce appartient a l'Organization visitee. `resoudre()` la borne
+        // deja ; la garde reste ecrite ici, en double, pour qu'un changement de resolution ne l'efface pas.
+        if (! $organization || ! $serviceRequest instanceof ServiceRequest || $serviceRequest->organization_id !== $organization->id) {
             abort(404);
         }
 
@@ -406,7 +408,9 @@ class DashboardController extends Controller
         $segment = $service;
         $service = AnnonceSlug::resoudre(Service::class, $segment, $organization?->id);
 
-        if (! $organization || ! $service instanceof Service) {
+        // Garde de RESSOURCE (TASK1483) : l'annonce appartient a l'Organization visitee. `resoudre()` la borne
+        // deja ; la garde reste ecrite ici, en double, pour qu'un changement de resolution ne l'efface pas.
+        if (! $organization || ! $service instanceof Service || $service->organization_id !== $organization->id) {
             abort(404);
         }
 
