@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\EntraideComments;
 use App\Models\Category;
+use App\Models\EntraideComment;
 use App\Models\Organization;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Entraide\DateAffichee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -60,5 +65,25 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         // Ordinateur ET téléphone (barre mobile du gabarit) : plus de « Demandes d'entraide ».
         $this->assertStringNotContainsString('Demandes d&#039;entraide', $html);
         $this->assertStringNotContainsString("Demandes d'entraide", $html);
+    }
+
+    /** P8 — un commentaire porte sa date et son heure (de Paris), pas « il y a 2 semaines ». */
+    public function test_p8_un_commentaire_affiche_sa_date_et_son_heure(): void
+    {
+        $commentaire = EntraideComment::create([
+            'organization_id' => $this->org->id, 'commentable_type' => $this->demande->getMorphClass(), 'commentable_id' => $this->demande->getKey(),
+            'user_id' => $this->visiteur->id, 'content' => 'Une suggestion.', 'is_approved' => true,
+        ]);
+        // 23 novembre 2026, 15:45 UTC = 16:45 à Paris (heure d'hiver).
+        $commentaire->forceFill(['created_at' => Carbon::parse('2026-11-23 15:45:00', 'UTC')])->saveQuietly();
+
+        Livewire::actingAs($this->aide)->test(EntraideComments::class, ['annonce' => $this->demande])
+            ->assertSee('23/11/26 à 16:45')
+            ->assertDontSee('il y a');
+
+        // En été le décalage est de deux heures, et l'anglais a son format.
+        $this->assertSame('14/07/26 à 10:05', DateAffichee::courte(Carbon::parse('2026-07-14 08:05:00', 'UTC')));
+        app()->setLocale('en');
+        $this->assertSame('11/23/26 at 4:45 PM', DateAffichee::courte(Carbon::parse('2026-11-23 15:45:00', 'UTC')));
     }
 }

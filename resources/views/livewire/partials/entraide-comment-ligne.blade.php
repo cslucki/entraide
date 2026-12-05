@@ -26,7 +26,8 @@
                     {{ $commentaire->user?->publicDisplayName() ?? __('profile.deactivated_user') }}
                 </x-user-profile-link>
                 <time datetime="{{ $commentaire->created_at->toIso8601String() }}" class="text-xs text-gray-400">
-                    · {{ $commentaire->created_at->diffForHumans() }}
+                    {{-- TASK-1935 P8 — « 23/11/26 à 16:45 », plus « il y a 2 semaines ». --}}
+                    · {{ \App\Support\Entraide\DateAffichee::courte($commentaire->created_at) }}
                 </time>
                 @if($commentaire->edited_at)
                 <span class="text-xs italic text-gray-400" data-entraide-comment-edited>· {{ __('entraide.commentaires.modifie') }}</span>

@@ -76,6 +76,9 @@ return [
     ],
 
     // TASK-1786 — "Comments and suggestions" under a mutual aid listing.
+    // TASK-1935 P8 — PHP date() syntax: “11/23/26 at 4:45 PM”.
+    'date_courte' => 'm/d/y \\a\\t g:i A',
+
     'commentaires' => [
         'titre' => 'Comments and suggestions',
         'invite_proposition' => 'Do you have a suggestion or a question to improve this mutual aid offer? Share it with its author.',

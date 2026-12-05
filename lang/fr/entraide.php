@@ -86,6 +86,10 @@ return [
     // Le lexique suit la regle du fichier : des personnes qui s'entraident, et
     // le mot « transaction » banni de l'interface membre. Un commentaire
     // n'engage rien, et les textes le disent plutot que de le supposer.
+    // TASK-1935 P8 — format de date de l'entraide (`DateAffichee::courte()`), syntaxe de date() PHP :
+    // « 23/11/26 à 16:45 ».
+    'date_courte' => 'd/m/y à H:i',
+
     'commentaires' => [
         'titre' => 'Commentaires et suggestions',
 
