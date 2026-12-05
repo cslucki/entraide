@@ -138,7 +138,6 @@ use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyceliumController;
 use App\Http\Controllers\NewsletterSubscriptionController;
-use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\NotificationDeviceController;
 use App\Http\Controllers\NotificationPreferenceController;
@@ -150,6 +149,7 @@ use App\Http\Controllers\OrganizationRequestController;
 use App\Http\Controllers\PointController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileExchangesController;
+use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
@@ -847,6 +847,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     // Users
     Route::get('/users', [AdminController::class, 'users'])->name('users');
+    // TASK-1935 correctif 3 — avant toute route `/users/{user}` : `export` n'est pas un identifiant.
+    Route::get('/users/export', [AdminController::class, 'exportUsers'])->name('users.export');
     Route::get('/users/create', [AdminController::class, 'createUser'])->name('users.create');
     Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
     Route::get('/users/{user}/edit', [AdminController::class, 'editUser'])->name('users.edit');
