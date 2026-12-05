@@ -6,6 +6,10 @@ return [
     // TASK-1703 — le sous-titre de la barre haute de la messagerie.
     'conversation_count' => '{0}Aucune conversation|{1}1 conversation|[2,*]:count conversations',
     'no_conversations' => 'Aucune conversation',
+    // TASK-1935 P26 — la Messagerie restreinte a une annonce.
+    'annonce_filtre' => 'Conversations de :',
+    'toutes_conversations' => 'Toutes',
+    'voir_conversations' => 'Voir les conversations',
     'back_to_conversations' => 'Retour aux conversations',
     'select_conversation' => 'Sélectionne une conversation',
     'direct_conversation' => 'Discussion',

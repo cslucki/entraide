@@ -275,7 +275,17 @@
                      ses deux participants. Ce que chacun voit est decide par le controleur. --}}
                 @if(($repondants ?? collect())->isNotEmpty())
                 <div class="mt-6 border-t border-gray-100 pt-5 dark:border-gray-700" data-request-respondents>
-                    <h3 class="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">{{ trans_choice('dashboard.helpers', $repondants->count()) }}</h3>
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300">{{ trans_choice('dashboard.helpers', $repondants->count()) }}</h3>
+                        {{-- TASK-1935 P26 — l'auteur ouvre la Messagerie restreinte aux aidants de CETTE demande. --}}
+                        @if(auth()->id() === $request->user_id)
+                        {{-- On ouvre d'abord un echange en cours, sinon le premier. --}}
+                        @php
+                            $_premiereConversation = $repondants->first(fn ($e) => in_array($e->status, ['pending', 'accepted', 'buyer_done'], true)) ?? $repondants->first();
+                        @endphp
+                        <x-bento.btn variant="soft" :href="($_reqOrgSlug && Route::has('organization.messages.show') ? route('organization.messages.show', ['organization' => $_reqOrgSlug, 'transaction' => $_premiereConversation, 'annonce' => $request->id]) : route('messages.show', ['transaction' => $_premiereConversation, 'annonce' => $request->id]))" data-request-conversations>{{ __('messages.voir_conversations') }}</x-bento.btn>
+                        @endif
+                    </div>
                     <div class="space-y-3">
                         @foreach($repondants as $_echange)
                         @php

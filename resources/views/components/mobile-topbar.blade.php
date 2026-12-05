@@ -258,6 +258,10 @@
             // Une seule fleche desormais, celle de la barre du haut, et elle
             // remonte d'UN niveau.
             $backHref = $routeUrl('messages.index', 'organization.messages.index');
+            // TASK-1935 P26 — la liste restreinte a une annonce le reste au retour.
+            if (\Illuminate\Support\Str::isUuid((string) request()->query('annonce'))) {
+                $backHref .= '?annonce='.request()->query('annonce');
+            }
         } elseif (request()->routeIs('messages.*', 'points.*', 'favorites.*', 'profile.*', 'invitations.*', 'agent-ia.*', 'organization.messages.*', 'organization.points.*', 'organization.favorites.*', 'organization.profile.*', 'organization.invitations.*', 'organization.agent-ia.*')) {
             $backHref = auth()->check() ? $routeUrl('dashboard', 'organization.dashboard') : route('home');
         } elseif (request()->routeIs('bug-reports.*', 'organization.bug-reports.*')) {
