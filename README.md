@@ -39,13 +39,15 @@ Full product documentation is not yet published here.
 
 After running `php artisan migrate --seed`, the following demo accounts are available for local development:
 
-| Email | Name | Organization | Role | Password |
-|-------|------|-------------|------|----------|
-| `admin@bouclepro.test` | Demo Admin | Main | Super Admin | `password` |
-| `main.member1@bouclepro.test` | Demo Main Member 1 | Main | Member | `password` |
-| `main.member2@bouclepro.test` | Demo Main Member 2 | Main | Member | `password` |
-| `launchpals.member1@bouclepro.test` | Demo LaunchPals Member 1 | LaunchPals | Admin | `password` |
-| `launchpals.member2@bouclepro.test` | Demo LaunchPals Member 2 | LaunchPals | Member | `password` |
+| Email | First name | Last name | Organization | Role | Password |
+|-------|------------|-----------|--------------|------|----------|
+| `admin@bouclepro.test` | Demo1 | Admin | Main | Super Admin | `password` |
+| `main.member1@bouclepro.test` | Demo Main | Member 1 | Main | Member | `password` |
+| `main.member2@bouclepro.test` | Demo Main | Member 2 | Main | Member | `password` |
+| `launchpals.member1@bouclepro.test` | Demo LaunchPals | Member 1 | LaunchPals | Admin | `password` |
+| `launchpals.member2@bouclepro.test` | Demo LaunchPals | Member 2 | LaunchPals | Member | `password` |
+
+Each account also gets a fictitious profile (slogan, presentation, website, LinkedIn page, phone, city, country, preferred language, profile URL) and an avatar showing its initials (`public/demo/AD.gif`, `D1.gif`, `D2.gif` blue for Main; `L1.gif`, `L2.gif` red for LaunchPals). Main users: France / French; LaunchPals users: USA / English. `UserSeeder` re-applies the identity and profile on every run, even on an account that already exists (the PROD twin carries them already).
 Local Apache server (as an example for testing) : https://test.laravel 
 
 ### Organizations
