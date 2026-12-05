@@ -85,6 +85,8 @@ return [
         'telecharger_nom' => 'Download :nom',
         'onglet' => 'Open in a tab',
         'telecharger' => 'Download',
+        'precedente' => 'Previous image',
+        'suivante' => 'Next image',
     ],
 
     'commentaires' => [

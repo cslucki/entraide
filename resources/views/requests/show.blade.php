@@ -109,7 +109,7 @@
                      image ou fichier, 96 px, icone et couleur du type ; image et PDF s'ouvrent dans l'apercu. --}}
                 <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ apercu: null }" data-request-attachments>
                     <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ __('requests.show.attachments') }}</h3>
-                    <div class="flex flex-wrap gap-3">
+                    <div class="flex flex-wrap gap-3" data-pieces-groupe>
                         @foreach($request->attachments as $att)
                             <x-entraide.piece-jointe :url="$att->url" :nom="$att->original_name" :mime="$att->mime_type" data-request-attachment="{{ $att->id }}" />
                         @endforeach

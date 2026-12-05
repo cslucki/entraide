@@ -7,6 +7,9 @@
      - Excel (vert), Word (bleu), autre (ardoise) : la feuille a sa couleur ; un clic la telecharge
        (un navigateur ne sait pas les afficher).
 
+     P22 — un clic sur une image emporte TOUTES les images du groupe (`data-pieces-groupe` : les
+     fichiers d'un commentaire, ou les pieces jointes de la demande) : l'apercu les fait defiler.
+
      L'apercu lit `apercu` dans le `x-data` qui englobe la tuile : chaque bloc (fil de commentaires,
      pieces jointes de la demande) porte le sien, et son `x-entraide.apercu-piece`. --}}
 @php
@@ -31,8 +34,8 @@
 @endphp
 @if($ouvreLApercu)
 <button type="button" {{ $attributes->merge(['class' => $classeTuile]) }}
-        x-on:click="apercu = { genre: @js($genre), url: @js($url), nom: @js($nom) }"
-        title="{{ $nom }}" aria-label="{{ $libelle }}" data-piece-genre="{{ $genre }}">
+        x-on:click="const images = @js($genre) === 'image' ? [...($el.closest('[data-pieces-groupe]') ?? $el.parentElement).querySelectorAll('[data-piece-genre=image]')].map((t) => ({ genre: 'image', url: t.dataset.pieceUrl, nom: t.dataset.pieceNom })) : []; apercu = { genre: @js($genre), url: @js($url), nom: @js($nom), images, index: Math.max(0, images.findIndex((i) => i.url === @js($url))) }"
+        title="{{ $nom }}" aria-label="{{ $libelle }}" data-piece-genre="{{ $genre }}" data-piece-url="{{ $url }}" data-piece-nom="{{ $nom }}">
 @else
 <a href="{{ $url }}" download="{{ $nom }}" {{ $attributes->merge(['class' => $classeTuile]) }}
    title="{{ $nom }}" aria-label="{{ $libelle }}" data-piece-genre="{{ $genre }}">

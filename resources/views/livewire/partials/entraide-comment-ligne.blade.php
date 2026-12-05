@@ -108,7 +108,7 @@
                  fichier (icone et couleur du type) ; image et PDF s'ouvrent dans l'apercu du fil.
                  Pendant sa modification, le formulaire les montre (avec « × ») : pas deux fois (P15). --}}
             @if($commentaire->files->isNotEmpty() && ($modifierId ?? null) !== (string) $commentaire->id)
-            <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
+            <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files data-pieces-groupe>
                 @foreach($commentaire->files as $fichier)
                     <x-entraide.piece-jointe :url="$fichier->url()" :nom="$fichier->original_name" :mime="$fichier->mime_type"
                         data-entraide-comment-file="{{ $fichier->id }}" />

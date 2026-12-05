@@ -99,6 +99,9 @@ return [
         'telecharger_nom' => 'Télécharger :nom',
         'onglet' => 'Ouvrir dans un onglet',
         'telecharger' => 'Télécharger',
+        // TASK-1935 P22 — le diaporama de l'aperçu.
+        'precedente' => 'Image précédente',
+        'suivante' => 'Image suivante',
     ],
 
     'commentaires' => [

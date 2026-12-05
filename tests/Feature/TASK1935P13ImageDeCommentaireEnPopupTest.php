@@ -51,9 +51,9 @@ class TASK1935P13ImageDeCommentaireEnPopupTest extends TestCase
         $html = Livewire::actingAs($auteur)->test(EntraideComments::class, ['annonce' => $demande])->html();
 
         // P13 puis P20 — l'image : une tuile-bouton qui ouvre l'aperçu, plus un lien vers un autre onglet.
-        $this->assertMatchesRegularExpression('/<button type="button" class="[^"]*h-24 w-24[^"]*" data-entraide-comment-file="'.$image->id.'"\s+x-on:click="apercu = \{ genre: [^"]*image[^"]*photo\.png/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" class="[^"]*h-24 w-24[^"]*" data-entraide-comment-file="'.$image->id.'"\s+x-on:click="const images = [^"]*apercu = \{ genre: [^"]*image[^"]*photo\.png/', $html);
         // P20 — le PDF s'ouvre lui aussi dans l'aperçu (dans le navigateur).
-        $this->assertMatchesRegularExpression('/<button type="button" class="[^"]*h-24 w-24[^"]*" data-entraide-comment-file="'.$pdf->id.'"\s+x-on:click="apercu = \{ genre: [^"]*pdf[^"]*devis\.pdf/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" class="[^"]*h-24 w-24[^"]*" data-entraide-comment-file="'.$pdf->id.'"\s+x-on:click="const images = [^"]*apercu = \{ genre: [^"]*pdf[^"]*devis\.pdf/', $html);
         // P20 — un Excel se télécharge, sur la même tuile de 96 px, avec son type affiché.
         $this->assertMatchesRegularExpression('/<a href="[^"]*liste\.xlsx" download="liste\.xlsx" class="[^"]*h-24 w-24[^"]*" data-entraide-comment-file="'.$excel->id.'"/', $html);
         $this->assertStringContainsString('bg-emerald-700">XLSX</span>', $html);
@@ -64,6 +64,16 @@ class TASK1935P13ImageDeCommentaireEnPopupTest extends TestCase
         $this->assertStringContainsString('x-data="{ apercu: null }"', $html);
         $this->assertMatchesRegularExpression('/<template x-if="apercu\?\.genre === \'pdf\'">\s*<iframe/', $html);
         $this->assertStringNotContainsString('target="_blank" rel="noopener" data-entraide-comment-file', $html);
+
+        // P22 — le diaporama : le groupe des tuiles, chaque image portant son adresse et son nom,
+        // un clic qui emporte toutes les images du groupe, et les flèches / le compteur de l'aperçu.
+        $this->assertStringContainsString('data-entraide-comment-files data-pieces-groupe', $html);
+        $this->assertMatchesRegularExpression('/data-piece-genre="image" data-piece-url="[^"]*photo\.png" data-piece-nom="photo\.png"/', $html);
+        $this->assertStringContainsString("querySelectorAll('[data-piece-genre=image]')", $html);
+        $this->assertStringContainsString('data-apercu-precedente', $html);
+        $this->assertStringContainsString('data-apercu-suivante', $html);
+        $this->assertStringContainsString('data-apercu-compteur', $html);
+        $this->assertStringContainsString('x-on:keydown.arrow-right.window', $html);
     }
 
     /** P20 — les pièces jointes de la DEMANDE prennent les mêmes tuiles et le même aperçu. */
