@@ -79,7 +79,7 @@ return [
     'create_ai_profile_body' => 'Configure your profile to get better AI guidance and appear in searches.',
     'continue' => 'Continue',
     'configure' => 'Configure',
-    'my_services' => 'My help proposals',
+    'my_services' => 'My proposals',
     'new' => 'New',
     'new_feminine' => 'New',
     'edit' => 'Edit',
@@ -93,7 +93,7 @@ return [
     'nothing_yet_body' => 'Offer help or post a request: your dashboard will fill up as you start exchanging.',
     'no_active_service' => 'No active service.',
     'create_service' => 'Create a service',
-    'my_requests' => 'My help requests',
+    'my_requests' => 'My requests',
     'close_request' => 'Close',
     // TASK-1916 C2
     'service_status' => [
@@ -101,7 +101,7 @@ return [
         'paused' => 'Paused',
         'deleted' => 'Deleted',
     ],
-    'mark_fulfilled' => 'My request is fulfilled',
+    'mark_fulfilled' => 'Close',
     'no_open_request' => 'No open request.',
     // TASK-1693 bug U — a request's state, carried by the pill.
     'request_open' => 'Open',
@@ -178,11 +178,11 @@ return [
     // Dashboard list pages
     'view_all_requests' => 'View all my requests',
     'view_all_services' => 'View all my services',
-    'my_requests_page_title' => 'My help requests',
+    'my_requests_page_title' => 'My requests',
     'request_audience_loop' => ':name',
     'request_audience_loop_title' => 'Request posted in the loop “:name”',
     'request_audience_everyone' => 'Everyone',
-    'my_services_page_title' => 'My help proposals',
+    'my_services_page_title' => 'My proposals',
     'service_proposals_title' => 'Mutual aid proposals',
     'help_requests_title' => 'Help requests',
     'detail_request_title' => 'Request details',

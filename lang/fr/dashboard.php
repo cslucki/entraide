@@ -82,7 +82,7 @@ return [
     'create_ai_profile_body' => 'Configure ton profil pour être mieux orienté par l\'IA et apparaître dans les recherches.',
     'continue' => 'Continuer',
     'configure' => 'Configurer',
-    'my_services' => 'Mes propositions d\'aide',
+    'my_services' => 'Mes propositions',
     'new' => 'Nouveau',
     'new_feminine' => 'Nouvelle',
     'edit' => 'Modifier',
@@ -97,7 +97,7 @@ return [
     'nothing_yet_body' => 'Propose une aide ou formule une demande : ton tableau de bord se remplira au fil de tes échanges.',
     'no_active_service' => 'Aucun service actif.',
     'create_service' => 'Créer un service',
-    'my_requests' => 'Mes demandes d\'aide',
+    'my_requests' => 'Mes demandes',
     'close_request' => 'Fermer',
     // TASK-1916 C2
     'service_status' => [
@@ -105,7 +105,9 @@ return [
         'paused' => 'En pause',
         'deleted' => 'Supprimée',
     ],
-    'mark_fulfilled' => 'Ma demande est pourvue',
+    // TASK-1935 C4 (demande Cyril, 05/12) : « Clôturer » remplace « Ma demande est pourvue »,
+    // qui se lisait comme une phrase et non comme un geste. Meme libelle sur la card ET la page detail.
+    'mark_fulfilled' => 'Clôturer',
     'no_open_request' => 'Aucune demande ouverte.',
     // TASK-1693 bug U — l'etat d'une demande, porte par la pastille.
     'request_open' => 'Ouverte',
@@ -182,13 +184,13 @@ return [
     // Dashboard list pages
     'view_all_requests' => 'Voir toutes mes demandes',
     'view_all_services' => 'Voir toutes mes propositions',
-    'my_requests_page_title' => 'Mes demandes d\'aide',
+    'my_requests_page_title' => 'Mes demandes',
     // TASK-1885 C6 — a qui s'adresse la demande.
     // Le badge porte le NOM seul (souvent deja « Boucle … ») ; l'infobulle dit le reste.
     'request_audience_loop' => ':name',
     'request_audience_loop_title' => 'Demande posée dans la Boucle « :name »',
     'request_audience_everyone' => 'Tout le monde',
-    'my_services_page_title' => 'Mes propositions d\'aide',
+    'my_services_page_title' => 'Mes propositions',
     'service_proposals_title' => 'Propositions d\'entraide',
     'help_requests_title' => 'Demandes d\'aide',
     'detail_request_title' => 'Détail de la demande',

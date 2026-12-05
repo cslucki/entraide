@@ -9,7 +9,9 @@ use App\Models\MemberAiProfile;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
+use App\Support\Ai\AiSurfaceGate;
 use App\Support\Onboarding\MemberOnboardingSteps;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
@@ -94,7 +96,10 @@ class DashboardController extends Controller
         // porte par le titre de deux cards qu'il fallait savoir distinguer.
         $exchanges = Transaction::where(function ($q) use ($user) {
             $q->where('buyer_id', $user->id)->orWhere('seller_id', $user->id);
-        })->whereIn('status', ['pending', 'accepted', 'buyer_done'])
+        })->notDirectConversation()
+            // TASK-1935 C4 : « Entraide en cours » ne montre que de vraies entraides ; les
+            // conversations directes restent dans « Messagerie ».
+            ->whereIn('status', ['pending', 'accepted', 'buyer_done'])
             ->with(['buyer', 'seller', 'service', 'serviceRequest'])
             ->latest()
             ->get();
@@ -107,7 +112,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $aiProfile = app(\App\Support\Ai\AiSurfaceGate::class)->memberAgentAvailableFor($organization)
+        $aiProfile = app(AiSurfaceGate::class)->memberAgentAvailableFor($organization)
             ? MemberAiProfile::forUser($user)->forOrganization($organization)->first()
             : null;
 
@@ -156,7 +161,7 @@ class DashboardController extends Controller
         // ignorait « Activer les fonctions IA pour cette organisation ». Une
         // Organization dont l'IA etait eteinte proposait donc une etape
         // d'accueil que le serveur allait refuser.
-        $aiProfileDisabled = ! app(\App\Support\Ai\AiSurfaceGate::class)
+        $aiProfileDisabled = ! app(AiSurfaceGate::class)
             ->memberAgentAvailableFor($organization);
         $subscriptionsEnabled = $organization->subscriptions_enabled;
 
@@ -278,8 +283,8 @@ class DashboardController extends Controller
      * Card Demande-Offre (`loop_marketplace_links`). Deux requetes pour la
      * page, tenant explicite.
      *
-     * @param  \Illuminate\Support\Collection<int, string>  $demandeIds
-     * @return array<string, \Illuminate\Support\Collection<int, Loop>>
+     * @param  Collection<int, string>  $demandeIds
+     * @return array<string, Collection<int, Loop>>
      */
     private function bouclesDesDemandes($demandeIds, string $organizationId): array
     {

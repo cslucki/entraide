@@ -220,6 +220,12 @@
                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold transition hover:bg-indigo-700">
                             {{ __('requests.show.relaunch') }}
                         </a>
+                    @elseif(! auth()->user()->can('update', $request))
+                        {{-- TASK-1935 C4 (demande Cyril, 05/12) — « Modifier » menait a un refus
+                             d'acces : `ServiceRequestPolicy::update()` refuse des qu'UNE entraide
+                             (meme refusee) reference la demande. Le bouton n'est donc offert que
+                             s'il est permis, et la raison est dite a la place. --}}
+                        <p class="text-sm text-gray-500 dark:text-gray-400" data-request-edit-locked>{{ __('requests.show.edit_locked') }}</p>
                     @else
                         <a href="{{ $_reqEditHref }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">{{ __('requests.show.edit') }}</a>
                     @endif

@@ -324,60 +324,55 @@
                         $reqPourvue = $req->status === 'closed';
                         $reqPriseEnCharge = $req->status === 'in_progress';
                     @endphp
-                    <div class="px-5 py-3 flex items-start gap-2" data-dashboard-request="{{ $req->id }}">
+                    <div class="px-5 py-3 flex items-center gap-3" data-dashboard-request="{{ $req->id }}">
                         <div class="min-w-0 flex-1">
-                            <a href="{{ $_dashRoute('requests.show', ['request' => $req]) }}" class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate hover:text-indigo-600">{{ $req->title }}</a>
-                            <p class="text-xs text-gray-500">{{ $req->budget_min }}{{ $req->budget_max ? '–'.$req->budget_max : '+' }} pts</p>
+                            <a href="{{ $_dashRoute('requests.show', ['request' => $req]) }}" class="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate hover:text-indigo-600">{{ $req->title }}</a>
+                            {{-- TASK-1935 C4 (demande Cyril, 05/12) — l'etat n'est PLUS une pastille
+                                 `rounded-full` a droite, collee au bouton : elle se lisait comme un
+                                 bouton. C'est un point de couleur suivi du mot, sur la ligne de
+                                 meta, sous le titre : de l'information, pas un geste.
+                                 TASK-1749 : `$reqPourvue` se lit AVANT `$reqPriseEnCharge` (une demande
+                                 close n'est ni « ouverte » ni « prise en charge ») ; gris pour
+                                 « pourvue » : elle n'appelle plus aucun geste. --}}
+                            <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+                                <span class="inline-flex items-center gap-1.5 font-medium
+                                    @if($reqPourvue) text-gray-500 dark:text-gray-400
+                                    @elseif($reqPriseEnCharge) text-orange-700 dark:text-orange-300
+                                    @else text-emerald-700 dark:text-emerald-400 @endif"
+                                      data-dashboard-request-state="{{ $req->status }}">
+                                    <span class="h-1.5 w-1.5 rounded-full
+                                        @if($reqPourvue) bg-gray-400
+                                        @elseif($reqPriseEnCharge) bg-orange-500
+                                        @else bg-emerald-500 @endif" aria-hidden="true"></span>
+                                    @if($reqPourvue)
+                                        {{ __('dashboard.request_fulfilled') }}
+                                    @elseif($reqPriseEnCharge)
+                                        {{ __('dashboard.request_in_progress') }}
+                                    @else
+                                        {{ __('dashboard.request_open') }}
+                                    @endif
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{{ $req->budget_min }}{{ $req->budget_max ? '–'.$req->budget_max : '+' }} pts</span>
+                            </p>
                         </div>
-                        {{-- TASK-1693 bug U — la pastille dit l'etat, puisque la
-                             card porte desormais les deux. --}}
-                        {{-- TASK-1749 — la pastille etait BINAIRE : tout ce qui
-                             n'etait pas `in_progress` s'affichait « Ouverte ».
-                             Ajouter `closed` sans la reecrire aurait donc
-                             annonce « Ouverte » sur une demande pourvue.
-
-                             Gris pour « pourvue » : la demande n'appelle plus
-                             aucun geste, elle ne doit pas tirer l'oeil comme un
-                             etat vivant. --}}
-                        <span class="shrink-0 rounded-full px-2 py-0.5 text-xs
-                            @if($reqPourvue) bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300
-                            @elseif($reqPriseEnCharge) bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300
-                            @else bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 @endif"
-                              data-dashboard-request-state="{{ $req->status }}">
-                            @if($reqPourvue)
-                                {{ __('dashboard.request_fulfilled') }}
-                            @elseif($reqPriseEnCharge)
-                                {{ __('dashboard.request_in_progress') }}
-                            @else
-                                {{ __('dashboard.request_open') }}
-                            @endif
-                        </span>
-                        {{-- « Fermer » n'est offert que sur une demande encore
-                             OUVERTE. Fermer une demande deja prise en charge
-                             laisserait une proposition en attente pointant sur
-                             une demande close, sans rien dire a la personne qui
-                             l'a faite : ce serait offrir un geste dont la
-                             consequence n'est pas nommee. --}}
-                        {{-- TASK-1749 — `! $reqPourvue` ajoute. Sans lui, « Fermer »
-                             restait offert sur une demande DEJA close : un geste
-                             sans effet, propose au seul endroit ou il ne veut
-                             plus rien dire. --}}
-                        {{-- TASK-1916 C2 — « Ma demande est pourvue » est offert tant
-                             que la demande n'est pas pourvue, aidant accepte ou non :
-                             les propositions encore en attente sont declinees AVEC un
-                             message dans leur fil (`ServiceRequestLifecycle::
-                             markFulfilled()`), ce qui leve la reserve ci-dessus. --}}
+                        {{-- TASK-1916 C2 — offert tant que la demande n'est pas pourvue, aidant accepte
+                             ou non : les propositions en attente sont declinees AVEC un message
+                             (`ServiceRequestLifecycle::markFulfilled()`). TASK-1749 : jamais sur une
+                             demande deja close. TASK-1935 C4 : « Clôturer », un VRAI bouton (bordure,
+                             fond au survol), avec confirmation. --}}
                         @if(! $reqPourvue)
                         <form method="POST" action="{{ $_dashRoute('requests.destroy', ['request' => $req]) }}" class="flex-shrink-0" x-data="{ asked: false }"
                               data-dashboard-request-close="{{ $req->id }}">
                             @csrf @method('DELETE')
                             <template x-if="!asked">
-                                <button type="button" @click="asked = true" class="text-xs text-red-500 hover:text-red-700 whitespace-nowrap">{{ __('dashboard.mark_fulfilled') }}</button>
+                                <button type="button" @click="asked = true"
+                                        class="inline-flex items-center rounded-lg border border-emerald-300 px-3 py-1.5 text-xs font-semibold text-emerald-700 whitespace-nowrap transition hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-900/20">{{ __('dashboard.mark_fulfilled') }}</button>
                             </template>
                             <template x-if="asked">
                                 <span class="flex flex-wrap gap-x-1 items-center text-xs">
                                     <span class="text-gray-500 whitespace-nowrap">{{ __('dashboard.sure') }}</span>
-                                    <button type="submit" class="text-red-600 font-semibold hover:underline whitespace-nowrap">{{ __('dashboard.yes') }}</button>
+                                    <button type="submit" class="text-emerald-700 font-semibold hover:underline whitespace-nowrap dark:text-emerald-400">{{ __('dashboard.yes') }}</button>
                                     <button type="button" @click="asked = false" class="text-gray-400 hover:underline whitespace-nowrap">{{ __('dashboard.no') }}</button>
                                 </span>
                             </template>
