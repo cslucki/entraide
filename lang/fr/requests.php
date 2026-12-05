@@ -45,6 +45,12 @@ return [
         'back' => 'Retour à l\'explorateur',
         'edit' => 'Modifier',
         'relaunch' => 'Relancer une demande similaire',
+        // TASK-1935 P5 — les deux « Clôturer » de l'aidé, sous les pièces jointes.
+        'close' => 'Clôturer',
+        'close_question' => 'Ta demande est pourvue ?',
+        'close_comments' => 'Clôturer : les commentaires ont suffi',
+        'close_comments_question' => 'Les commentaires ont résolu ta demande ?',
+        'close_yes' => 'Oui, clôturer',
         'points' => 'points',
         'attachments' => 'Pièces jointes',
         'report_button' => 'Signaler cette demande',

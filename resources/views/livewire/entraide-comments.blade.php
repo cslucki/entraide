@@ -52,18 +52,8 @@
     </p>
     @endif
 
-    @if($peutCloturer)
-    {{-- TASK-1934 C4.e — l'aide est venue des commentaires : on le dit et on cloture. --}}
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-900/20" data-entraide-close-request>
-        <p class="text-sm text-emerald-900 dark:text-emerald-200">{{ __('entraide.commentaires.cloturer_motif') }}</p>
-        <button type="button" wire:click="cloturer" wire:confirm="{{ __('entraide.commentaires.cloturer_confirmer') }}" wire:loading.attr="disabled" data-entraide-close-request-button
-                class="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.75 6 6 9-13.5"/></svg>
-            {{ __('entraide.commentaires.cloturer') }}
-        </button>
-    </div>
-    @endif
-
+    {{-- TASK-1935 P5 — « Cloturer : les commentaires ont suffi » est remonte sous les pieces jointes
+         de la demande (`requests/show`), a cote de « Cloturer ». --}}
     @if($ouverte)
     <div class="flex gap-3 mb-6" data-entraide-comment-compose>
         <img src="{{ auth()->user()->avatar_url }}" alt="" class="hidden sm:block w-9 h-9 rounded-full flex-shrink-0">

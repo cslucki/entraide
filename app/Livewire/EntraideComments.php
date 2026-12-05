@@ -8,7 +8,6 @@ use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
-use App\Services\ServiceRequestLifecycle;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
@@ -300,31 +299,6 @@ class EntraideComments extends Component
         abort_if(isset(EntraideComment::emailDejaParti([(string) $commentaire->id])[(string) $commentaire->id]), 403);
 
         return $commentaire;
-    }
-
-    /**
-     * TASK-1934 C4.e (demande Cyril, 04/12) — l'AUTEUR de la demande la cloture
-     * « car les commentaires ont resolu ma demande ». C'est le meme geste que
-     * « Ma demande est pourvue » (`RequestController::destroy` →
-     * `ServiceRequestLifecycle::markFulfilled`) : memes regles, memes
-     * propositions declinees, memes echanges acceptes qui continuent.
-     */
-    public function cloturer(): void
-    {
-        abort_unless(auth()->check(), 403);
-
-        $annonce = $this->annonce();
-
-        abort_unless($annonce instanceof ServiceRequest, 404);
-        abort_unless((string) auth()->id() === (string) $annonce->user_id, 403);
-        abort_unless(in_array($annonce->status, ['open', 'in_progress'], true), 403);
-
-        app(ServiceRequestLifecycle::class)->markFulfilled($annonce);
-
-        session()->flash('success', __('requests.notification.closed'));
-
-        // Recharge la fiche : le statut, les boutons et le formulaire changent.
-        $this->js('window.location.reload()');
     }
 
     /** TASK-1934 C4.d — retirer le fichier choisi avant l'envoi. */
@@ -686,12 +660,6 @@ class EntraideComments extends Component
             'annonce' => $annonce,
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
-            // TASK-1934 C4.e — l'auteur d'une demande ouverte, des qu'une autre personne a commente.
-            'peutCloturer' => $annonce instanceof ServiceRequest
-                && (string) auth()->id() === (string) $annonce->user_id
-                && in_array($annonce->status, ['open', 'in_progress'], true)
-                && $commentaires->contains(fn (EntraideComment $c) => (string) $c->user_id !== (string) auth()->id()
-                    || $c->replies->contains(fn (EntraideComment $r) => (string) $r->user_id !== (string) auth()->id())),
             // TASK-1934 C4.b — mes commentaires dont l'email n'est pas parti : ceux que je peux modifier.
             'modifiables' => $this->modifiablesParMoi($commentaires),
             'commentaires' => $commentaires,

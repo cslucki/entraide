@@ -6,6 +6,8 @@
         $_reqReportAction = $_reqOrgSlug && Route::has('organization.reports.request') ? route('organization.reports.request', ['organization' => $_reqOrgSlug, 'serviceRequest' => $request]) : route('reports.request', $request);
         $_reqTxStoreAction = $_reqOrgSlug && Route::has('organization.transactions.store') ? route('organization.transactions.store', ['organization' => $_reqOrgSlug]) : route('transactions.store');
         $_reqEditHref = $_reqOrgSlug && Route::has('organization.requests.edit') ? route('organization.requests.edit', ['organization' => $_reqOrgSlug, 'request' => $request]) : route('requests.edit', $request);
+        // TASK-1935 P5 — « Cloturer » : le meme geste que sur le tableau de bord.
+        $_reqCloseAction = $_reqOrgSlug && Route::has('organization.requests.destroy') ? route('organization.requests.destroy', ['organization' => $_reqOrgSlug, 'request' => $request]) : route('requests.destroy', $request);
         // TASK-1754 §4 — la conversation deja ouverte, dans la surface courante.
         $_reqConversationHref = ($echangeActif ?? null)
             ? ($_reqOrgSlug && Route::has('organization.messages.show')
@@ -214,14 +216,53 @@
                      demande similaire » : une demande NEUVE, pre-remplie, qui
                      ne reecrit rien. L'ancienne reste le registre de ce qui
                      s'est passe. --}}
-                <div class="border-t border-gray-100 dark:border-gray-700 pt-6 flex gap-3">
+                {{-- TASK-1935 P5 (demande Cyril, 05/12) — les gestes de l'aide, SOUS les pieces jointes :
+                     « Modifier », puis les DEUX « Cloturer », de couleurs differentes.
+
+                     - « Cloturer » (vert) : la demande est pourvue.
+                     - « Cloturer : les commentaires ont suffi » (indigo) : offert des qu'une autre
+                       personne a commente. Il vivait dans le bloc des commentaires (T1934 C4.e).
+
+                     Les deux font le MEME geste (`requests.destroy` → `markFulfilled()`), confirme
+                     en deux temps sans boite de dialogue du navigateur. Des boutons, pas des liens. --}}
+                <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-6 dark:border-gray-700" data-request-owner-actions>
                     @if($request->status === 'closed')
                         <a href="{{ $_reqRelaunchHref }}" data-request-relaunch
                            class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold transition hover:bg-indigo-700">
                             {{ __('requests.show.relaunch') }}
                         </a>
                     @else
-                        <a href="{{ $_reqEditHref }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">{{ __('requests.show.edit') }}</a>
+                        <x-bento.btn variant="ghost" size="md" :href="$_reqEditHref" data-request-edit>{{ __('requests.show.edit') }}</x-bento.btn>
+
+                        <form method="POST" action="{{ $_reqCloseAction }}" class="flex flex-wrap items-center gap-2" x-data="{ asked: false }" data-request-close>
+                            @csrf @method('DELETE')
+                            <template x-if="!asked">
+                                <x-bento.btn variant="ok-solid" size="md" x-on:click="asked = true">{{ __('requests.show.close') }}</x-bento.btn>
+                            </template>
+                            <template x-if="asked">
+                                <span class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ __('requests.show.close_question') }}</span>
+                                    <x-bento.btn variant="ok-solid" size="md" type="submit">{{ __('requests.show.close_yes') }}</x-bento.btn>
+                                    <x-bento.btn variant="ghost" size="md" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                </span>
+                            </template>
+                        </form>
+
+                        @if($commentairesDAutrui ?? false)
+                        <form method="POST" action="{{ $_reqCloseAction }}" class="flex flex-wrap items-center gap-2" x-data="{ asked: false }" data-request-close-comments>
+                            @csrf @method('DELETE')
+                            <template x-if="!asked">
+                                <x-bento.btn variant="soft" size="md" x-on:click="asked = true">{{ __('requests.show.close_comments') }}</x-bento.btn>
+                            </template>
+                            <template x-if="asked">
+                                <span class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ __('requests.show.close_comments_question') }}</span>
+                                    <x-bento.btn variant="primary" size="md" type="submit">{{ __('requests.show.close_yes') }}</x-bento.btn>
+                                    <x-bento.btn variant="ghost" size="md" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
+                                </span>
+                            </template>
+                        </form>
+                        @endif
                     @endif
                 </div>
                 @endif

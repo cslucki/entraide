@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\EntraideComment;
 use App\Models\Loop;
 use App\Models\LoopHelpRequestRelay;
 use App\Models\LoopMessage;
@@ -83,7 +84,18 @@ class RequestController extends Controller
                 || in_array($echange->status, ['pending', 'accepted', 'buyer_done', 'completed'], true))
             ->values();
 
-        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants'));
+        // TASK-1935 P5 — « Cloturer : les commentaires ont suffi » n'est offert a l'aide que si une
+        // AUTRE personne a commente (regle de T1934 C4.e, qui vivait dans le bloc des commentaires).
+        $commentairesDAutrui = $moi === $request->user_id
+            && $request->status !== 'closed'
+            && EntraideComment::query()
+                ->where('commentable_type', $request->getMorphClass())
+                ->where('commentable_id', $request->getKey())
+                ->where('is_approved', true)
+                ->where('user_id', '!=', $request->user_id)
+                ->exists();
+
+        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants', 'commentairesDAutrui'));
     }
 
     public function orgShow(string $org, ServiceRequest $request): View
