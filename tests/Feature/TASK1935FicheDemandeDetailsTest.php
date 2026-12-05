@@ -196,6 +196,20 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         $this->assertStringNotContainsString('data-entraide-boucle', $html);
     }
 
+    /** P4 (suite) — l'administration d'organisation dit « En cours » elle aussi, sans l'ancien statut. */
+    public function test_p4_l_administration_d_organisation_dit_en_cours(): void
+    {
+        $this->org->update(['admin_id' => $this->aide->id]);
+
+        $html = $this->actingAs($this->aide)
+            ->get(route('organization.admin.requests', $this->org->slug))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<option value="open"[^>]*>En cours</option>#', $html);
+        $this->assertStringNotContainsString('value="in_progress"', $html);
+        $this->assertMatchesRegularExpression('#<span class="px-2 py-0\.5 rounded text-xs[^"]*">En cours</span>#', $html);
+        $this->assertStringNotContainsString('Ouverte', $html);
+    }
+
     private function boucle(string $nom, string $visibilite): Loop
     {
         $boucle = Loop::factory()->create([
