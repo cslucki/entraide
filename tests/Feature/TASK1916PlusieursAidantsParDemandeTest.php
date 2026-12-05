@@ -7,6 +7,7 @@ use App\Models\Message;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Models\Skill;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\Entraide\TempsPartage;
@@ -153,7 +154,8 @@ class TASK1916PlusieursAidantsParDemandeTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('data-request-mark-fulfilled', $html);
+        // TASK-1935 P24 — la page de suivi est la fiche de la demande : « Cloturer » (`data-request-close`).
+        $this->assertStringContainsString('data-request-close', $html);
         $this->assertStringContainsString(e($aidant->full_name), $html);
         $this->assertStringContainsString('data-request-respondent-resume', $html);
         $this->assertStringContainsString(route('organization.transactions.resume', ['organization' => $this->organization->slug, 'transaction' => $declinee]), $html);
@@ -231,7 +233,8 @@ class TASK1916PlusieursAidantsParDemandeTest extends TestCase
         $detail = $this->actingAs($this->demandeur)
             ->get(route('organization.dashboard.requests.detail', ['organization' => $this->organization->slug, 'serviceRequest' => $demande]))
             ->assertOk()->getContent();
-        $this->assertStringContainsString(e(TempsPartage::fourchette(20, 30, avecPoints: true)), $detail);
+        // TASK-1935 P24 — le temps de la fiche : « 20 min – 30 min », puis les points.
+        $this->assertStringContainsString(e(TempsPartage::duree(20, offertSiZero: false).' – '.TempsPartage::duree(30, offertSiZero: false)), $detail);
         $this->assertStringContainsString(e(trans_choice('dashboard.helpers', 1)).'</h3>', $detail);
         $this->assertStringContainsString(e(TempsPartage::minutesEtPoints(25)), $detail);
 
@@ -267,12 +270,12 @@ class TASK1916PlusieursAidantsParDemandeTest extends TestCase
     public function test_les_pages_detail_montrent_la_sous_categorie_de_competences(): void
     {
         $categorie = Category::factory()->create(['organization_id' => $this->organization->id]);
-        $competence = \App\Models\Skill::factory()->create(['category_id' => $categorie->id, 'organization_id' => $this->organization->id, 'name' => 'Competence T1916']);
+        $competence = Skill::factory()->create(['category_id' => $categorie->id, 'organization_id' => $this->organization->id, 'name' => 'Competence T1916']);
 
         $demande = $this->demande();
         $demande->forceFill(['category_id' => $categorie->id, 'skill_id' => $competence->id])->save();
 
-        $service = \App\Models\Service::factory()->create([
+        $service = Service::factory()->create([
             'user_id' => $this->demandeur->id,
             'organization_id' => $this->organization->id,
             'category_id' => $categorie->id,

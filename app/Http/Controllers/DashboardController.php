@@ -11,6 +11,7 @@ use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Support\Ai\AiSurfaceGate;
 use App\Support\Entraide\AnnonceSlug;
+use App\Support\Entraide\FicheAnnonce;
 use App\Support\Onboarding\MemberOnboardingSteps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -364,12 +365,19 @@ class DashboardController extends Controller
             return $canonique;
         }
 
-        // TASK-1916 C2 — le repondant a une demande est l'aidant (`seller`).
-        $serviceRequest->load(['user', 'category', 'skill', 'attachments', 'transactions.seller']);
+        // TASK-1935 P24 (demande Cyril, 05/12) — la page de suivi est la FICHE de la demande, la meme
+        // que la page publique (commentaires, pieces jointes en carres, personnes aidantes, boutons en
+        // bas). Seule la barre du haut change : elle ramene a « Mes demandes ». `consume.org` retire
+        // `organization` de la route : la vue recoit le slug de l'Organization pour ses liens.
+        $surOrganisation = str_starts_with((string) request()->route()?->getName(), 'organization.');
 
-        $respondents = $serviceRequest->transactions;
-
-        return view('dashboard.request-detail', compact('serviceRequest', 'organization', 'respondents'));
+        return view('requests.show', FicheAnnonce::demande($serviceRequest) + [
+            'ficheOrgSlug' => $surOrganisation ? $organization->slug : null,
+            'ficheRetour' => [
+                'href' => $surOrganisation ? route('organization.dashboard.requests', ['organization' => $organization->slug]) : route('dashboard.requests'),
+                'libelle' => __('dashboard.my_requests_page_title'),
+            ],
+        ]);
     }
 
     public function services(): View
@@ -412,11 +420,15 @@ class DashboardController extends Controller
             return $canonique;
         }
 
-        // TASK-1916 C2 — `skills` : les sous-categories de competences.
-        $service->load(['user', 'category', 'skills', 'images', 'transactions.buyer']);
+        // TASK-1935 P24 — la page de suivi est la FICHE de la proposition (meme regle que les demandes).
+        $surOrganisation = str_starts_with((string) request()->route()?->getName(), 'organization.');
 
-        $respondents = $service->transactions;
-
-        return view('dashboard.service-detail', compact('service', 'organization', 'respondents'));
+        return view('services.show', FicheAnnonce::proposition($service) + [
+            'ficheOrgSlug' => $surOrganisation ? $organization->slug : null,
+            'ficheRetour' => [
+                'href' => $surOrganisation ? route('organization.dashboard.services', ['organization' => $organization->slug]) : route('dashboard.services'),
+                'libelle' => __('dashboard.my_services_page_title'),
+            ],
+        ]);
     }
 }

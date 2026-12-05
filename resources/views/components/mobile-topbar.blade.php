@@ -119,9 +119,11 @@
         } elseif (request()->routeIs('dashboard.requests', 'organization.dashboard.requests')) {
             $routeTitle = __('dashboard.my_requests_page_title');
         } elseif (request()->routeIs('dashboard.services.detail', 'organization.dashboard.services.detail')) {
-            $routeTitle = __('dashboard.service_proposals_title');
+            // TASK-1935 P24 — la page vers laquelle le retour ramene, comme sur ordinateur.
+            $routeTitle = __('dashboard.my_services_page_title');
         } elseif (request()->routeIs('dashboard.requests.detail', 'organization.dashboard.requests.detail')) {
-            $routeTitle = __('dashboard.help_requests_title');
+            // TASK-1935 P24 — la page vers laquelle le retour ramene, comme sur ordinateur.
+            $routeTitle = __('dashboard.my_requests_page_title');
         } elseif (request()->routeIs('services.show', 'organization.services.show')) {
             // TASK-1935 P7 (suite) — « Entraide », comme pour une demande.
             $routeTitle = __('navigation.exchanges');

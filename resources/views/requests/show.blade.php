@@ -1,7 +1,9 @@
 <x-app-layout :title="$request->title">
     @php
-        $_reqOrgSlug = request()->route('organization');
-        $_reqExplorerHref = ($_reqOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_reqOrgSlug]) : route('explorer')).'?tab=requests';
+        // TASK-1935 P24 — la page de suivi du tableau de bord rend cette meme fiche : elle donne le
+        // slug de l'Organization (`consume.org` l'a retire de la route) et son propre retour.
+        $_reqOrgSlug = $ficheOrgSlug ?? request()->route('organization');
+        $_reqExplorerHref = $ficheRetour['href'] ?? ($_reqOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_reqOrgSlug]) : route('explorer')).'?tab=requests';
         $_reqProfileHref = $_reqOrgSlug && Route::has('organization.profile.show') ? route('organization.profile.show', ['organization' => $_reqOrgSlug, 'user' => $request->user->profileRouteKey()]) : route('profile.show', $request->user->profileRouteKey());
         $_reqReportAction = $_reqOrgSlug && Route::has('organization.reports.request') ? route('organization.reports.request', ['organization' => $_reqOrgSlug, 'serviceRequest' => $request]) : route('reports.request', $request);
         $_reqTxStoreAction = $_reqOrgSlug && Route::has('organization.transactions.store') ? route('organization.transactions.store', ['organization' => $_reqOrgSlug]) : route('transactions.store');
@@ -28,7 +30,7 @@
         </a>
         {{-- TASK-1935 P7 (demande Cyril, 05/12) — « Entraide » : le nom de la page vers laquelle la
              fleche ramene (l'entree du menu), plus « Demandes d'entraide ». --}}
-        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-request-topbar-title>{{ __('navigation.exchanges') }}</span>
+        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-request-topbar-title>{{ $ficheRetour['libelle'] ?? __('navigation.exchanges') }}</span>
         {{-- TASK-1935 P11 avait mis ici les Boucles liees, a la place de la categorie en double ;
              P16 (demande Cyril, 05/12) les descend sous le titre de la demande. --}}
     </div>
@@ -42,13 +44,15 @@
                      le titre, qui prend toute la largeur. A partir de `sm`, la disposition d'avant. --}}
                 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-request-header>
                     <div class="min-w-0 flex-1">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $request->category->color }}">
-                            {{ $request->category->displayName('transactions') }}
-                        </span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" data-request-category style="background-color:{{ $request->category->color }}">{{ $request->category->displayName('transactions') }}</span>
                         {{-- TASK-1910 C6 — la sous-categorie choisie. --}}
                         @if($request->skill)
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" data-request-skill>{{ $request->skill->name }}</span>
                         @endif
+                        {{-- TASK-1935 P24 — l'etat, que montrait l'ancienne page de suivi : « En cours » ou
+                             « Pourvue ». --}}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $request->status === 'closed' ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' }}"
+                              data-request-state="{{ $request->status }}">{{ $request->status === 'closed' ? __('dashboard.request_fulfilled') : __('dashboard.request_open') }}</span>
                         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $request->title }}</h1>
                         {{-- TASK-1935 P16 (demande Cyril, 05/12) — les Boucles ou la demande est diffusee, avec
                              l'icone « Boucle », SOUS le titre ; un seul endroit, telephone et ordinateur. --}}

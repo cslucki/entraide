@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\EntraideComment;
 use App\Models\Loop;
 use App\Models\LoopHelpRequestRelay;
 use App\Models\LoopMessage;
@@ -20,7 +19,7 @@ use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
 use App\Support\Entraide\AnnonceSlug;
-use App\Support\Entraide\EntraidesRealisees;
+use App\Support\Entraide\FicheAnnonce;
 use App\Support\Entraide\MessageSysteme;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -70,56 +69,8 @@ class RequestController extends Controller
             return $canonique;
         }
 
-        $ogTitle = $request->title;
-        $ogDescription = Str::limit(strip_tags($request->description), 160);
-        $ogImage = null;
-
-        // TASK-1754 (§4.2a) — meme defaut cote DEMANDES (« Proposer mon aide »).
-        // L'enonce de Cyril ne citait que le cote propositions ; la recette a
-        // montre que le cul-de-sac existait identiquement ici.
-        $echangeActif = auth()->check()
-            ? Transaction::echangeActif(auth()->id(), null, $request->id)
-            : null;
-
-        // TASK-1935 P3 (demande Cyril, 05/12) — « tout le monde doit voir la liste des repondants »,
-        // comme sur le detail du tableau de bord, et l'aide y garde ses boutons.
-        //
-        // L'auteur voit TOUTES les propositions (comme sur son tableau de bord). Les autres membres
-        // voient les personnes dont l'aide est proposee, en cours ou terminee — pas celles dont la
-        // proposition a ete declinee ou annulee : afficher « Proposition declinee » a cote d'un nom,
-        // a toute l'Organization, n'aiderait personne. Chacun voit toujours SA propre ligne.
-        $moi = auth()->id();
-        $repondants = $request->transactions()
-            ->with('seller')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get()
-            ->filter(fn (Transaction $echange): bool => $moi === $request->user_id
-                || $moi === $echange->seller_id
-                || in_array($echange->status, ['pending', 'accepted', 'buyer_done', 'completed'], true))
-            ->values();
-
-        // TASK-1935 P5 — « Cloturer : les commentaires ont suffi » n'est offert a l'aide que si une
-        // AUTRE personne a commente (regle de T1934 C4.e, qui vivait dans le bloc des commentaires).
-        $commentairesDAutrui = $moi === $request->user_id
-            && $request->status !== 'closed'
-            && EntraideComment::query()
-                ->where('commentable_type', $request->getMorphClass())
-                ->where('commentable_id', $request->getKey())
-                ->where('is_approved', true)
-                ->where('user_id', '!=', $request->user_id)
-                ->exists();
-
-        // TASK-1935 P11 — les Boucles ou la demande est diffusee, avec la regle de l'explorateur :
-        // le nom d'une Boucle privee n'est donne qu'a ses membres.
-        $bouclesLiees = EntraidesRealisees::boucles(
-            (string) $request->organization_id,
-            collect([(string) $request->id]),
-            collect(),
-            auth()->user(),
-        )['d:'.$request->id] ?? [];
-
-        return view('requests.show', compact('request', 'ogTitle', 'ogDescription', 'ogImage', 'echangeActif', 'repondants', 'commentairesDAutrui', 'bouclesLiees'));
+        // TASK-1935 P24 — les donnees de la fiche, communes a la page de suivi du tableau de bord.
+        return view('requests.show', FicheAnnonce::demande($request));
     }
 
     public function orgShow(string $org, string $request): View|RedirectResponse

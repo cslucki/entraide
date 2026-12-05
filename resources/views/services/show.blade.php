@@ -1,7 +1,9 @@
 <x-app-layout :title="$service->title">
     @php
-        $_serviceOrgSlug = request()->route('organization');
-        $_serviceExplorerHref = ($_serviceOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_serviceOrgSlug]) : route('explorer')).'?tab=services';
+        // TASK-1935 P24 — la page de suivi du tableau de bord rend cette meme fiche : elle donne le
+        // slug de l'Organization (`consume.org` l'a retire de la route) et son propre retour.
+        $_serviceOrgSlug = $ficheOrgSlug ?? request()->route('organization');
+        $_serviceExplorerHref = $ficheRetour['href'] ?? ($_serviceOrgSlug && Route::has('organization.explorer') ? route('organization.explorer', ['organization' => $_serviceOrgSlug]) : route('explorer')).'?tab=services';
         $_serviceProfileHref = $_serviceOrgSlug && Route::has('organization.profile.show') ? route('organization.profile.show', ['organization' => $_serviceOrgSlug, 'user' => $service->user->profileRouteKey()]) : route('profile.show', $service->user->profileRouteKey());
         $_serviceReportAction = $_serviceOrgSlug && Route::has('organization.reports.service') ? route('organization.reports.service', ['organization' => $_serviceOrgSlug, 'service' => $service]) : route('reports.service', $service);
         $_serviceTxStoreAction = $_serviceOrgSlug && Route::has('organization.transactions.store') ? route('organization.transactions.store', ['organization' => $_serviceOrgSlug]) : route('transactions.store');
@@ -20,8 +22,8 @@
         </a>
         {{-- TASK-1935 P7 (suite, decision Cyril 05/12) — « Entraide », comme la page d'une demande :
              le nom de la page vers laquelle la fleche ramene. --}}
-        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-service-topbar-title>{{ __('navigation.exchanges') }}</span>
-        <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-medium text-white shrink-0" style="background-color:{{ $service->category->color }}">{{ $service->category->displayName('transactions') }}</span>
+        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-service-topbar-title>{{ $ficheRetour['libelle'] ?? __('navigation.exchanges') }}</span>
+        {{-- TASK-1935 P24 — la categorie n'est plus repetee ici : elle est sous le titre (comme une demande, P11). --}}
     </div>
 
     <x-page-container width="7xl">
@@ -35,15 +37,29 @@
 
         <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="p-6">
-                <!-- Header -->
-                <div class="flex items-start justify-between mb-4">
-                    <div class="flex-1">
-                        <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $service->category->color }}">
-                            {{ $service->category->displayName('transactions') }}
-                        </span>
+                {{-- TASK-1935 P24 (demande Cyril, 05/12) — l'en-tete d'une demande (P16, P17) : categorie,
+                     competences et etat, le titre, les Boucles ou la proposition est diffusee ; sur telephone
+                     le titre prend toute la largeur, le temps passe dessous. --}}
+                <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-service-header>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" data-service-category style="background-color:{{ $service->category->color }}">{{ $service->category->displayName('transactions') }}</span>
+                            @foreach($service->skills as $_competence)
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" data-service-skill>{{ $_competence->name }}</span>
+                            @endforeach
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium {{ $service->status === 'active' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300' }}"
+                                  data-service-state="{{ $service->status }}">{{ __('dashboard.service_status.'.$service->status) }}</span>
+                        </div>
                         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $service->title }}</h1>
+                        @if(! empty($bouclesLiees))
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5" data-service-loops>
+                            @foreach($bouclesLiees as $_boucle)
+                                <x-entraide.boucle-badge :boucle="$_boucle" />
+                            @endforeach
+                        </div>
+                        @endif
                     </div>
-                    <div class="flex items-start gap-3 ml-4">
+                    <div class="flex items-start gap-3 sm:ml-4 sm:flex-shrink-0">
                         @auth
                         @if(auth()->id() !== $service->user_id)
                         <form method="POST" action="{{ $_serviceOrgSlug ? route('organization.favorites.toggle', ['organization' => $_serviceOrgSlug, 'service' => $service]) : route('favorites.toggle', $service) }}" class="flex-shrink-0 mt-1">
@@ -62,8 +78,8 @@
                              produit depuis toujours ; l'ecran, lui, affichait un
                              prix. Arbitrage Q8 de Cyril : double affichage, les
                              membres gardent leurs reperes. --}}
-                        <div class="text-right">
-                            <p class="text-3xl font-bold text-indigo-600 dark:text-indigo-400" data-entraide-temps>
+                        <div class="sm:text-right" data-service-time>
+                            <p class="text-3xl font-bold text-indigo-600 dark:text-indigo-400 sm:whitespace-nowrap" data-entraide-temps>
                                 {{ \App\Support\Entraide\TempsPartage::duree($service->points_cost) }}
                             </p>
                             <p class="text-xs text-gray-500">
@@ -95,8 +111,10 @@
                     <img src="{{ $service->user->avatar_url }}" class="w-10 h-10 rounded-full" alt="">
                     <div>
                         <a href="{{ $_serviceProfileHref }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600">{{ $service->user->fullName }}</a>
-                        <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
                             <span>{{ __('marketplace.delivery.' . $service->delivery_mode) }}</span>
+                            {{-- TASK-1935 P24 — quand la proposition a ete diffusee (P10 pour une demande). --}}
+                            <time datetime="{{ $service->created_at->toIso8601String() }}" data-service-published>{{ __('requests.show.published_on', ['date' => \App\Support\Entraide\DateAffichee::courte($service->created_at)]) }}</time>
                             {{-- TASK-1694 bug AE — surface trouvee a l'inventaire, que la
                                  demande ne nommait pas (« et tous les autres endroits »). --}}
                             @if(availabilityIsShown() && $service->user->is_available)
@@ -112,43 +130,19 @@
                 </div>
 
                 @if($service->images->isNotEmpty())
-                <div class="mb-6" x-data="{ imageOpen: false, imageUrl: null }" x-on:keydown.escape.window="imageOpen = false">
-                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ __('marketplace.images') }}</p>
-                    <div class="flex flex-wrap gap-3">
+                {{-- TASK-1935 P24 — les carres et le diaporama des pieces jointes d'une demande (P20, P22). --}}
+                <div class="mb-6 border-t border-gray-100 dark:border-gray-700 pt-5" x-data="{ apercu: null }" data-service-images>
+                    <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">{{ __('requests.show.attachments') }}</h3>
+                    <div class="flex flex-wrap gap-3" data-pieces-groupe>
                         @foreach($service->images as $img)
-                        <button type="button" @click="imageUrl = @js($img->url); imageOpen = true" class="group block h-20 w-20 overflow-hidden rounded-lg border border-gray-200 bg-gray-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-700 dark:focus:ring-offset-gray-800">
-                            <img src="{{ $img->thumbnail_url }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
-                        </button>
+                            <x-entraide.piece-jointe :url="$img->url" :nom="basename($img->path)" mime="image/jpeg" data-service-image="{{ $img->id }}" />
                         @endforeach
                     </div>
-
-                    <div x-show="imageOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true">
-                        <div x-show="imageOpen" x-transition.opacity class="absolute inset-0 bg-black/80 backdrop-blur-sm" @click="imageOpen = false"></div>
-
-                        <div x-show="imageOpen" x-transition class="relative max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-white/10">
-                            <button type="button" @click="imageOpen = false" class="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white" aria-label="{{ __('ui.close') }}">
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                            <img :src="imageUrl" alt="" class="max-h-[88vh] w-full object-contain">
-                        </div>
-                    </div>
+                    <x-entraide.apercu-piece />
                 </div>
                 @endif
 
-                <!-- Skills & Tags -->
-                @if($service->skills->isNotEmpty())
-                <div class="mb-4">
-                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ __('services.show.skills') }}</p>
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($service->skills as $skill)
-                        <span class="px-3 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 rounded-full text-sm">{{ $skill->name }}</span>
-                        @endforeach
-                    </div>
-                </div>
-                @endif
-
+                {{-- TASK-1935 P24 — les competences sont dans l'en-tete ; restent les mots-cles. --}}
                 @if($service->tags->isNotEmpty())
                 <div class="mb-6">
                     <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{{ __('services.show.tags') }}</p>
@@ -279,11 +273,41 @@
                     @endif
                 </div>
                 @else
-                <div class="border-t border-gray-100 dark:border-gray-700 pt-6 flex gap-3">
-                    <a href="{{ $_serviceEditHref }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">{{ __('services.show.edit') }}</a>
+                {{-- TASK-1935 P24 — les gestes de l'auteur, en bas de la proposition (comme une demande, P5). --}}
+                <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-6 dark:border-gray-700" data-service-owner-actions>
+                    <x-bento.btn variant="ghost" size="md" :href="$_serviceEditHref" data-service-edit>{{ __('services.show.edit') }}</x-bento.btn>
                 </div>
                 @endif
                 @endauth
+
+                {{-- TASK-1935 P24 (demande Cyril, 05/12) — les personnes qui ont fait appel a cette proposition,
+                     comme les personnes aidantes d'une demande (P3) ; la regle de visibilite est dans
+                     `FicheAnnonce::proposition()`. --}}
+                @if(($repondants ?? collect())->isNotEmpty())
+                <div class="mt-6 border-t border-gray-100 pt-5 dark:border-gray-700" data-service-respondents>
+                    <h3 class="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">{{ trans_choice('dashboard.helped', $repondants->count()) }}</h3>
+                    <div class="space-y-3">
+                        @foreach($repondants as $_echange)
+                        @php
+                            $_participe = auth()->check() && in_array(auth()->id(), [$service->user_id, $_echange->buyer_id], true);
+                            $_fil = $_participe
+                                ? ($_serviceOrgSlug && Route::has('organization.messages.show')
+                                    ? route('organization.messages.show', ['organization' => $_serviceOrgSlug, 'transaction' => $_echange])
+                                    : route('messages.show', $_echange))
+                                : null;
+                        @endphp
+                        <x-dashboard.repondant :echange="$_echange" :personne="$_echange->buyer" :conversation="$_fil">
+                            @can('resume', $_echange)
+                            <form method="POST" action="{{ $_serviceOrgSlug && Route::has('organization.transactions.resume') ? route('organization.transactions.resume', ['organization' => $_serviceOrgSlug, 'transaction' => $_echange]) : route('transactions.resume', $_echange) }}" data-service-respondent-resume>
+                                @csrf @method('PATCH')
+                                <button type="submit" class="inline-flex items-center rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-700">{{ __('messages.actions.resume') }}</button>
+                            </form>
+                            @endcan
+                        </x-dashboard.repondant>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
             </div>
         </div>
 
