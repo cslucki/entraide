@@ -210,6 +210,20 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         $this->assertStringContainsString('Cercle fermé', $pourLAide);
     }
 
+    /**
+     * P17 (demande Cyril, 05/12) — sur téléphone, le temps passe SOUS le titre, qui prend toute
+     * la largeur ; à partir de `sm`, il revient à droite.
+     */
+    public function test_p17_sur_telephone_le_titre_prend_toute_la_largeur(): void
+    {
+        $html = $this->fiche();
+
+        $this->assertMatchesRegularExpression('#<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-request-header>\s*<div class="min-w-0 flex-1">#', $html);
+        $this->assertStringContainsString('<div class="sm:ml-4 sm:flex-shrink-0 sm:text-right" data-request-time>', $html);
+        // Le titre est dans la première colonne, le temps dans la seconde : le titre vient avant.
+        $this->assertLessThan(strpos($html, 'data-request-time'), strpos($html, '<h1'));
+    }
+
     public function test_p11_sans_boucle_la_barre_ne_porte_rien(): void
     {
         $html = $this->fiche();

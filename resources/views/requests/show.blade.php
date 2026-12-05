@@ -37,8 +37,11 @@
 
         <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="p-6">
-                <div class="flex items-start justify-between mb-4">
-                    <div class="flex-1">
+                {{-- TASK-1935 P17 (demande Cyril, 05/12) — sur telephone, le bloc du temps a droite
+                     comprimait le titre dans une colonne etroite (« sur deux colonnes ») : il passe SOUS
+                     le titre, qui prend toute la largeur. A partir de `sm`, la disposition d'avant. --}}
+                <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-request-header>
+                    <div class="min-w-0 flex-1">
                         <span class="px-2 py-0.5 rounded-full text-xs font-medium text-white" style="background-color:{{ $request->category->color }}">
                             {{ $request->category->displayName('transactions') }}
                         </span>
@@ -60,8 +63,8 @@
                     {{-- TASK-1754 §9.1 — le TEMPS en premier. La demande porte une
                          FOURCHETTE : on formate les deux bornes, sinon « 90–120 »
                          se lirait comme un prix negociable. --}}
-                    <div class="text-right ml-4">
-                        <p class="text-2xl font-bold text-green-600 dark:text-green-400" data-entraide-temps>
+                    <div class="sm:ml-4 sm:flex-shrink-0 sm:text-right" data-request-time>
+                        <p class="text-2xl font-bold text-green-600 dark:text-green-400 sm:whitespace-nowrap" data-entraide-temps>
                             {{ \App\Support\Entraide\TempsPartage::duree($request->budget_min, offertSiZero: false) }}{{ $request->budget_max ? ' – '.\App\Support\Entraide\TempsPartage::duree($request->budget_max, offertSiZero: false) : '+' }}
                         </p>
                         <p class="text-xs text-gray-500">
