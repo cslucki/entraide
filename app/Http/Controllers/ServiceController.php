@@ -566,6 +566,32 @@ class ServiceController extends Controller
         return redirect()->route('dashboard')->with('success', __('services.notification.updated'));
     }
 
+    /**
+     * TASK-1935 P25 (demande Cyril, 05/12) — « Desactiver » remplace « Supprimer » cote membre : la
+     * proposition passe en `paused` (masquee aux autres, visible de son auteur) et se reactive. Memes
+     * gardes que « Modifier » (Organization, `update`). Un echange en cours ne bloque pas : desactiver
+     * masque la proposition sans toucher a l'echange (decision Cyril). Le statut voulu est ENVOYE (pas
+     * une bascule) : un double clic ne la remet pas dans l'autre etat.
+     */
+    public function changerStatut(Request $request, Service $service): RedirectResponse
+    {
+        $organization = currentOrganization();
+        if (! $organization || $service->organization_id !== $organization->id) {
+            abort(404);
+        }
+
+        $this->authorize('update', $service);
+
+        if (! in_array($service->status, ['active', 'paused'], true)) {
+            abort(404);
+        }
+
+        $statut = $request->validate(['status' => 'required|in:active,paused'])['status'];
+        $service->update(['status' => $statut]);
+
+        return redirect()->back()->with('success', __($statut === 'paused' ? 'services.notification.deactivated' : 'services.notification.reactivated'));
+    }
+
     public function destroy(Service $service): RedirectResponse
     {
         $organization = currentOrganization();

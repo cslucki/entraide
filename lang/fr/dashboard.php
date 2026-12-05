@@ -8,7 +8,7 @@ return [
     'available' => 'Disponible',
     'unavailable' => 'Indisponible',
     'availability_updated' => 'Disponibilité mise à jour.',
-        // TASK-1788 correctif 03 — « Parcours d'accueil » plutot qu'« Onboarding
+    // TASK-1788 correctif 03 — « Parcours d'accueil » plutot qu'« Onboarding
     // beta » : BouclePro est une plateforme d'entraide, pas un produit en
     // rodage. `onboarding_title` reste DEFINIE dans les deux langues bien que
     // plus personne ne l'emploie — la supprimer serait un menage de lexique,
@@ -102,7 +102,8 @@ return [
     // TASK-1916 C2
     'service_status' => [
         'active' => 'Active',
-        'paused' => 'En pause',
+        // TASK-1935 P25 — « Désactivée » : le seul mot pour une proposition masquée.
+        'paused' => 'Désactivée',
         'deleted' => 'Supprimée',
     ],
     // TASK-1935 C4 (demande Cyril, 05/12) : « Clôturer » remplace « Ma demande est pourvue »,
@@ -162,6 +163,10 @@ return [
     'exchange_with' => 'Entraide en cours avec :name',
     'close_question' => 'Clôturer ?',
     'delete_question' => 'Supprimer ?',
+    // TASK-1935 P25 — désactiver / réactiver une proposition (plus de « Supprimer » côté membre).
+    'deactivate' => 'Désactiver',
+    'deactivate_question' => 'Désactiver ?',
+    'reactivate' => 'Réactiver',
     'unread' => 'non lu',
     'points_history' => 'Mes points',
     'dashboard_shortcut' => 'Tableau de bord',

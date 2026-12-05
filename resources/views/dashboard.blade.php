@@ -460,22 +460,26 @@
                     <div data-dashboard-list @class(['grid gap-3 sm:grid-cols-2 lg:grid-cols-3', 'max-h-[21rem] overflow-y-auto pr-1' => count($myServices) > 6])>
                         @forelse($myServices as $service)
                         <article class="flex min-w-0 flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3.5 dark:border-gray-700 dark:bg-gray-700/40" data-dashboard-service="{{ $service->id }}">
-                            <p class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 dark:text-gray-100">{{ $service->title }}</p>
+                            {{-- TASK-1935 P25 — le titre mene a la fiche (la page de suivi, comme « Voir tout »). --}}
+                            <a href="{{ $_dashRoute('dashboard.services.detail', ['service' => $service->publicRouteKey()]) }}" class="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300" data-dashboard-service-open>{{ $service->title }}</a>
                             <p class="flex flex-wrap gap-x-3 text-xs text-gray-500 dark:text-gray-400">
                                 <span class="tabular-nums">{{ $service->points_cost }} pts</span>
                                 <span>{{ $service->category->displayName('transactions') }}</span>
                             </p>
                             <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
                                 <x-bento.btn variant="ghost" :href="$_dashRoute('services.edit', ['service' => $service])">{{ __('dashboard.edit') }}</x-bento.btn>
-                                <form method="POST" action="{{ $_dashRoute('services.destroy', ['service' => $service]) }}" class="flex items-center gap-2" x-data="{ asked: false }">
-                                    @csrf @method('DELETE')
+                                {{-- TASK-1935 P25 — « Desactiver » (et non plus « Supprimer ») : la proposition se
+                                     reactive depuis « Voir tout ». --}}
+                                <form method="POST" action="{{ $_dashRoute('services.status', ['service' => $service]) }}" class="flex items-center gap-2" x-data="{ asked: false }" data-dashboard-service-deactivate>
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="status" value="paused">
                                     <template x-if="!asked">
-                                        <x-bento.btn variant="danger" x-on:click="asked = true">{{ __('dashboard.delete') }}</x-bento.btn>
+                                        <x-bento.btn variant="ghost" x-on:click="asked = true">{{ __('dashboard.deactivate') }}</x-bento.btn>
                                     </template>
                                     <template x-if="asked">
                                         <span class="flex items-center gap-2">
-                                            <span class="whitespace-nowrap text-xs font-semibold text-gray-600 dark:text-gray-300">{{ __('dashboard.delete_question') }}</span>
-                                            <x-bento.btn variant="danger-solid" type="submit">{{ __('dashboard.yes') }}</x-bento.btn>
+                                            <span class="whitespace-nowrap text-xs font-semibold text-gray-600 dark:text-gray-300">{{ __('dashboard.deactivate_question') }}</span>
+                                            <x-bento.btn variant="primary" type="submit">{{ __('dashboard.yes') }}</x-bento.btn>
                                             <x-bento.btn variant="ghost" x-on:click="asked = false">{{ __('dashboard.no') }}</x-bento.btn>
                                         </span>
                                     </template>

@@ -80,8 +80,18 @@
                                         @can('update', $service)
                                         <a href="{{ $_dashRoute('services.edit', ['service' => $service]) }}" class="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">{{ __('dashboard.edit_service') }}</a>
                                         @endcan
+                                        {{-- TASK-1935 P25 — « Desactiver » / « Reactiver », et le badge « Desactivee ». --}}
+                                        @can('update', $service)
+                                        @if(in_array($service->status, ['active', 'paused'], true))
+                                        <form method="POST" action="{{ $_dashRoute('services.status', ['service' => $service]) }}" data-service-toggle="{{ $service->status === 'active' ? 'paused' : 'active' }}">
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $service->status === 'active' ? 'paused' : 'active' }}">
+                                            <button type="submit" class="inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium shadow-sm transition {{ $service->status === 'active' ? 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700' : 'bg-emerald-600 text-white hover:bg-emerald-700' }}">{{ $service->status === 'active' ? __('dashboard.deactivate') : __('dashboard.reactivate') }}</button>
+                                        </form>
+                                        @endif
+                                        @endcan
                                         @if($service->status !== 'active')
-                                        <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-service-state="{{ $service->status }}">{{ __('dashboard.service_status.'.$service->status) }}</span>
+                                        <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" data-service-state="{{ $service->status }}">{{ __('dashboard.service_status.'.$service->status) }}</span>
                                         @endif
                                     </div>
                                 </td>

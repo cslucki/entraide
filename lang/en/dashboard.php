@@ -8,7 +8,7 @@ return [
     'available' => 'Available',
     'unavailable' => 'Unavailable',
     'availability_updated' => 'Availability updated.',
-        // TASK-1788 correctif 03 — see the French file for the rationale.
+    // TASK-1788 correctif 03 — see the French file for the rationale.
     // `onboarding_title` stays DEFINED although nothing renders it any more.
     'onboarding_badge' => 'Welcome journey',
     'onboarding_title' => 'Your progress in the loop',
@@ -98,7 +98,7 @@ return [
     // TASK-1916 C2
     'service_status' => [
         'active' => 'Active',
-        'paused' => 'Paused',
+        'paused' => 'Deactivated',
         'deleted' => 'Deleted',
     ],
     'mark_fulfilled' => 'Close',
@@ -154,6 +154,9 @@ return [
     'exchange_with' => 'Exchange in progress with :name',
     'close_question' => 'Close it?',
     'delete_question' => 'Delete it?',
+    'deactivate' => 'Deactivate',
+    'deactivate_question' => 'Deactivate it?',
+    'reactivate' => 'Reactivate',
     'unread' => 'unread',
     'points_history' => 'My points',
     'dashboard_shortcut' => 'Dashboard',

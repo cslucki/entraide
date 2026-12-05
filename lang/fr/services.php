@@ -5,12 +5,15 @@ return [
         'created' => 'Service publié avec succès.',
         'updated' => 'Service mis à jour.',
         'deleted' => 'Service supprimé.',
+        // TASK-1935 P25
+        'deactivated' => 'Proposition désactivée : elle n\'est plus visible par les autres membres.',
+        'reactivated' => 'Proposition réactivée : elle est de nouveau visible.',
         'delete_blocked' => 'Impossible de supprimer une proposition dont un échange est en cours.',
     ],
 
     'show' => [
         'back' => 'Retour à l\'explorateur',
-        'paused_banner' => 'Ce service est en pause — il n\'est pas visible par les autres utilisateurs.',
+        'paused_banner' => 'Cette proposition est désactivée : elle n\'est pas visible par les autres membres.',
         'edit' => 'Modifier',
         'points' => 'points',
         'skills' => 'Compétences',
@@ -30,8 +33,8 @@ return [
     'edit' => [
         'heading' => 'Proposition d\'aide',
         'status_label' => 'Statut',
-        'status_active' => 'Actif (visible)',
-        'status_paused' => 'Pause (masqué)',
+        'status_active' => 'Active (visible)',
+        'status_paused' => 'Désactivée (masquée)',
         'save' => 'Enregistrer',
         'cancel' => 'Annuler',
         'images_label' => 'Illustrations (facultatif)',

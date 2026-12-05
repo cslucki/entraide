@@ -501,6 +501,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
     Route::put('/services/{service}', [ServiceController::class, 'update'])->name('services.update');
     Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+    // TASK-1935 P25 — desactiver / reactiver sa proposition (active <-> paused).
+    Route::patch('/services/{service}/statut', [ServiceController::class, 'changerStatut'])->name('services.status');
 
     // Requests (demandes)
     Route::middleware('profile.complete')->group(function () {
@@ -2001,6 +2003,7 @@ Route::prefix('/org/{organization}')
             Route::get('/services/{service}/edit', [ServiceController::class, 'edit'])->middleware('consume.org')->name('services.edit');
             Route::put('/services/{service}', [ServiceController::class, 'update'])->middleware('consume.org')->name('services.update');
             Route::delete('/services/{service}', [ServiceController::class, 'destroy'])->middleware('consume.org')->name('services.destroy');
+            Route::patch('/services/{service}/statut', [ServiceController::class, 'changerStatut'])->middleware('consume.org')->name('services.status');
 
             Route::middleware('profile.complete')->group(function () {
                 Route::get('/requests/create', [RequestController::class, 'create'])->name('requests.create');
