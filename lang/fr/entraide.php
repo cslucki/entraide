@@ -126,7 +126,6 @@ return [
         'enregistrer' => 'Enregistrer',
         'modifie' => 'modifié',
         'modifiee' => 'Ton commentaire est modifié.',
-        'non_modifiable' => 'Ce commentaire ne peut plus être modifié : la notification est déjà partie.',
         'annuler' => 'Annuler',
         'reponse_a' => 'Réponse à :nom',
         'reponse_placeholder' => 'Ta réponse…',

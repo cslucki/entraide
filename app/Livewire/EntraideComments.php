@@ -258,8 +258,8 @@ class EntraideComments extends Component
     }
 
     /**
-     * TASK-1934 C4.b — modifier SON commentaire, tant que l'email de
-     * notification n'est pas parti (journal des emails). Auteur seulement :
+     * TASK-1934 C4.b — modifier SON commentaire. TASK-1935 P18 : a tout moment
+     * (plus de verrou « email deja parti »), sans renvoyer d'email. Auteur seulement :
      * un SuperAdmin modere en supprimant, il ne reecrit pas la parole d'autrui.
      */
     public function startEdit(string $commentId): void
@@ -332,8 +332,8 @@ class EntraideComments extends Component
     }
 
     /**
-     * Le commentaire de l'auteur connecte, sur CETTE annonce, dont l'email n'est
-     * pas parti. 404 si ce n'est pas le sien, 403 si l'email est deja parti.
+     * Le commentaire de l'auteur connecte, sur CETTE annonce. 404 si ce n'est
+     * pas le sien ; 403 si l'annonce ne prend plus de commentaires.
      */
     private function commentaireModifiable(string $commentId): EntraideComment
     {
@@ -352,7 +352,10 @@ class EntraideComments extends Component
             ->first();
 
         abort_if($commentaire === null, 404);
-        abort_if(isset(EntraideComment::emailDejaParti([(string) $commentaire->id])[(string) $commentaire->id]), 403);
+
+        // TASK-1935 P18 (demande Cyril, 05/12) — plus de verrou « email deja parti » : l'auteur
+        // modifie son commentaire quand il veut, et la modification ne renvoie AUCUN email
+        // (`saveEdit()` n'emet rien).
 
         return $commentaire;
     }
@@ -777,9 +780,8 @@ class EntraideComments extends Component
             ->filter(fn (EntraideComment $c) => (string) $c->user_id === (string) auth()->id())
             ->pluck('id')->map(fn ($id) => (string) $id)->all();
 
-        $partis = EntraideComment::emailDejaParti($miens);
-
-        return collect($miens)->reject(fn (string $id) => isset($partis[$id]))->mapWithKeys(fn (string $id) => [$id => true])->all();
+        // TASK-1935 P18 — tous les miens, que l'email soit parti ou non.
+        return collect($miens)->mapWithKeys(fn (string $id) => [$id => true])->all();
     }
 
     public function render()
@@ -791,7 +793,7 @@ class EntraideComments extends Component
             'annonce' => $annonce,
             'estDemande' => $annonce instanceof ServiceRequest,
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
-            // TASK-1934 C4.b — mes commentaires dont l'email n'est pas parti : ceux que je peux modifier.
+            // TASK-1934 C4.b / TASK-1935 P18 — mes commentaires : ceux que je peux modifier.
             'modifiables' => $this->modifiablesParMoi($commentaires),
             'commentaires' => $commentaires,
             // Le total compte les reponses aussi : ce sont des commentaires.

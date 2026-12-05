@@ -36,7 +36,7 @@
 
             {{-- `{{ }}` : le texte d'un membre est ECHAPPE par Blade (protection XSS). --}}
             @if(($modifierId ?? null) === (string) $commentaire->id)
-            {{-- TASK-1934 C4.b — modification en place, tant que l'email n'est pas parti. --}}
+            {{-- TASK-1934 C4.b — modification en place (TASK-1935 P18 : a tout moment, sans renvoyer d'email). --}}
             <div class="mt-1" data-entraide-comment-edit-form="{{ $commentaire->id }}">
                 <div data-entraide-comment-edit-input>
                     <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte"

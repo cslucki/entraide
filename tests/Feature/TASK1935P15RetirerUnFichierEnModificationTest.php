@@ -4,14 +4,11 @@ namespace Tests\Feature;
 
 use App\Livewire\EntraideComments;
 use App\Models\Category;
-use App\Models\EmailLog;
 use App\Models\EntraideComment;
 use App\Models\EntraideCommentFile;
-use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\ServiceRequest;
 use App\Models\User;
-use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -143,24 +140,6 @@ class TASK1935P15RetirerUnFichierEnModificationTest extends TestCase
             ->call('retirerFichierExistant', $this->photo->id)
             ->assertStatus(404);
 
-        $this->assertSame(2, $this->commentaire->files()->count());
-    }
-
-    public function test_une_fois_l_email_parti_plus_rien_ne_se_retire(): void
-    {
-        $composant = Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
-            ->call('startEdit', $this->commentaire->id);
-
-        $notification = MemberNotification::query()->forceCreate([
-            'id' => (string) Str::uuid(), 'organization_id' => $this->org->id, 'recipient_id' => $this->auteur->id,
-            'notification_key' => NotificationCatalogue::ENTRAIDE_COMMENT_CREATED, 'event_id' => (string) Str::uuid(),
-            'object_type' => NotificationCatalogue::OBJECT_ENTRAIDE_COMMENT, 'object_id' => $this->commentaire->id,
-        ]);
-        $journal = new EmailLog(['to_email' => $this->auteur->email, 'subject' => 'x', 'status' => 'sent', 'organization_id' => $this->org->id]);
-        $journal->notification_id = (string) $notification->id;
-        $journal->save();
-
-        $composant->call('retirerFichierExistant', $this->photo->id)->assertStatus(403);
         $this->assertSame(2, $this->commentaire->files()->count());
     }
 }

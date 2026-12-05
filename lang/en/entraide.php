@@ -105,7 +105,6 @@ return [
         'enregistrer' => 'Save',
         'modifie' => 'edited',
         'modifiee' => 'Your comment has been updated.',
-        'non_modifiable' => 'This comment can no longer be edited: the notification has already been sent.',
         'annuler' => 'Cancel',
         'reponse_a' => 'Reply to :nom',
         'reponse_placeholder' => 'Your reply…',

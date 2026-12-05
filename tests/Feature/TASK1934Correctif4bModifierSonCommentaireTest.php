@@ -12,6 +12,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -86,27 +87,53 @@ class TASK1934Correctif4bModifierSonCommentaireTest extends TestCase
         $this->assertNotNull($this->commentaire->edited_at);
     }
 
-    public function test_email_envoye_ou_d_issue_inconnue_verrouille_la_modification(): void
+    /**
+     * TASK-1935 P18 (demande Cyril, 05/12) — plus de verrou « email déjà parti » : l'auteur
+     * modifie son commentaire même après l'email, et la modification n'en renvoie AUCUN.
+     */
+    public function test_p18_l_email_parti_ne_verrouille_plus_et_la_modification_ne_renvoie_rien(): void
     {
-        foreach ([EmailLog::STATUS_SENT, EmailLog::STATUS_AMBIGUOUS] as $statut) {
-            EmailLog::query()->delete();
-            $this->emailParti($statut);
-
-            Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
-                ->assertDontSeeHtml('data-entraide-comment-edit-start')
-                ->call('startEdit', $this->commentaire->id)
-                ->assertStatus(403);
-        }
-
-        $this->assertSame('Texte initial.', $this->commentaire->fresh()->content);
-    }
-
-    public function test_un_envoi_echoue_ne_verrouille_pas(): void
-    {
-        $this->emailParti(EmailLog::STATUS_FAILED);
+        Mail::fake();
+        $this->emailParti(EmailLog::STATUS_SENT);
+        $notifications = MemberNotification::query()->count();
+        $journaux = EmailLog::query()->count();
 
         Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
-            ->assertSeeHtml('data-entraide-comment-edit-start="'.$this->commentaire->id.'"');
+            ->assertSeeHtml('data-entraide-comment-edit-start="'.$this->commentaire->id.'"')
+            ->call('startEdit', $this->commentaire->id)
+            ->set('modifierTexte', 'Texte corrigé après l’email.')
+            ->call('saveEdit')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Texte corrigé après l’email.', $this->commentaire->fresh()->content);
+        $this->assertSame($notifications, MemberNotification::query()->count(), 'aucune nouvelle notification');
+        $this->assertSame($journaux, EmailLog::query()->count(), 'aucun nouvel email');
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+    }
+
+    /** TASK-1935 P18 — l'auteur de la DEMANDE modifie lui aussi son propre commentaire (sa réponse). */
+    public function test_p18_l_auteur_de_la_demande_modifie_sa_propre_reponse(): void
+    {
+        Mail::fake();
+        $reponse = EntraideComment::create([
+            'organization_id' => $this->org->id, 'commentable_type' => $this->demande->getMorphClass(), 'commentable_id' => $this->demande->getKey(),
+            'user_id' => $this->auteur->id, 'parent_id' => $this->commentaire->id, 'content' => 'Merci !', 'is_approved' => true,
+        ]);
+        $notifications = MemberNotification::query()->count();
+
+        Livewire::actingAs($this->auteur)->test(EntraideComments::class, ['annonce' => $this->demande])
+            ->assertSeeHtml('data-entraide-comment-edit-start="'.$reponse->id.'"')
+            ->assertDontSeeHtml('data-entraide-comment-edit-start="'.$this->commentaire->id.'"')
+            ->call('startEdit', $reponse->id)
+            ->set('modifierTexte', 'Merci beaucoup !')
+            ->call('saveEdit')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Merci beaucoup !', $reponse->fresh()->content);
+        $this->assertSame($notifications, MemberNotification::query()->count());
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
     }
 
     public function test_seul_l_auteur_modifie_ni_un_tiers_ni_le_superadmin(): void
