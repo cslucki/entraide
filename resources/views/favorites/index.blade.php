@@ -58,7 +58,7 @@
                             </form>
                         </div>
                     </div>
-                    <a href="{{ route('services.show', $service) }}" class="block">
+                    <a href="{{ route('services.show', $service->publicRouteKey()) }}" class="block">
                         <h3 class="font-semibold text-gray-900 dark:text-gray-100 mb-1 hover:text-indigo-600 line-clamp-1">{{ $service->title }}</h3>
                         <p class="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mb-3">{{ $service->description }}</p>
                     </a>

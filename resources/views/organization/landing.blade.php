@@ -73,7 +73,7 @@
         @else
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach($recentServices as $service)
-                <a href="{{ route('organization.services.show', ['organization' => $organization->slug, 'service' => $service]) }}"
+                <a href="{{ route('organization.services.show', ['organization' => $organization->slug, 'service' => $service->publicRouteKey()]) }}"
                    class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 hover:shadow-lg transition group">
                     @if($service->category)
                         <span class="inline-block px-2 py-1 text-xs font-medium rounded-full mb-3"

@@ -10,7 +10,9 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Support\Ai\AiSurfaceGate;
+use App\Support\Entraide\AnnonceSlug;
 use App\Support\Onboarding\MemberOnboardingSteps;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -337,11 +339,18 @@ class DashboardController extends Controller
             ->all();
     }
 
-    public function requestDetail(ServiceRequest $serviceRequest): View
+    /**
+     * TASK-1935 P23 (signale par Cyril, 05/12) — la page de suivi de SA demande s'ouvre aussi
+     * par le slug, comme la page publique (P12) ; une arrivee par l'identifiant est redirigee
+     * (301) vers le slug. `AnnonceSlug::resoudre()` cherche DANS l'Organization courante.
+     */
+    public function requestDetail(string $serviceRequest): View|RedirectResponse
     {
         $organization = currentOrganization();
+        $segment = $serviceRequest;
+        $serviceRequest = AnnonceSlug::resoudre(ServiceRequest::class, $segment, $organization?->id);
 
-        if (! $organization || $serviceRequest->organization_id !== $organization->id) {
+        if (! $organization || ! $serviceRequest instanceof ServiceRequest) {
             abort(404);
         }
 
@@ -349,6 +358,10 @@ class DashboardController extends Controller
 
         if ($serviceRequest->user_id !== $user->id) {
             abort(403);
+        }
+
+        if ($canonique = AnnonceSlug::redirectionCanonique($serviceRequest, $segment, 'serviceRequest')) {
+            return $canonique;
         }
 
         // TASK-1916 C2 — le repondant a une demande est l'aidant (`seller`).
@@ -378,11 +391,14 @@ class DashboardController extends Controller
         return view('dashboard.services', compact('services', 'organization'));
     }
 
-    public function serviceDetail(Service $service): View
+    /** TASK-1935 P23 — meme regle pour la page de suivi de SA proposition. */
+    public function serviceDetail(string $service): View|RedirectResponse
     {
         $organization = currentOrganization();
+        $segment = $service;
+        $service = AnnonceSlug::resoudre(Service::class, $segment, $organization?->id);
 
-        if (! $organization || $service->organization_id !== $organization->id) {
+        if (! $organization || ! $service instanceof Service) {
             abort(404);
         }
 
@@ -390,6 +406,10 @@ class DashboardController extends Controller
 
         if ($service->user_id !== $user->id) {
             abort(403);
+        }
+
+        if ($canonique = AnnonceSlug::redirectionCanonique($service, $segment, 'service')) {
+            return $canonique;
         }
 
         // TASK-1916 C2 — `skills` : les sous-categories de competences.

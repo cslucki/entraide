@@ -279,9 +279,9 @@
                             @endif
                             <p class="text-xs text-gray-500 truncate">
                                 @if($transaction->service)
-                                <a href="{{ $_messagesRoute('services.show', 'organization.services.show', ['service' => $transaction->service]) }}" class="hover:underline text-indigo-500">{{ $transaction->service->title }}</a>
+                                <a href="{{ $_messagesRoute('services.show', 'organization.services.show', ['service' => $transaction->service->publicRouteKey()]) }}" class="hover:underline text-indigo-500">{{ $transaction->service->title }}</a>
                                 @elseif($transaction->serviceRequest)
-                                <a href="{{ $_messagesRoute('requests.show', 'organization.requests.show', ['request' => $transaction->serviceRequest]) }}" class="hover:underline text-indigo-500">{{ $transaction->serviceRequest->title }}</a>
+                                <a href="{{ $_messagesRoute('requests.show', 'organization.requests.show', ['request' => $transaction->serviceRequest->publicRouteKey()]) }}" class="hover:underline text-indigo-500">{{ $transaction->serviceRequest->title }}</a>
                                 @endif
                             </p>
                         </div>

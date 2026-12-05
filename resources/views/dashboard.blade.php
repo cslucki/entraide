@@ -305,7 +305,7 @@
                             {{-- TASK-1749 — une demande pourvue ne se modifie pas : on en relance une similaire. --}}
                             <x-bento.btn variant="ghost" :href="$requestCreateUrl.'?relancer='.$req->id" data-dashboard-request-relaunch="{{ $req->id }}">{{ __('dashboard.relaunch') }}</x-bento.btn>
                             @endif
-                            <x-bento.btn variant="ghost" :href="$_dashRoute('requests.show', ['request' => $req])" data-dashboard-request-open="{{ $req->id }}">{{ __('dashboard.open') }}</x-bento.btn>
+                            <x-bento.btn variant="ghost" :href="$_dashRoute('requests.show', ['request' => $req->publicRouteKey()])" data-dashboard-request-open="{{ $req->id }}">{{ __('dashboard.open') }}</x-bento.btn>
                         </div>
                     </div>
                     @empty

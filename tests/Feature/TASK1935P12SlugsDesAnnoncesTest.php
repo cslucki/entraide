@@ -217,4 +217,37 @@ class TASK1935P12SlugsDesAnnoncesTest extends TestCase
         // Et l'annonce rattrapée s'ouvre par son slug.
         $this->actingAs($this->membre)->get($this->urlDemande('financement-dune-formation'))->assertOk();
     }
+
+    /**
+     * P23 (signalé par Cyril, 05/12) — les pages de SUIVI du tableau de bord (« Mes demandes »,
+     * « Mes propositions ») s'ouvrent par le slug ; l'identifiant y redirige (301, chaîne de
+     * requête conservée) ; les listes pointent directement sur le slug. `consume.org` retire
+     * `organization` des paramètres : la redirection le reprend des segments d'origine.
+     */
+    public function test_p23_les_pages_de_suivi_du_tableau_de_bord_passent_par_le_slug(): void
+    {
+        $demande = $this->publierUneDemande('Besoin d un coup de main sur Excel');
+        $proposition = $this->publierUneProposition('Je relis vos CV');
+
+        $suiviDemande = fn (string $segment, array $q = []) => route('organization.dashboard.requests.detail', array_merge(['organization' => $this->org->slug, 'serviceRequest' => $segment], $q));
+        $suiviProposition = fn (string $segment) => route('organization.dashboard.services.detail', ['organization' => $this->org->slug, 'service' => $segment]);
+
+        $this->actingAs($this->membre)->get($suiviDemande($demande->id, ['onglet' => 'x']))
+            ->assertStatus(301)->assertRedirect($suiviDemande($demande->slug, ['onglet' => 'x']));
+        $this->actingAs($this->membre)->get($suiviDemande($demande->slug))->assertOk()->assertSee('Besoin d un coup de main sur Excel');
+        $this->actingAs($this->membre)->get($suiviProposition($proposition->id))
+            ->assertStatus(301)->assertRedirect($suiviProposition($proposition->slug));
+        $this->actingAs($this->membre)->get($suiviProposition($proposition->slug))->assertOk()->assertSee('Je relis vos CV');
+
+        // Les listes du tableau de bord pointent directement sur le slug.
+        $this->actingAs($this->membre)->get(route('organization.dashboard.requests', $this->org->slug))
+            ->assertOk()->assertSee($suiviDemande($demande->slug), false);
+        $this->actingAs($this->membre)->get(route('organization.dashboard.services', $this->org->slug))
+            ->assertOk()->assertSee($suiviProposition($proposition->slug), false);
+
+        // Slug inconnu : 404 ; la demande d'un autre : 403 (inchangé).
+        $this->actingAs($this->membre)->get($suiviDemande('inconnue'))->assertNotFound();
+        $autre = User::factory()->complete()->create(['organization_id' => $this->org->id]);
+        $this->actingAs($autre)->get($suiviDemande($demande->slug))->assertForbidden();
+    }
 }

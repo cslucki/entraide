@@ -37,7 +37,7 @@
                 @forelse($requests as $req)
                 <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td data-label="{{ __('navigation.org_admin_table_request') }}" data-title class="px-4 py-3">
-                        <a href="{{ route('requests.show', $req) }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400">{{ $req->title }}</a>
+                        <a href="{{ route('requests.show', $req->publicRouteKey()) }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400">{{ $req->title }}</a>
                         @if($req->deadline)
                         <p class="text-xs text-gray-400">{{ __('navigation.org_admin_before') }} {{ $req->deadline->format('d/m/Y') }}</p>
                         @endif

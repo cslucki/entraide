@@ -56,7 +56,7 @@
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                                 <td class="px-5 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $service->created_at->isoFormat('D MMM YYYY') }}</td>
                                 <td class="px-5 py-4">
-                                    <a href="{{ $_dashRoute('dashboard.services.detail', ['service' => $service]) }}" class="font-medium text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300">{{ $service->title }}</a>
+                                    <a href="{{ $_dashRoute('dashboard.services.detail', ['service' => $service->publicRouteKey()]) }}" class="font-medium text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300">{{ $service->title }}</a>
                                 </td>
                                 {{-- TASK-1916 C2 — la categorie, puis la ou les sous-categories de
                                      competences, qui passent a la ligne. --}}

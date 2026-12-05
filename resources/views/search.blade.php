@@ -22,7 +22,7 @@
                 </h3>
                 <div class="space-y-3">
                     @foreach($services as $service)
-                    <a href="{{ route('services.show', $service) }}"
+                    <a href="{{ route('services.show', $service->publicRouteKey()) }}"
                        class="flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition">
                         <div>
                             <p class="font-medium text-gray-900 dark:text-gray-100">{{ $service->title }}</p>
@@ -45,7 +45,7 @@
                 </h3>
                 <div class="space-y-3">
                     @foreach($requests as $request)
-                    <a href="{{ route('requests.show', $request) }}"
+                    <a href="{{ route('requests.show', $request->publicRouteKey()) }}"
                        class="flex items-center justify-between p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition">
                         <div>
                             <p class="font-medium text-gray-900 dark:text-gray-100">{{ $request->title }}</p>

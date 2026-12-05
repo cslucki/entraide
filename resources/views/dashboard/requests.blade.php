@@ -56,7 +56,7 @@
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition">
                                 <td class="px-5 py-4 whitespace-nowrap text-gray-600 dark:text-gray-400">{{ $req->created_at->isoFormat('D MMM YYYY') }}</td>
                                 <td class="px-5 py-4">
-                                    <a href="{{ $_dashRoute('dashboard.requests.detail', ['serviceRequest' => $req]) }}" class="font-medium text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300">{{ $req->title }}</a>
+                                    <a href="{{ $_dashRoute('dashboard.requests.detail', ['serviceRequest' => $req->publicRouteKey()]) }}" class="font-medium text-gray-900 hover:text-indigo-600 dark:text-gray-100 dark:hover:text-indigo-300">{{ $req->title }}</a>
                                     {{-- TASK-1885 C6 — posee dans une Boucle (badge + lien) ou pour tout le monde. --}}
                                     @php($_boucles = ($bouclesParDemande ?? [])[(string) $req->id] ?? collect())
                                     <div class="mt-1 flex flex-wrap items-center gap-1" data-request-audience="{{ $_boucles->isEmpty() ? 'everyone' : 'loop' }}">

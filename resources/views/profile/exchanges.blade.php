@@ -57,8 +57,8 @@
                                 $_estProposition = $_t->service !== null;
                                 $_lienAnnonce = $_annonce && ! ($_estProposition && $_annonce->trashed())
                                     ? ($_estProposition
-                                        ? $urlOrg('services.show', ['service' => $_annonce->id])
-                                        : $urlOrg('requests.show', ['request' => $_annonce->id]))
+                                        ? $urlOrg('services.show', ['service' => $_annonce->publicRouteKey()])
+                                        : $urlOrg('requests.show', ['request' => $_annonce->publicRouteKey()]))
                                     : null;
                             @endphp
                             <li class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800" data-exchange="{{ $_t->id }}">

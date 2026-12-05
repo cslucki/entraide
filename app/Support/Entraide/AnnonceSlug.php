@@ -136,7 +136,10 @@ final class AnnonceSlug
 
         return redirect()->route(
             $route->getName(),
-            array_merge($route->parameters(), [$parametre => $annonce->slug], request()->query()),
+            // TASK-1935 P23 — `originalParameters()` : les segments tels qu'ARRIVES. `consume.org`
+            // retire `organization` de `parameters()` (pages de suivi du tableau de bord) : sans
+            // lui, l'adresse ne se reconstruisait pas (erreur 500).
+            array_merge($route->originalParameters(), [$parametre => $annonce->slug], request()->query()),
             301,
         );
     }
