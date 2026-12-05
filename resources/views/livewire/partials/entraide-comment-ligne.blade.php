@@ -101,7 +101,9 @@
             {{-- TASK-1934 C4.d — les fichiers joints : image en vignette, autre fichier en pastille.
                  TASK-1935 P15 — pendant sa modification, le formulaire les montre (avec « × ») : pas deux fois. --}}
             @if($commentaire->files->isNotEmpty() && ($modifierId ?? null) !== (string) $commentaire->id)
-            <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
+            {{-- TASK-1935 P14 (suite) — `items-start` : a cote d'une image, la pastille d'un PDF
+                 s'etirait a sa hauteur et devenait un ovale. --}}
+            <div class="mt-2 flex flex-wrap items-start gap-2" data-entraide-comment-files>
                 @foreach($commentaire->files as $fichier)
                     @if($fichier->estUneImage())
                     {{-- TASK-1935 (demande Cyril, 05/12) — l'image s'agrandit DANS la page (pop-up du fil),
