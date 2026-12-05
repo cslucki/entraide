@@ -83,6 +83,7 @@ return [
         // TASK-1916 C2 — several helpers per request.
         'echange_repris' => '🔄 The exchange resumes: the offer is pending again.',
         'demande_pourvue' => 'The request has been fulfilled. This exchange is therefore closed — thank you for your offer.',
+        'demande_modifiee' => '✏️ :prenom edited their request.',
     ],
     // TASK-1755 §5.2 — le SENS de l'aide, sur chaque ligne de la liste.
     'sens' => [

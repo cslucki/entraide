@@ -45,7 +45,6 @@ return [
         'back' => 'Back to explorer',
         'edit' => 'Edit',
         'relaunch' => 'Post a similar request',
-        'edit_locked' => 'An exchange is linked to this request (even a declined one): it can no longer be edited, so the terms of an exchange are never rewritten. You can close it, then post a similar one.',
         'points' => 'points',
         'attachments' => 'Attachments',
         'report_button' => 'Report this request',

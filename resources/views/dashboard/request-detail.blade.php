@@ -26,7 +26,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    @if($respondents->isEmpty() && $serviceRequest->status === 'open')
+                    {{-- TASK-1935 P1 — « Modifier » reste offert quand des echanges sont en cours (les aidants sont
+                         prevenus dans leur fil) ; une demande pourvue ne se modifie pas, elle se relance. --}}
+                    @if($serviceRequest->status !== 'closed')
                     <a href="{{ $_dashRoute('requests.edit', ['request' => $serviceRequest]) }}" class="inline-flex items-center px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700 transition">{{ __('dashboard.edit_request') }}</a>
                     @endif
                     {{-- TASK-1916 C2 — « Ma demande est pourvue » : offert tant que la

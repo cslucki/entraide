@@ -105,25 +105,27 @@ class TASK1935Correctif4CardsDashboardTest extends TestCase
         $this->assertStringNotContainsString('data-dashboard-exchange="'.$directe->id.'"', $html);
     }
 
-    public function test_modifier_n_est_offert_que_s_il_est_permis_et_sinon_la_raison_est_dite(): void
+    /**
+     * TASK-1935 P1 a changé la règle posée ici en C4 : « Modifier » n'est plus retiré quand une
+     * entraide référence la demande (les aidants sont prévenus dans leur fil). Ce test garde
+     * ce qui reste vrai : le bouton mène à un formulaire qui s'ouvre, jamais à un refus.
+     */
+    public function test_modifier_ne_mene_jamais_a_un_refus(): void
     {
         $libre = $this->demande('open', 'Libre');
-        $verrouillee = $this->demande('open', 'Verrouillee');
+        $avecEchange = $this->demande('open', 'Avec un echange refuse');
         Transaction::factory()->create([
             'organization_id' => $this->org->id, 'buyer_id' => $this->membre->id, 'seller_id' => $this->autre->id,
-            'request_id' => $verrouillee->id, 'service_id' => null, 'status' => 'refused', 'points_proposed' => 20,
+            'request_id' => $avecEchange->id, 'service_id' => null, 'status' => 'refused', 'points_proposed' => 20,
         ]);
 
-        $htmlLibre = $this->actingAs($this->membre)->get(route('organization.requests.show', ['organization' => $this->org->slug, 'request' => $libre]))->assertOk()->getContent();
-        $this->assertStringContainsString(route('organization.requests.edit', ['organization' => $this->org->slug, 'request' => $libre]), $htmlLibre);
-        $this->assertStringNotContainsString('data-request-edit-locked', $htmlLibre);
+        foreach ([$libre, $avecEchange] as $demande) {
+            $lien = route('organization.requests.edit', ['organization' => $this->org->slug, 'request' => $demande]);
+            $html = $this->actingAs($this->membre)->get(route('organization.requests.show', ['organization' => $this->org->slug, 'request' => $demande]))->assertOk()->getContent();
 
-        $htmlLock = $this->actingAs($this->membre)->get(route('organization.requests.show', ['organization' => $this->org->slug, 'request' => $verrouillee]))->assertOk()->getContent();
-        $this->assertStringNotContainsString(route('organization.requests.edit', ['organization' => $this->org->slug, 'request' => $verrouillee]), $htmlLock);
-        $this->assertStringContainsString('data-request-edit-locked', $htmlLock);
-        $this->assertStringContainsString('ne peut plus être modifiée', $htmlLock);
-
-        // Et la route elle-même reste fermée : la règle n'a pas bougé.
-        $this->actingAs($this->membre)->get(route('organization.requests.edit', ['organization' => $this->org->slug, 'request' => $verrouillee]))->assertForbidden();
+            $this->assertStringContainsString($lien, $html);
+            $this->assertStringNotContainsString('data-request-edit-locked', $html);
+            $this->actingAs($this->membre)->get($lien)->assertOk();
+        }
     }
 }

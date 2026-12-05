@@ -45,8 +45,6 @@ return [
         'back' => 'Retour à l\'explorateur',
         'edit' => 'Modifier',
         'relaunch' => 'Relancer une demande similaire',
-        // TASK-1935 C4 — pourquoi « Modifier » n'est pas offert.
-        'edit_locked' => 'Une entraide est liée à cette demande (même refusée) : elle ne peut plus être modifiée, pour ne pas réécrire les termes d’un échange. Tu peux la clôturer, puis en relancer une similaire.',
         'points' => 'points',
         'attachments' => 'Pièces jointes',
         'report_button' => 'Signaler cette demande',

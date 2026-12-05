@@ -16,6 +16,7 @@ use App\Services\ServiceRequestLifecycle;
 use App\Support\Ai\AiFeature;
 use App\Support\Ai\AiFeatureGate;
 use App\Support\Ai\AiRefusedException;
+use App\Support\Entraide\MessageSysteme;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Loops\HelpRequestHandoff;
@@ -371,16 +372,22 @@ class RequestController extends Controller
 
         $data = $httpRequest->validate($rules, [], __('marketplace.validation_attributes'));
 
+        // TASK-1935 P1 — on retient si QUELQUE CHOSE a change (texte, temps, pieces jointes) :
+        // les aidants ne sont prevenus que d'une vraie modification, pas d'un formulaire
+        // renvoye tel quel.
+        $modifiee = false;
+
         if (! empty($data['delete_attachments'])) {
             $attachmentsToDelete = RequestAttachment::whereIn('id', $data['delete_attachments'])
                 ->where('service_request_id', $request->id)->get();
             foreach ($attachmentsToDelete as $attachment) {
                 Storage::disk('public')->delete($attachment->path);
                 $attachment->delete();
+                $modifiee = true;
             }
         }
 
-        $request->update([
+        $request->fill([
             'title' => $data['title'],
             'description' => $data['description'],
             'category_id' => $data['category_id'],
@@ -390,14 +397,41 @@ class RequestController extends Controller
             'budget_max' => $data['budget_max'] ?? null,
             'deadline' => $data['deadline'] ?? null,
         ]);
+        $modifiee = $modifiee || $request->isDirty();
+        $request->save();
 
+        $modifiee = $modifiee || $httpRequest->hasFile('attachments');
         $this->storeAttachments($httpRequest, $request);
+
+        if ($modifiee) {
+            $this->prevenirLesAidants($request);
+        }
 
         $redirectRoute = $organization && Route::has('organization.dashboard.requests')
             ? route('organization.dashboard.requests', ['organization' => $organization->slug])
             : route('dashboard.requests');
 
         return redirect($redirectRoute)->with('success', __('requests.notification.updated'));
+    }
+
+    /**
+     * TASK-1935 P1 (demande Cyril, 05/12) — « s'il modifie, les aidants sont informes en message
+     * prive, exemple "Cyril a modifie sa demande" ».
+     *
+     * Un message SYSTEME est ecrit dans le fil de chaque echange encore vivant sur cette demande
+     * (en attente, accepte, termine cote aide) : c'est la que l'aidant lit ce qui le concerne, et
+     * le compteur de non-lus le signale. Les echanges refuses, annules ou termines ne sont pas
+     * touches : leur histoire est close. Aucun email n'est envoye — un message systeme n'en
+     * declenche pas.
+     */
+    private function prevenirLesAidants(ServiceRequest $demande): void
+    {
+        $prenom = $demande->user?->publicFirstName() ?? '';
+
+        Transaction::where('request_id', $demande->id)
+            ->whereIn('status', ['pending', 'accepted', 'buyer_done'])
+            ->get()
+            ->each(static fn (Transaction $echange) => MessageSysteme::ecrire($echange, 'demande_modifiee', ['prenom' => $prenom]));
     }
 
     public function destroy(ServiceRequest $request): RedirectResponse

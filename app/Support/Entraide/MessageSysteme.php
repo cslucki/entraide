@@ -62,6 +62,8 @@ final class MessageSysteme
         // TASK-1916 C2
         'echange_repris',
         'demande_pourvue',
+        // TASK-1935 P1 — l'auteur a modifie sa demande pendant que des echanges sont en cours.
+        'demande_modifiee',
     ];
 
     /**
