@@ -108,12 +108,18 @@ return [
         // TASK-1934 C4 — mini-fil : repondre, annuler, reponse publiee.
         'repondre' => 'Répondre',
         // TASK-1934 C4.d — pièce jointe.
-        'joindre' => 'Joindre un fichier',
         // TASK-1935 — l'image d'un commentaire s'agrandit dans la page.
         'agrandir_image' => 'Agrandir l’image',
         'retirer_piece' => 'Retirer le fichier',
-        'envoi_fichier' => 'Envoi du fichier…',
-        'fichier_aide' => 'Images, PDF, Word ou Excel, 10 Mo au plus.',
+        'envoi_fichier' => 'Envoi en cours…',
+        // TASK-1935 P14 — plusieurs fichiers : « Photo » (galerie), « Prendre photo », « Fichiers ».
+        'photo' => 'Photo',
+        'prendre_photo' => 'Prendre photo',
+        'fichiers' => 'Fichiers',
+        'fichier_aide' => ':max fichiers au plus : images, PDF, Word ou Excel, 10 Mo chacun.',
+        'fichiers_plein' => ':max fichiers : c’est le maximum. Retires-en un pour en ajouter un autre.',
+        'fichiers_max' => ':max fichiers au plus par commentaire : les suivants n’ont pas été ajoutés.',
+        'fichiers_refuses' => '{1}:noms n’a pas été ajouté : seuls les images, PDF, Word et Excel de 10 Mo au plus sont acceptés.|[2,*]:noms n’ont pas été ajoutés : seuls les images, PDF, Word et Excel de 10 Mo au plus sont acceptés.',
         'modifier' => 'Modifier',
         'enregistrer' => 'Enregistrer',
         'modifie' => 'modifié',

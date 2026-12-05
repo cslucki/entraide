@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Ramsey\Uuid\Uuid;
 
@@ -90,10 +91,20 @@ class EntraideComments extends Component
 
     public string $content = '';
 
-    /** TASK-1934 C4.d — le fichier joint au commentaire, et celui de la reponse. */
-    public $piece = null;
+    /**
+     * TASK-1934 C4.d, puis TASK-1935 P14 (demande Cyril, 05/12) — les fichiers
+     * joints au commentaire, et ceux de la reponse : PLUSIEURS, images ou non.
+     *
+     * Les trois boutons de la vue (« Photo », « Prendre photo », « Fichiers »)
+     * ecrivent dans la MEME liste : Livewire AJOUTE chaque selection a la
+     * precedente (`_finishUpload`, `$append`). `updatedPieces()` trie ensuite.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $pieces = [];
 
-    public $pieceReponse = null;
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $piecesReponse = [];
 
     /**
      * Le message de confirmation du CDC §2, et l'identifiant du commentaire
@@ -189,7 +200,7 @@ class EntraideComments extends Component
 
         $this->validate([
             'content' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
-            'piece' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
+            ...$this->reglesDesPieces('pieces'),
         ]);
 
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
@@ -206,10 +217,10 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->content, null, $this->piece);
+        $commentaire = $this->creer($annonce, $this->content, null, $this->pieces);
 
         $this->content = '';
-        $this->piece = null;
+        $this->pieces = [];
         $this->viderEditeur('entraide-comment-content');
         $this->confirmation = __('entraide.commentaires.publie');
         $this->dernierPublie = (string) $commentaire->id;
@@ -231,7 +242,8 @@ class EntraideComments extends Component
 
         $this->repondreA = (string) $this->racinePour($annonce, $commentId)->id;
         $this->reponse = '';
-        $this->resetErrorBag('reponse');
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['reponse', 'piecesReponse']);
         $this->ouvrirEditeur('[data-entraide-reply-compose]');
     }
 
@@ -301,25 +313,99 @@ class EntraideComments extends Component
         return $commentaire;
     }
 
-    /** TASK-1934 C4.d — retirer le fichier choisi avant l'envoi. */
-    public function retirerPiece(string $quel = 'piece'): void
+    /** TASK-1935 P14 — une selection vient de s'ajouter : on trie la liste. */
+    public function updatedPieces(): void
     {
-        if ($quel === 'pieceReponse') {
-            $this->pieceReponse = null;
-            $this->resetErrorBag('pieceReponse');
+        $this->trierLesPieces('pieces');
+    }
 
-            return;
+    public function updatedPiecesReponse(): void
+    {
+        $this->trierLesPieces('piecesReponse');
+    }
+
+    /**
+     * TASK-1935 P14 — un fichier refuse (type, poids) n'entre pas dans la
+     * liste, et on le NOMME : avec plusieurs fichiers, « un fichier est
+     * refuse » ne dit pas lequel. Au-dela du plafond, les premiers sont gardes.
+     * Meme idiome que `ImagesMultiples` (Messagerie).
+     */
+    private function trierLesPieces(string $propriete): void
+    {
+        $refuses = [];
+        $gardes = [];
+
+        foreach ((array) $this->{$propriete} as $fichier) {
+            if (! $fichier instanceof TemporaryUploadedFile) {
+                continue;
+            }
+
+            if (validator(['piece' => $fichier], ['piece' => self::regleDUnePiece()])->fails()) {
+                $refuses[] = $fichier->getClientOriginalName();
+
+                continue;
+            }
+
+            $gardes[] = $fichier;
         }
 
-        $this->piece = null;
-        $this->resetErrorBag('piece');
+        $this->resetErrorBag($propriete);
+
+        if ($refuses !== []) {
+            $this->addError($propriete, trans_choice('entraide.commentaires.fichiers_refuses', count($refuses), ['noms' => implode(', ', $refuses)]));
+        }
+
+        if (count($gardes) > EntraideCommentFile::FICHIERS_MAX) {
+            $gardes = array_slice($gardes, 0, EntraideCommentFile::FICHIERS_MAX);
+            $this->addError($propriete, __('entraide.commentaires.fichiers_max', ['max' => EntraideCommentFile::FICHIERS_MAX]));
+        }
+
+        $this->{$propriete} = $gardes;
+    }
+
+    /** @return array<int, string> la regle d'UN fichier joint */
+    private static function regleDUnePiece(): array
+    {
+        return ['file', 'mimes:'.EntraideCommentFile::MIMES, 'max:'.EntraideCommentFile::TAILLE_MAX_KO];
+    }
+
+    /**
+     * Revalidation serveur a la publication : la liste a deja ete triee a la
+     * selection, ceci est la garde qui compte.
+     *
+     * @return array<string, mixed>
+     */
+    private function reglesDesPieces(string $propriete): array
+    {
+        return [
+            $propriete => ['array', 'max:'.EntraideCommentFile::FICHIERS_MAX],
+            $propriete.'.*' => self::regleDUnePiece(),
+        ];
+    }
+
+    /**
+     * TASK-1934 C4.d — retirer un fichier choisi avant l'envoi. TASK-1935 P14 :
+     * vise par le nom de son fichier TEMPORAIRE, pas par son rang — deux clics
+     * rapides sur deux « × » retireraient sinon le mauvais (le rang du second
+     * a change entre-temps).
+     */
+    public function retirerPiece(string $propriete, string $fichierTemporaire): void
+    {
+        abort_unless(in_array($propriete, ['pieces', 'piecesReponse'], true), 404);
+
+        $this->{$propriete} = array_values(array_filter(
+            $this->{$propriete},
+            fn ($fichier) => ! $fichier instanceof TemporaryUploadedFile || $fichier->getFilename() !== $fichierTemporaire,
+        ));
+        $this->resetErrorBag($propriete);
     }
 
     public function cancelReply(): void
     {
         $this->repondreA = null;
         $this->reponse = '';
-        $this->resetErrorBag('reponse');
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['reponse', 'piecesReponse']);
     }
 
     public function addReply(): void
@@ -334,7 +420,7 @@ class EntraideComments extends Component
 
         $this->validate([
             'reponse' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
-            'pieceReponse' => 'nullable|file|mimes:'.EntraideCommentFile::MIMES.'|max:'.EntraideCommentFile::TAILLE_MAX_KO,
+            ...$this->reglesDesPieces('piecesReponse'),
         ]);
 
         $cle = 'entraide-comment:'.auth()->id();
@@ -347,10 +433,10 @@ class EntraideComments extends Component
 
         RateLimiter::hit($cle, 60);
 
-        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->pieceReponse);
+        $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->piecesReponse);
 
         $this->reponse = '';
-        $this->pieceReponse = null;
+        $this->piecesReponse = [];
         $this->repondreA = null;
         $this->confirmation = __('entraide.commentaires.reponse_publiee');
         $this->dernierPublie = (string) $commentaire->id;
@@ -441,9 +527,10 @@ class EntraideComments extends Component
      * annulerait un commentaire valide, et qu'une notification serait emise pour
      * une ecriture encore annulable.
      */
-    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, mixed $fichier = null): EntraideComment
+    /** @param  array<int, TemporaryUploadedFile>  $fichiers */
+    private function creer(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, array $fichiers = []): EntraideComment
     {
-        $commentaire = DB::transaction(function () use ($annonce, $contenu, $parentId, $fichier) {
+        $commentaire = DB::transaction(function () use ($annonce, $contenu, $parentId, $fichiers) {
             $commentaire = EntraideComment::create([
                 // L'Organization vient de l'ANNONCE, jamais du contexte de requete.
                 'organization_id' => $annonce->organization_id,
@@ -455,9 +542,9 @@ class EntraideComments extends Component
                 'is_approved' => true,
             ]);
 
-            // TASK-1934 C4.d — le fichier joint, range sous l'Organization de
+            // TASK-1934 C4.d — les fichiers joints, ranges sous l'Organization de
             // l'ANNONCE, dans la meme transaction que le commentaire.
-            if ($fichier !== null) {
+            foreach ($fichiers as $fichier) {
                 $commentaire->files()->create([
                     'organization_id' => $annonce->organization_id,
                     'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),

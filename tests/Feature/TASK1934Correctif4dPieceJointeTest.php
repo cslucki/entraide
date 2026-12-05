@@ -19,6 +19,10 @@ use Tests\TestCase;
  * TASK-1934 correctif 4.d (demande Cyril, 04/12) — joindre un fichier a un
  * commentaire ou a une reponse : memes types et meme plafond que les pieces
  * jointes d'une demande, range sous l'Organization de l'annonce.
+ *
+ * TASK-1935 P14 — la piece unique (`piece`) est devenue une liste (`pieces`) :
+ * ces tests suivent, le detail des fichiers multiples est dans
+ * `TASK1935P14PlusieursFichiersParCommentaireTest`.
  */
 class TASK1934Correctif4dPieceJointeTest extends TestCase
 {
@@ -53,10 +57,10 @@ class TASK1934Correctif4dPieceJointeTest extends TestCase
 
         Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
             ->set('content', 'Voici mon devis.')
-            ->set('piece', $pdf)
+            ->set('pieces', [$pdf])
             ->call('addComment')
             ->assertHasNoErrors()
-            ->assertSet('piece', null)
+            ->assertSet('pieces', [])
             ->assertSeeHtml('data-entraide-comment-file=')
             ->assertSee('devis.pdf');
 
@@ -73,7 +77,7 @@ class TASK1934Correctif4dPieceJointeTest extends TestCase
     {
         Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
             ->set('content', 'Une photo.')
-            ->set('piece', UploadedFile::fake()->image('photo.png', 300, 200))
+            ->set('pieces', [UploadedFile::fake()->image('photo.png', 300, 200)])
             ->call('addComment')
             ->assertSeeHtml('alt="photo.png"');
     }
@@ -88,7 +92,7 @@ class TASK1934Correctif4dPieceJointeTest extends TestCase
         Livewire::actingAs($this->auteur)->test(EntraideComments::class, ['annonce' => $this->demande])
             ->call('startReply', $racine->id)
             ->set('reponse', 'Voici le cahier des charges.')
-            ->set('pieceReponse', UploadedFile::fake()->create('cdc.docx', 80, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
+            ->set('piecesReponse', [UploadedFile::fake()->create('cdc.docx', 80, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')])
             ->call('addReply')
             ->assertHasNoErrors();
 
@@ -100,11 +104,12 @@ class TASK1934Correctif4dPieceJointeTest extends TestCase
     {
         $composant = Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])->set('content', 'Texte.');
 
-        $composant->set('piece', UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload'))
-            ->call('addComment')->assertHasErrors('piece');
+        // TASK-1935 P14 — le refus tombe a la SELECTION : le fichier n'entre pas dans la liste.
+        $composant->set('pieces', [UploadedFile::fake()->create('virus.exe', 10, 'application/x-msdownload')])
+            ->assertHasErrors('pieces')->assertSet('pieces', [])->assertSee('virus.exe');
 
-        $composant->set('piece', UploadedFile::fake()->create('enorme.pdf', EntraideCommentFile::TAILLE_MAX_KO + 1, 'application/pdf'))
-            ->call('addComment')->assertHasErrors('piece');
+        $composant->set('pieces', [UploadedFile::fake()->create('enorme.pdf', EntraideCommentFile::TAILLE_MAX_KO + 1, 'application/pdf')])
+            ->assertHasErrors('pieces')->assertSet('pieces', [])->assertSee('enorme.pdf');
 
         $this->assertSame(0, EntraideComment::query()->count());
         $this->assertSame(0, EntraideCommentFile::query()->count());
@@ -112,17 +117,18 @@ class TASK1934Correctif4dPieceJointeTest extends TestCase
 
     public function test_retirer_le_fichier_choisi_avant_l_envoi(): void
     {
-        Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
-            ->set('piece', UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'))
-            ->call('retirerPiece')
-            ->assertSet('piece', null);
+        $composant = Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
+            ->set('pieces', [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]);
+
+        $composant->call('retirerPiece', 'pieces', $composant->get('pieces')[0]->getFilename())
+            ->assertSet('pieces', []);
     }
 
     public function test_la_purge_d_une_annonce_supprimee_retire_aussi_les_fichiers_du_disque(): void
     {
         Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])
             ->set('content', 'Avec fichier.')
-            ->set('piece', UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'))
+            ->set('pieces', [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')])
             ->call('addComment');
 
         $chemin = EntraideCommentFile::query()->value('path');

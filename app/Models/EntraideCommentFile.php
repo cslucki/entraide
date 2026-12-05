@@ -21,6 +21,9 @@ class EntraideCommentFile extends Model
 
     public const TAILLE_MAX_KO = 10240;
 
+    /** TASK-1935 P14 — fichiers par commentaire : le plafond des pieces jointes d'une demande. */
+    public const FICHIERS_MAX = 5;
+
     public const DOSSIER = 'entraide-comment-files';
 
     protected $fillable = ['entraide_comment_id', 'organization_id', 'path', 'original_name', 'mime_type', 'size'];
@@ -33,6 +36,12 @@ class EntraideCommentFile extends Model
     public function url(): string
     {
         return Storage::disk('public')->url($this->path);
+    }
+
+    /** TASK-1935 P14 — la liste pour l'attribut `accept` du bouton « Fichiers ». */
+    public static function pourAttributAccept(): string
+    {
+        return '.'.str_replace(',', ',.', self::MIMES);
     }
 
     public function estUneImage(): bool
