@@ -262,7 +262,9 @@ class TASK1916PlusieursAidantsParDemandeTest extends TestCase
 
         $edition = route('organization.services.edit', ['organization' => $this->organization->slug, 'service' => $service]);
         $this->assertSame(1, substr_count($detail, 'href="'.$edition.'"'));
-        $this->assertStringContainsString(e(TempsPartage::minutesEtPoints(45)), $detail);
+        // TASK-1935 P24 — la page de suivi est la fiche : le temps (« 45 min »), les points en sous-titre.
+        $this->assertStringContainsString(e(TempsPartage::duree(45)), $detail);
+        $this->assertStringContainsString(e(trans_choice('entraide.temps.sous_titre', 45, ['points' => 45])), $detail);
         $this->assertStringNotContainsString(e(trans_choice('dashboard.helped', 2)).'</h3>', $detail);
     }
 
