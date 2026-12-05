@@ -163,4 +163,21 @@ class TASK1935P01ModifierDemandeAvecEchangesTest extends TestCase
             ->assertForbidden();
         $this->assertSame('Témoignages pour la newsletter', $this->demande->fresh()->title);
     }
+
+    public function test_une_demande_pourvue_ne_se_modifie_pas_elle_se_relance(): void
+    {
+        $this->echange('completed');
+        $this->demande->update(['status' => 'closed']);
+
+        // « Mes demandes » ne propose plus « Modifier » à côté de « Pourvue »…
+        $liste = $this->actingAs($this->aide)
+            ->get(route('organization.dashboard.requests', ['organization' => $this->org->slug]))->assertOk()->getContent();
+        $this->assertStringNotContainsString(route('organization.requests.edit', [$this->org->slug, $this->demande]), $liste);
+
+        // … et l'adresse du formulaire répond par un refus, comme l'enregistrement.
+        $this->actingAs($this->aide)->get(route('organization.requests.edit', [$this->org->slug, $this->demande]))->assertForbidden();
+        $this->actingAs($this->aide)->put(route('organization.requests.update', [$this->org->slug, $this->demande]), $this->formulaire(['title' => 'Un titre changé après clôture']))
+            ->assertForbidden();
+        $this->assertSame('Témoignages pour la newsletter', $this->demande->fresh()->title);
+    }
 }

@@ -18,7 +18,11 @@ class ServiceRequestPolicy
         // referencait (meme refusee), « pour ne pas reecrire les termes d'un echange » ; ce
         // risque est desormais traite autrement : les aidants sont PREVENUS, dans leur fil, que
         // la demande a change (`RequestController::update()`).
-        return $user->id === $request->user_id;
+        //
+        // Une demande POURVUE, elle, ne se modifie pas : elle se relance (T1749). L'ancien blocage
+        // par transaction masquait « Modifier » sur presque toutes les demandes pourvues ; sans
+        // lui, la liste « Mes demandes » (`@can('update')`) l'aurait offert a cote de « Pourvue ».
+        return $user->id === $request->user_id && $request->status !== 'closed';
     }
 
     public function delete(User $user, ServiceRequest $request): bool
