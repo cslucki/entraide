@@ -123,7 +123,8 @@
         } elseif (request()->routeIs('dashboard.requests.detail', 'organization.dashboard.requests.detail')) {
             $routeTitle = __('dashboard.help_requests_title');
         } elseif (request()->routeIs('services.show', 'organization.services.show')) {
-            $routeTitle = __('explorer.service_proposals');
+            // TASK-1935 P7 (suite) — « Entraide », comme pour une demande.
+            $routeTitle = __('navigation.exchanges');
         } elseif (request()->routeIs('services.create', 'organization.services.create')) {
             $routeTitle = __('marketplace.service_create_heading');
         } elseif (request()->routeIs('services.edit', 'organization.services.edit')) {

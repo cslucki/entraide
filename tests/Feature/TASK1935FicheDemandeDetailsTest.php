@@ -9,6 +9,7 @@ use App\Models\Loop;
 use App\Models\LoopMember;
 use App\Models\LoopMessage;
 use App\Models\Organization;
+use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Entraide\DateAffichee;
@@ -48,9 +49,15 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
 
         $this->aide = User::factory()->complete()->create(['organization_id' => $this->org->id]);
         $this->visiteur = User::factory()->complete()->create(['organization_id' => $this->org->id]);
+        // Des valeurs ÉCRITES, pas celles de la fabrique : un nom de catégorie d'un seul mot se
+        // retrouverait cent fois dans la page, et une description tirée trop courte ferait
+        // échouer la validation du formulaire — deux rouges intermittents.
         $this->demande = ServiceRequest::factory()->forUser($this->aide)->create([
-            'organization_id' => $this->org->id, 'category_id' => Category::factory()->create(['organization_id' => $this->org->id])->id,
-            'status' => 'open', 'budget_min' => 30, 'budget_max' => 60,
+            'organization_id' => $this->org->id,
+            'category_id' => Category::factory()->create(['organization_id' => $this->org->id, 'name_b2c' => 'Catégorie témoin 1935', 'name_b2b' => 'Catégorie témoin 1935'])->id,
+            'status' => 'open', 'budget_min' => 30, 'budget_max' => 60, 'delivery_mode' => 'remote', 'deadline' => null, 'skill_id' => null,
+            'title' => 'Une demande témoin pour la fiche',
+            'description' => 'Une description suffisamment longue pour passer la règle de validation du formulaire de demande, sans rien dire de plus.',
         ]);
     }
 
@@ -70,6 +77,21 @@ class TASK1935FicheDemandeDetailsTest extends TestCase
         // Ordinateur ET téléphone (barre mobile du gabarit) : plus de « Demandes d'entraide ».
         $this->assertStringNotContainsString('Demandes d&#039;entraide', $html);
         $this->assertStringNotContainsString("Demandes d'entraide", $html);
+    }
+
+    /** P7 (suite) — la page d'une PROPOSITION porte la même barre : « Entraide ». */
+    public function test_p7_la_barre_du_haut_d_une_proposition_dit_entraide(): void
+    {
+        $proposition = Service::factory()->forUser($this->aide)->forCategory(Category::factory()->create(['organization_id' => $this->org->id]))
+            ->create(['organization_id' => $this->org->id, 'status' => 'active']);
+
+        $html = $this->actingAs($this->visiteur)
+            ->get(route('organization.services.show', ['organization' => $this->org->slug, 'service' => $proposition]))
+            ->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-service-topbar-title>Entraide</span>', $html);
+        $this->assertStringNotContainsString('Propositions d&#039;entraide', $html);
+        $this->assertStringNotContainsString("Propositions d'entraide", $html);
     }
 
     /** P8 — un commentaire porte sa date et son heure (de Paris), pas « il y a 2 semaines ». */

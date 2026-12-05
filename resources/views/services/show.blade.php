@@ -18,7 +18,9 @@
         <a href="{{ $_serviceExplorerHref }}" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 flex-shrink-0" aria-label="{{ __('services.show.back') }}">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
         </a>
-        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100">{{ __('explorer.service_proposals') }}</span>
+        {{-- TASK-1935 P7 (suite, decision Cyril 05/12) — « Entraide », comme la page d'une demande :
+             le nom de la page vers laquelle la fleche ramene. --}}
+        <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" data-service-topbar-title>{{ __('navigation.exchanges') }}</span>
         <span class="ml-auto px-2 py-0.5 rounded-full text-xs font-medium text-white shrink-0" style="background-color:{{ $service->category->color }}">{{ $service->category->displayName('transactions') }}</span>
     </div>
 

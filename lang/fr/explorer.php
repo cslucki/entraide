@@ -5,7 +5,6 @@ return [
     'title' => 'Entraide',
     'requests' => 'Demandes',
     'services' => 'Propositions',
-    'service_proposals' => 'Propositions d\'entraide',
     'request' => 'demande d\'aide',
     'service' => 'service',
     'offer_service' => 'Proposer de l\'aide',
