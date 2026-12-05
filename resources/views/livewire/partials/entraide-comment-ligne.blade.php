@@ -45,6 +45,41 @@
                 @error('modifierTexte')
                 <p class="mt-1 text-xs text-red-500" data-entraide-comment-edit-error>{{ $message }}</p>
                 @enderror
+                {{-- TASK-1935 P15 (demande Cyril, 05/12) — les fichiers du commentaire, chacun avec son
+                     « × ». Retires seulement a « Enregistrer » ; « Annuler » les rend tous. --}}
+                @php $_fichiersGardes = $commentaire->files->reject(fn ($f) => in_array((string) $f->id, $fichiersARetirer ?? [], true)); @endphp
+                @if($commentaire->files->isNotEmpty())
+                <div class="mt-2" data-entraide-comment-edit-files>
+                    @if($_fichiersGardes->isNotEmpty())
+                    <ul class="flex flex-wrap gap-2">
+                        @foreach($_fichiersGardes as $fichier)
+                        <li class="relative" wire:key="modifier-fichier-{{ $fichier->id }}" data-entraide-comment-edit-file="{{ $fichier->id }}">
+                            @if($fichier->estUneImage())
+                            <img src="{{ $fichier->url() }}" alt="{{ $fichier->original_name }}" title="{{ $fichier->original_name }}"
+                                 class="h-14 w-14 rounded-lg border border-gray-200 object-cover dark:border-gray-600">
+                            <button type="button" wire:click="retirerFichierExistant('{{ $fichier->id }}')" data-entraide-comment-edit-file-remove="{{ $fichier->id }}"
+                                    title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->original_name }}"
+                                    class="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-xs leading-none text-white shadow transition hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">&times;</button>
+                            @else
+                            <span class="inline-flex h-14 max-w-[14rem] items-center gap-1.5 rounded-lg bg-gray-100 px-3 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+                                <svg class="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                                <span class="truncate">{{ $fichier->original_name }}</span>
+                                <button type="button" wire:click="retirerFichierExistant('{{ $fichier->id }}')" data-entraide-comment-edit-file-remove="{{ $fichier->id }}"
+                                        title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->original_name }}"
+                                        class="-mr-1 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-sm leading-none text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-red-900/30">&times;</button>
+                            </span>
+                            @endif
+                        </li>
+                        @endforeach
+                    </ul>
+                    @endif
+                    @if(count($fichiersARetirer ?? []) > 0)
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-entraide-comment-edit-files-removed>
+                        {{ trans_choice('entraide.commentaires.fichiers_a_retirer', count($fichiersARetirer), ['count' => count($fichiersARetirer)]) }}
+                    </p>
+                    @endif
+                </div>
+                @endif
                 <div class="mt-2 flex items-center justify-end gap-2">
                     <button type="button" wire:click="cancelEdit" data-entraide-comment-edit-cancel
                             class="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 rounded-full transition">
@@ -63,8 +98,9 @@
                  data-entraide-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
             @endif
 
-            {{-- TASK-1934 C4.d — les fichiers joints : image en vignette, autre fichier en pastille. --}}
-            @if($commentaire->files->isNotEmpty())
+            {{-- TASK-1934 C4.d — les fichiers joints : image en vignette, autre fichier en pastille.
+                 TASK-1935 P15 — pendant sa modification, le formulaire les montre (avec « × ») : pas deux fois. --}}
+            @if($commentaire->files->isNotEmpty() && ($modifierId ?? null) !== (string) $commentaire->id)
             <div class="mt-2 flex flex-wrap gap-2" data-entraide-comment-files>
                 @foreach($commentaire->files as $fichier)
                     @if($fichier->estUneImage())

@@ -92,6 +92,7 @@ return [
         'repondre' => 'Reply',
         'agrandir_image' => 'Enlarge the image',
         'retirer_piece' => 'Remove the file',
+        'fichiers_a_retirer' => '{1}1 file will be removed when you save. “Cancel” keeps it.|[2,*]:count files will be removed when you save. “Cancel” keeps them.',
         'envoi_fichier' => 'Uploading…',
         'photo' => 'Photo',
         'prendre_photo' => 'Take photo',

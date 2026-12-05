@@ -111,6 +111,8 @@ return [
         // TASK-1935 — l'image d'un commentaire s'agrandit dans la page.
         'agrandir_image' => 'Agrandir l’image',
         'retirer_piece' => 'Retirer le fichier',
+        // TASK-1935 P15 — fichiers retirés pendant la modification, effacés à « Enregistrer ».
+        'fichiers_a_retirer' => '{1}1 fichier sera retiré à l’enregistrement. « Annuler » le garde.|[2,*]:count fichiers seront retirés à l’enregistrement. « Annuler » les garde.',
         'envoi_fichier' => 'Envoi en cours…',
         // TASK-1935 P14 — plusieurs fichiers : « Photo » (galerie), « Prendre photo », « Fichiers ».
         'photo' => 'Photo',

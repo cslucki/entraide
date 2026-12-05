@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -127,6 +128,15 @@ class EntraideComments extends Component
     public ?string $modifierId = null;
 
     public string $modifierTexte = '';
+
+    /**
+     * TASK-1935 P15 (demande Cyril, 05/12) — les fichiers du commentaire en
+     * cours de modification que l'auteur a retires. Rien ne part avant
+     * « Enregistrer » : « Annuler » les rend tous.
+     *
+     * @var array<int, string>
+     */
+    public array $fichiersARetirer = [];
 
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
@@ -258,6 +268,7 @@ class EntraideComments extends Component
 
         $this->modifierId = (string) $commentaire->id;
         $this->modifierTexte = (string) $commentaire->content;
+        $this->fichiersARetirer = [];
         $this->resetErrorBag('modifierTexte');
         $this->ouvrirEditeur('[data-entraide-comment-edit-form]');
     }
@@ -266,7 +277,25 @@ class EntraideComments extends Component
     {
         $this->modifierId = null;
         $this->modifierTexte = '';
+        $this->fichiersARetirer = [];
         $this->resetErrorBag('modifierTexte');
+    }
+
+    /**
+     * TASK-1935 P15 — retirer un fichier du commentaire en cours de
+     * modification. Seulement un fichier de CE commentaire, que son auteur
+     * peut encore modifier (`commentaireModifiable` : 404 / 403 sinon).
+     */
+    public function retirerFichierExistant(string $fichierId): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+        abort_unless($commentaire->files()->whereKey($fichierId)->exists(), 404);
+
+        if (! in_array($fichierId, $this->fichiersARetirer, true)) {
+            $this->fichiersARetirer[] = $fichierId;
+        }
     }
 
     public function saveEdit(): void
@@ -277,10 +306,25 @@ class EntraideComments extends Component
 
         $this->validate(['modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
 
-        $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+        // TASK-1935 P15 — les fichiers retires partent avec l'enregistrement : les
+        // lignes dans la meme transaction que le texte, le disque APRES (un
+        // fichier efface du disque pour une ecriture annulee serait perdu).
+        $chemins = DB::transaction(function () use ($commentaire): array {
+            $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+
+            $retires = $commentaire->files()->whereKey($this->fichiersARetirer)->get();
+            $commentaire->files()->whereKey($retires->modelKeys())->delete();
+
+            return $retires->pluck('path')->all();
+        });
+
+        if ($chemins !== []) {
+            Storage::disk('public')->delete($chemins);
+        }
 
         $this->modifierId = null;
         $this->modifierTexte = '';
+        $this->fichiersARetirer = [];
         $this->confirmation = __('entraide.commentaires.modifiee');
         $this->dernierPublie = (string) $commentaire->id;
 
