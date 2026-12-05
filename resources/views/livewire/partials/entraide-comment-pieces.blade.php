@@ -6,10 +6,12 @@
                           d'UN seul type (TASK-1772) ;
        « Fichiers »       le systeme de fichiers (images, PDF, Word, Excel).
      Les trois ecrivent dans la MEME liste (`$propriete`) : chaque selection s'ajoute.
-     Parametres : `$propriete` ('pieces' | 'piecesReponse'), `$fichiers` (la liste). --}}
+     Parametres : `$propriete` ('pieces' | 'piecesReponse' | 'piecesModif'), `$fichiers` (la liste),
+     `$max` (facultatif, P19 : en modification, le plafond moins les fichiers gardes). --}}
 @php
     $classeBouton = 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700';
-    $plein = count($fichiers) >= \App\Models\EntraideCommentFile::FICHIERS_MAX;
+    $max = $max ?? \App\Models\EntraideCommentFile::FICHIERS_MAX;
+    $plein = count($fichiers) >= $max;
 @endphp
 <div class="mt-2" data-entraide-comment-pieces="{{ $propriete }}">
     @if($fichiers !== [])

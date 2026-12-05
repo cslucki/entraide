@@ -138,6 +138,15 @@ class EntraideComments extends Component
      */
     public array $fichiersARetirer = [];
 
+    /**
+     * TASK-1935 P19 (demande Cyril, 05/12) — les fichiers AJOUTES pendant la
+     * modification (memes trois boutons qu'a la publication). Le plafond porte
+     * sur le total : fichiers gardes + fichiers ajoutes.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $piecesModif = [];
+
     /** Tentatives d'ecriture par minute et par membre. */
     public const ECRITURES_PAR_MINUTE = 10;
 
@@ -269,7 +278,8 @@ class EntraideComments extends Component
         $this->modifierId = (string) $commentaire->id;
         $this->modifierTexte = (string) $commentaire->content;
         $this->fichiersARetirer = [];
-        $this->resetErrorBag('modifierTexte');
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
         $this->ouvrirEditeur('[data-entraide-comment-edit-form]');
     }
 
@@ -278,7 +288,34 @@ class EntraideComments extends Component
         $this->modifierId = null;
         $this->modifierTexte = '';
         $this->fichiersARetirer = [];
-        $this->resetErrorBag('modifierTexte');
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
+    }
+
+    /**
+     * TASK-1935 P19 — combien de fichiers le commentaire en cours de
+     * modification peut encore recevoir : le plafond moins ceux qu'il garde.
+     */
+    private function placePourLaModification(): int
+    {
+        if ($this->modifierId === null) {
+            return 0;
+        }
+
+        $gardes = EntraideCommentFile::query()
+            ->where('entraide_comment_id', $this->modifierId)
+            ->whereNotIn('id', $this->fichiersARetirer)
+            ->count();
+
+        return max(0, EntraideCommentFile::FICHIERS_MAX - $gardes);
+    }
+
+    public function updatedPiecesModif(): void
+    {
+        abort_if($this->modifierId === null, 422);
+        $this->commentaireModifiable($this->modifierId);
+
+        $this->trierLesPieces('piecesModif', $this->placePourLaModification());
     }
 
     /**
@@ -304,7 +341,11 @@ class EntraideComments extends Component
 
         $commentaire = $this->commentaireModifiable($this->modifierId);
 
-        $this->validate(['modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX]);
+        $this->validate([
+            'modifierTexte' => 'required|string|max:'.EntraideComment::CONTENU_MAX,
+            'piecesModif' => ['array', 'max:'.$this->placePourLaModification()],
+            'piecesModif.*' => self::regleDUnePiece(),
+        ]);
 
         // TASK-1935 P15 — les fichiers retires partent avec l'enregistrement : les
         // lignes dans la meme transaction que le texte, le disque APRES (un
@@ -314,6 +355,17 @@ class EntraideComments extends Component
 
             $retires = $commentaire->files()->whereKey($this->fichiersARetirer)->get();
             $commentaire->files()->whereKey($retires->modelKeys())->delete();
+
+            // TASK-1935 P19 — les fichiers ajoutes, sous l'Organization du commentaire.
+            foreach ($this->piecesModif as $fichier) {
+                $commentaire->files()->create([
+                    'organization_id' => $commentaire->organization_id,
+                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
+                    'original_name' => $fichier->getClientOriginalName(),
+                    'mime_type' => $fichier->getMimeType(),
+                    'size' => (int) $fichier->getSize(),
+                ]);
+            }
 
             return $retires->pluck('path')->all();
         });
@@ -325,6 +377,7 @@ class EntraideComments extends Component
         $this->modifierId = null;
         $this->modifierTexte = '';
         $this->fichiersARetirer = [];
+        $this->piecesModif = [];
         $this->confirmation = __('entraide.commentaires.modifiee');
         $this->dernierPublie = (string) $commentaire->id;
 
@@ -377,7 +430,7 @@ class EntraideComments extends Component
      * refuse » ne dit pas lequel. Au-dela du plafond, les premiers sont gardes.
      * Meme idiome que `ImagesMultiples` (Messagerie).
      */
-    private function trierLesPieces(string $propriete): void
+    private function trierLesPieces(string $propriete, int $max = EntraideCommentFile::FICHIERS_MAX): void
     {
         $refuses = [];
         $gardes = [];
@@ -402,8 +455,8 @@ class EntraideComments extends Component
             $this->addError($propriete, trans_choice('entraide.commentaires.fichiers_refuses', count($refuses), ['noms' => implode(', ', $refuses)]));
         }
 
-        if (count($gardes) > EntraideCommentFile::FICHIERS_MAX) {
-            $gardes = array_slice($gardes, 0, EntraideCommentFile::FICHIERS_MAX);
+        if (count($gardes) > $max) {
+            $gardes = array_slice($gardes, 0, $max);
             $this->addError($propriete, __('entraide.commentaires.fichiers_max', ['max' => EntraideCommentFile::FICHIERS_MAX]));
         }
 
@@ -438,7 +491,7 @@ class EntraideComments extends Component
      */
     public function retirerPiece(string $propriete, string $fichierTemporaire): void
     {
-        abort_unless(in_array($propriete, ['pieces', 'piecesReponse'], true), 404);
+        abort_unless(in_array($propriete, ['pieces', 'piecesReponse', 'piecesModif'], true), 404);
 
         $this->{$propriete} = array_values(array_filter(
             $this->{$propriete},
@@ -795,6 +848,8 @@ class EntraideComments extends Component
             'ouverte' => $this->ouverteAuxCommentaires($annonce),
             // TASK-1934 C4.b / TASK-1935 P18 — mes commentaires : ceux que je peux modifier.
             'modifiables' => $this->modifiablesParMoi($commentaires),
+            // TASK-1935 P19 — ce que le commentaire en cours de modification peut encore recevoir.
+            'placeModif' => $this->placePourLaModification(),
             'commentaires' => $commentaires,
             // Le total compte les reponses aussi : ce sont des commentaires.
             'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
