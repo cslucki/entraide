@@ -97,4 +97,25 @@ class TASK1938ConnexionsParPersonneTest extends TestCase
             ->assertDontSee('data-login-history-people', false)
             ->assertSee('data-login-history-tabs', false);
     }
+
+    /** TASK-1938 C3 — meme classement sur le tableau de bord de l'admin d'organisation. */
+    public function test_l_admin_d_organisation_voit_le_classement_de_sa_seule_organisation(): void
+    {
+        $admin = User::factory()->create(['organization_id' => $this->org->id, 'email_verified_at' => now()]);
+        $this->org->update(['admin_id' => $admin->id]);
+        $alice = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Alice']);
+        $bruno = User::factory()->create(['organization_id' => $this->autre->id, 'first_name' => 'Bruno']);
+        $this->connexions($alice, 3);
+        $this->connexions($bruno, 9);
+
+        $html = $this->actingAs($admin)->get(route('organization.admin.stats.login-history', [$this->org, 'vue' => 'personnes', 'jours' => 30]))->assertOk()->getContent();
+        preg_match_all('#<tr[^>]*data-login-history-person>.*?</tr>#s', $html, $lignes);
+
+        $this->assertCount(1, $lignes[0]);
+        $this->assertMatchesRegularExpression('/Alice.* 3 /u', trim(preg_replace('/\s+/', ' ', strip_tags($lignes[0][0]))));
+        $this->assertStringNotContainsString('Bruno', $html);
+
+        $this->actingAs($admin)->get(route('organization.admin.dashboard', $this->org))->assertOk()
+            ->assertSee(e(route('organization.admin.stats.login-history', [$this->org, 'vue' => 'personnes', 'jours' => 30])), false);
+    }
 }

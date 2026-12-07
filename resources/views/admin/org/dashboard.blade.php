@@ -92,7 +92,8 @@
         <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-dashboard-top-logins>
             <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
                 <h2 class="font-semibold text-gray-900 dark:text-gray-100">{{ __('dashboard.org_admin_top_logins') }}</h2>
-                <a href="{{ $r('stats.login-history') }}" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('dashboard.org_admin_see_all') }}</a>
+                {{-- TASK-1938 C3 — « Voir tout » mene au meme classement, pas a la liste brute. --}}
+                <a href="{{ $r('stats.login-history', ['vue' => 'personnes', 'jours' => 30]) }}" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline" data-dashboard-top-logins-all>{{ __('dashboard.org_admin_see_all') }}</a>
             </div>
             <div class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($m['top_logins'] as $row)

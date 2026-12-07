@@ -2962,6 +2962,30 @@ class OrgAdminController extends Controller
             });
         }
 
+        // TASK-1938 C3 (demande Cyril, 07/12) — « Par personne », comme le superadmin (C2) : la
+        // suite de la carte « Qui se connecte le plus (30 jours) » du tableau de bord de
+        // l'organisation. Fenetre de 7, 30 (defaut) ou 90 jours ; meme recherche que la liste.
+        $parPersonne = $request->input('vue') === 'personnes';
+        $jours = in_array((int) $request->input('jours'), [7, 30, 90], true) ? (int) $request->input('jours') : 30;
+
+        if ($parPersonne) {
+            $personnes = $query->setEagerLoads([])
+                ->where('login_logs.created_at', '>=', now()->subDays($jours))
+                ->selectRaw('login_logs.user_id, COUNT(*) as logins, MAX(login_logs.created_at) as derniere')
+                ->groupBy('login_logs.user_id')
+                ->orderByDesc('logins')
+                ->orderByDesc('derniere')
+                ->paginate(25)->withQueryString();
+
+            return view('admin.org.login-history.index', [
+                'organization' => $organization,
+                'parPersonne' => true,
+                'jours' => $jours,
+                'personnes' => $personnes,
+                'membres' => User::whereIn('id', $personnes->pluck('user_id'))->get()->keyBy('id'),
+            ]);
+        }
+
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
 
         match ($request->sort) {
@@ -2978,6 +3002,8 @@ class OrgAdminController extends Controller
         return view('admin.org.login-history.index', [
             'organization' => $organization,
             'loginLogs' => $loginLogs,
+            'parPersonne' => false,
+            'jours' => $jours,
         ]);
     }
 
