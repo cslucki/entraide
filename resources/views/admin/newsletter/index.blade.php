@@ -20,6 +20,7 @@
             ids: @js(array_values($ancienneSelection)),
             subject: @js(old('subject', $gabarit?->subject ?? '')),
             signature: @js((string) old('signature', '')),
+            enTete: @js((bool) old('include_header', false)),
             demandes: @js((int) old('demand_count', 3)),
             propositions: @js((int) old('offer_count', 3)),
             billets: @js((int) old('blog_count', 3)),
@@ -38,14 +39,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -64,6 +65,17 @@
                     <input type="text" name="signature" x-model="signature" maxlength="255" class="{{ $champ }}"
                            placeholder="Automatique : Prénom pour Organisation" data-admin-newsletter-signature>
                     <span class="mt-1 block text-xs text-gray-500">Sous « À bientôt, ». Vide : signature automatique de chaque organisation. Clé : <code>@{{ organization_name }}</code></span>
+                </label>
+
+                {{-- TASK-1937 etape 3 (demande Cyril, 07/12) — l'en-tete de chaque organisation
+                     (Email&Messages > En-tete email) en haut de la newsletter. --}}
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="include_header" value="0">
+                    <input type="checkbox" name="include_header" value="1" x-model="enTete" class="mt-0.5 rounded text-indigo-600" data-admin-newsletter-include-header>
+                    <span>
+                        <span class="font-medium text-gray-700 dark:text-gray-200">Inclure l'en-tête</span>
+                        <span class="block text-xs text-gray-500">Celle de l'organisation de chaque membre (<a href="{{ route('admin.email-headers') }}" class="underline">En-tête email</a>) ; sans en-tête, le nom de l'organisation reste.</span>
+                    </span>
                 </label>
 
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de

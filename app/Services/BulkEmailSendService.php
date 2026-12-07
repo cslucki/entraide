@@ -6,6 +6,7 @@ use App\Http\Controllers\NewsletterSubscriptionController;
 use App\Jobs\SendBulkEmailToRecipient;
 use App\Models\BulkEmailSend;
 use App\Models\BulkEmailSendRecipient;
+use App\Models\EmailHeader;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
 use App\Models\Organization;
@@ -550,6 +551,7 @@ class BulkEmailSendService
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
                 // TASK-1937 — signature propre a l'envoi (nulle = automatique).
                 'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
+                'include_header' => (bool) ($data['include_header'] ?? false),
                 'demand_count' => $data['demand_count'],
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
@@ -777,11 +779,27 @@ class BulkEmailSendService
                 'signature' => filled($send->signature)
                     ? $this->emailer->interpolateSubject((string) $send->signature, $vars, $cles)
                     : null,
+                // TASK-1937 etape 3 — l'en-tete de l'organisation DU MEMBRE remplace la ligne de titre ;
+                // sans en-tete pour elle, l'habillage standard reste.
+                'enTete' => $send->include_header ? $this->enTeteDe($org) : null,
             ]))),
             'unsubscribe_url' => $desinscription,
             // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
             'simple' => $html,
         ];
+    }
+
+    /** @var array<string, ?string> en-tete par organisation, lue une fois par envoi de lot */
+    private array $enTetes = [];
+
+    /** TASK-1937 — l'en-tete HTML d'une organisation (`email_headers`), ou null. */
+    private function enTeteDe(Organization $org): ?string
+    {
+        if (! array_key_exists($org->id, $this->enTetes)) {
+            $this->enTetes[$org->id] = EmailHeader::query()->where('organization_id', $org->id)->value('html');
+        }
+
+        return filled($this->enTetes[$org->id]) ? $this->enTetes[$org->id] : null;
     }
 
     /**

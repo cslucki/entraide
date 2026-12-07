@@ -75,6 +75,7 @@ class AdminNewsletterController extends Controller
             'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
+            'include_header' => $data['include_header'],
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -112,6 +113,7 @@ class AdminNewsletterController extends Controller
             'organization_ids' => $data['organization_ids'] ?? [],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
+            'include_header' => $data['include_header'],
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -175,6 +177,8 @@ class AdminNewsletterController extends Controller
             'subject' => ['nullable', 'string', 'max:255'],
             // TASK-1937 — signature propre a l'envoi ; vide = signature automatique.
             'signature' => ['nullable', 'string', 'max:255'],
+            // TASK-1937 — case « Inclure l'en-tete » (en-tete de chaque organisation).
+            'include_header' => ['nullable', 'boolean'],
             'demand_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             'offer_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             // Demande Cyril (22/11) : derniers billets de blog, 0 = aucun.
@@ -208,6 +212,7 @@ class AdminNewsletterController extends Controller
         $data['newcomer_count'] = (int) ($data['newcomer_count'] ?? 0);
         $data['newcomer_since'] = (string) ($data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
         $data['newcomer_full_names'] = (bool) ($data['newcomer_full_names'] ?? false);
+        $data['include_header'] = (bool) ($data['include_header'] ?? false);
 
         return $data;
     }
