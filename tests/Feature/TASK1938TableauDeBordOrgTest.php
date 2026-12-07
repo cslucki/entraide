@@ -147,4 +147,16 @@ class TASK1938TableauDeBordOrgTest extends TestCase
         $liste = $this->actingAs($this->orgAdmin)->get($lien)->assertOk();
         $liste->assertSee($ancien->email)->assertSee($jamais->email)->assertDontSee($connecte->email)->assertDontSee('Bloque')->assertDontSee('Ailleurs');
     }
+
+    /** C9 — « Utilisateurs » en haut du rail, juste apres le tableau de bord ; plus de section « Communaute ». */
+    public function test_c9_utilisateurs_en_haut_du_rail_sans_section_communaute(): void
+    {
+        $html = $this->dashboard();
+
+        $utilisateurs = strpos($html, 'data-org-admin-users-link');
+        $this->assertNotFalse($utilisateurs);
+        $this->assertLessThan(strpos($html, 'org_admin_sidebar_loops_open'), $utilisateurs);
+        $this->assertStringContainsString(route('organization.admin.users', ['organization' => $this->org->slug]), $html);
+        $this->assertStringNotContainsString('org_admin_sidebar_community_open', $html);
+    }
 }
