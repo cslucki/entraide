@@ -2265,6 +2265,16 @@ return [
     'user_delete_transfer_no_screen' => 'Aucun écran de consultation',
     'contents_filtered_on_user' => 'Contenus de :name.',
     'contents_filtered_clear' => 'Voir tous les contenus',
+    // TASK-1936 etape 3 — bandeau d'une liste bornee a une personne, et son role dans la liste.
+    'filtered_on_person' => ':role : :name.',
+    'filtered_role_author' => 'Auteur',
+    'filtered_role_creator' => 'Créateur',
+    'filtered_role_member' => 'Membre',
+    'filtered_role_sender' => 'Expéditeur',
+    'filtered_role_buyer' => 'Acheteur',
+    'filtered_role_seller' => 'Vendeur',
+    'filtered_role_reviewer' => 'Auteur de l’avis',
+    'filtered_role_reviewed' => 'Destinataire de l’avis',
     // TASK-1667 — grand livre des points et liens de blocage.
     'points_nav' => 'Grand livre des points',
     'points_adjust_title' => 'Corriger le solde de :name (actuellement :balance pts)',

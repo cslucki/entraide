@@ -81,8 +81,6 @@ class TASK1936FicheMembreLiensTest extends TestCase
         ], $acces[__('admin.users_profile_services')]);
         $this->assertSame(route('admin.requests', ['organization_id' => 'all', 'user_id' => $membre->id]), $acces[__('admin.users_profile_requests')]['superadmin']);
         $this->assertSame('/org/ofsh-test/blog/mes-articles', $acces[__('admin.users_profile_articles')]['membre']);
-        // Pas encore de filtre par personne sur le fil : pas de lien Superadmin (etape 3).
-        $this->assertNull($acces[__('admin.users_profile_feed')]['superadmin']);
     }
 
     public function test_les_liens_sont_dans_la_fiche_de_l_administration(): void

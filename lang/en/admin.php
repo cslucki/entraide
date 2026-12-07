@@ -2239,6 +2239,16 @@ return [
     'user_delete_transfer_no_screen' => 'No listing screen',
     'contents_filtered_on_user' => 'Contents of :name.',
     'contents_filtered_clear' => 'View all contents',
+    // TASK-1936 step 3.
+    'filtered_on_person' => ':role: :name.',
+    'filtered_role_author' => 'Author',
+    'filtered_role_creator' => 'Creator',
+    'filtered_role_member' => 'Member',
+    'filtered_role_sender' => 'Sender',
+    'filtered_role_buyer' => 'Buyer',
+    'filtered_role_seller' => 'Seller',
+    'filtered_role_reviewer' => 'Reviewer',
+    'filtered_role_reviewed' => 'Reviewed',
     // TASK-1667 — grand livre des points et liens de blocage.
     'points_nav' => 'Points ledger',
     'points_adjust_title' => 'Adjust the balance of :name (currently :balance pts)',

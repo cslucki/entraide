@@ -54,6 +54,9 @@
         <a href="{{ route('admin.feed') }}" class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">{{ __('admin.feed_clear') }}</a>
     </form>
 
+    {{-- TASK-1936 etape 3 — liste bornee a une personne (lien de la Fiche membre). --}}
+    @include('admin.partials.filtre-personne', ['personne' => $personne ?? null, 'role' => __('admin.filtered_role_author'), 'effacer' => request()->fullUrlWithoutQuery(['user_id', 'page'])])
+
     {{-- TASK-1752 (§8.4, demande Cyril) — l'outil de reprise d'historique.
 
          Par ORGANISATION, jamais « toutes » : trois tenants, trois decisions.

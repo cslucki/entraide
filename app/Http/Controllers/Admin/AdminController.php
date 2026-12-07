@@ -41,6 +41,7 @@ use App\Services\Users\Exceptions\UserDeletionBlockedException;
 use App\Services\Users\PasswordResetAccountResolver;
 use App\Services\Users\UserDeletionExecutor;
 use App\Services\UserSlugService;
+use App\Support\Admin\FiltreParPersonne;
 use App\Support\Database\SqlAccentFold;
 use App\Support\Devices\DeviceKind;
 use App\Support\Entraide\ReviewModeration;
@@ -1698,9 +1699,17 @@ class AdminController extends Controller
             }
         }
 
+        // TASK-1936 etape 3 — les echanges d'UNE personne, comme acheteur ou comme vendeur (liens de
+        // la Fiche membre). `search` cherche un NOM et reste tel quel.
+        $acheteur = FiltreParPersonne::appliquer($query, $request, 'buyer_id', 'buyer_id');
+        $vendeur = FiltreParPersonne::appliquer($query, $request, 'seller_id', 'seller_id');
+        $filtrePersonne = $acheteur
+            ? ['personne' => $acheteur, 'role' => __('admin.filtered_role_buyer')]
+            : ($vendeur ? ['personne' => $vendeur, 'role' => __('admin.filtered_role_seller')] : null);
+
         $transactions = $query->latest()->paginate(25)->withQueryString();
 
-        return view('admin.transactions', compact('organizations', 'selectedOrganizationId', 'transactions'));
+        return view('admin.transactions', compact('organizations', 'selectedOrganizationId', 'transactions', 'filtrePersonne'));
     }
 
     // ── Requests ──────────────────────────────────────────────────────────────
@@ -1866,9 +1875,16 @@ class AdminController extends Controller
             });
         }
 
+        // TASK-1936 etape 3 — les avis d'UNE personne, donnes ou recus (liens de la Fiche membre).
+        $auteurAvis = FiltreParPersonne::appliquer($query, $request, 'reviewer_id', 'reviewer_id');
+        $destinataireAvis = FiltreParPersonne::appliquer($query, $request, 'reviewed_id', 'reviewed_id');
+        $filtrePersonne = $auteurAvis
+            ? ['personne' => $auteurAvis, 'role' => __('admin.filtered_role_reviewer')]
+            : ($destinataireAvis ? ['personne' => $destinataireAvis, 'role' => __('admin.filtered_role_reviewed')] : null);
+
         $reviews = $query->latest('created_at')->paginate(25)->withQueryString();
 
-        return view('admin.reviews', compact('organizations', 'selectedOrganizationId', 'reviews'));
+        return view('admin.reviews', compact('organizations', 'selectedOrganizationId', 'reviews', 'filtrePersonne'));
     }
 
     /** Micro-sequence D — le journal d'audit d'un avis precis. */
@@ -2450,21 +2466,22 @@ class AdminController extends Controller
             : null;
         // `organization_id=all` : sans lui, la liste garde l'Organization par defaut de l'ecran et
         // reste vide pour un membre d'une autre Organization. Le filtre `user_id` borne deja la liste.
-        $filtre = fn (string $route) => route($route, ['organization_id' => 'all', 'user_id' => $user->id]);
+        $filtre = fn (string $route, string $parametre = 'user_id', array $autres = []) => route($route, ['organization_id' => 'all'] + $autres + [$parametre => $user->id]);
         $profil = $membre('organization.profile.show', ['user' => $user->profileRouteKey()]);
 
         return [
             __('admin.users_profile_services') => ['membre' => $membre('organization.dashboard.services'), 'superadmin' => $filtre('admin.services')],
             __('admin.users_profile_requests') => ['membre' => $membre('organization.dashboard.requests'), 'superadmin' => $filtre('admin.requests')],
             __('admin.users_profile_articles') => ['membre' => $membre('organization.blog.my-posts'), 'superadmin' => $filtre('admin.blog')],
-            __('admin.users_profile_feed') => ['membre' => $membre('organization.flux.my'), 'superadmin' => null],
-            __('admin.users_profile_loops_created') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
-            __('admin.users_profile_loop_messages') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
-            __('admin.users_profile_purchases') => ['membre' => $membre('organization.messages.index'), 'superadmin' => null],
-            __('admin.users_profile_sales') => ['membre' => $membre('organization.messages.index'), 'superadmin' => null],
-            __('admin.users_profile_reviews_given') => ['membre' => $profil, 'superadmin' => null],
-            __('admin.users_profile_reviews_received') => ['membre' => $profil, 'superadmin' => null],
-            __('admin.users_profile_memberships') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
+            // Le fil ne connait pas `organization_id=all` : sans Organization, il liste deja tout.
+            __('admin.users_profile_feed') => ['membre' => $membre('organization.flux.my'), 'superadmin' => route('admin.feed', ['user_id' => $user->id])],
+            __('admin.users_profile_loops_created') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.loops')],
+            __('admin.users_profile_loop_messages') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.messages', 'sender_id', ['filter' => 'chatloop'])],
+            __('admin.users_profile_purchases') => ['membre' => $membre('organization.messages.index'), 'superadmin' => $filtre('admin.transactions', 'buyer_id')],
+            __('admin.users_profile_sales') => ['membre' => $membre('organization.messages.index'), 'superadmin' => $filtre('admin.transactions', 'seller_id')],
+            __('admin.users_profile_reviews_given') => ['membre' => $profil, 'superadmin' => $filtre('admin.reviews', 'reviewer_id')],
+            __('admin.users_profile_reviews_received') => ['membre' => $profil, 'superadmin' => $filtre('admin.reviews', 'reviewed_id')],
+            __('admin.users_profile_memberships') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.loops', 'membre_id')],
         ];
     }
 
