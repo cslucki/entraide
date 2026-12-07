@@ -3,16 +3,18 @@
 namespace App\Services\Admin;
 
 use App\Models\AiInteraction;
+use App\Models\BulkEmailSend;
+use App\Models\EmailLog;
 use App\Models\LoginLog;
 use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\Organization;
 use App\Models\Report;
+use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\WorkshopSession;
-use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Services\Ai\DTO\AiConsumptionFilters;
 use App\Services\Ai\OrganizationAiConsumption;
 use App\Services\GuestShell\GuestShellUsageService;
@@ -88,7 +90,7 @@ final class OrganizationDashboardMetrics
         ];
     }
 
-    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, total: int} */
+    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, failed_emails: int, unfinished_sends: int, total: int} */
     private function attention(string $orgId, CarbonImmutable $now): array
     {
         $items = [
@@ -101,9 +103,32 @@ final class OrganizationDashboardMetrics
                 ->count(),
             'pending_reports' => Report::where('organization_id', $orgId)->where('status', 'pending')->count(),
             'upcoming_sessions' => WorkshopSession::where('organization_id', $orgId)->published()->upcoming()->count(),
+            // TASK-1938 C5 (demande Cyril, 07/12) — les envois d'email qui demandent un geste.
+            // Echecs des 7 derniers jours : au-dela, un echec deja traite resterait affiche.
+            'failed_emails' => EmailLog::query()->where('organization_id', $orgId)
+                ->where('status', EmailLog::STATUS_FAILED)
+                ->where('created_at', '>=', $now->subDays(7))
+                ->count(),
+            // Un envoi groupe toujours « en cours » 15 minutes apres son lancement : le suivi
+            // a pu s'arreter (onglet ferme, session) ; sa page le reprend sans doublon (C1).
+            'unfinished_sends' => $this->envoisNonTermines($orgId, $now)->count(),
         ];
 
         return $items + ['total' => array_sum($items)];
+    }
+
+    /** TASK-1938 C5 — le plus ancien envoi non termine, pour que le lien mene a sa page. */
+    public function plusAncienEnvoiNonTermine(Organization $organization): ?BulkEmailSend
+    {
+        return $this->envoisNonTermines((string) $organization->getKey(), CarbonImmutable::now())
+            ->oldest()->first(['id', 'content_source']);
+    }
+
+    private function envoisNonTermines(string $orgId, CarbonImmutable $now)
+    {
+        return BulkEmailSend::query()->where('organization_id', $orgId)
+            ->where('status', BulkEmailSend::STATUS_SENDING)
+            ->where('created_at', '<', $now->subMinutes(15));
     }
 
     /** @return array{spend_usd: ?float, spend_unknown: int, interactions: int} */

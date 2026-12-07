@@ -113,6 +113,7 @@ class OrgAdminController extends Controller
             'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente((string) $organization->id, null, 5),
             'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente((string) $organization->id),
             'metrics' => $metrics->for($organization),
+            'envoiNonTermine' => $metrics->plusAncienEnvoiNonTermine($organization),
         ]);
     }
 

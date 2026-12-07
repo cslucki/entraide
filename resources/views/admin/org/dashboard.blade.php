@@ -31,6 +31,14 @@
             'pending_invitations' => ['label' => __('dashboard.org_admin_attention_pending_invitations'), 'url' => $r('invitations')],
             'pending_reports'     => ['label' => __('dashboard.org_admin_attention_pending_reports'),     'url' => $r('reports')],
             'upcoming_sessions'   => ['label' => __('dashboard.org_admin_attention_upcoming_sessions'),   'url' => $r('workshops')],
+            // TASK-1938 C5 — echecs d'envoi et envois groupes restes « en cours ».
+            'failed_emails'       => ['label' => __('dashboard.org_admin_attention_failed_emails'),       'url' => $r('email-logs', ['status' => 'failed'])],
+            'unfinished_sends'    => ['label' => __('dashboard.org_admin_attention_unfinished_sends'),    'url' => match ($envoiNonTermine?->content_source) {
+                \App\Models\BulkEmailSend::CONTENT_SOURCE_NEWSLETTER => $r('newsletter.show', ['send' => $envoiNonTermine->id]),
+                \App\Models\BulkEmailSend::CONTENT_SOURCE_RELANCE => $r('relances.show', ['send' => $envoiNonTermine->id]),
+                null => $r('email-bulksending'),
+                default => $r('email-bulksending.show', ['bulkEmailSend' => $envoiNonTermine->id]),
+            }],
         ];
     @endphp
 
