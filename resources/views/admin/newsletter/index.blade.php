@@ -159,6 +159,22 @@
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
                 <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
+
+                {{-- TASK-1937 (demande Cyril, 07/12) — test a une ou quelques adresses : la newsletter de
+                     l'apercu, objet « [TEST] … », envoyee tout de suite ; pas enregistree comme envoi. --}}
+                <div class="space-y-2 border-t border-gray-100 pt-3 text-sm dark:border-gray-700" x-data="{ testEmails: @js((string) old('test_emails', '')) }">
+                    <label for="test_emails" class="block font-medium text-gray-700 dark:text-gray-200">Test sur un email donné</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="test_emails" name="test_emails" x-model="testEmails" class="{{ $champ }}"
+                               placeholder="prenom@exemple.fr, autre@exemple.fr" data-admin-newsletter-test-emails>
+                        <button type="submit" formaction="{{ route('admin.newsletter.test') }}" :disabled="testEmails.trim() === '' || !rendu"
+                                class="shrink-0 rounded-lg border border-indigo-600 px-4 py-2 font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:hover:bg-indigo-950/40"
+                                data-admin-newsletter-test-submit>Envoyer le test</button>
+                    </div>
+                    @error('test_emails')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('test_emails.*')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <span class="block text-xs text-gray-500">Une ou plusieurs adresses séparées par une virgule (10 au plus). Elles reçoivent tout de suite la newsletter de l'aperçu (<span x-text="rendu?.organization ?? '…'"></span>), objet précédé de « [TEST] ». Aucun membre ne la reçoit ; le test ne compte pas comme dernière newsletter.</span>
+                </div>
             </fieldset>
 
             @if($dernier)

@@ -1194,6 +1194,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/newsletter', [AdminNewsletterController::class, 'index'])->name('newsletter');
     Route::post('/newsletter/apercu', [AdminNewsletterController::class, 'preview'])->name('newsletter.preview');
     Route::post('/newsletter', [AdminNewsletterController::class, 'store'])->name('newsletter.store');
+    // TASK-1937 — « Test sur un email donne » : la newsletter de l'apercu, tout de suite, a quelques adresses.
+    Route::post('/newsletter/test', [AdminNewsletterController::class, 'test'])->middleware('throttle:10,1')->name('newsletter.test');
     Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
     Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
     Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');
