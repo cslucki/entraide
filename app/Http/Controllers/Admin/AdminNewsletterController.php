@@ -75,6 +75,7 @@ class AdminNewsletterController extends Controller
             'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
+            'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
@@ -113,6 +114,7 @@ class AdminNewsletterController extends Controller
             'organization_ids' => $data['organization_ids'] ?? [],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
+            'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
@@ -177,6 +179,7 @@ class AdminNewsletterController extends Controller
             'subject' => ['nullable', 'string', 'max:255'],
             // TASK-1937 — signature propre a l'envoi ; vide = signature automatique.
             'signature' => ['nullable', 'string', 'max:255'],
+            'signature_tagline' => ['nullable', 'string', 'max:255'],
             // TASK-1937 — case « Inclure l'en-tete » (en-tete de chaque organisation).
             'include_header' => ['nullable', 'boolean'],
             'demand_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],

@@ -20,6 +20,7 @@
             ids: @js(array_values($ancienneSelection)),
             subject: @js(old('subject', $gabarit?->subject ?? '')),
             signature: @js((string) old('signature', '')),
+            signatureLigne2: @js((string) old('signature_tagline', '')),
             enTete: @js((bool) old('include_header', false)),
             demandes: @js((int) old('demand_count', 3)),
             propositions: @js((int) old('offer_count', 3)),
@@ -39,14 +40,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -58,14 +59,16 @@
                     <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
                 </label>
 
-                {{-- TASK-1937 etape 1 (demande Cyril, 07/12) — signature propre a CET envoi. Vide : la
-                     signature automatique de chaque organisation (« Prénom pour Organisation »). --}}
-                <label class="block text-sm">
-                    <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Signature</span>
-                    <input type="text" name="signature" x-model="signature" maxlength="255" class="{{ $champ }}"
-                           placeholder="Automatique : Prénom pour Organisation" data-admin-newsletter-signature>
-                    <span class="mt-1 block text-xs text-gray-500">Sous « À bientôt, ». Vide : signature automatique de chaque organisation. Clé : <code>@{{ organization_name }}</code></span>
-                </label>
+                {{-- TASK-1937 (demande Cyril, 07/12) — signature propre a CET envoi, sur deux lignes.
+                     Vides : le responsable et la tagline de chaque organisation. --}}
+                <div class="space-y-2 text-sm">
+                    <span class="block font-medium text-gray-700 dark:text-gray-200">Signature</span>
+                    <input type="text" name="signature" x-model="signature" maxlength="255" class="{{ $champ }}" aria-label="Signature, ligne 1"
+                           placeholder="Ligne 1 — automatique : prénom et nom du responsable" data-admin-newsletter-signature>
+                    <input type="text" name="signature_tagline" x-model="signatureLigne2" maxlength="255" class="{{ $champ }} italic" aria-label="Signature, ligne 2"
+                           placeholder="Ligne 2, en italique — automatique : tagline de l'organisation" data-admin-newsletter-signature-tagline>
+                    <span class="block text-xs text-gray-500">Sous « À bientôt, ». Vide : ceux de chaque organisation (responsable, tagline). Clé : <code>@{{ organization_name }}</code></span>
+                </div>
 
                 {{-- TASK-1937 etape 3 (demande Cyril, 07/12) — l'en-tete de chaque organisation
                      (Email&Messages > En-tete email) en haut de la newsletter. --}}

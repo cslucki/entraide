@@ -551,6 +551,7 @@ class BulkEmailSendService
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
                 // TASK-1937 — signature propre a l'envoi (nulle = automatique).
                 'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
+                'signature_tagline' => filled($data['signature_tagline'] ?? null) ? trim((string) $data['signature_tagline']) : null,
                 'include_header' => (bool) ($data['include_header'] ?? false),
                 'demand_count' => $data['demand_count'],
                 'offer_count' => $data['offer_count'],
@@ -774,11 +775,16 @@ class BulkEmailSendService
                 'marque' => (string) $org->name,
                 'marqueUrl' => $vars['explorer_url'],
             ] + HabillageOrganisation::pour($org, 'weekly_help_digest', $langue), array_filter([
-                // TASK-1937 etape 1 — la signature saisie pour CET envoi remplace la signature
-                // automatique ; ses variables (`{{ organization_name }}`...) sont celles du corps.
+                // TASK-1937 — signature sur deux lignes. Ligne 1 : saisie pour CET envoi, sinon le
+                // prenom et nom du responsable de l'organisation (sans responsable : la signature
+                // automatique). Ligne 2, en italique : saisie, sinon la tagline de l'organisation.
+                // Les variables (`{{ organization_name }}`...) sont celles du corps.
                 'signature' => filled($send->signature)
                     ? $this->emailer->interpolateSubject((string) $send->signature, $vars, $cles)
-                    : null,
+                    : $this->nomDuResponsable($org),
+                'signatureLigne2' => filled($send->signature_tagline)
+                    ? $this->emailer->interpolateSubject((string) $send->signature_tagline, $vars, $cles)
+                    : (filled($org->platform_tagline) ? trim((string) $org->platform_tagline) : null),
                 // TASK-1937 etape 3 — l'en-tete de l'organisation DU MEMBRE remplace la ligne de titre ;
                 // sans en-tete pour elle, l'habillage standard reste.
                 'enTete' => $send->include_header ? $this->enTeteDe($org) : null,
@@ -787,6 +793,14 @@ class BulkEmailSendService
             // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
             'simple' => $html,
         ];
+    }
+
+    /** TASK-1937 — prenom et nom du responsable (`admin_id`) de l'organisation, ou null. */
+    private function nomDuResponsable(Organization $org): ?string
+    {
+        $nom = $org->admin_id ? trim((string) User::query()->find($org->admin_id)?->fullName) : '';
+
+        return $nom !== '' ? $nom : null;
     }
 
     /** @var array<string, ?string> en-tete par organisation, lue une fois par envoi de lot */

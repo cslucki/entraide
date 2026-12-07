@@ -134,6 +134,7 @@ class BulkEmailSend extends Model
         'newcomer_full_names',
         // TASK-1937 — signature propre a l'envoi (nulle = signature automatique).
         'signature',
+        'signature_tagline',
         // TASK-1937 — en-tete de l'organisation en haut de la newsletter.
         'include_header',
         // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
