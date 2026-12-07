@@ -44,15 +44,35 @@
                     {{-- TASK-1934 C6 (demande Cyril, 04/12) — « Se connecter sous », en haut
                          de la Fiche, comme sur `/admin/users` : meme POST, memes refus.
                          Le lien n'apparait que s'il aboutira ; sinon la raison est dite. --}}
-                    <template x-if="profile?.identite?.connexion_sous?.possible">
-                        <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)" class="mt-1">
-                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                            <button type="submit" data-profile-login-as
-                                    class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
-                                {{ __('admin.login_as_action') }}
-                            </button>
-                        </form>
-                    </template>
+                    {{-- TASK-1936 (demande Cyril, 06/12) — a cote : « Modifier profil » (meme POST,
+                         arrivee sur l'edition du profil) et « Voir la fiche » (lien direct). --}}
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <template x-if="profile?.identite?.connexion_sous?.possible">
+                            <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)">
+                                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                <button type="submit" data-profile-login-as
+                                        class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                    {{ __('admin.login_as_action') }}
+                                </button>
+                            </form>
+                        </template>
+                        <template x-if="profile?.identite?.connexion_sous?.possible && profile?.liens?.modifier_profil">
+                            <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)">
+                                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="vers" :value="profile.liens.modifier_profil">
+                                <button type="submit" data-profile-edit-as
+                                        class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                    {{ __('admin.users_profile_edit_as') }}
+                                </button>
+                            </form>
+                        </template>
+                        <template x-if="profile?.liens?.fiche">
+                            <a :href="profile.liens.fiche" target="_blank" rel="noopener" data-profile-view
+                               class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">
+                                {{ __('admin.users_profile_view') }}
+                            </a>
+                        </template>
+                    </div>
                     <template x-if="profile && profile.identite.connexion_sous && ! profile.identite.connexion_sous.possible">
                         <p class="mt-1 text-xs text-gray-400" data-profile-login-as-unavailable x-text="profile.identite.connexion_sous.raison"></p>
                     </template>

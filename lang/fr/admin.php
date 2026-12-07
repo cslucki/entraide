@@ -2189,6 +2189,8 @@ return [
     'users_profile_section_identity' => 'Identité',
     'users_profile_section_contributions' => 'Ce qu’il ou elle apporte',
     'users_profile_section_interactions' => 'Ses échanges avec les autres',
+    'users_profile_view' => 'Voir la fiche',
+    'users_profile_edit_as' => 'Modifier profil',
     'users_profile_section_ai' => 'Son usage de l’IA',
     // TASK-1812 correctif 09 — les Boucles REJOINTES, par leur nom.
     'users_profile_section_loops_joined' => 'Boucles rejointes',

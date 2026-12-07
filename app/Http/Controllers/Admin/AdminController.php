@@ -1283,7 +1283,14 @@ class AdminController extends Controller
         };
     }
 
-    public function loginAsUser(User $user): RedirectResponse
+    /**
+     * TASK-1936 (demande Cyril, 06/12) — « Se connecter sous » peut ARRIVER sur une page precise
+     * (`vers`), pour que la Fiche membre ouvre directement, par exemple, l'edition du profil.
+     *
+     * `vers` n'accepte qu'un CHEMIN interne (`/...`), jamais `//hote` ni une adresse complete :
+     * sinon ce POST deviendrait une redirection ouverte. Toute autre valeur retombe sur `/`.
+     */
+    public function loginAsUser(Request $request, User $user): RedirectResponse
     {
         if ($user->banned_at) {
             return back()->with('error', 'Impossible de se connecter sous un utilisateur banni.');
@@ -1298,7 +1305,9 @@ class AdminController extends Controller
         auth()->login($user);
         session()->regenerate();
 
-        return redirect('/');
+        $vers = (string) $request->input('vers', '');
+
+        return redirect(preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $vers) === 1 ? $vers : '/');
     }
 
     public function backToAdmin(): RedirectResponse
@@ -2372,6 +2381,9 @@ class AdminController extends Controller
                     },
                 ],
             ],
+            // TASK-1936 — « Voir la fiche » (lien direct) et « Modifier profil » (page d'arrivee de
+            // « Se connecter sous », donc un CHEMIN, cf. `loginAsUser()`). Sans Organization, rien.
+            'liens' => $this->liensDeLaFiche($user),
             'boucles_rejointes' => $bouclesRejointes,
             'contributions' => [
                 __('admin.users_profile_services') => $compte('services', 'user_id'),
@@ -2402,6 +2414,21 @@ class AdminController extends Controller
                 'profil_ia' => $compte('member_ai_profiles', 'user_id') > 0,
             ],
         ]);
+    }
+
+    /** @return array{fiche: ?string, modifier_profil: ?string} */
+    private function liensDeLaFiche(User $user): array
+    {
+        $slug = $user->organization?->slug;
+
+        if (! $slug) {
+            return ['fiche' => null, 'modifier_profil' => null];
+        }
+
+        return [
+            'fiche' => route('organization.profile.show', ['organization' => $slug, 'user' => $user->profileRouteKey()]),
+            'modifier_profil' => route('organization.profile.edit', ['organization' => $slug], false),
+        ];
     }
 
     /**
