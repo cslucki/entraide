@@ -66,10 +66,31 @@ class TASK1936FicheMembreLiensTest extends TestCase
         }
     }
 
+    public function test_chaque_ligne_porte_sa_page_membre_et_sa_liste_superadmin_filtree(): void
+    {
+        $membre = User::factory()->create(['organization_id' => $this->org->id]);
+
+        $acces = $this->actingAs($this->superadmin)
+            ->getJson(route('admin.users.profile-summary', $membre))
+            ->assertOk()
+            ->json('acces');
+
+        $this->assertSame([
+            'membre' => '/org/ofsh-test/dashboard/services',
+            'superadmin' => route('admin.services', ['organization_id' => 'all', 'user_id' => $membre->id]),
+        ], $acces[__('admin.users_profile_services')]);
+        $this->assertSame(route('admin.requests', ['organization_id' => 'all', 'user_id' => $membre->id]), $acces[__('admin.users_profile_requests')]['superadmin']);
+        $this->assertSame('/org/ofsh-test/blog/mes-articles', $acces[__('admin.users_profile_articles')]['membre']);
+        // Pas encore de filtre par personne sur le fil : pas de lien Superadmin (etape 3).
+        $this->assertNull($acces[__('admin.users_profile_feed')]['superadmin']);
+    }
+
     public function test_les_liens_sont_dans_la_fiche_de_l_administration(): void
     {
         $this->actingAs($this->superadmin)->get(route('admin.users'))->assertOk()
             ->assertSee('data-profile-edit-as', false)
-            ->assertSee('data-profile-view', false);
+            ->assertSee('data-profile-view', false)
+            ->assertSee('data-profile-row-login-as', false)
+            ->assertSee('data-profile-row-superadmin', false);
     }
 }

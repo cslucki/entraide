@@ -2384,6 +2384,10 @@ class AdminController extends Controller
             // TASK-1936 — « Voir la fiche » (lien direct) et « Modifier profil » (page d'arrivee de
             // « Se connecter sous », donc un CHEMIN, cf. `loginAsUser()`). Sans Organization, rien.
             'liens' => $this->liensDeLaFiche($user),
+            // TASK-1936 etape 2 — par ligne (meme libelle que `contributions`/`interactions`) : la
+            // page membre (chemin d'arrivee de « Se connecter sous ») et la liste Superadmin filtree.
+            // La vue ne les montre que si le compteur est > 0.
+            'acces' => $this->accesDesLignes($user),
             'boucles_rejointes' => $bouclesRejointes,
             'contributions' => [
                 __('admin.users_profile_services') => $compte('services', 'user_id'),
@@ -2428,6 +2432,39 @@ class AdminController extends Controller
         return [
             'fiche' => route('organization.profile.show', ['organization' => $slug, 'user' => $user->profileRouteKey()]),
             'modifier_profil' => route('organization.profile.edit', ['organization' => $slug], false),
+        ];
+    }
+
+    /**
+     * TASK-1936 etape 2 — les acces de chaque ligne de la Fiche, cles par libelle.
+     * `membre` : chemin interne (page d'arrivee de « Se connecter sous »), null si aucune page.
+     * `superadmin` : liste de l'administration filtree sur la personne, null si pas de filtre.
+     *
+     * @return array<string, array{membre: ?string, superadmin: ?string}>
+     */
+    private function accesDesLignes(User $user): array
+    {
+        $slug = $user->organization?->slug;
+        $membre = fn (string $route, array $params = []) => $slug
+            ? route($route, ['organization' => $slug] + $params, false)
+            : null;
+        // `organization_id=all` : sans lui, la liste garde l'Organization par defaut de l'ecran et
+        // reste vide pour un membre d'une autre Organization. Le filtre `user_id` borne deja la liste.
+        $filtre = fn (string $route) => route($route, ['organization_id' => 'all', 'user_id' => $user->id]);
+        $profil = $membre('organization.profile.show', ['user' => $user->profileRouteKey()]);
+
+        return [
+            __('admin.users_profile_services') => ['membre' => $membre('organization.dashboard.services'), 'superadmin' => $filtre('admin.services')],
+            __('admin.users_profile_requests') => ['membre' => $membre('organization.dashboard.requests'), 'superadmin' => $filtre('admin.requests')],
+            __('admin.users_profile_articles') => ['membre' => $membre('organization.blog.my-posts'), 'superadmin' => $filtre('admin.blog')],
+            __('admin.users_profile_feed') => ['membre' => $membre('organization.flux.my'), 'superadmin' => null],
+            __('admin.users_profile_loops_created') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
+            __('admin.users_profile_loop_messages') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
+            __('admin.users_profile_purchases') => ['membre' => $membre('organization.messages.index'), 'superadmin' => null],
+            __('admin.users_profile_sales') => ['membre' => $membre('organization.messages.index'), 'superadmin' => null],
+            __('admin.users_profile_reviews_given') => ['membre' => $profil, 'superadmin' => null],
+            __('admin.users_profile_reviews_received') => ['membre' => $profil, 'superadmin' => null],
+            __('admin.users_profile_memberships') => ['membre' => $membre('organization.loops.index'), 'superadmin' => null],
         ];
     }
 

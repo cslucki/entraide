@@ -2191,10 +2191,11 @@ return [
     'users_profile_section_interactions' => 'Ses échanges avec les autres',
     'users_profile_view' => 'Voir la fiche',
     'users_profile_edit_as' => 'Modifier profil',
+    'users_profile_superadmin' => 'Superadmin',
     'users_profile_section_ai' => 'Son usage de l’IA',
     // TASK-1812 correctif 09 — les Boucles REJOINTES, par leur nom.
     'users_profile_section_loops_joined' => 'Boucles rejointes',
-    'users_profile_services' => 'Services proposés',
+    'users_profile_services' => 'Propositions d’entraide',
     'users_profile_requests' => 'Demandes publiées',
     'users_profile_articles' => 'Articles',
     'users_profile_feed' => 'Publications de fil',

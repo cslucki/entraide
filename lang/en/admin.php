@@ -2165,10 +2165,11 @@ return [
     'users_profile_section_interactions' => 'Their exchanges with others',
     'users_profile_view' => 'View profile',
     'users_profile_edit_as' => 'Edit profile',
+    'users_profile_superadmin' => 'Superadmin',
     'users_profile_section_ai' => 'Their AI usage',
     // TASK-1812 correctif 09 — Loops JOINED, by name.
     'users_profile_section_loops_joined' => 'Loops joined',
-    'users_profile_services' => 'Services offered',
+    'users_profile_services' => 'Help offers',
     'users_profile_requests' => 'Requests posted',
     'users_profile_articles' => 'Articles',
     'users_profile_feed' => 'Feed posts',
