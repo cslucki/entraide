@@ -74,6 +74,7 @@ class AdminNewsletterController extends Controller
         $envoi = new BulkEmailSend([
             'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
             'subject' => $data['subject'] ?? null,
+            'signature' => $data['signature'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -110,6 +111,7 @@ class AdminNewsletterController extends Controller
         $send = $this->envois->createNewsletterSend([
             'organization_ids' => $data['organization_ids'] ?? [],
             'subject' => $data['subject'] ?? null,
+            'signature' => $data['signature'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -171,6 +173,8 @@ class AdminNewsletterController extends Controller
             'organization_ids' => ['array', 'required_if:scope,selection'],
             'organization_ids.*' => ['uuid', 'exists:organizations,id'],
             'subject' => ['nullable', 'string', 'max:255'],
+            // TASK-1937 — signature propre a l'envoi ; vide = signature automatique.
+            'signature' => ['nullable', 'string', 'max:255'],
             'demand_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             'offer_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             // Demande Cyril (22/11) : derniers billets de blog, 0 = aucun.

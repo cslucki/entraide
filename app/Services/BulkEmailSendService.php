@@ -548,6 +548,8 @@ class BulkEmailSendService
                 'content_source' => BulkEmailSend::CONTENT_SOURCE_NEWSLETTER,
                 'system_template_slug' => self::NEWSLETTER_SLUG,
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
+                // TASK-1937 — signature propre a l'envoi (nulle = automatique).
+                'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
                 'demand_count' => $data['demand_count'],
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
@@ -765,11 +767,17 @@ class BulkEmailSendService
             // TASK-1891 — en-tete et pied au nom de l'organisation du membre.
             // TASK-1894 — + signature « Prenom pour Org » ; pas de mention de
             // reglages : la newsletter porte son propre lien de desinscription.
-            'body' => (string) app(Markdown::class)->render('emails.system-email', [
+            'body' => (string) app(Markdown::class)->render('emails.system-email', array_merge([
                 'html' => $html,
                 'marque' => (string) $org->name,
                 'marqueUrl' => $vars['explorer_url'],
-            ] + HabillageOrganisation::pour($org, 'weekly_help_digest', $langue)),
+            ] + HabillageOrganisation::pour($org, 'weekly_help_digest', $langue), array_filter([
+                // TASK-1937 etape 1 — la signature saisie pour CET envoi remplace la signature
+                // automatique ; ses variables (`{{ organization_name }}`...) sont celles du corps.
+                'signature' => filled($send->signature)
+                    ? $this->emailer->interpolateSubject((string) $send->signature, $vars, $cles)
+                    : null,
+            ]))),
             'unsubscribe_url' => $desinscription,
             // TASK-1923 C10 — le contenu avant l'habillage (« Code simple »).
             'simple' => $html,
