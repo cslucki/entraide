@@ -195,6 +195,7 @@ return [
     'org_admin_attention_pending_invitations' => 'Invitations en attente',
     'org_admin_attention_pending_reports' => 'Signalements à examiner',
     'org_admin_attention_upcoming_sessions' => 'Sessions d\'atelier à venir',
+    'org_admin_attention_crm_due' => 'Contacts à relancer',
     'org_admin_attention_failed_emails' => 'Emails en échec (7 jours)',
     'org_admin_attention_unfinished_sends' => 'Envois non terminés',
     'org_admin_stat_ai_spend' => 'Dépense IA du mois',

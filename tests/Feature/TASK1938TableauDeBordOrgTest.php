@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BulkEmailSend;
+use App\Models\CrmContact;
 use App\Models\EmailLog;
 use App\Models\Organization;
 use App\Models\User;
@@ -104,5 +105,20 @@ class TASK1938TableauDeBordOrgTest extends TestCase
         $html = $this->dashboard();
         $this->assertStringNotContainsString('data-dashboard-attention-item="failed_emails"', $html);
         $this->assertStringNotContainsString('data-dashboard-attention-item="unfinished_sends"', $html);
+    }
+
+    /** C6 — contacts CRM dont l'action prevue tombe aujourd'hui ou est en retard. */
+    public function test_c6_les_contacts_crm_a_relancer(): void
+    {
+        foreach (['2026-12-07', '2026-12-01', '2026-12-08', null] as $quand) {
+            CrmContact::factory()->create(['organization_id' => $this->org->id, 'next_action_date' => $quand]);
+        }
+        CrmContact::factory()->create(['organization_id' => $this->autre->id, 'next_action_date' => '2026-12-07']);
+
+        $this->assertSame(2, app(OrganizationDashboardMetrics::class)->for($this->org)['attention']['crm_due']);
+
+        $html = $this->dashboard();
+        $this->assertMatchesRegularExpression('/data-dashboard-attention-item="crm_due" data-count="2"/', $html);
+        $this->assertStringContainsString(e(route('organization.admin.crm.today', $this->org)), $html);
     }
 }

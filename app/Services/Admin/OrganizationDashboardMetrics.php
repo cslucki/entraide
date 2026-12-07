@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\AiInteraction;
 use App\Models\BulkEmailSend;
+use App\Models\CrmContact;
 use App\Models\EmailLog;
 use App\Models\LoginLog;
 use App\Models\Loop;
@@ -90,7 +91,7 @@ final class OrganizationDashboardMetrics
         ];
     }
 
-    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, failed_emails: int, unfinished_sends: int, total: int} */
+    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, failed_emails: int, unfinished_sends: int, crm_due: int, total: int} */
     private function attention(string $orgId, CarbonImmutable $now): array
     {
         $items = [
@@ -112,6 +113,9 @@ final class OrganizationDashboardMetrics
             // Un envoi groupe toujours « en cours » 15 minutes apres son lancement : le suivi
             // a pu s'arreter (onglet ferme, session) ; sa page le reprend sans doublon (C1).
             'unfinished_sends' => $this->envoisNonTermines($orgId, $now)->count(),
+            // TASK-1938 C6 — contacts CRM a relancer : action prevue aujourd'hui ou en retard,
+            // les deux premieres listes de la page CRM « Aujourd'hui » (`CrmDashboardService::today`).
+            'crm_due' => CrmContact::forOrganization($orgId)->whereDate('next_action_date', '<=', $now->toDateString())->count(),
         ];
 
         return $items + ['total' => array_sum($items)];

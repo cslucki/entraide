@@ -185,6 +185,7 @@ return [
     'org_admin_attention_pending_invitations' => 'Pending invitations',
     'org_admin_attention_pending_reports' => 'Reports to review',
     'org_admin_attention_upcoming_sessions' => 'Upcoming workshop sessions',
+    'org_admin_attention_crm_due' => 'Contacts to follow up',
     'org_admin_attention_failed_emails' => 'Failed emails (7 days)',
     'org_admin_attention_unfinished_sends' => 'Unfinished sends',
     'org_admin_stat_ai_spend' => 'AI spend this month',
