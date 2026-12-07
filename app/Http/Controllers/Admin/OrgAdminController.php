@@ -980,6 +980,10 @@ class OrgAdminController extends Controller
             match ($request->status) {
                 'banned' => $query->whereNotNull('banned_at'),
                 'active' => $query->whereNull('banned_at'),
+                // TASK-1938 C7 (demande Cyril, 07/12) — « a reactiver » : non bloque, aucune
+                // connexion depuis 30 jours (jamais connecte compris). Meme regle que le
+                // compteur du tableau de bord (`OrganizationDashboardMetrics::membresAReactiver`).
+                'inactive' => OrganizationDashboardMetrics::membresAReactiver($query, now()),
                 default => null,
             };
         }

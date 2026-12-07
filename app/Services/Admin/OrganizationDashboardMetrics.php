@@ -73,6 +73,9 @@ final class OrganizationDashboardMetrics
         return [
             'counts' => [
                 'users' => User::where('organization_id', $orgId)->count(),
+                // TASK-1938 C7 — membres a reactiver : aucune connexion depuis 30 jours. Une tuile,
+                // pas « A traiter » : ce chiffre n'est presque jamais nul, le bandeau ne le serait plus.
+                'inactive_members' => self::membresAReactiver(User::where('organization_id', $orgId), $now)->count(),
                 'loops' => Loop::where('organization_id', $orgId)->count(),
                 'services' => Service::withoutGlobalScope(BelongsToOrganizationScope::class)->where('organization_id', $orgId)->where('status', 'active')->count(),
                 'requests' => ServiceRequest::withoutGlobalScope(BelongsToOrganizationScope::class)->where('organization_id', $orgId)->count(),
@@ -119,6 +122,18 @@ final class OrganizationDashboardMetrics
         ];
 
         return $items + ['total' => array_sum($items)];
+    }
+
+    /**
+     * TASK-1938 C7 — un membre « a reactiver » : non bloque, sans connexion depuis 30 jours
+     * (jamais connecte compris). Partagee par le tableau de bord et le filtre de la liste.
+     */
+    public static function membresAReactiver($query, \DateTimeInterface $now)
+    {
+        return $query->whereNull('users.banned_at')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('login_logs')
+                ->whereColumn('login_logs.user_id', 'users.id')
+                ->where('login_logs.created_at', '>=', CarbonImmutable::instance($now)->subDays(30)));
     }
 
     /** TASK-1938 C5 — le plus ancien envoi non termine, pour que le lien mene a sa page. */

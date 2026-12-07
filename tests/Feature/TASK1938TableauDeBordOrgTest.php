@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\BulkEmailSend;
 use App\Models\CrmContact;
 use App\Models\EmailLog;
+use App\Models\LoginLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Admin\OrganizationDashboardMetrics;
@@ -120,5 +121,30 @@ class TASK1938TableauDeBordOrgTest extends TestCase
         $html = $this->dashboard();
         $this->assertMatchesRegularExpression('/data-dashboard-attention-item="crm_due" data-count="2"/', $html);
         $this->assertStringContainsString(e(route('organization.admin.crm.today', $this->org)), $html);
+    }
+
+    /** C7 — membres sans connexion depuis 30 jours (jamais connectes compris, bloques exclus), et le filtre de la liste. */
+    public function test_c7_les_membres_a_reactiver(): void
+    {
+        $connecte = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Recent']);
+        $ancien = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Ancien']);
+        $jamais = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Jamais']);
+        User::factory()->create(['organization_id' => $this->org->id, 'first_name' => 'Bloque', 'banned_at' => now()]);
+        User::factory()->create(['organization_id' => $this->autre->id, 'first_name' => 'Ailleurs']);
+        foreach ([[$this->orgAdmin, 1], [$connecte, 29], [$ancien, 31]] as [$membre, $jours]) {
+            LoginLog::create(['organization_id' => $this->org->id, 'user_id' => $membre->id, 'ip_address' => '203.0.113.9', 'user_agent' => 'test'])
+                ->forceFill(['created_at' => now()->subDays($jours)])->save();
+        }
+
+        $this->assertSame(2, app(OrganizationDashboardMetrics::class)->for($this->org)['counts']['inactive_members']);
+
+        $html = $this->dashboard();
+        $this->assertStringContainsString('data-dashboard-tile="inactive_members"', $html);
+        $this->assertStringNotContainsString('data-dashboard-attention-item="inactive_members"', $html);
+        $lien = route('organization.admin.users', [$this->org, 'status' => 'inactive']);
+        $this->assertStringContainsString(e($lien), $html);
+
+        $liste = $this->actingAs($this->orgAdmin)->get($lien)->assertOk();
+        $liste->assertSee($ancien->email)->assertSee($jamais->email)->assertDontSee($connecte->email)->assertDontSee('Bloque')->assertDontSee('Ailleurs');
     }
 }

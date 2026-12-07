@@ -10,6 +10,8 @@
         $m = $metrics;
         $tiles = [
             ['key' => 'users',        'value' => $m['counts']['users'],    'label' => __('dashboard.org_admin_stat_users'),    'url' => $r('users'),    'tone' => 'text-indigo-600 dark:text-indigo-400'],
+            // TASK-1938 C7 — membres sans connexion depuis 30 jours, vers la liste filtree.
+            ['key' => 'inactive_members', 'value' => $m['counts']['inactive_members'], 'label' => __('dashboard.org_admin_stat_inactive_members'), 'url' => $r('users', ['status' => 'inactive']), 'tone' => 'text-amber-600 dark:text-amber-400'],
             ['key' => 'loops',        'value' => $m['counts']['loops'],    'label' => __('dashboard.org_admin_stat_loops'),    'url' => $r('loops'),    'tone' => 'text-blue-600 dark:text-blue-400'],
             ['key' => 'services',     'value' => $m['counts']['services'], 'label' => __('dashboard.org_admin_stat_services'), 'url' => $r('services'), 'tone' => 'text-green-600 dark:text-green-400'],
             ['key' => 'requests',     'value' => $m['counts']['requests'], 'label' => __('dashboard.org_admin_stat_requests'), 'url' => $r('requests'), 'tone' => 'text-orange-500 dark:text-orange-400'],

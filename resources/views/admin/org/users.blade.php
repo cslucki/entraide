@@ -11,6 +11,7 @@
             <option value="">{{ __('navigation.org_admin_all_statuses') }}</option>
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_active') }}</option>
             <option value="banned" {{ request('status') === 'banned' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_banned') }}</option>
+            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_inactive') }}</option>
         </select>
         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">{{ __('navigation.org_admin_filter') }}</button>
         @if(request()->hasAny(['search', 'status']))
