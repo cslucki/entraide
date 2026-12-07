@@ -34,6 +34,9 @@
                 {{ $send->organizations->isEmpty() ? 'Toutes les organisations' : $send->organizations->pluck('name')->join(', ') }}
                 — {{ (int) $send->event_count }} événement(s), {{ $send->arrivantsLisibles() }}, {{ $send->demand_count }} demande(s), {{ $send->offer_count }} proposition(s), {{ (int) $send->blog_count }} billet(s)
                 @if($send->subject) — « {{ $send->objetLisible() }} » @endif
+                {{-- TASK-1937 etape 4 — ce que portait l'envoi : signature saisie, en-tete. --}}
+                @if($send->signature) — <span data-admin-newsletter-show-signature>signature « {{ $send->signature }} »</span> @endif
+                @if($send->include_header) — <span data-admin-newsletter-show-header>avec l'en-tête de chaque organisation</span> @endif
             </p>
 
             <div class="mt-4 flex items-center justify-between text-sm">

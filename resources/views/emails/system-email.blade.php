@@ -31,9 +31,25 @@
 @isset($marque)
 <x-mail::layout>
 <x-slot:header>
+{{-- TASK-1937 etape 3 — la newsletter peut porter l'en-tete HTML de l'organisation
+     (`email_headers`) a la place de la ligne de titre ; meme largeur que le corps. --}}
+@if(! empty($enTete))
+<tr>
+<td align="center" style="padding: 25px 0 0;">
+<table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation" data-email-en-tete>
+<tr>
+<td>
+{!! $enTete !!}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+@else
 <x-mail::header :url="$marqueUrl ?? config('app.url')">
 {{ $marque }}
 </x-mail::header>
+@endif
 </x-slot:header>
 
 {!! $html !!}

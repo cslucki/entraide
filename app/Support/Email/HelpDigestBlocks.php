@@ -165,7 +165,7 @@ final class HelpDigestBlocks
                 return $this->blocArrivants($organization, $this->arrivantsPour($organization, $n, $arrivesDepuis, $destinataire), $langue !== 'en', $titre, $nomsComplets);
             }
 
-            return $this->bloc($organization, $langue, $type, $n, $titre);
+            return $this->bloc($organization, $langue, $type, $n, $titre, $nomsComplets);
         }, $html);
 
         // TASK-1925 — les blocs sans nombre : rien a montrer, rien du tout.
@@ -194,7 +194,7 @@ final class HelpDigestBlocks
             || ($nArrivants > 0 && $nArrivants <= self::MAX && $this->arrivantsPour($organization, $nArrivants, $arrivesDepuis, $destinataire)['montres']->isNotEmpty());
     }
 
-    private function bloc(Organization $organization, string $langue, string $type, int $n, string $titre): string
+    private function bloc(Organization $organization, string $langue, string $type, int $n, string $titre, bool $nomsComplets = false): string
     {
         $elements = $this->elements($organization, $type, $n);
         $fr = $langue !== 'en';
@@ -204,7 +204,7 @@ final class HelpDigestBlocks
         }
 
         if ($type === self::EVENEMENTS) {
-            return $this->blocEvenements($organization, $elements, $langue, $titre);
+            return $this->blocEvenements($organization, $elements, $langue, $titre, $nomsComplets);
         }
 
         // TASK-1923 (arbitrage Cyril, 01/12) — rien a montrer : la section
@@ -285,13 +285,13 @@ final class HelpDigestBlocks
                 ->where('organization_id', $organization->id)
                 ->where(fn ($q) => $q->where('visibility', LoopEvent::VISIBILITY_ORGANIZATION)
                     ->orWhereHas('loop', fn ($boucle) => $boucle->where('visibility', 'public')))
-                ->with('loop:id,name,slug,visibility,organization_id')
+                ->with(['loop:id,name,slug,visibility,organization_id', 'creator'])
                 ->where('status', '!=', LoopEvent::STATUS_CANCELLED)
                 ->where(fn ($q) => $q->where('ends_at', '>', now())
                     ->orWhere(fn ($q) => $q->whereNull('ends_at')->where('starts_at', '>', now())))
                 ->orderBy('starts_at')
                 ->limit($n)
-                ->get(['id', 'title', 'description', 'starts_at', 'ends_at', 'timezone', 'format', 'location', 'meeting_url', 'organization_id', 'loop_id', 'status', 'visibility']),
+                ->get(['id', 'title', 'description', 'starts_at', 'ends_at', 'timezone', 'format', 'location', 'meeting_url', 'organization_id', 'loop_id', 'created_by', 'status', 'visibility']),
             // Billets publies et listes dans le blog, les plus recents d'abord.
             self::BILLETS => BlogPost::query()->published()
                 ->where('organization_id', $organization->id)
@@ -550,7 +550,7 @@ final class HelpDigestBlocks
      * publique) — Boucle, date et heure, description, lien de connexion
      * et/ou lieu selon le format. Titre de section COMPRIS : sans evenement, rien du tout.
      */
-    private function blocEvenements(Organization $organization, Collection $evenements, string $langue, string $titre): string
+    private function blocEvenements(Organization $organization, Collection $evenements, string $langue, string $titre, bool $nomsComplets = false): string
     {
         if ($evenements->isEmpty()) {
             return '';
@@ -561,7 +561,7 @@ final class HelpDigestBlocks
             ? route('events.agenda')
             : route('organization.events.agenda', ['organization' => $organization->slug]);
 
-        $lignes = $evenements->map(function (LoopEvent $evenement) use ($organization, $agenda, $langue, $fr) {
+        $lignes = $evenements->map(function (LoopEvent $evenement) use ($organization, $agenda, $langue, $fr, $nomsComplets) {
             // Remonte a toute l'organisation : l'agenda le montre a chacun.
             // Sinon (Boucle publique) : la Boucle, que tout membre peut ouvrir.
             $boucle = $evenement->loop;
@@ -580,6 +580,9 @@ final class HelpDigestBlocks
             // Seul un lien http(s) devient cliquable (valide a la creation, revalide ici).
             $connexion = $distance && preg_match('#^https?://#i', $connexion) ? $connexion : '';
             $lieu = $presence ? trim((string) $evenement->location) : '';
+            $organisateur = $evenement->creator !== null
+                ? trim((string) ($nomsComplets ? $evenement->creator->publicDisplayName() : $evenement->creator->publicShortName()))
+                : '';
 
             $acces = '';
             if ($connexion !== '') {
@@ -594,7 +597,9 @@ final class HelpDigestBlocks
 
             return '<li style="margin:0 0 14px">'
                 .'<a href="'.e($lien).'" style="font-weight:600">'.e((string) $evenement->title).'</a>'
-                .($boucle?->name ? ' <span style="color:#6b7280">— '.e((string) $boucle->name).'</span>' : '')
+                // TASK-1937 (demande Cyril, 07/12) — « Proposé par » l'organisateur, au lieu du nom de
+                // la Boucle ; meme regle de nom que les arrivants (« Prenom I. », ou complet si demande).
+                .($organisateur !== '' ? ' <span style="color:#6b7280">— '.e(($fr ? 'Proposé par ' : 'Proposed by ').$organisateur).'</span>' : '')
                 .'<br><span style="color:#374151">'.e(Str::ucfirst($quand)).'</span>'
                 .($description !== '' ? '<br><span style="color:#374151">'.e($description).'</span>' : '')
                 .$acces
