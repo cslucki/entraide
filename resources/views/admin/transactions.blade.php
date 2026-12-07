@@ -30,6 +30,9 @@
         @endif
     </form>
 
+    {{-- TASK-1936 etape 3 — liste bornee a une personne (lien de la Fiche membre). --}}
+    @include('admin.partials.filtre-personne', ['personne' => $filtrePersonne['personne'] ?? null, 'role' => $filtrePersonne['role'] ?? '', 'effacer' => request()->fullUrlWithoutQuery(['buyer_id', 'seller_id', 'page'])])
+
     {{-- TASK-1665 — un filtrage sur un echange unique doit se VOIR : sinon une
          liste a une ligne se lit comme « il n'y a qu'un echange ». --}}
     @if(request()->filled('transaction_id'))

@@ -28,6 +28,9 @@
         @endif
     </form>
 
+    {{-- TASK-1936 etape 3 — liste bornee a une personne (lien de la Fiche membre). --}}
+    @include('admin.partials.filtre-personne', ['personne' => $filtrePersonne['personne'] ?? null, 'role' => $filtrePersonne['role'] ?? '', 'effacer' => request()->fullUrlWithoutQuery(['reviewer_id', 'reviewed_id', 'page'])])
+
     <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 dark:bg-gray-700">

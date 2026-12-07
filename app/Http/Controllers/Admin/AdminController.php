@@ -41,6 +41,7 @@ use App\Services\Users\Exceptions\UserDeletionBlockedException;
 use App\Services\Users\PasswordResetAccountResolver;
 use App\Services\Users\UserDeletionExecutor;
 use App\Services\UserSlugService;
+use App\Support\Admin\FiltreParPersonne;
 use App\Support\Database\SqlAccentFold;
 use App\Support\Devices\DeviceKind;
 use App\Support\Entraide\ReviewModeration;
@@ -1283,7 +1284,14 @@ class AdminController extends Controller
         };
     }
 
-    public function loginAsUser(User $user): RedirectResponse
+    /**
+     * TASK-1936 (demande Cyril, 06/12) — « Se connecter sous » peut ARRIVER sur une page precise
+     * (`vers`), pour que la Fiche membre ouvre directement, par exemple, l'edition du profil.
+     *
+     * `vers` n'accepte qu'un CHEMIN interne (`/...`), jamais `//hote` ni une adresse complete :
+     * sinon ce POST deviendrait une redirection ouverte. Toute autre valeur retombe sur `/`.
+     */
+    public function loginAsUser(Request $request, User $user): RedirectResponse
     {
         if ($user->banned_at) {
             return back()->with('error', 'Impossible de se connecter sous un utilisateur banni.');
@@ -1298,7 +1306,9 @@ class AdminController extends Controller
         auth()->login($user);
         session()->regenerate();
 
-        return redirect('/');
+        $vers = (string) $request->input('vers', '');
+
+        return redirect(preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $vers) === 1 ? $vers : '/');
     }
 
     public function backToAdmin(): RedirectResponse
@@ -1689,9 +1699,17 @@ class AdminController extends Controller
             }
         }
 
+        // TASK-1936 etape 3 — les echanges d'UNE personne, comme acheteur ou comme vendeur (liens de
+        // la Fiche membre). `search` cherche un NOM et reste tel quel.
+        $acheteur = FiltreParPersonne::appliquer($query, $request, 'buyer_id', 'buyer_id');
+        $vendeur = FiltreParPersonne::appliquer($query, $request, 'seller_id', 'seller_id');
+        $filtrePersonne = $acheteur
+            ? ['personne' => $acheteur, 'role' => __('admin.filtered_role_buyer')]
+            : ($vendeur ? ['personne' => $vendeur, 'role' => __('admin.filtered_role_seller')] : null);
+
         $transactions = $query->latest()->paginate(25)->withQueryString();
 
-        return view('admin.transactions', compact('organizations', 'selectedOrganizationId', 'transactions'));
+        return view('admin.transactions', compact('organizations', 'selectedOrganizationId', 'transactions', 'filtrePersonne'));
     }
 
     // ── Requests ──────────────────────────────────────────────────────────────
@@ -1857,9 +1875,16 @@ class AdminController extends Controller
             });
         }
 
+        // TASK-1936 etape 3 — les avis d'UNE personne, donnes ou recus (liens de la Fiche membre).
+        $auteurAvis = FiltreParPersonne::appliquer($query, $request, 'reviewer_id', 'reviewer_id');
+        $destinataireAvis = FiltreParPersonne::appliquer($query, $request, 'reviewed_id', 'reviewed_id');
+        $filtrePersonne = $auteurAvis
+            ? ['personne' => $auteurAvis, 'role' => __('admin.filtered_role_reviewer')]
+            : ($destinataireAvis ? ['personne' => $destinataireAvis, 'role' => __('admin.filtered_role_reviewed')] : null);
+
         $reviews = $query->latest('created_at')->paginate(25)->withQueryString();
 
-        return view('admin.reviews', compact('organizations', 'selectedOrganizationId', 'reviews'));
+        return view('admin.reviews', compact('organizations', 'selectedOrganizationId', 'reviews', 'filtrePersonne'));
     }
 
     /** Micro-sequence D — le journal d'audit d'un avis precis. */
@@ -2372,6 +2397,13 @@ class AdminController extends Controller
                     },
                 ],
             ],
+            // TASK-1936 — « Voir la fiche » (lien direct) et « Modifier profil » (page d'arrivee de
+            // « Se connecter sous », donc un CHEMIN, cf. `loginAsUser()`). Sans Organization, rien.
+            'liens' => $this->liensDeLaFiche($user),
+            // TASK-1936 etape 2 — par ligne (meme libelle que `contributions`/`interactions`) : la
+            // page membre (chemin d'arrivee de « Se connecter sous ») et la liste Superadmin filtree.
+            // La vue ne les montre que si le compteur est > 0.
+            'acces' => $this->accesDesLignes($user),
             'boucles_rejointes' => $bouclesRejointes,
             'contributions' => [
                 __('admin.users_profile_services') => $compte('services', 'user_id'),
@@ -2402,6 +2434,55 @@ class AdminController extends Controller
                 'profil_ia' => $compte('member_ai_profiles', 'user_id') > 0,
             ],
         ]);
+    }
+
+    /** @return array{fiche: ?string, modifier_profil: ?string} */
+    private function liensDeLaFiche(User $user): array
+    {
+        $slug = $user->organization?->slug;
+
+        if (! $slug) {
+            return ['fiche' => null, 'modifier_profil' => null];
+        }
+
+        return [
+            'fiche' => route('organization.profile.show', ['organization' => $slug, 'user' => $user->profileRouteKey()]),
+            'modifier_profil' => route('organization.profile.edit', ['organization' => $slug], false),
+        ];
+    }
+
+    /**
+     * TASK-1936 etape 2 — les acces de chaque ligne de la Fiche, cles par libelle.
+     * `membre` : chemin interne (page d'arrivee de « Se connecter sous »), null si aucune page.
+     * `superadmin` : liste de l'administration filtree sur la personne, null si pas de filtre.
+     *
+     * @return array<string, array{membre: ?string, superadmin: ?string}>
+     */
+    private function accesDesLignes(User $user): array
+    {
+        $slug = $user->organization?->slug;
+        $membre = fn (string $route, array $params = []) => $slug
+            ? route($route, ['organization' => $slug] + $params, false)
+            : null;
+        // `organization_id=all` : sans lui, la liste garde l'Organization par defaut de l'ecran et
+        // reste vide pour un membre d'une autre Organization. Le filtre `user_id` borne deja la liste.
+        $filtre = fn (string $route, string $parametre = 'user_id', array $autres = []) => route($route, ['organization_id' => 'all'] + $autres + [$parametre => $user->id]);
+        $profil = $membre('organization.profile.show', ['user' => $user->profileRouteKey()]);
+
+        return [
+            __('admin.users_profile_services') => ['membre' => $membre('organization.dashboard.services'), 'superadmin' => $filtre('admin.services')],
+            __('admin.users_profile_requests') => ['membre' => $membre('organization.dashboard.requests'), 'superadmin' => $filtre('admin.requests')],
+            __('admin.users_profile_articles') => ['membre' => $membre('organization.blog.my-posts'), 'superadmin' => $filtre('admin.blog')],
+            // Le fil ne connait pas `organization_id=all` : sans Organization, il liste deja tout.
+            __('admin.users_profile_feed') => ['membre' => $membre('organization.flux.my'), 'superadmin' => route('admin.feed', ['user_id' => $user->id])],
+            __('admin.users_profile_loops_created') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.loops')],
+            __('admin.users_profile_loop_messages') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.messages', 'sender_id', ['filter' => 'chatloop'])],
+            __('admin.users_profile_purchases') => ['membre' => $membre('organization.messages.index'), 'superadmin' => $filtre('admin.transactions', 'buyer_id')],
+            __('admin.users_profile_sales') => ['membre' => $membre('organization.messages.index'), 'superadmin' => $filtre('admin.transactions', 'seller_id')],
+            __('admin.users_profile_reviews_given') => ['membre' => $profil, 'superadmin' => $filtre('admin.reviews', 'reviewer_id')],
+            __('admin.users_profile_reviews_received') => ['membre' => $profil, 'superadmin' => $filtre('admin.reviews', 'reviewed_id')],
+            __('admin.users_profile_memberships') => ['membre' => $membre('organization.loops.index'), 'superadmin' => $filtre('admin.loops', 'membre_id')],
+        ];
     }
 
     /**

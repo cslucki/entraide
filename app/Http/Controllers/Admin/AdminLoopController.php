@@ -22,6 +22,7 @@ use App\Services\Loops\LoopPluginActivation;
 use App\Services\Loops\LoopPresetConfigurator;
 use App\Services\Loops\PresetException;
 use App\Services\LoopService;
+use App\Support\Admin\FiltreParPersonne;
 use App\Support\Images\ImageVariantService;
 use App\Support\Loops\CouvertureDeBoucle;
 use App\Support\Loops\DemandesDAdhesionEnAttente;
@@ -125,6 +126,12 @@ class AdminLoopController extends Controller
             $query->whereIn('type', $registry->storedTypeValues($selectedType));
         }
 
+        // TASK-1936 etape 3 — les Boucles qu'une personne a CREEES (`user_id`) ou dont elle est
+        // MEMBRE (`membre_id`, toute adhesion : meme perimetre que le compte de la Fiche membre).
+        $createur = FiltreParPersonne::appliquer($query, $request, 'user_id', 'created_by');
+        $membre = FiltreParPersonne::appliquer($query, $request, 'membre_id',
+            fn ($q, string $userId) => $q->whereHas('members', fn ($m) => $m->where('user_id', $userId)));
+
         $loops = $query->paginate(25)->withQueryString();
 
         $loops->load(['messages' => fn ($q) => $q->latest()->limit(1)]);
@@ -155,6 +162,9 @@ class AdminLoopController extends Controller
             // Only what may be chosen. A Loop still on a withdrawn type keeps
             // it in its own selector — see selectableFor() in the view.
             'loopTypes' => $registry->available(),
+            'filtrePersonne' => $createur
+                ? ['personne' => $createur, 'role' => __('admin.filtered_role_creator')]
+                : ($membre ? ['personne' => $membre, 'role' => __('admin.filtered_role_member')] : null),
         ]);
     }
 

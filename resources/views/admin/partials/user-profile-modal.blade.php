@@ -44,15 +44,35 @@
                     {{-- TASK-1934 C6 (demande Cyril, 04/12) — « Se connecter sous », en haut
                          de la Fiche, comme sur `/admin/users` : meme POST, memes refus.
                          Le lien n'apparait que s'il aboutira ; sinon la raison est dite. --}}
-                    <template x-if="profile?.identite?.connexion_sous?.possible">
-                        <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)" class="mt-1">
-                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
-                            <button type="submit" data-profile-login-as
-                                    class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
-                                {{ __('admin.login_as_action') }}
-                            </button>
-                        </form>
-                    </template>
+                    {{-- TASK-1936 (demande Cyril, 06/12) — a cote : « Modifier profil » (meme POST,
+                         arrivee sur l'edition du profil) et « Voir la fiche » (lien direct). --}}
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <template x-if="profile?.identite?.connexion_sous?.possible">
+                            <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)">
+                                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                <button type="submit" data-profile-login-as
+                                        class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                    {{ __('admin.login_as_action') }}
+                                </button>
+                            </form>
+                        </template>
+                        <template x-if="profile?.identite?.connexion_sous?.possible && profile?.liens?.modifier_profil">
+                            <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)">
+                                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="vers" :value="profile.liens.modifier_profil">
+                                <button type="submit" data-profile-edit-as
+                                        class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                    {{ __('admin.users_profile_edit_as') }}
+                                </button>
+                            </form>
+                        </template>
+                        <template x-if="profile?.liens?.fiche">
+                            <a :href="profile.liens.fiche" target="_blank" rel="noopener" data-profile-view
+                               class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">
+                                {{ __('admin.users_profile_view') }}
+                            </a>
+                        </template>
+                    </div>
                     <template x-if="profile && profile.identite.connexion_sous && ! profile.identite.connexion_sous.possible">
                         <p class="mt-1 text-xs text-gray-400" data-profile-login-as-unavailable x-text="profile.identite.connexion_sous.raison"></p>
                     </template>
@@ -131,11 +151,36 @@
                                 <h4 class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2" x-text="section.titre"></h4>
                                 <div class="rounded-xl border border-gray-100 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
                                     <template x-for="[libelle, valeur] in Object.entries(section.data)" :key="libelle">
-                                        <div class="flex items-center justify-between px-3 py-2">
+                                        <div class="flex items-center justify-between gap-3 px-3 py-2">
                                             <span class="text-sm text-gray-600 dark:text-gray-300" x-text="libelle"></span>
-                                            <span class="text-sm font-semibold tabular-nums"
-                                                  :class="valeur > 0 ? 'text-gray-900 dark:text-gray-100' : 'text-gray-300 dark:text-gray-600'"
-                                                  x-text="valeur"></span>
+                                            <div class="flex items-center gap-3">
+                                                {{-- TASK-1936 etape 2 (demande Cyril, 06/12) — a 0, aucun lien ;
+                                                     au-dessus : « Se connecter sous » vers la page membre, et la
+                                                     liste Superadmin filtree quand elle existe. --}}
+                                                <span class="w-28 text-right">
+                                                <template x-if="valeur > 0 && profile.identite.connexion_sous?.possible && profile.acces?.[libelle]?.membre">
+                                                    <form method="POST" :action="'{{ route('admin.users.login-as', ['user' => '__ID__']) }}'.replace('__ID__', profileId)">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                                                        <input type="hidden" name="vers" :value="profile.acces[libelle].membre">
+                                                        <button type="submit" data-profile-row-login-as
+                                                                class="text-xs font-medium text-amber-600 hover:underline whitespace-nowrap">
+                                                            {{ __('admin.login_as_action') }}
+                                                        </button>
+                                                    </form>
+                                                </template>
+                                                </span>
+                                                <span class="w-20 text-right">
+                                                <template x-if="valeur > 0 && profile.acces?.[libelle]?.superadmin">
+                                                    <a :href="profile.acces[libelle].superadmin" data-profile-row-superadmin
+                                                       class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">
+                                                        {{ __('admin.users_profile_superadmin') }}
+                                                    </a>
+                                                </template>
+                                                </span>
+                                                <span class="w-8 text-right text-sm font-semibold tabular-nums"
+                                                      :class="valeur > 0 ? 'text-gray-900 dark:text-gray-100' : 'text-gray-300 dark:text-gray-600'"
+                                                      x-text="valeur"></span>
+                                            </div>
                                         </div>
                                     </template>
                                 </div>

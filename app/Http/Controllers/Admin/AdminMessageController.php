@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Transaction;
+use App\Support\Admin\FiltreParPersonne;
 use App\Support\Tenancy\DefaultOrganizationResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,8 +106,18 @@ class AdminMessageController extends Controller
             $filter = $this->ongletDeLaConversation($transactionId);
         }
 
+        // TASK-1936 etape 3 — les messages de Boucle d'UNE personne (lien de la Fiche membre). Ils ne
+        // vivent que dans l'onglet ChatLoop : le filtre l'impose, comme `transaction_id` plus haut,
+        // pour ne pas tomber sur un onglet qui l'ignorerait.
+        $messagesDeBoucle = $this->applyOrganizationFilter(LoopMessage::query(), $selectedOrganizationId);
+        $expediteur = FiltreParPersonne::appliquer($messagesDeBoucle, $request, 'sender_id', 'sender_id');
+
+        if ($request->filled('sender_id')) {
+            $filter = 'chatloop';
+        }
+
         $messages = match ($filter) {
-            'chatloop' => $this->applyOrganizationFilter(LoopMessage::query(), $selectedOrganizationId)
+            'chatloop' => $messagesDeBoucle
                 ->with(['sender:id,first_name,name,email,banned_at,is_admin', 'loop:id,name'])
                 ->latest()
                 ->paginate($perPage)
@@ -147,7 +158,7 @@ class AdminMessageController extends Controller
         // PAS offrir un lien mort.
         $adminOrganizationId = $request->user()->organization_id;
 
-        return view('admin.messages.index', compact('filter', 'messages', 'organizations', 'selectedOrganizationId', 'transactionId', 'adminOrganizationId'));
+        return view('admin.messages.index', compact('filter', 'messages', 'organizations', 'selectedOrganizationId', 'transactionId', 'adminOrganizationId', 'expediteur'));
     }
 
     private function unifiedFeed(string $organizationId, int $perPage): LengthAwarePaginator
