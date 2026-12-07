@@ -4,6 +4,16 @@
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Connexions réussies des utilisateurs</p>
     </div>
 
+    {{-- TASK-1938 C2 (demande Cyril, 07/12) — deux lectures du meme journal : chaque connexion, ou
+         « Par personne » (classement sur 7 / 30 / 90 jours), suite de la carte « Qui se connecte le
+         plus (30 jours) » du tableau de bord. --}}
+    <nav class="mb-5 flex gap-2" data-login-history-tabs>
+        <a href="{{ route('admin.stats.login-history', request()->only(['search', 'organization_id', 'device'])) }}"
+           class="px-3 py-1.5 rounded-lg text-sm font-medium {{ $parPersonne ? 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' : 'bg-indigo-600 text-white' }}">Toutes les connexions</a>
+        <a href="{{ route('admin.stats.login-history', request()->only(['search', 'organization_id', 'device']) + ['vue' => 'personnes', 'jours' => $jours]) }}"
+           class="px-3 py-1.5 rounded-lg text-sm font-medium {{ $parPersonne ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' }}" data-login-history-tab-people>Par personne</a>
+    </nav>
+
     {{-- TASK-1812 correctif 10 (demande de Cyril) — des compteurs par type
          d'appareil, nombre ET pourcentage : desktop, smartphone Android,
          smartphone iOS, tablette, autre.
@@ -54,12 +64,65 @@
                 <option value="{{ $_kind->value }}" @selected($currentDevice === $_kind->value)>{{ __($_kind->labelKey()) }}</option>
             @endforeach
         </select>
+        @if($parPersonne)
+        <input type="hidden" name="vue" value="personnes">
+        <select name="jours" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm" data-login-history-days>
+            @foreach([7, 30, 90] as $_j)
+                <option value="{{ $_j }}" @selected($jours === $_j)>{{ $_j }} derniers jours</option>
+            @endforeach
+        </select>
+        @endif
         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">Filtrer</button>
         @if(request()->hasAny(['search', 'organization_id', 'sort', 'device']))
-        <a href="{{ route('admin.stats.login-history') }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700">Effacer</a>
+        <a href="{{ route('admin.stats.login-history', $parPersonne ? ['vue' => 'personnes'] : []) }}" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700">Effacer</a>
         @endif
     </form>
 
+    @if($parPersonne)
+    <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-login-history-people>
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 dark:bg-gray-700 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                <tr>
+                    <th class="px-4 py-3">Utilisateur</th>
+                    <th class="px-4 py-3">Organisation</th>
+                    <th class="px-4 py-3 text-right">Connexions ({{ $jours }} j)</th>
+                    <th class="px-4 py-3">Dernière connexion</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                @forelse($personnes as $ligne)
+                @php $membre = $membres->get($ligne->user_id); @endphp
+                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700" data-login-history-person>
+                    <td class="px-4 py-3">
+                        @if($membre)
+                        <div class="flex items-center gap-3">
+                            <img src="{{ $membre->avatar_url }}" class="w-8 h-8 rounded-full flex-shrink-0" alt="">
+                            <div class="min-w-0">
+                                <a href="{{ route('admin.stats.login-history.user', $membre) }}" class="font-medium text-gray-900 dark:text-gray-100 hover:text-indigo-600 truncate">{{ $membre->fullName }}</a>
+                                <p class="text-xs text-gray-500 truncate">{{ $membre->email }}</p>
+                            </div>
+                        </div>
+                        @else
+                        <p class="font-medium text-gray-500 dark:text-gray-400 italic">{{ __('admin.login_history_deleted_account') }}</p>
+                        @endif
+                    </td>
+                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">{{ $membre?->organization?->name ?? '—' }}</td>
+                    <td class="px-4 py-3 text-right font-bold tabular-nums text-gray-900 dark:text-gray-100">{{ $ligne->logins }}</td>
+                    <td class="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ \Illuminate\Support\Carbon::parse($ligne->derniere)->format('d/m/Y H:i') }}</td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="4" class="px-4 py-8 text-center text-sm text-gray-400">Aucune connexion sur cette période.</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    @if($personnes->hasPages())
+    <div class="mt-4">{{ $personnes->links() }}</div>
+    @endif
+    @else
     <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 dark:bg-gray-700">
@@ -183,5 +246,6 @@
 
     @if($loginLogs->hasPages())
     <div class="mt-4">{{ $loginLogs->withQueryString()->links() }}</div>
+    @endif
     @endif
 </x-admin-layout>
