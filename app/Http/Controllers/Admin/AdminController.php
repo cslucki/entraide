@@ -1302,6 +1302,7 @@ class AdminController extends Controller
         }
 
         session()->put('admin_original_id', auth()->id());
+        session()->forget('admin_original_return');
 
         auth()->login($user);
         session()->regenerate();
@@ -1325,10 +1326,15 @@ class AdminController extends Controller
             return redirect('/')->with('error', 'Compte admin introuvable.');
         }
 
+        // TASK-1938 C8 — venu de la liste des membres d'une Organization : y revenir.
+        $retour = (string) session()->pull('admin_original_return', '');
+
         auth()->login($admin);
         session()->regenerate();
 
-        return redirect()->route('admin.users');
+        return preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $retour) === 1
+            ? redirect($retour)
+            : redirect()->route('admin.users');
     }
 
     /**

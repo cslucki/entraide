@@ -85,6 +85,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -1022,6 +1023,51 @@ class OrgAdminController extends Controller
      * prerogative de tenant. Le refus renvoie vers le SuperAdmin, seul a
      * disposer de `reopenUser()`.
      */
+    /**
+     * TASK-1938 C8 (demande Cyril, 07/12) — « Se connecter sous » pour l'admin d'Organization,
+     * « simplement de son organisation ». Une seule regle, lue par le bouton de la liste des
+     * membres ET par `loginAsUser()` : la raison du refus, ou null si c'est permis.
+     * Memes refus que le SuperAdmin (soi, banni, administrateur plateforme), plus : un compte
+     * d'une autre Organization, l'administrateur de cette Organization, un compte ferme par son
+     * proprietaire, et une session deja « connectee sous » (le retour perdrait le compte d'origine).
+     */
+    public static function refusConnexionSous(Organization $organization, User $cible, User $acteur): ?string
+    {
+        return match (true) {
+            $cible->organization_id !== $organization->id => __('admin.login_as_other_organization'),
+            $cible->id === $acteur->id => __('admin.login_as_self'),
+            (bool) $cible->banned_at => __('admin.login_as_banned'),
+            (bool) $cible->is_admin, $cible->id === $organization->admin_id => __('admin.login_as_admin'),
+            $cible->estFermeVolontairement() => __('admin.login_as_closed'),
+            session()->has('admin_original_id') => __('admin.login_as_nested'),
+            default => null,
+        };
+    }
+
+    public function loginAsUser(Organization $organization, User $user): RedirectResponse
+    {
+        abort_if($user->organization_id !== $organization->id, 404);
+
+        if ($refus = self::refusConnexionSous($organization, $user, auth()->user())) {
+            return back()->with('error', $refus);
+        }
+
+        Log::info('org_admin.login_as', [
+            'organization_id' => $organization->id,
+            'admin_id' => auth()->id(),
+            'user_id' => $user->id,
+        ]);
+
+        // Meme cle que le SuperAdmin : le bandeau « Connecte sous » et son bouton de retour
+        // s'affichent partout ; le retour ramene a la liste des membres de CETTE Organization.
+        session()->put('admin_original_id', auth()->id());
+        auth()->login($user);
+        session()->regenerate();
+        session()->put('admin_original_return', route('organization.admin.users', $organization, false));
+
+        return redirect('/');
+    }
+
     public function toggleUserBan(Organization $organization, User $user): RedirectResponse
     {
         abort_if($user->organization_id !== $organization->id, 404);

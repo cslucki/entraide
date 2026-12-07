@@ -109,6 +109,14 @@
                              n'est pas une prerogative de tenant — seul le SuperAdmin
                              dispose de « Reouvrir le compte ». Le controleur refuse
                              aussi, cote serveur. --}}
+                        {{-- TASK-1938 C8 — « Se connecter sous », seulement si la regle du serveur le permet. --}}
+                        @if(\App\Http\Controllers\Admin\OrgAdminController::refusConnexionSous($organization, $user, auth()->user()) === null)
+                        <form method="POST" action="{{ route('organization.admin.users.login-as', [$organization, $user]) }}" class="inline">
+                            @csrf
+                            <button type="submit" data-org-login-as="{{ $user->id }}"
+                                class="px-2 py-1 text-xs rounded border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/30 mr-1">{{ __('admin.login_as_action') }}</button>
+                        </form>
+                        @endif
                         @if(!$user->is_admin && !$user->estFermeVolontairement())
                         <form method="POST" action="{{ route('organization.admin.users.toggle-ban', [$organization, $user]) }}" class="inline">
                             @csrf
