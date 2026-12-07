@@ -86,4 +86,14 @@ class TASK1937NewsletterEnTeteTest extends TestCase
 
         $this->assertStringContainsString('EN-TETE-OFSH-TEST', EmailLog::where('user_id', $this->membre->id)->firstOrFail()->body_html);
     }
+
+    public function test_la_page_de_l_envoi_dit_la_signature_et_l_en_tete(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaire(['include_header' => '1', 'signature' => 'Cyril pour {{ organization_name }}']));
+        $send = BulkEmailSend::query()->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)->latest()->firstOrFail();
+
+        $this->actingAs($this->admin)->get(route('admin.newsletter.show', $send))->assertOk()
+            ->assertSee('data-admin-newsletter-show-header', false)
+            ->assertSee('signature « Cyril pour {{ organization_name }} »', false);
+    }
 }
