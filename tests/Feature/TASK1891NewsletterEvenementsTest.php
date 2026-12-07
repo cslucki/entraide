@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\NewsletterSubscriptionController;
+use App\Models\BulkEmailSend;
 use App\Models\Loop;
 use App\Models\LoopEvent;
 use App\Models\Organization;
@@ -10,7 +12,10 @@ use App\Models\SystemEmailTemplate;
 use App\Models\User;
 use App\Services\BulkEmailSendService;
 use App\Support\Email\HelpDigestBlocks;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
@@ -86,7 +91,9 @@ class TASK1891NewsletterEvenementsTest extends TestCase
         $this->assertStringContainsString('Lien de connexion : <a href="https://visio.example.org/ag">https://visio.example.org/ag</a>', $html);
         $this->assertStringContainsString('Lieu : Salle A', $html);
         $this->assertStringNotContainsString('visio.example.org/ag</a></span><br><span style="color:#374151">Lieu', $html, 'En ligne : pas de lieu.');
-        $this->assertStringContainsString('— Boucle Atelier public', $html);
+        // TASK-1937 (demande Cyril, 07/12) — l'organisateur a la place du nom de la Boucle.
+        $this->assertStringContainsString('— Proposé par '.e($publique->creator->publicShortName()), $html);
+        $this->assertStringNotContainsString('Boucle Atelier public', $html);
         // Boucle publique : lien vers la Boucle ; remonte a l'organisation : l'agenda.
         $this->assertStringContainsString(route('organization.loops.show', ['organization' => $this->org->slug, 'loop' => $publique->loop->slug]), $html);
         $this->assertStringContainsString(route('organization.events.agenda', ['organization' => $this->org->slug]), $html);
@@ -204,7 +211,7 @@ class TASK1891NewsletterEvenementsTest extends TestCase
         config(['app.name' => 'BouclePro']);
         $this->evenement($this->org, 'Assemblee');
         $membre = User::factory()->create(['organization_id' => $this->org->id, 'preferred_locale' => 'fr']);
-        $envoi = new \App\Models\BulkEmailSend(['system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG, 'demand_count' => 3, 'offer_count' => 3, 'blog_count' => 0, 'event_count' => 3]);
+        $envoi = new BulkEmailSend(['system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG, 'demand_count' => 3, 'offer_count' => 3, 'blog_count' => 0, 'event_count' => 3]);
 
         $html = app(BulkEmailSendService::class)->newsletterPour($membre->load('organization'), $envoi)['body'];
 
@@ -216,7 +223,7 @@ class TASK1891NewsletterEvenementsTest extends TestCase
         $this->assertStringNotContainsString('BouclePro', substr($html, strpos($html, '<body')));
 
         // Les autres courriels systeme gardent l'habillage de la plateforme.
-        $autre = (string) app(\Illuminate\Mail\Markdown::class)->render('emails.system-email', ['html' => '<p>x</p>']);
+        $autre = (string) app(Markdown::class)->render('emails.system-email', ['html' => '<p>x</p>']);
         $this->assertStringContainsString('BouclePro', $this->entete($autre));
     }
 
@@ -243,16 +250,16 @@ class TASK1891NewsletterEvenementsTest extends TestCase
             ->assertOk()
             ->assertSee('Recette — Entraide Test cette semaine');
 
-        $toutes = new \App\Models\BulkEmailSend(['subject' => '{{organization_name}} cette semaine']);
+        $toutes = new BulkEmailSend(['subject' => '{{organization_name}} cette semaine']);
         $this->assertSame('nom de chaque organisation cette semaine', $toutes->setRelation('organizations', collect())->objetLisible());
     }
 
     /** Correctif 4 — objet par defaut « [organisation] - newsletter du [date du jour] ». */
     public function test_l_objet_par_defaut_porte_l_organisation_et_la_date_du_jour(): void
     {
-        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-11-24 23:30', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-24 23:30', 'UTC'));
         $this->evenement($this->org, 'Assemblee');
-        $envoi = new \App\Models\BulkEmailSend(['system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG, 'demand_count' => 3, 'offer_count' => 3, 'blog_count' => 0, 'event_count' => 3]);
+        $envoi = new BulkEmailSend(['system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG, 'demand_count' => 3, 'offer_count' => 3, 'blog_count' => 0, 'event_count' => 3]);
 
         $fr = User::factory()->create(['organization_id' => $this->org->id, 'preferred_locale' => 'fr']);
         $en = User::factory()->create(['organization_id' => $this->org->id, 'preferred_locale' => 'en']);
@@ -265,11 +272,11 @@ class TASK1891NewsletterEvenementsTest extends TestCase
         $this->assertContains('newsletter_date', is_array($variables) ? $variables : json_decode((string) $variables, true));
     }
 
-        /** Correctif 5 — lien de desinscription scope a l'organisation, signe, identique apercu/envoi. */
+    /** Correctif 5 — lien de desinscription scope a l'organisation, signe, identique apercu/envoi. */
     public function test_le_lien_de_desinscription_est_scope_et_identifie_le_membre(): void
     {
         $membre = User::factory()->create(['organization_id' => $this->org->id]);
-        $url = \App\Http\Controllers\NewsletterSubscriptionController::urlDesinscription($membre);
+        $url = NewsletterSubscriptionController::urlDesinscription($membre);
 
         $this->assertStringStartsWith(url('/org/'.$this->org->slug.'/newsletter/desinscription/'.$membre->id), $url);
         $this->assertStringContainsString('signature=', $url);
@@ -282,18 +289,18 @@ class TASK1891NewsletterEvenementsTest extends TestCase
         $this->assertGuest();
 
         // Le compte doit etre celui de l'organisation du lien, meme signe.
-        $intrus = \Illuminate\Support\Facades\URL::signedRoute('organization.newsletter.unsubscribe', ['organization' => $this->autre->slug, 'compte' => $membre->id]);
+        $intrus = URL::signedRoute('organization.newsletter.unsubscribe', ['organization' => $this->autre->slug, 'compte' => $membre->id]);
         $this->get($intrus)->assertNotFound();
 
         // Les liens des lettres deja parties (sans /org/) restent servis.
-        $ancien = \Illuminate\Support\Facades\URL::signedRoute('newsletter.unsubscribe', ['compte' => $membre->id]);
+        $ancien = URL::signedRoute('newsletter.unsubscribe', ['compte' => $membre->id]);
         $this->get($ancien)->assertOk();
 
         // Un lien scope non signe est refuse.
         $this->get(url('/org/'.$this->org->slug.'/newsletter/desinscription/'.$membre->id))->assertForbidden();
     }
 
-        private function entete(string $html): string
+    private function entete(string $html): string
     {
         $debut = strpos($html, 'class="header"');
 
