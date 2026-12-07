@@ -2240,6 +2240,10 @@ return [
     'contents_filtered_on_user' => 'Contents of :name.',
     'contents_filtered_clear' => 'View all contents',
     // TASK-1936 step 3.
+    // TASK-1938 C1 — suivi d'un envoi par lots (newsletter, relance).
+    'send_progress_session' => 'Your session changed (“Log in as”?) — sending continues in the background. Go back to your administrator account: tracking will resume on its own.',
+    'send_progress_retry' => 'Connection lost — retrying…',
+    'send_progress_reload' => 'Reload the page to finish queueing.',
     // TASK-1937 — Email&Messages > En-tête email.
     'email_headers_nav' => 'Email header',
     'email_headers_title' => 'Email headers',

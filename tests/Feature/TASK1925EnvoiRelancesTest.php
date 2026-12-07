@@ -78,6 +78,8 @@ class TASK1925EnvoiRelancesTest extends TestCase
 
         $this->actingAs($this->superadmin)->get(route('admin.relances.show', $send))->assertOk()
             ->assertSee('data-admin-relances-progress', false)
+            // TASK-1938 C1 — suivi commun qui ne s'arrete plus sur une erreur (`suivi-envoi`).
+            ->assertSee('x-text="statut"', false)->assertSee('jetonPerime', false)->assertDontSee('Interrompu')
             ->assertSee('Sans demande d’aide');
 
         $etat = $this->actingAs($this->superadmin)->postJson(route('admin.relances.batch', $send))->assertOk()->json();
