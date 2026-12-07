@@ -27,6 +27,9 @@
         @endif
     </form>
 
+    {{-- TASK-1936 etape 3 — liste bornee a une personne (lien de la Fiche membre). --}}
+    @include('admin.partials.filtre-personne', ['personne' => $expediteur ?? null, 'role' => __('admin.filtered_role_sender'), 'effacer' => request()->fullUrlWithoutQuery(['sender_id', 'page'])])
+
     {{-- TASK-1666 — une liste bornee a une seule conversation doit se VOIR :
          sinon deux messages se lisent comme « il n'y a que deux messages ». --}}
     @if($transactionId)

@@ -132,6 +132,11 @@ class BulkEmailSend extends Model
         'newcomer_since',
         // TASK-1934 C1 — nommer les arrivants par leur nom complet.
         'newcomer_full_names',
+        // TASK-1937 — signature propre a l'envoi (nulle = signature automatique).
+        'signature',
+        'signature_tagline',
+        // TASK-1937 — en-tete de l'organisation en haut de la newsletter.
+        'include_header',
         // TASK-1924 L5 — newsletter d'une organisation, avec SON modele.
         'organization_template',
         // TASK-1925 R2 — options d'une relance ciblee.
@@ -151,6 +156,7 @@ class BulkEmailSend extends Model
         'event_count' => 'integer',
         'newcomer_count' => 'integer',
         'newcomer_full_names' => 'boolean',
+        'include_header' => 'boolean',
         'organization_template' => 'boolean',
         'reminder_options' => 'array',
     ];

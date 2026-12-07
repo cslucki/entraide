@@ -12,6 +12,9 @@ use App\Support\Email\SystemEmailTemplateResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -56,32 +59,9 @@ class AdminNewsletterController extends Controller
     {
         $data = $this->valider($request, apercu: true);
         $ids = $data['organization_ids'] ?? [];
-
-        $org = Organization::query()->whereKey($data['preview_organization_id'] ?? ($ids[0] ?? null))->first()
-            ?? Organization::query()->where('is_default', true)->first()
-            ?? Organization::query()->where('is_active', true)->orderBy('name')->firstOrFail();
-
-        $exemple = new User;
-        $exemple->forceFill([
-            'id' => (string) Str::uuid(),
-            'first_name' => $data['locale'] === 'en' ? 'Jordan' : 'Camille',
-            'name' => $data['locale'] === 'en' ? 'Smith' : 'Durand',
-            'email' => 'apercu@example.test',
-            'organization_id' => $org->id,
-            'preferred_locale' => $data['locale'],
-        ])->setRelation('organization', $org);
-
-        $envoi = new BulkEmailSend([
-            'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
-            'subject' => $data['subject'] ?? null,
-            'demand_count' => $data['demand_count'],
-            'offer_count' => $data['offer_count'],
-            'blog_count' => $data['blog_count'],
-            'event_count' => $data['event_count'],
-            'newcomer_count' => $data['newcomer_count'],
-            'newcomer_since' => $data['newcomer_since'],
-            'newcomer_full_names' => $data['newcomer_full_names'],
-        ]);
+        $org = $this->organisationDeLApercu($data);
+        $exemple = $this->membreExemple($org, $data['locale']);
+        $envoi = $this->envoiNonEnregistre($data);
 
         $rendu = $this->envois->newsletterPour($exemple, $envoi, apercu: true);
 
@@ -99,6 +79,101 @@ class AdminNewsletterController extends Controller
         ]);
     }
 
+    /**
+     * TASK-1937 (demande Cyril, 07/12) — « Test sur un email donné » : la newsletter de l'aperçu
+     * (meme organisation, memes reglages), objet prefixe « [TEST] », envoyee tout de suite aux
+     * adresses saisies. Rien n'est enregistre comme envoi : le test ne devient pas la « derniere
+     * newsletter » qui fixe la periode des nouveaux arrivants.
+     */
+    public function test(Request $request): RedirectResponse
+    {
+        $data = $this->valider($request);
+        $adresses = $this->adressesDeTest((string) $request->input('test_emails', ''));
+        $data['locale'] ??= 'fr';
+        $org = $this->organisationDeLApercu($data);
+        $envoi = $this->envoiNonEnregistre($data);
+
+        foreach ($adresses as $adresse) {
+            $membre = User::query()->where('email', $adresse)->first();
+            $exemple = $this->membreExemple($org, $data['locale'], $adresse, $membre);
+            $rendu = $this->envois->newsletterPour($exemple, $envoi, apercu: true);
+
+            if ($rendu === null) {
+                return back()->withInput()->with('error', 'Rien à montrer pour '.$org->name.' avec ces réglages : aucun test envoyé.');
+            }
+
+            Mail::html($rendu['body'], fn ($message) => $message->to($adresse)->subject('[TEST] '.$rendu['subject']));
+        }
+
+        Log::info('Newsletter : envoi de test.', ['admin_id' => $request->user()->id, 'organization_id' => $org->id, 'destinataires' => count($adresses)]);
+
+        return back()->withInput()->with('success', 'Test envoyé à '.implode(', ', $adresses).' (exemple pour '.$org->name.').');
+    }
+
+    /** @return list<string> adresses separees par des virgules, valides, sans doublon, 10 au plus */
+    private function adressesDeTest(string $saisie): array
+    {
+        $adresses = array_values(array_unique(array_filter(array_map(
+            fn (string $a) => mb_strtolower(trim($a)),
+            preg_split('/[,;\s]+/', $saisie) ?: [],
+        ))));
+
+        Validator::make(['test_emails' => $adresses], [
+            'test_emails' => ['required', 'array', 'max:10'],
+            'test_emails.*' => ['email:rfc'],
+        ], [
+            'test_emails.required' => 'Saisis au moins une adresse pour le test.',
+            'test_emails.max' => 'Dix adresses au plus pour un test.',
+            'test_emails.*.email' => 'Adresse invalide : :input.',
+        ])->validate();
+
+        return $adresses;
+    }
+
+    /** L'organisation montree par l'apercu : la premiere cochee, sinon celle par defaut. */
+    private function organisationDeLApercu(array $data): Organization
+    {
+        $ids = $data['organization_ids'] ?? [];
+
+        return Organization::query()->whereKey($data['preview_organization_id'] ?? ($ids[0] ?? null))->first()
+            ?? Organization::query()->where('is_default', true)->first()
+            ?? Organization::query()->where('is_active', true)->orderBy('name')->firstOrFail();
+    }
+
+    /** Un membre fictif de l'organisation ; pour un test, le prenom du membre qui a cette adresse. */
+    private function membreExemple(Organization $org, string $locale, string $email = 'apercu@example.test', ?User $membre = null): User
+    {
+        $exemple = new User;
+
+        return $exemple->forceFill([
+            'id' => (string) Str::uuid(),
+            'first_name' => $membre?->first_name ?: ($locale === 'en' ? 'Jordan' : 'Camille'),
+            'name' => $membre?->name ?: ($locale === 'en' ? 'Smith' : 'Durand'),
+            'email' => $email,
+            'organization_id' => $org->id,
+            'preferred_locale' => $locale,
+        ])->setRelation('organization', $org);
+    }
+
+    /** L'envoi tel que regle dans le formulaire, sans l'enregistrer (apercu, test). */
+    private function envoiNonEnregistre(array $data): BulkEmailSend
+    {
+        return new BulkEmailSend([
+            'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
+            'subject' => $data['subject'] ?? null,
+            'signature' => $data['signature'] ?? null,
+            'signature_tagline' => $data['signature_tagline'] ?? null,
+            'include_header' => $data['include_header'],
+            'demand_count' => $data['demand_count'],
+            'offer_count' => $data['offer_count'],
+            'blog_count' => $data['blog_count'],
+            'event_count' => $data['event_count'],
+            'newcomer_count' => $data['newcomer_count'],
+            'newcomer_since' => $data['newcomer_since'],
+            'newcomer_full_names' => $data['newcomer_full_names'],
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $data = $this->valider($request);
@@ -110,6 +185,9 @@ class AdminNewsletterController extends Controller
         $send = $this->envois->createNewsletterSend([
             'organization_ids' => $data['organization_ids'] ?? [],
             'subject' => $data['subject'] ?? null,
+            'signature' => $data['signature'] ?? null,
+            'signature_tagline' => $data['signature_tagline'] ?? null,
+            'include_header' => $data['include_header'],
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -171,6 +249,11 @@ class AdminNewsletterController extends Controller
             'organization_ids' => ['array', 'required_if:scope,selection'],
             'organization_ids.*' => ['uuid', 'exists:organizations,id'],
             'subject' => ['nullable', 'string', 'max:255'],
+            // TASK-1937 — signature propre a l'envoi ; vide = signature automatique.
+            'signature' => ['nullable', 'string', 'max:255'],
+            'signature_tagline' => ['nullable', 'string', 'max:255'],
+            // TASK-1937 — case « Inclure l'en-tete » (en-tete de chaque organisation).
+            'include_header' => ['nullable', 'boolean'],
             'demand_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             'offer_count' => ['required', 'integer', 'min:0', 'max:'.HelpDigestBlocks::MAX],
             // Demande Cyril (22/11) : derniers billets de blog, 0 = aucun.
@@ -204,6 +287,7 @@ class AdminNewsletterController extends Controller
         $data['newcomer_count'] = (int) ($data['newcomer_count'] ?? 0);
         $data['newcomer_since'] = (string) ($data['newcomer_since'] ?? BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER);
         $data['newcomer_full_names'] = (bool) ($data['newcomer_full_names'] ?? false);
+        $data['include_header'] = (bool) ($data['include_header'] ?? false);
 
         return $data;
     }

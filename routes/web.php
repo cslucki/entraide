@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\AdminDossierCleanupController;
 use App\Http\Controllers\Admin\AdminDrivesController;
 use App\Http\Controllers\Admin\AdminEmailBulkSendingController;
 use App\Http\Controllers\Admin\AdminEmailController;
+use App\Http\Controllers\Admin\AdminEmailHeadersController;
 use App\Http\Controllers\Admin\AdminEmailLogsController;
 use App\Http\Controllers\Admin\AdminEmailTemplatesController;
 use App\Http\Controllers\Admin\AdminFeedController;
@@ -1186,9 +1187,15 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/email-bulksending/{bulkEmailSend}', [AdminEmailBulkSendingController::class, 'show'])->name('email-bulksending.show');
     Route::post('/email-bulksending/{bulkEmailSend}/batch', [AdminEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
     // TASK-1883 — newsletter des demandes et propositions d'aide (envoi manuel).
+    // TASK-1937 — en-tete HTML des emails, par Organization (posee en haut de la newsletter sur demande).
+    Route::get('/email-headers', [AdminEmailHeadersController::class, 'index'])->name('email-headers');
+    Route::get('/email-headers/{organisation}/edit', [AdminEmailHeadersController::class, 'edit'])->name('email-headers.edit');
+    Route::put('/email-headers/{organisation}', [AdminEmailHeadersController::class, 'update'])->name('email-headers.update');
     Route::get('/newsletter', [AdminNewsletterController::class, 'index'])->name('newsletter');
     Route::post('/newsletter/apercu', [AdminNewsletterController::class, 'preview'])->name('newsletter.preview');
     Route::post('/newsletter', [AdminNewsletterController::class, 'store'])->name('newsletter.store');
+    // TASK-1937 — « Test sur un email donne » : la newsletter de l'apercu, tout de suite, a quelques adresses.
+    Route::post('/newsletter/test', [AdminNewsletterController::class, 'test'])->middleware('throttle:10,1')->name('newsletter.test');
     Route::get('/newsletter/{send}', [AdminNewsletterController::class, 'show'])->whereUuid('send')->name('newsletter.show');
     Route::post('/newsletter/{send}/lot', [AdminNewsletterController::class, 'batch'])->whereUuid('send')->name('newsletter.batch');
     Route::get('/newsletter/{send}/progression', [AdminNewsletterController::class, 'progress'])->whereUuid('send')->name('newsletter.progress');

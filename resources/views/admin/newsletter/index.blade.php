@@ -19,6 +19,9 @@
             scope: @js(old('scope', 'all')),
             ids: @js(array_values($ancienneSelection)),
             subject: @js(old('subject', $gabarit?->subject ?? '')),
+            signature: @js((string) old('signature', '')),
+            signatureLigne2: @js((string) old('signature_tagline', '')),
+            enTete: @js((bool) old('include_header', false)),
             demandes: @js((int) old('demand_count', 3)),
             propositions: @js((int) old('offer_count', 3)),
             billets: @js((int) old('blog_count', 3)),
@@ -37,14 +40,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -54,6 +57,28 @@
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
                     <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
+                </label>
+
+                {{-- TASK-1937 (demande Cyril, 07/12) — signature propre a CET envoi, sur deux lignes.
+                     Vides : le responsable et la tagline de chaque organisation. --}}
+                <div class="space-y-2 text-sm">
+                    <span class="block font-medium text-gray-700 dark:text-gray-200">Signature</span>
+                    <input type="text" name="signature" x-model="signature" maxlength="255" class="{{ $champ }}" aria-label="Signature, ligne 1"
+                           placeholder="Ligne 1 — automatique : prénom et nom du responsable" data-admin-newsletter-signature>
+                    <input type="text" name="signature_tagline" x-model="signatureLigne2" maxlength="255" class="{{ $champ }} italic" aria-label="Signature, ligne 2"
+                           placeholder="Ligne 2, en italique — automatique : tagline de l'organisation" data-admin-newsletter-signature-tagline>
+                    <span class="block text-xs text-gray-500">Sous « À bientôt, ». Vide : ceux de chaque organisation (responsable, tagline). Clé : <code>@{{ organization_name }}</code></span>
+                </div>
+
+                {{-- TASK-1937 etape 3 (demande Cyril, 07/12) — l'en-tete de chaque organisation
+                     (Email&Messages > En-tete email) en haut de la newsletter. --}}
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="include_header" value="0">
+                    <input type="checkbox" name="include_header" value="1" x-model="enTete" class="mt-0.5 rounded text-indigo-600" data-admin-newsletter-include-header>
+                    <span>
+                        <span class="font-medium text-gray-700 dark:text-gray-200">Inclure l'en-tête</span>
+                        <span class="block text-xs text-gray-500">Celle de l'organisation de chaque membre (<a href="{{ route('admin.email-headers') }}" class="underline">En-tête email</a>) ; sans en-tête, le nom de l'organisation reste.</span>
+                    </span>
                 </label>
 
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de
@@ -134,6 +159,22 @@
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
                 <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
+
+                {{-- TASK-1937 (demande Cyril, 07/12) — test a une ou quelques adresses : la newsletter de
+                     l'apercu, objet « [TEST] … », envoyee tout de suite ; pas enregistree comme envoi. --}}
+                <div class="space-y-2 border-t border-gray-100 pt-3 text-sm dark:border-gray-700" x-data="{ testEmails: @js((string) old('test_emails', '')) }">
+                    <label for="test_emails" class="block font-medium text-gray-700 dark:text-gray-200">Test sur un email donné</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="test_emails" name="test_emails" x-model="testEmails" class="{{ $champ }}"
+                               placeholder="prenom@exemple.fr, autre@exemple.fr" data-admin-newsletter-test-emails>
+                        <button type="submit" formaction="{{ route('admin.newsletter.test') }}" :disabled="testEmails.trim() === '' || !rendu"
+                                class="shrink-0 rounded-lg border border-indigo-600 px-4 py-2 font-semibold text-indigo-600 hover:bg-indigo-50 disabled:opacity-50 dark:hover:bg-indigo-950/40"
+                                data-admin-newsletter-test-submit>Envoyer le test</button>
+                    </div>
+                    @error('test_emails')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    @error('test_emails.*')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                    <span class="block text-xs text-gray-500">Une ou plusieurs adresses séparées par une virgule (10 au plus). Elles reçoivent tout de suite la newsletter de l'aperçu (<span x-text="rendu?.organization ?? '…'"></span>), objet précédé de « [TEST] ». Aucun membre ne la reçoit ; le test ne compte pas comme dernière newsletter.</span>
+                </div>
             </fieldset>
 
             @if($dernier)

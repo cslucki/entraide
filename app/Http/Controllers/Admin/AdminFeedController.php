@@ -8,6 +8,7 @@ use App\Models\FeedPostComment;
 use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
+use App\Support\Admin\FiltreParPersonne;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedHistoryReplay;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +64,9 @@ class AdminFeedController extends Controller
             $query->where('organization_id', $organizationId);
         }
 
+        // TASK-1936 etape 3 — les publications d'UNE personne (lien de la Fiche membre).
+        $personne = FiltreParPersonne::appliquer($query, $request, 'user_id', 'user_id');
+
         // `evenements` / `annonces` plutot que la liste des cinq types : c'est
         // la distinction que la page sert a faire, et elle tient en un clic.
         if ($type === 'evenements') {
@@ -105,6 +109,7 @@ class AdminFeedController extends Controller
             'type' => $type,
             'typesEvenement' => FeedEventCatalogue::clefs(),
             'reprise' => $reprise,
+            'personne' => $personne,
         ]);
     }
 

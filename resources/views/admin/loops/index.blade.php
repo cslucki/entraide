@@ -52,6 +52,9 @@
         </div>
     </div>
 
+    {{-- TASK-1936 etape 3 — liste bornee a une personne (lien de la Fiche membre). --}}
+    @include('admin.partials.filtre-personne', ['personne' => $filtrePersonne['personne'] ?? null, 'role' => $filtrePersonne['role'] ?? '', 'effacer' => request()->fullUrlWithoutQuery(['user_id', 'membre_id', 'page'])])
+
     {{-- TASK-1761 point 3 — la MEME carte que sur `/admin/dashboard`, un seul
          composant. Elle suit le filtre Organization de cette page : sur « toutes
          les organisations » elle montre tout et affiche la colonne Organization,
