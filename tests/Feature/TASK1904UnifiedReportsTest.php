@@ -294,6 +294,9 @@ class TASK1904UnifiedReportsTest extends TestCase
         $this->oublierOrganisation();
         auth()->logout();
         $accueil = $this->get(route('organization.home', $this->orgA))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('organization.bug-reports.index', $this->orgA), '#').'"[^>]*>\s*'.$libelle.'\s*<#', $accueil);
+        // TASK-1939 (demande Cyril, 08/12) — le pied ne porte plus « Signalement » mais le badge
+        // Google Play ; l'entree du signalement est dans le sommaire des pages d'information.
+        $this->assertStringContainsString('href="'.route('organization.app', $this->orgA).'"', $accueil);
+        $this->assertStringContainsString('data-footer-google-play', $accueil);
     }
 }

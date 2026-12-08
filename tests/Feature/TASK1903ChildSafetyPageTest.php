@@ -212,7 +212,8 @@ class TASK1903ChildSafetyPageTest extends TestCase
 
         $this->assertStringContainsString('data-footer-legal-center', $html);
         $this->assertStringContainsString(e(__('legal.center_title')), $html);
-        $this->assertStringContainsString(__('footer.bug_title'), $html);
+        // TASK-1939 (demande Cyril, 08/12) — « Signalement » remplace par le badge Google Play.
+        $this->assertStringContainsString('data-footer-google-play', $html);
         $this->assertStringNotContainsString('data-footer-privacy', $html);
     }
 
