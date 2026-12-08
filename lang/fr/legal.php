@@ -17,6 +17,9 @@ return [
     'center_title' => 'Informations légales & sécurité',
     'center_intro' => 'Les informations institutionnelles de BouclePro, édité par l’Association AMT : mentions légales, politique de confidentialité, suppression de compte et normes de sécurité des enfants.',
     'toc_title' => 'Sommaire',
+    // TASK-1939 (demande Cyril, 08/12) — la page Signalement, mise en avant dans le sommaire.
+    'toc_report' => 'Faire un signalement',
+    'toc_report_hint' => 'Bug, comportement, contenu, sécurité des enfants, application Google Play : un seul formulaire, confidentiel.',
     'opensource_title' => 'Projet open source',
     'opensource_text' => "BouclePro est un projet open source porté par l'association AMT. Le code source est disponible sur GitHub. Toute contribution est bienvenue — développement, suggestions, ou signalement de bugs.",
     'partnership_title' => 'Partenaires',

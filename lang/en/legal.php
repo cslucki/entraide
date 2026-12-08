@@ -16,6 +16,9 @@ return [
     'center_title' => 'Legal & safety information',
     'center_intro' => 'BouclePro institutional information, published by Association AMT: legal notice, privacy policy, account deletion and child safety standards.',
     'toc_title' => 'Contents',
+    // TASK-1939 — the Report page, highlighted in the contents box.
+    'toc_report' => 'Make a report',
+    'toc_report_hint' => 'Bug, behaviour, content, child safety, Google Play app: one confidential form.',
     'opensource_title' => 'Open source project',
     'opensource_text' => 'BouclePro is an open source project by the AMT association. The source code is available on GitHub. Contributions are welcome — development, suggestions, or bug reports.',
     'partnership_title' => 'Partners',
