@@ -850,6 +850,29 @@ class SystemEmailTemplateSeeder extends Seeder
 <p style="font-size:12px;color:#777">You receive this message because you are a member of {{ organization_name }}. <a href="{{ unsubscribe_url }}">Stop receiving reminders</a></p>',
             'variables' => ['recipient_first_name', 'recipient_name', 'organization_name', 'unsubscribe_url', 'profile_edit_url'],
         ],
+        // TASK-1939 point 3 (demande Cyril, 08/12) — 2e modele de newsletter : inviter les
+        // utilisateurs Android a tester la beta de l'application sur Google Play.
+        'google_play_info' => [
+            'name_fr' => 'Version bêta de l’appli sur Google Play',
+            'name_en' => 'Beta version of the app on Google Play',
+            'subject_fr' => '[{{ organization_name }}] - Version bêta de l’appli sur Google Play',
+            'subject_en' => '[{{ organization_name }}] - Beta version of the app on Google Play',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
+<p>Bonne nouvelle : l’application BouclePro pour Android est disponible sur Google Play, en version bêta. Tu y retrouves <strong>{{ organization_name }}</strong> comme sur le site, directement depuis ton téléphone.</p>
+<p>Nous cherchons des bêta-testeurs pour l’essayer avant tout le monde. Installe-la, sers-t’en comme d’habitude, et dis-nous ce qui marche, ce qui coince et ce qui te manque.</p>
+<p><a href="https://play.google.com/store/apps/details?id=com.bouclepro.app" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Installer l’application bêta</a></p>
+<p>Tes retours nous aideront à rendre l’application meilleure pour tous les membres. Merci d’avance !</p>
+<hr style="margin:24px 0;border:0;border-top:1px solid #eee">
+<p style="font-size:12px;color:#777">Tu reçois cette lettre parce que tu es membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
+<p>Good news: the BouclePro app for Android is available on Google Play, as a beta version. You will find <strong>{{ organization_name }}</strong> there just like on the website, right from your phone.</p>
+<p>We are looking for beta testers to try it before everyone else. Install it, use it as usual, and tell us what works, what gets stuck and what you miss.</p>
+<p><a href="https://play.google.com/store/apps/details?id=com.bouclepro.app" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Install the beta app</a></p>
+<p>Your feedback will help us make the app better for all members. Thank you in advance!</p>
+<hr style="margin:24px 0;border:0;border-top:1px solid #eee">
+<p style="font-size:12px;color:#777">You receive this letter because you are a member of {{ organization_name }}. <a href="{{ unsubscribe_url }}">Unsubscribe from the newsletter</a></p>',
+            'variables' => ['recipient_first_name', 'recipient_name', 'organization_name', 'unsubscribe_url'],
+        ],
     ];
 
     /**

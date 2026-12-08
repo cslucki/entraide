@@ -14,7 +14,12 @@
             <p class="text-sm text-gray-600 dark:text-gray-300">
                 {{ $send->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }} —
                 {{ $send->organizations->isEmpty() ? 'Toutes les organisations' : $send->organizations->pluck('name')->join(', ') }}
+                @if(\App\Services\BulkEmailSendService::estNewsletterEntraide($send->system_template_slug))
                 — {{ (int) $send->event_count }} événement(s), {{ $send->arrivantsLisibles() }}, {{ $send->demand_count }} demande(s), {{ $send->offer_count }} proposition(s), {{ (int) $send->blog_count }} billet(s)
+                @else
+                {{-- TASK-1939 — google_play_info : le modele et son public. --}}
+                — <span data-admin-newsletter-show-model>{{ \App\Services\BulkEmailSendService::NEWSLETTER_MODELES[$send->system_template_slug] ?? $send->system_template_slug }}</span>, {{ $send->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? 'utilisateurs Android' : 'tous les membres' }}
+                @endif
                 @if($send->subject) — « {{ $send->objetLisible() }} » @endif
                 {{-- TASK-1937 etape 4 — ce que portait l'envoi : signature saisie, en-tete. --}}
                 @if($send->signature) — <span data-admin-newsletter-show-signature>signature « {{ $send->signature }} »</span> @endif

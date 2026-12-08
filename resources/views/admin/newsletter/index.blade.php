@@ -7,6 +7,8 @@
         $champ = 'w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
         $carte = 'rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800';
         $ancienneSelection = old('organization_ids', []);
+        // TASK-1939 point 3 — google_play_info n'a pas de sections d'entraide (ni compteurs ni arrivants).
+        $entraide = \App\Services\BulkEmailSendService::estNewsletterEntraide($modele);
         // TASK-1923 C9 (demande Cyril, 01/12) — une ligne sous chaque nombre :
         // la clé de la section, lue dans le modèle (titre modifié compris).
         $cle = fn (string $type) => new \Illuminate\Support\HtmlString(isset($cles[$type])
@@ -22,13 +24,15 @@
             signature: @js((string) old('signature', '')),
             signatureLigne2: @js((string) old('signature_tagline', '')),
             enTete: @js((bool) old('include_header', false)),
-            demandes: @js((int) old('demand_count', 3)),
-            propositions: @js((int) old('offer_count', 3)),
-            billets: @js((int) old('blog_count', 3)),
-            evenements: @js((int) old('event_count', 3)),
-            arrivants: @js((int) old('newcomer_count', 6)),
+            demandes: @js($entraide ? (int) old('demand_count', 3) : 0),
+            propositions: @js($entraide ? (int) old('offer_count', 3) : 0),
+            billets: @js($entraide ? (int) old('blog_count', 3) : 0),
+            evenements: @js($entraide ? (int) old('event_count', 3) : 0),
+            arrivants: @js($entraide ? (int) old('newcomer_count', 6) : 0),
             periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             nomsComplets: @js((bool) old('newcomer_full_names', false)),
+            modele: @js($modele),
+            android: @js((bool) old('android_only', true)),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -40,14 +44,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, android_only: this.android, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('android', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -63,8 +67,25 @@
                     @endforeach
                 </select>
             </label>
+            <input type="hidden" name="system_template_slug" value="{{ $modele }}">
 
             <div class="{{ $carte }} space-y-4">
+                {{-- TASK-1939 point 3 (demande Cyril, 08/12) — public de google_play_info : les membres
+                     qui se connectent depuis un smartphone Android (compteur « Smartphone Android » de
+                     l'historique des connexions). --}}
+                @unless($entraide)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="hidden" name="android_only" value="0">
+                        <input type="checkbox" name="android_only" value="1" x-model="android" class="mt-0.5 rounded text-indigo-600" data-admin-newsletter-android-only>
+                        <span>
+                            <span class="font-medium text-gray-700 dark:text-gray-200">Utilisateurs qui se connectent via Android</span>
+                            <span class="block text-xs text-gray-500">Au moins une connexion depuis un smartphone Android (<a href="{{ route('admin.stats.login-history', ['device' => 'phone_android']) }}" class="underline">historique des connexions</a>). Décoché : tous les membres.</span>
+                        </span>
+                    </label>
+                    <input type="hidden" name="demand_count" value="0">
+                    <input type="hidden" name="offer_count" value="0">
+                @endunless
+
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
@@ -93,6 +114,7 @@
                     </span>
                 </label>
 
+                @if($entraide)
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de
                      l'agenda, EN TETE de la newsletter. --}}
                 <label class="block text-sm">
@@ -147,6 +169,7 @@
                     <input type="number" name="blog_count" x-model.number="billets" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-blog-count>
                     {{ $cle('billets_blog') }}
                 </label>
+                @endif
             </div>
 
             <fieldset class="{{ $carte }} space-y-3">
@@ -170,7 +193,11 @@
                 <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-newsletter-recipients>
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
+                @unless($entraide)
+                <p class="text-xs text-gray-500" data-admin-newsletter-recipients-rule>Les membres désinscrits de la newsletter, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation ne reçoivent rien.</p>
+                @else
                 <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
+                @endunless
 
                 {{-- TASK-1937 (demande Cyril, 07/12) — test a une ou quelques adresses : la newsletter de
                      l'apercu, objet « [TEST] … », envoyee tout de suite ; pas enregistree comme envoi. --}}
@@ -196,7 +223,11 @@
                         Une newsletter est déjà partie le {{ $dernier->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }}
                         vers {{ $dernier->organizations->isEmpty() ? 'toutes les organisations' : $dernier->organizations->pluck('name')->join(', ') }}
                         @if($dernier->subject) — « {{ $dernier->objetLisible() }} » @endif
+                        @if($entraide)
                         — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->arrivantsLisibles() }}, {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
+                        @else
+                        — {{ $dernier->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? 'utilisateurs Android' : 'tous les membres' }} ;
+                        @endif
                         {{ $dernier->sent_count }} envoyé(s) sur {{ $dernier->total_recipients }}@if($dernier->failed_count), {{ $dernier->failed_count }} échec(s)@endif.
                         <a href="{{ route('admin.newsletter.show', $dernier) }}" class="font-semibold underline" data-admin-newsletter-repeat-link>Voir cet envoi</a>
                         <span class="mt-1 block">Je confirme vouloir en envoyer une autre.</span>
@@ -273,7 +304,12 @@
                             {{ $envoi->created_at->timezone('Europe/Paris')->format('d/m/Y H:i') }}
                             — {{ $envoi->organizations->isEmpty() ? 'Toutes les organisations' : $envoi->organizations->pluck('name')->join(', ') }}
                         </a>
+                        {{-- TASK-1939 — le modele de chaque envoi. --}}
+                        @if(\App\Services\BulkEmailSendService::estNewsletterEntraide($envoi->system_template_slug))
                         <span class="text-gray-500">{{ ucfirst($envoi->arrivantsLisibles()) }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        @else
+                        <span class="text-gray-500" data-admin-newsletter-history-model="{{ $envoi->system_template_slug }}">{{ $modeles[$envoi->system_template_slug] ?? $envoi->system_template_slug }}{{ $envoi->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? ' — Android' : '' }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        @endif
                     </li>
                 @endforeach
             </ul>

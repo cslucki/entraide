@@ -33,6 +33,14 @@ class BulkEmailSend extends Model
     /** @var list<string> */
     public const MEMBER_FILTERS = [self::MEMBER_FILTER_ALL, self::MEMBER_FILTER_NO_PRESENTATION];
 
+    /**
+     * TASK-1939 point 3 — newsletter `google_play_info` : seulement les membres qui
+     * se connectent depuis un smartphone Android (cle `phone_android` de
+     * `DeviceKind::statKey()`, celle des compteurs de l'historique des connexions).
+     * Propre a la newsletter : « Envoi emails » ne la propose pas.
+     */
+    public const MEMBER_FILTER_ANDROID = 'phone_android';
+
     public const CONTENT_SOURCE_CUSTOM = 'custom';
 
     public const CONTENT_SOURCE_TEMPLATE = 'template';
@@ -86,9 +94,11 @@ class BulkEmailSend extends Model
             // TASK-1925 R2 — une relance a SON public, jamais « tous » ; un envoi
             // ordinaire garde les siens (`MEMBER_FILTERS`, ce que valide « Envoi
             // emails ») : un public de relance n'y passe pas.
-            $publics = $envoi->content_source === self::CONTENT_SOURCE_RELANCE
-                ? array_keys(RelancesCiblees::MODELES)
-                : self::MEMBER_FILTERS;
+            $publics = match ($envoi->content_source) {
+                self::CONTENT_SOURCE_RELANCE => array_keys(RelancesCiblees::MODELES),
+                self::CONTENT_SOURCE_NEWSLETTER => [...self::MEMBER_FILTERS, self::MEMBER_FILTER_ANDROID],
+                default => self::MEMBER_FILTERS,
+            };
             if (! in_array($envoi->member_filter, $publics, true)) {
                 throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', $publics).'.');
             }

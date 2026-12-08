@@ -56,7 +56,7 @@ class AdminNewsletterController extends Controller
                 ->latest()
                 ->limit(10)
                 ->get(),
-            'dernier' => $this->dernierEnvoiRecent()?->load('organizations:id,name'),
+            'dernier' => $this->dernierEnvoiRecent($modele)?->load('organizations:id,name'),
         ]);
     }
 
@@ -165,7 +165,8 @@ class AdminNewsletterController extends Controller
     private function envoiNonEnregistre(array $data): BulkEmailSend
     {
         return new BulkEmailSend([
-            'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
+            'system_template_slug' => $data['system_template_slug'],
+            'member_filter' => $data['member_filter'],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
@@ -184,12 +185,14 @@ class AdminNewsletterController extends Controller
     {
         $data = $this->valider($request);
 
-        if ($this->dernierEnvoiRecent() !== null && ! $request->boolean('confirm_repeat')) {
+        if ($this->dernierEnvoiRecent($data['system_template_slug']) !== null && ! $request->boolean('confirm_repeat')) {
             return back()->withInput()->with('error', 'Une newsletter est déjà partie il y a moins de '.self::DELAI_DOUBLON_JOURS.' jours : cochez la confirmation pour envoyer quand même.');
         }
 
         $send = $this->envois->createNewsletterSend([
             'organization_ids' => $data['organization_ids'] ?? [],
+            'system_template_slug' => $data['system_template_slug'],
+            'member_filter' => $data['member_filter'],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
@@ -237,10 +240,16 @@ class AdminNewsletterController extends Controller
         return $this->envois->progressionNewsletter($send);
     }
 
-    private function dernierEnvoiRecent(): ?BulkEmailSend
+    /** TASK-1939 — la derniere newsletter recente DE CE MODELE (google_play_info ne bloque pas l'entraide). */
+    private function dernierEnvoiRecent(string $modele = BulkEmailSendService::NEWSLETTER_SLUG): ?BulkEmailSend
     {
         return BulkEmailSend::query()
             ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            ->when(
+                BulkEmailSendService::estNewsletterEntraide($modele),
+                fn ($q) => $q->where(fn ($qq) => $qq->whereNull('system_template_slug')->orWhere('system_template_slug', BulkEmailSendService::NEWSLETTER_SLUG)),
+                fn ($q) => $q->where('system_template_slug', $modele),
+            )
             ->where('total_recipients', '>', 0)
             ->where('created_at', '>=', now()->subDays(self::DELAI_DOUBLON_JOURS))
             ->latest()
@@ -273,11 +282,19 @@ class AdminNewsletterController extends Controller
             'newcomer_full_names' => ['nullable', 'boolean'],
             'locale' => [$apercu ? 'required' : 'nullable', 'in:fr,en'],
             'preview_organization_id' => ['nullable', 'uuid'],
+            // TASK-1939 — le modele de newsletter, et pour google_play_info le public « Android ».
+            'system_template_slug' => ['nullable', Rule::in(array_keys(BulkEmailSendService::NEWSLETTER_MODELES))],
+            'android_only' => ['nullable', 'boolean'],
         ]);
+
+        $data['system_template_slug'] = (string) ($data['system_template_slug'] ?? BulkEmailSendService::NEWSLETTER_SLUG);
+        $data['member_filter'] = $data['system_template_slug'] === BulkEmailSendService::GOOGLE_PLAY_SLUG && (bool) ($data['android_only'] ?? false)
+            ? BulkEmailSend::MEMBER_FILTER_ANDROID
+            : BulkEmailSend::MEMBER_FILTER_ALL;
 
         // Le champ arrive pre-rempli avec l'objet FR du modele : inchange, il ne
         // s'impose pas aux membres anglophones, qui gardent l'objet EN.
-        $objetFr = app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'fr')?->subject;
+        $objetFr = app(SystemEmailTemplateResolver::class)->resolve($data['system_template_slug'], null, 'fr')?->subject;
         if (blank($data['subject'] ?? null) || trim((string) $data['subject']) === trim((string) $objetFr)) {
             $data['subject'] = null;
         }

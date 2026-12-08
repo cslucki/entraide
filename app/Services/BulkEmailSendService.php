@@ -9,11 +9,13 @@ use App\Models\BulkEmailSendRecipient;
 use App\Models\EmailHeader;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
+use App\Models\LoginLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\HelpDigestBlocks;
 use App\Support\Email\RelancesCiblees;
+use App\Support\Devices\DeviceKind;
 use App\Support\Email\SystemEmailTemplateResolver;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,7 +62,21 @@ class BulkEmailSendService
      */
     public const NEWSLETTER_MODELES = [
         self::NEWSLETTER_SLUG => 'Newsletter d’entraide (weekly_help_digest)',
+        self::GOOGLE_PLAY_SLUG => 'Version bêta de l’appli sur Google Play (google_play_info)',
     ];
+
+    /**
+     * TASK-1939 point 3 — 2e modele : l'invitation a tester la beta Android sur
+     * Google Play. Pas de sections d'entraide : chaque destinataire la recoit,
+     * qu'il y ait des nouvelles dans son organisation ou non.
+     */
+    public const GOOGLE_PLAY_SLUG = 'google_play_info';
+
+    /** La newsletter d'entraide (sections, nouveaux arrivants), et pas un autre modele ? */
+    public static function estNewsletterEntraide(?string $slug): bool
+    {
+        return in_array($slug, [null, '', self::NEWSLETTER_SLUG], true);
+    }
 
     /** Blocs memorises le temps d'une instance (un job). */
     private ?HelpDigestBlocks $blocs = null;
@@ -556,9 +572,10 @@ class BulkEmailSendService
 
             $send = BulkEmailSend::create([
                 'organization_id' => count($ids) === 1 ? $ids[0] : null,
-                'member_filter' => BulkEmailSend::MEMBER_FILTER_ALL,
+                // TASK-1939 point 3 — modele choisi et public « Android » (google_play_info).
+                'member_filter' => ($data['member_filter'] ?? null) === BulkEmailSend::MEMBER_FILTER_ANDROID ? BulkEmailSend::MEMBER_FILTER_ANDROID : BulkEmailSend::MEMBER_FILTER_ALL,
                 'content_source' => BulkEmailSend::CONTENT_SOURCE_NEWSLETTER,
-                'system_template_slug' => self::NEWSLETTER_SLUG,
+                'system_template_slug' => array_key_exists((string) ($data['system_template_slug'] ?? ''), self::NEWSLETTER_MODELES) ? $data['system_template_slug'] : self::NEWSLETTER_SLUG,
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
                 // TASK-1937 — signature propre a l'envoi (nulle = automatique).
                 'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
@@ -620,10 +637,12 @@ class BulkEmailSendService
     {
         $blocs = new HelpDigestBlocks;
         $send ??= new BulkEmailSend;
+        $entraide = self::estNewsletterEntraide($send->system_template_slug);
         $avecContenu = Organization::query()
             ->when($organizationIds !== [], fn ($q) => $q->whereIn('id', $organizationIds))
             ->get()
-            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
+            // TASK-1939 point 3 — un autre modele (google_play_info) n'a pas de sections : toutes les organisations visees.
+            ->filter(fn (Organization $org) => ! $entraide || $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
             ->pluck('id')
             ->all();
 
@@ -639,6 +658,11 @@ class BulkEmailSendService
             // TASK-1881 — un membre bloque a la connexion ne pourrait ouvrir aucun lien.
             ->whereNull('login_blocked_at')
             ->whereIn('organization_id', $avecContenu)
+            // TASK-1939 point 3 — « se connectent via Android » : au moins une connexion depuis un
+            // smartphone Android, classee comme le compteur de l'historique des connexions.
+            ->when($send->member_filter === BulkEmailSend::MEMBER_FILTER_ANDROID, fn (Builder $q) => $q->whereIn('id', LoginLog::query()
+                ->select('user_id')
+                ->whereIn('user_agent', DeviceKind::agentsPourCle(BulkEmailSend::MEMBER_FILTER_ANDROID))))
             ->orderBy('id');
     }
 
@@ -696,6 +720,8 @@ class BulkEmailSendService
 
         return $this->debutsArrivants[$cle] ??= BulkEmailSend::query()
             ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            // TASK-1939 — seule une newsletter d'entraide fixe la periode, jamais google_play_info.
+            ->where(fn ($q) => $q->whereNull('system_template_slug')->orWhere('system_template_slug', self::NEWSLETTER_SLUG))
             ->when($send->exists, fn ($q) => $q->whereKeyNot($send->getKey()))
             ->where('created_at', '<', $reference)
             ->whereIn('id', BulkEmailSendRecipient::query()
@@ -739,7 +765,7 @@ class BulkEmailSendService
         $depuis = $arrivants > 0 ? $this->arrivesDepuis($send, $org) : null;
         $this->blocs ??= new HelpDigestBlocks;
 
-        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
+        if (! $apercu && self::estNewsletterEntraide($send->system_template_slug) && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
             return null;
         }
 

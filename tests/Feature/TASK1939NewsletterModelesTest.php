@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\BulkEmailSend;
+use App\Models\LoginLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\BulkEmailSendService;
@@ -28,6 +30,93 @@ class TASK1939NewsletterModelesTest extends TestCase
         $this->org = Organization::factory()->create(['is_active' => true, 'name' => 'OFSH test']);
         $this->admin = User::factory()->create(['is_admin' => true, 'organization_id' => $this->org->id]);
         app()->forgetInstance('current_organization');
+    }
+
+    private const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36';
+
+    private const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+
+    /** Un membre et sa connexion depuis cet appareil. */
+    private function membre(string $prenom, string $agent): User
+    {
+        $membre = User::factory()->create(['organization_id' => $this->org->id, 'first_name' => $prenom, 'email_verified_at' => now()]);
+        LoginLog::query()->create(['organization_id' => $this->org->id, 'user_id' => $membre->id, 'ip_address' => '127.0.0.1', 'user_agent' => $agent]);
+
+        return $membre;
+    }
+
+    private function formulaireGooglePlay(array $en_plus = []): array
+    {
+        return $en_plus + ['scope' => 'selection', 'organization_ids' => [$this->org->id], 'subject' => '', 'system_template_slug' => 'google_play_info', 'android_only' => 1, 'demand_count' => 0, 'offer_count' => 0];
+    }
+
+    public function test_le_modele_google_play_info_existe_en_francais_et_en_anglais(): void
+    {
+        foreach (['fr', 'en'] as $langue) {
+            $modele = \App\Models\SystemEmailTemplate::query()->where('slug', 'google_play_info')->where('locale', $langue)->whereNull('organization_id')->first();
+            $this->assertNotNull($modele, $langue);
+            $this->assertStringContainsString('https://play.google.com/store/apps/details?id=com.bouclepro.app', $modele->content_html);
+        }
+    }
+
+    public function test_l_ecran_google_play_info_propose_le_public_android_sans_les_sections_d_entraide(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.newsletter', ['modele' => 'google_play_info']))
+            ->assertOk()
+            ->assertSee('<option value="google_play_info" selected', false)
+            ->assertSee('data-admin-newsletter-android-only', false)
+            ->assertSee('data-admin-newsletter-signature', false)
+            ->assertSee('data-admin-newsletter-include-header', false)
+            ->assertSee('data-admin-newsletter-test-emails', false)
+            ->assertDontSee('data-admin-newsletter-event-count', false)
+            ->assertDontSee('data-admin-newsletter-newcomer-count', false);
+    }
+
+    public function test_l_apercu_compte_seulement_les_utilisateurs_android(): void
+    {
+        $this->membre('Alice', self::ANDROID);
+        $this->membre('Ivan', self::IPHONE);
+
+        $android = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr']))->assertOk();
+        $this->assertSame(1, $android->json('recipients'));
+        $this->assertStringContainsString('play.google.com/store/apps/details?id=com.bouclepro.app', (string) $android->json('html'));
+        $this->assertStringContainsString('Google Play', (string) $android->json('subject'));
+
+        $tous = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'android_only' => 0]))->assertOk();
+        // Alice, Ivan et l'admin : aucune section d'entraide n'est exigee.
+        $this->assertSame(3, $tous->json('recipients'));
+    }
+
+    public function test_l_envoi_fige_les_utilisateurs_android_et_part_sans_contenu_d_entraide(): void
+    {
+        $alice = $this->membre('Alice', self::ANDROID);
+        $this->membre('Ivan', self::IPHONE);
+
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaireGooglePlay())->assertRedirect();
+
+        $envoi = BulkEmailSend::query()->sole();
+        $this->assertSame('google_play_info', $envoi->system_template_slug);
+        $this->assertSame(BulkEmailSend::MEMBER_FILTER_ANDROID, $envoi->member_filter);
+        $this->assertSame([$alice->id], $envoi->recipients()->pluck('user_id')->all());
+
+        // Rendu reel (pas un apercu) : rien a montrer en entraide, et pourtant l'email part.
+        $rendu = app(BulkEmailSendService::class)->newsletterPour($alice->fresh(), $envoi);
+        $this->assertNotNull($rendu);
+        $this->assertStringContainsString('Alice', $rendu['body']);
+    }
+
+    public function test_un_envoi_google_play_ne_bloque_pas_la_newsletter_d_entraide(): void
+    {
+        $this->membre('Alice', self::ANDROID);
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaireGooglePlay())->assertRedirect();
+
+        $this->actingAs($this->admin)->get(route('admin.newsletter'))
+            ->assertOk()
+            ->assertDontSee('data-admin-newsletter-repeat', false)
+            ->assertSee('data-admin-newsletter-history-model="google_play_info"', false);
+
+        $this->actingAs($this->admin)->get(route('admin.newsletter', ['modele' => 'google_play_info']))
+            ->assertSee('data-admin-newsletter-repeat', false);
     }
 
     public function test_le_menu_des_modeles_choisit_weekly_help_digest_par_defaut(): void
