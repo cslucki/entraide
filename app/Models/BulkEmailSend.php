@@ -33,6 +33,40 @@ class BulkEmailSend extends Model
     /** @var list<string> */
     public const MEMBER_FILTERS = [self::MEMBER_FILTER_ALL, self::MEMBER_FILTER_NO_PRESENTATION];
 
+    /**
+     * TASK-1939 point 3 — newsletter `google_play_info` : seulement les membres qui
+     * se connectent depuis un smartphone Android (cle `phone_android` de
+     * `DeviceKind::statKey()`, celle des compteurs de l'historique des connexions).
+     * Propre a la newsletter : « Envoi emails » ne la propose pas.
+     */
+    public const MEMBER_FILTER_ANDROID = 'phone_android';
+
+    /**
+     * TASK-1939 (demande Cyril, 08/12) — les appareils que la newsletter
+     * `google_play_info` peut cocher, dans l'ordre de l'ecran. Le filtre est la
+     * liste des cles cochees, separees par des virgules (`phone_android,desktop`) :
+     * les membres connectes au moins une fois depuis l'UN de ces appareils.
+     *
+     * @var list<string>
+     */
+    public const APPAREILS = ['phone_android', 'phone_ios', 'desktop', 'tablet'];
+
+    /** @return list<string> les appareils d'un filtre de membres (vide : pas un filtre d'appareils) */
+    public static function appareilsDuFiltre(?string $filtre): array
+    {
+        $cles = array_values(array_filter(explode(',', (string) $filtre)));
+
+        return $cles !== [] && array_diff($cles, self::APPAREILS) === [] ? $cles : [];
+    }
+
+    /** Le filtre d'une selection d'appareils, dans l'ordre de `APPAREILS` ; aucun : tous les membres. */
+    public static function filtreDesAppareils(array $appareils): string
+    {
+        $cles = array_values(array_intersect(self::APPAREILS, $appareils));
+
+        return $cles === [] ? self::MEMBER_FILTER_ALL : implode(',', $cles);
+    }
+
     public const CONTENT_SOURCE_CUSTOM = 'custom';
 
     public const CONTENT_SOURCE_TEMPLATE = 'template';
@@ -86,10 +120,13 @@ class BulkEmailSend extends Model
             // TASK-1925 R2 — une relance a SON public, jamais « tous » ; un envoi
             // ordinaire garde les siens (`MEMBER_FILTERS`, ce que valide « Envoi
             // emails ») : un public de relance n'y passe pas.
-            $publics = $envoi->content_source === self::CONTENT_SOURCE_RELANCE
-                ? array_keys(RelancesCiblees::MODELES)
-                : self::MEMBER_FILTERS;
-            if (! in_array($envoi->member_filter, $publics, true)) {
+            $publics = match ($envoi->content_source) {
+                self::CONTENT_SOURCE_RELANCE => array_keys(RelancesCiblees::MODELES),
+                self::CONTENT_SOURCE_NEWSLETTER => [...self::MEMBER_FILTERS, self::MEMBER_FILTER_ANDROID],
+                default => self::MEMBER_FILTERS,
+            };
+            $filtreAppareils = $envoi->content_source === self::CONTENT_SOURCE_NEWSLETTER && self::appareilsDuFiltre($envoi->member_filter) !== [];
+            if (! $filtreAppareils && ! in_array($envoi->member_filter, $publics, true)) {
                 throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', $publics).'.');
             }
             if (! in_array($envoi->content_source, self::CONTENT_SOURCES, true)) {
@@ -113,6 +150,8 @@ class BulkEmailSend extends Model
     protected $fillable = [
         'organization_id',
         'member_filter',
+        // TASK-1939 — lien du bouton de google_play_info (nul : le lien par defaut).
+        'app_download_url',
         'content_source',
         'email_template_id',
         'subject',
@@ -175,6 +214,16 @@ class BulkEmailSend extends Model
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'bulk_email_send_organizations');
+    }
+
+    /** TASK-1939 — « tous les membres » ou « connectés via Smartphone Android, Ordinateur ». */
+    public function publicLisible(): string
+    {
+        $appareils = self::appareilsDuFiltre($this->member_filter);
+
+        return $appareils === []
+            ? 'tous les membres'
+            : 'connectés via '.implode(', ', array_map(fn (string $cle) => __('admin.device_stat_'.$cle), $appareils));
     }
 
     public function estNewsletter(): bool

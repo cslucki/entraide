@@ -375,6 +375,9 @@ class TASK1692StrictHttpIsolationTest extends TestCase
             // elle est plus forte qu'avant — `about()` ne regardait pas
             // `is_public`, voir `test_g_bis` ci-dessous.
             'GET org/{organization}/about',
+            // TASK-1939 (demande Cyril, 08/12) — presentation de l'application Google Play,
+            // montage des mentions legales (contenu global, lien du pied de page et de la newsletter).
+            'GET org/{organization}/app',
             // TASK-1898 — pages Google Play, montage des mentions legales.
             'GET org/{organization}/confidentialite',
             'GET org/{organization}/flowchart',

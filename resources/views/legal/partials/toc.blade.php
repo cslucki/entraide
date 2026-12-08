@@ -19,4 +19,12 @@
             </li>
         @endforeach
     </ul>
+    {{-- TASK-1939 (demande Cyril, 08/12) — la page Signalement, bien visible : le pied de page
+         porte desormais le badge Google Play a sa place. Bornee a l'Organization courante. --}}
+    <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--bp-border)] pt-4">
+        <a href="{{ organizationScopedUrl('bug-reports.index', 'organization.bug-reports.index') }}"
+           class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+           style="background-color: #4f46e5; color: #ffffff;" data-legal-toc-report>{{ __('legal.toc_report') }}</a>
+        <span class="text-xs">{{ __('legal.toc_report_hint') }}</span>
+    </div>
 </nav>

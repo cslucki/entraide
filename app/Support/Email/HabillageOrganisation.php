@@ -36,6 +36,8 @@ final class HabillageOrganisation
         'blog_contribution_invitation',
         'ai_budget_exceeded',
         'weekly_help_digest',
+        // TASK-1939 — 2e modele de newsletter, meme lien de desinscription.
+        'google_play_info',
         'password_reset',
         'verify_email',
         // Aucune preference ne les coupe (verifie : `NewMessageReceived` et

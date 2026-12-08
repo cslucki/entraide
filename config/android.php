@@ -25,4 +25,8 @@ return [
         'package' => env('ANDROID_TWA_PACKAGE', 'com.bouclepro.app'),
         'sha256_cert_fingerprints' => env('ANDROID_TWA_SHA256_CERT_FINGERPRINTS'),
     ],
+
+    // TASK-1939 (demande Cyril, 08/12) — la fiche Google Play de l'application, lien de la page
+    // `/org/{slug}/app`, du badge du pied de page et, par defaut, de la newsletter google_play_info.
+    'play_store_url' => env('ANDROID_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id='.env('ANDROID_TWA_PACKAGE', 'com.bouclepro.app')),
 ];

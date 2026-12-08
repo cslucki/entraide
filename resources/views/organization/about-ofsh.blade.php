@@ -317,7 +317,8 @@ $rubriques = array_filter([
       {{-- TASK-1903 — un seul lien vers le centre institutionnel. --}}
       <a href="{{ route('organization.mentions-legales', ['organization' => $organization->slug]) }}" data-footer-legal-center>{{ __('legal.center_title') }}</a>
       <a href="{{ route('organization.open-source', ['organization' => $organization->slug]) }}" data-footer-opensource>{{ __('footer.opensource') }}</a>
-      <a href="{{ route('organization.bug-reports.index', ['organization' => $organization->slug]) }}" data-footer-bug>{{ __('footer.bug_title') }}</a>
+      {{-- TASK-1939 (demande Cyril, 08/12) — badge Google Play a la place de « Signalement » (mis en avant dans le Sommaire des pages d'information). --}}
+      <x-google-play-badge :href="route('organization.app', ['organization' => $organization->slug])" size="sm" data-footer-google-play />
       <span>{{ config('app.version') }}</span>
     </div>
   </footer>

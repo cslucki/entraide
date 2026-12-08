@@ -28,8 +28,9 @@
         <{{ $headingTag }} class="text-lg font-semibold text-[var(--bp-heading)] mb-3">{{ __('legal.director_title') }}</{{ $headingTag }}>
         <p>Cyril SLUCKI</p>
         <p class="mt-1">
-            <a href="#" onclick="this.href='mailto:'+'cyril'+'@'+'teletravailleurs.com';return true;"
-               class="text-indigo-600 dark:text-indigo-400 hover:underline">cyril@teletravailleurs.com</a>
+            {{-- TASK-1939 (demande Cyril, 08/12) — adresse du directeur de la publication changee et
+                 offusquee : jamais en clair dans le code. --}}
+            <x-lien-email :adresse="__('child_safety.contact_email')" :libelle="__('legal.director_email_link')" data-legal-director-email />
         </p>
         <p>
             <a href="tel://+33637931282"

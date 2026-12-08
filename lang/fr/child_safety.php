@@ -21,8 +21,11 @@ return [
     'intro' => 'Ces normes s’appliquent à BouclePro, plateforme d’entraide éditée par l’Association AMT : le site bouclepro.com, les espaces des organisations qui l’utilisent et l’application Android BouclePro.',
     'report_title' => 'Signaler un contenu ou un comportement',
     'report_text' => 'Écris au contact désigné pour la sécurité des enfants :',
-    'contact_email' => 'cslucki@gmail.com',
-    'contact_link' => 'Écrire à cslucki@gmail.com',
+    // TASK-1939 — jamais en clair, ni dans les pages ni dans ce depot public (lien offusque).
+    'contact_email' => 'cslucki'.'@'.'gmail.com',
+    // TASK-1939 (demande Cyril, 08/12) — l'adresse n'est plus affichee : lien offusque.
+    'contact_link' => 'Écrire au responsable',
+    'contact_label' => 'Email administrateur',
 
     'sections' => [
         [
@@ -61,8 +64,8 @@ return [
                 'Si tu constates un contenu ou un comportement contraire à ces normes, signale-le-nous sans attendre :',
             ],
             'items' => [
-                'par email, au contact désigné : cslucki@gmail.com. Ce moyen couvre tous les contenus de BouclePro. Indique si possible l’adresse de la page, le nom du compte concerné et la date ;',
-                'avec le formulaire « Signalement », accessible depuis le pied de page et le menu de BouclePro une fois connecté : choisis la catégorie « Sécurité des enfants ». Ces signalements sont lus par la seule équipe de modération de la plateforme et traités en priorité ;',
+                'par email, au contact désigné (« Email administrateur », lien « Écrire au responsable » en haut de cette page). Ce moyen couvre tous les contenus de BouclePro. Indique si possible l’adresse de la page, le nom du compte concerné et la date ;',
+                'avec le formulaire « Signalement », accessible depuis le sommaire de cette page et le menu de BouclePro une fois connecté : choisis la catégorie « Sécurité des enfants ». Ces signalements sont lus par la seule équipe de modération de la plateforme et traités en priorité ;',
                 'avec le lien « Signaler » présent sur les profils, les offres et les demandes d’aide.',
             ],
             'after' => [
@@ -101,7 +104,7 @@ return [
             'id' => 'contact',
             'title' => 'Contact désigné',
             'paragraphs' => [
-                'Le contact désigné pour la sécurité des enfants et la prévention des abus sexuels sur mineurs est joignable à l’adresse cslucki@gmail.com.',
+                'Le contact désigné pour la sécurité des enfants et la prévention des abus sexuels sur mineurs est joignable par email, avec le lien « Écrire au responsable » ci-dessous.',
                 'Il peut répondre aux questions sur nos pratiques et sur leur respect, y compris de la part de Google ou des autorités. L’éditeur, l’Association AMT, est identifié dans les mentions légales.',
             ],
             'link' => 'contact',

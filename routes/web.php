@@ -1909,6 +1909,12 @@ Route::prefix('/org/{organization}')
             ->withoutMiddleware(['auth', 'organization.member'])
             ->name('securite-enfants');
 
+        // TASK-1939 (demande Cyril, 08/12) — presentation de l'application Android (Google Play),
+        // publique comme les pages legales : lien de la newsletter google_play_info et du pied de page.
+        Route::view('/app', 'app-google-play')
+            ->withoutMiddleware(['auth', 'organization.member'])
+            ->name('app');
+
         // TASK-1613 — l'explorateur Open Source servi DANS le contexte de
         // l'Organization, exactement comme les mentions legales ci-dessus :
         // MEME controleur, MEME vue, MEME instantane. Rien n'est duplique.
