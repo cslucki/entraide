@@ -246,6 +246,8 @@ $secondaryCtaUrl = $safeUrl($settings['secondary_cta_url'] ?? null, route('organ
            libelle « Conditions d'utilisation » (artscilab.footer_terms) etait
            trompeur : BouclePro n'a pas de CGU, ce lien mene aux mentions. --}}
       <a href="{{ organizationScopedUrl('mentions-legales', 'organization.mentions-legales') }}" data-footer-legal-center>{{ __('legal.center_title') }}</a>
+      {{-- TASK-1939 (demande Cyril, 08/12) — badge Google Play, comme dans les autres pieds d'accueil. --}}
+      <x-google-play-badge :href="route('organization.app', ['organization' => $organization->slug])" size="sm" data-footer-google-play />
       {{-- TASK-1613 — l'icone ouvre l'explorateur du depot, comme partout
            ailleurs. Cible : `/open-source/github`, une redirection
            BouclePro — jamais l'URL du depot, ni dans le HTML ni au survol. --}}

@@ -73,4 +73,14 @@ class TASK1939PagesInformationTest extends TestCase
         $this->assertStringContainsString('Écrire au responsable', $html);
         $this->assertStringContainsString('data-child-safety-email', $html);
     }
+
+    public function test_l_accueil_artscilab_porte_le_badge_google_play(): void
+    {
+        Organization::factory()->create(['slug' => 'lp-1939', 'is_active' => true, 'is_public' => true, 'locale' => 'fr', 'homepage_template' => 'artscilab_hero']);
+        app()->forgetInstance('current_organization');
+
+        $html = $this->get('/org/lp-1939')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<a href="'.preg_quote(url('/org/lp-1939/app'), '#').'"[^>]*data-footer-google-play#', $html);
+    }
 }
