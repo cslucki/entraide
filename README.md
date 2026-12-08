@@ -47,7 +47,7 @@ After running `php artisan migrate --seed`, the following demo accounts are avai
 | `launchpals.member1@bouclepro.test` | Demo LaunchPals | Member 1 | LaunchPals | Admin | `password` |
 | `launchpals.member2@bouclepro.test` | Demo LaunchPals | Member 2 | LaunchPals | Member | `password` |
 
-Each account also gets a fictitious profile (slogan, presentation, website, LinkedIn page, phone, city, country, preferred language, profile URL) and an avatar showing its initials (`public/demo/AD.gif`, `D1.gif`, `D2.gif` blue for Main; `L1.gif`, `L2.gif` red for LaunchPals). Main users: France / French; LaunchPals users: USA / English. `UserSeeder` re-applies the identity and profile on every run, even on an account that already exists (the PROD twin carries them already).
+Each account also gets a fictitious profile (slogan, presentation, website, LinkedIn page, phone, city, country, preferred language, profile URL) and an avatar showing its initials (`database/seeders/avatars/AD.gif`, `D1.gif`, `D2.gif` blue for Main; `L1.gif`, `L2.gif` red for LaunchPals). Main users: France / French; LaunchPals users: USA / English. `UserSeeder` re-applies the identity and profile on every run, even on an account that already exists (the PROD twin carries them already).
 Local Apache server (as an example for testing) : https://test.laravel 
 
 ### Organizations

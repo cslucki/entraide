@@ -28,7 +28,7 @@ class UserSeeder extends Seeder
         // 05/12) : prénom, nom, slogan, présentation, site, LinkedIn, téléphone, ville,
         // pays, langue, URL de profil (slug) et avatar. Main : France / français ;
         // LaunchPals : États-Unis / anglais. `users.name` est le NOM DE FAMILLE.
-        // Les avatars sont les GIF `public/demo/<initiales>.gif`, copiés sur le disque
+        // Les avatars sont les GIF `database/seeders/avatars/<initiales>.gif`, copiés sur le disque
         // `public` à l'exécution (le chemin d'un avatar est relatif à ce disque).
         $accounts = [
             [
@@ -166,14 +166,14 @@ class UserSeeder extends Seeder
     }
 
     /**
-     * TASK-1935 — l'avatar d'un compte QA : le GIF versionne dans `public/demo/`
+     * TASK-1935 — l'avatar d'un compte QA : le GIF versionne dans `database/seeders/avatars/`
      * est copie sur le disque `public` (`demo/<initiales>.gif`), qui est le
      * disque des avatars. Sans le fichier source, le compte garde l'avatar
      * dessine par defaut (`null`).
      */
     private function poserAvatar(string $initiales): ?string
     {
-        $source = public_path('demo/'.$initiales.'.gif');
+        $source = database_path('seeders/avatars/'.$initiales.'.gif');
 
         if (! is_file($source)) {
             return null;
