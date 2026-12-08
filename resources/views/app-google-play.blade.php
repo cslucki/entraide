@@ -18,7 +18,7 @@
         ['c' => 'c4', 'titre' => __('ofsh.card_share_title'), 'icone' => '<path d="M12 6.2C9.4 4.8 6.4 4.8 3 5.4v12.2c3.4-.6 6.4-.6 9 1 2.6-1.6 5.6-1.6 9-1V5.4c-3.4-.6-6.4-.6-9 .8z"/><path d="M12 6.2v12.4"/>'],
     ];
 @endphp
-<x-app-layout :title="__('google_play.title')" :show-internal-navigation="auth()->check() && showsOrganizationInternalNavigation()">
+<x-app-layout :title="__('google_play.title')" :show-internal-navigation="auth()->check() && showsOrganizationInternalNavigation()" :public-shell="true">
     <x-page-container>
         <div class="mx-auto max-w-4xl rounded-[2rem] border border-[var(--bp-border)] bg-[var(--bp-surface)]/90 p-6 shadow-sm backdrop-blur md:p-10"
              data-google-play-page>

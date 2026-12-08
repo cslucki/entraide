@@ -68,7 +68,7 @@
 
     $pageTitle = $focus !== null ? $rubriques[$focus]['title'] : __('legal.center_title');
 @endphp
-<x-app-layout :title="$pageTitle" :show-internal-navigation="auth()->check() && showsOrganizationInternalNavigation()">
+<x-app-layout :title="$pageTitle" :show-internal-navigation="auth()->check() && showsOrganizationInternalNavigation()" :public-shell="true">
     <x-page-container>
         <div class="mx-auto max-w-4xl rounded-[2rem] border border-[var(--bp-border)] bg-[var(--bp-surface)]/90 p-6 shadow-sm backdrop-blur md:p-10"
              data-legal-page="{{ $focus ?? 'center' }}">
