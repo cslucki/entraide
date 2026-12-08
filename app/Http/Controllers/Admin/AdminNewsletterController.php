@@ -31,11 +31,17 @@ class AdminNewsletterController extends Controller
 
     public function __construct(private readonly BulkEmailSendService $envois) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $gabarit = app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'fr');
+        // TASK-1939 point 2 — le modele choisi dans le menu (`?modele=`) ; inconnu : le defaut.
+        $modele = array_key_exists((string) $request->query('modele'), BulkEmailSendService::NEWSLETTER_MODELES)
+            ? (string) $request->query('modele')
+            : BulkEmailSendService::NEWSLETTER_SLUG;
+        $gabarit = app(SystemEmailTemplateResolver::class)->resolve($modele, null, 'fr');
 
         return view('admin.newsletter.index', [
+            'modele' => $modele,
+            'modeles' => BulkEmailSendService::NEWSLETTER_MODELES,
             'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
             'gabarit' => $gabarit,
             // TASK-1923 C9 (demande Cyril, 01/12) — sous chaque nombre, la clé
@@ -43,7 +49,7 @@ class AdminNewsletterController extends Controller
             'cles' => HelpDigestBlocks::cles((string) $gabarit?->content_html),
             // TASK-1923 (demande Cyril, 01/12) — le bouton « Modifier le texte »
             // mene au modele de la langue de l'apercu.
-            'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'en'),
+            'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve($modele, null, 'en'),
             'historique' => BulkEmailSend::query()
                 ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
                 ->with(['organizations:id,name', 'creator:id,first_name,name'])

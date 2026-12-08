@@ -51,6 +51,17 @@ class BulkEmailSendService
     /** TASK-1883 — gabarit systeme global de la newsletter. */
     public const NEWSLETTER_SLUG = 'weekly_help_digest';
 
+    /**
+     * TASK-1939 point 2 (demande Cyril, 08/12) — les modeles de newsletter que
+     * le menu de `/admin/newsletter` propose, dans son ordre ; le premier est
+     * le defaut.
+     *
+     * @var array<string, string> slug du modele systeme => libelle du menu
+     */
+    public const NEWSLETTER_MODELES = [
+        self::NEWSLETTER_SLUG => 'Newsletter d’entraide (weekly_help_digest)',
+    ];
+
     /** Blocs memorises le temps d'une instance (un job). */
     private ?HelpDigestBlocks $blocs = null;
 

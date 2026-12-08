@@ -52,6 +52,18 @@
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
 
+            {{-- TASK-1939 point 2 (demande Cyril, 08/12) — le modele de newsletter, en haut a gauche ;
+                 le choisir recharge la page sur ce modele (`?modele=`), defaut weekly_help_digest. --}}
+            <label class="{{ $carte }} block text-sm">
+                <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Modèle de newsletter</span>
+                <select class="{{ $champ }}" aria-label="Modèle de newsletter" data-admin-newsletter-model
+                        x-on:change="window.location = @js(route('admin.newsletter')) + '?modele=' + encodeURIComponent($event.target.value)">
+                    @foreach($modeles as $_slug => $_libelle)
+                        <option value="{{ $_slug }}" @selected($modele === $_slug)>{{ $_libelle }}</option>
+                    @endforeach
+                </select>
+            </label>
+
             <div class="{{ $carte }} space-y-4">
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
