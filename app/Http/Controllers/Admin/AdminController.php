@@ -2135,9 +2135,18 @@ class AdminController extends Controller
             DeviceKind::scope($query, $device);
         }
 
+        // TASK-1939 point 1 — un compteur de « Repartition par appareil » est un lien :
+        // `device` accepte aussi ses cles (`phone_android`, `phone_ios`).
+        $cleStat = (string) $request->input('device', '');
+        if ($device === null && DeviceKind::estCleStat($cleStat)) {
+            DeviceKind::scopeCleStat($query, $cleStat);
+        } else {
+            $cleStat = $device?->value ?? '';
+        }
+
         $organizations = Organization::where('is_active', true)->orderBy('name')->get();
         $vue = [
-            'currentDevice' => $device?->value ?? '',
+            'currentDevice' => $cleStat,
             'deviceKinds' => DeviceKind::cases(),
             'parPersonne' => $parPersonne,
             'jours' => $jours,

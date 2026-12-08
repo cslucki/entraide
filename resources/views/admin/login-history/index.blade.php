@@ -30,13 +30,17 @@
     <div class="mb-5">
         <h2 class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{{ __('admin.device_stats_title') }}</h2>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" data-login-device-stats>
+            {{-- TASK-1939 point 1 — chaque compteur filtre la liste sur son appareil, en gardant
+                 recherche, Organisation et vue ; le compteur actif est cerne. --}}
             @foreach($deviceStats as $stat)
-            <div class="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 shadow-sm"
-                 data-login-device-stat="{{ $stat['cle'] }}">
+            <a href="{{ route('admin.stats.login-history', request()->only(['search', 'organization_id', 'vue', 'jours']) + ['device' => $stat['cle']]) }}"
+               class="relative overflow-hidden rounded-xl border bg-white dark:bg-gray-800 px-4 py-3 shadow-sm transition hover:border-indigo-400 hover:shadow {{ $currentDevice === $stat['cle'] ? 'border-indigo-500 ring-2 ring-indigo-500/40' : 'border-gray-200 dark:border-gray-700' }}"
+               @if($currentDevice === $stat['cle']) aria-current="true" @endif
+               data-login-device-stat="{{ $stat['cle'] }}">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 truncate mb-1">{{ $stat['libelle'] }}</p>
                 <p class="text-2xl font-bold tabular-nums text-gray-900 dark:text-gray-100">{{ number_format($stat['total'], 0, ',', ' ') }}</p>
                 <p class="text-xs text-gray-400 dark:text-gray-500 tabular-nums">{{ number_format($stat['pourcentage'], 1, ',', ' ') }} %</p>
-            </div>
+            </a>
             @endforeach
         </div>
     </div>
@@ -62,6 +66,12 @@
             <option value="">{{ __('admin.device_all') }}</option>
             @foreach($deviceKinds as $_kind)
                 <option value="{{ $_kind->value }}" @selected($currentDevice === $_kind->value)>{{ __($_kind->labelKey()) }}</option>
+                {{-- TASK-1939 point 1 — le detail Android / iOS des compteurs, choisissable ici aussi. --}}
+                @if($_kind === \App\Support\Devices\DeviceKind::Phone)
+                    @foreach(['phone_android', 'phone_ios'] as $_cle)
+                        <option value="{{ $_cle }}" @selected($currentDevice === $_cle)>— {{ __('admin.device_stat_'.$_cle) }}</option>
+                    @endforeach
+                @endif
             @endforeach
         </select>
         @if($parPersonne)

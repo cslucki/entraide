@@ -163,6 +163,47 @@ enum DeviceKind: string
     }
 
     /**
+     * TASK-1939 point 1 (demande Cyril, 08/12) — le filtre suit aussi les cles
+     * des statistiques (`phone_android`, `phone_ios`, ...) : un compteur de
+     * « Repartition par appareil » devient un lien vers SA liste. Meme methode
+     * que `scope()` : les chaines distinctes classees par `statKey()`, la
+     * fonction qui fait le compteur — le lien et le chiffre ne divergent pas.
+     *
+     * @return list<string> les agents (non nuls) de cette cle
+     */
+    public static function agentsPourCle(string $cle): array
+    {
+        return \Illuminate\Support\Facades\DB::table('login_logs')
+            ->distinct()
+            ->whereNotNull('user_agent')
+            ->limit(self::BORNE_AGENTS)
+            ->pluck('user_agent')
+            ->filter(fn (string $agent) => self::statKey($agent) === $cle)
+            ->values()
+            ->all();
+    }
+
+    /** Une cle de statistique connue ? (`statKeysOrdonnees()`) */
+    public static function estCleStat(string $cle): bool
+    {
+        return in_array($cle, self::statKeysOrdonnees(), true);
+    }
+
+    /** Borne une requete sur `login_logs` a une cle de statistique. */
+    public static function scopeCleStat(\Illuminate\Database\Eloquent\Builder $query, string $cle): void
+    {
+        $agents = self::agentsPourCle($cle);
+
+        $query->where(function ($q) use ($agents, $cle) {
+            $q->whereIn('user_agent', $agents);
+
+            if ($cle === self::Other->value) {
+                $q->orWhereNull('user_agent');
+            }
+        });
+    }
+
+    /**
      * Plafond du nombre de chaines d'agent examinees par le filtre.
      *
      * 33 distinctes pour 404 connexions au 24/10. Le plafond est large, et
