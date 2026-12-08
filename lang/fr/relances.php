@@ -49,7 +49,6 @@ return [
 
     'progress_title' => 'Envoi de la relance',
     'progress_done' => 'Terminé',
-    'progress_stopped' => 'Interrompu — recharge la page',
     'progress_running' => 'Envoi en cours…',
     'progress_sent' => 'Envoyés',
     'progress_queued' => 'En file',

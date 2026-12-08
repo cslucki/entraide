@@ -103,7 +103,10 @@ class TASK1924NewsletterOrgTest extends TestCase
         $this->assertStringNotContainsString('Demande org-b-1924l5', $apercu['simple']);
         $this->assertSame(3, $apercu['recipients'], 'Admin, membre et auteur de A ; jamais ceux de B.');
 
-        $this->actingAs($this->adminA)->post($this->url('organization.admin.newsletter.store'), $this->nombres(['scope' => 'all', 'organization_ids' => [$this->orgB->id]]))->assertRedirect();
+        $suivi = $this->actingAs($this->adminA)->post($this->url('organization.admin.newsletter.store'), $this->nombres(['scope' => 'all', 'organization_ids' => [$this->orgB->id]]))->assertRedirect();
+        // TASK-1938 C1 — la page de suivi de l'admin d'organisation partage le suivi commun.
+        $this->actingAs($this->adminA)->get($suivi->headers->get('Location'))
+            ->assertOk()->assertSee('x-text="statut"', false)->assertSee('jetonPerime', false)->assertDontSee('Interrompu');
         $envoi = BulkEmailSend::query()->sole();
         $this->assertTrue($envoi->organization_template);
         $this->assertSame($this->orgA->id, $envoi->organization_id);

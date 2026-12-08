@@ -2573,6 +2573,8 @@ Route::prefix('/org/{organization}')
                 Route::post('/email-bulksending/{bulkEmailSend}/batch', [OrgEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
+                // TASK-1938 C8 — « Se connecter sous » un membre de CETTE Organization.
+                Route::post('/users/{user}/login-as', [OrgAdminController::class, 'loginAsUser'])->middleware('throttle:20,1')->name('users.login-as');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');
                 Route::post('/users/{user}/delete', [OrgAdminController::class, 'deleteUser'])->name('users.delete');
 

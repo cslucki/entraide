@@ -253,6 +253,7 @@ return [
     'org_admin_search_report' => 'Rechercher par motif...',
     'org_admin_user_status_active' => 'Actif',
     'org_admin_user_status_banned' => 'Banni',
+    'org_admin_user_status_inactive' => 'Sans connexion depuis 30 jours',
     'org_admin_report_status_pending' => 'En attente',
     'org_admin_report_status_resolved' => 'Résolu',
     'org_admin_table_email' => 'Email',

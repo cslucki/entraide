@@ -49,7 +49,6 @@ return [
 
     'progress_title' => 'Sending the reminder',
     'progress_done' => 'Done',
-    'progress_stopped' => 'Interrupted — reload the page',
     'progress_running' => 'Sending…',
     'progress_sent' => 'Sent',
     'progress_queued' => 'Queued',

@@ -11,6 +11,7 @@
             <option value="">{{ __('navigation.org_admin_all_statuses') }}</option>
             <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_active') }}</option>
             <option value="banned" {{ request('status') === 'banned' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_banned') }}</option>
+            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('navigation.org_admin_user_status_inactive') }}</option>
         </select>
         <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">{{ __('navigation.org_admin_filter') }}</button>
         @if(request()->hasAny(['search', 'status']))
@@ -108,6 +109,14 @@
                              n'est pas une prerogative de tenant — seul le SuperAdmin
                              dispose de « Reouvrir le compte ». Le controleur refuse
                              aussi, cote serveur. --}}
+                        {{-- TASK-1938 C8 — « Se connecter sous », seulement si la regle du serveur le permet. --}}
+                        @if(\App\Http\Controllers\Admin\OrgAdminController::refusConnexionSous($organization, $user, auth()->user()) === null)
+                        <form method="POST" action="{{ route('organization.admin.users.login-as', [$organization, $user]) }}" class="inline">
+                            @csrf
+                            <button type="submit" data-org-login-as="{{ $user->id }}"
+                                class="px-2 py-1 text-xs rounded border border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/30 mr-1">{{ __('admin.login_as_action') }}</button>
+                        </form>
+                        @endif
                         @if(!$user->is_admin && !$user->estFermeVolontairement())
                         <form method="POST" action="{{ route('organization.admin.users.toggle-ban', [$organization, $user]) }}" class="inline">
                             @csrf

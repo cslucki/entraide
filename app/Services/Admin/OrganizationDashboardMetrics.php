@@ -3,16 +3,19 @@
 namespace App\Services\Admin;
 
 use App\Models\AiInteraction;
+use App\Models\BulkEmailSend;
+use App\Models\CrmContact;
+use App\Models\EmailLog;
 use App\Models\LoginLog;
 use App\Models\Loop;
 use App\Models\LoopInvitation;
 use App\Models\Organization;
 use App\Models\Report;
+use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\WorkshopSession;
-use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Services\Ai\DTO\AiConsumptionFilters;
 use App\Services\Ai\OrganizationAiConsumption;
 use App\Services\GuestShell\GuestShellUsageService;
@@ -70,6 +73,9 @@ final class OrganizationDashboardMetrics
         return [
             'counts' => [
                 'users' => User::where('organization_id', $orgId)->count(),
+                // TASK-1938 C7 — membres a reactiver : aucune connexion depuis 30 jours. Une tuile,
+                // pas « A traiter » : ce chiffre n'est presque jamais nul, le bandeau ne le serait plus.
+                'inactive_members' => self::membresAReactiver(User::where('organization_id', $orgId), $now)->count(),
                 'loops' => Loop::where('organization_id', $orgId)->count(),
                 'services' => Service::withoutGlobalScope(BelongsToOrganizationScope::class)->where('organization_id', $orgId)->where('status', 'active')->count(),
                 'requests' => ServiceRequest::withoutGlobalScope(BelongsToOrganizationScope::class)->where('organization_id', $orgId)->count(),
@@ -88,7 +94,7 @@ final class OrganizationDashboardMetrics
         ];
     }
 
-    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, total: int} */
+    /** @return array{open_requests: int, pending_invitations: int, pending_reports: int, upcoming_sessions: int, failed_emails: int, unfinished_sends: int, crm_due: int, total: int} */
     private function attention(string $orgId, CarbonImmutable $now): array
     {
         $items = [
@@ -101,9 +107,47 @@ final class OrganizationDashboardMetrics
                 ->count(),
             'pending_reports' => Report::where('organization_id', $orgId)->where('status', 'pending')->count(),
             'upcoming_sessions' => WorkshopSession::where('organization_id', $orgId)->published()->upcoming()->count(),
+            // TASK-1938 C5 (demande Cyril, 07/12) — les envois d'email qui demandent un geste.
+            // Echecs des 7 derniers jours : au-dela, un echec deja traite resterait affiche.
+            'failed_emails' => EmailLog::query()->where('organization_id', $orgId)
+                ->where('status', EmailLog::STATUS_FAILED)
+                ->where('created_at', '>=', $now->subDays(7))
+                ->count(),
+            // Un envoi groupe toujours « en cours » 15 minutes apres son lancement : le suivi
+            // a pu s'arreter (onglet ferme, session) ; sa page le reprend sans doublon (C1).
+            'unfinished_sends' => $this->envoisNonTermines($orgId, $now)->count(),
+            // TASK-1938 C6 — contacts CRM a relancer : action prevue aujourd'hui ou en retard,
+            // les deux premieres listes de la page CRM « Aujourd'hui » (`CrmDashboardService::today`).
+            'crm_due' => CrmContact::forOrganization($orgId)->whereDate('next_action_date', '<=', $now->toDateString())->count(),
         ];
 
         return $items + ['total' => array_sum($items)];
+    }
+
+    /**
+     * TASK-1938 C7 — un membre « a reactiver » : non bloque, sans connexion depuis 30 jours
+     * (jamais connecte compris). Partagee par le tableau de bord et le filtre de la liste.
+     */
+    public static function membresAReactiver($query, \DateTimeInterface $now)
+    {
+        return $query->whereNull('users.banned_at')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('login_logs')
+                ->whereColumn('login_logs.user_id', 'users.id')
+                ->where('login_logs.created_at', '>=', CarbonImmutable::instance($now)->subDays(30)));
+    }
+
+    /** TASK-1938 C5 — le plus ancien envoi non termine, pour que le lien mene a sa page. */
+    public function plusAncienEnvoiNonTermine(Organization $organization): ?BulkEmailSend
+    {
+        return $this->envoisNonTermines((string) $organization->getKey(), CarbonImmutable::now())
+            ->oldest()->first(['id', 'content_source']);
+    }
+
+    private function envoisNonTermines(string $orgId, CarbonImmutable $now)
+    {
+        return BulkEmailSend::query()->where('organization_id', $orgId)
+            ->where('status', BulkEmailSend::STATUS_SENDING)
+            ->where('created_at', '<', $now->subMinutes(15));
     }
 
     /** @return array{spend_usd: ?float, spend_unknown: int, interactions: int} */

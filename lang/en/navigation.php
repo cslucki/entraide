@@ -251,6 +251,7 @@ return [
     'org_admin_search_report' => 'Search by reason...',
     'org_admin_user_status_active' => 'Active',
     'org_admin_user_status_banned' => 'Banned',
+    'org_admin_user_status_inactive' => 'No login for 30 days',
     'org_admin_report_status_pending' => 'Pending',
     'org_admin_report_status_resolved' => 'Resolved',
     'org_admin_table_email' => 'Email',

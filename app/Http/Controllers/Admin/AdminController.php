@@ -1302,6 +1302,7 @@ class AdminController extends Controller
         }
 
         session()->put('admin_original_id', auth()->id());
+        session()->forget('admin_original_return');
 
         auth()->login($user);
         session()->regenerate();
@@ -1325,10 +1326,15 @@ class AdminController extends Controller
             return redirect('/')->with('error', 'Compte admin introuvable.');
         }
 
+        // TASK-1938 C8 — venu de la liste des membres d'une Organization : y revenir.
+        $retour = (string) session()->pull('admin_original_return', '');
+
         auth()->login($admin);
         session()->regenerate();
 
-        return redirect()->route('admin.users');
+        return preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $retour) === 1
+            ? redirect($retour)
+            : redirect()->route('admin.users');
     }
 
     /**
@@ -2097,6 +2103,15 @@ class AdminController extends Controller
             });
         }
 
+        // TASK-1938 C2 (demande Cyril, 07/12) — « Par personne » : la suite de la carte
+        // « Qui se connecte le plus (30 jours) » du tableau de bord, qui menait a la liste
+        // brute. Fenetre de 7, 30 (defaut) ou 90 jours ; memes filtres que la liste.
+        $parPersonne = $request->input('vue') === 'personnes';
+        $jours = in_array((int) $request->input('jours'), [7, 30, 90], true) ? (int) $request->input('jours') : 30;
+        if ($parPersonne) {
+            $query->where('login_logs.created_at', '>=', now()->subDays($jours));
+        }
+
         // TASK-1812 correctif 10 — les compteurs par type d'appareil, calcules
         // sur la MEME population que la liste (recherche + Organisation deja
         // appliquees), mais AVANT le filtre d'appareil lui-meme : un lecteur
@@ -2120,6 +2135,26 @@ class AdminController extends Controller
             DeviceKind::scope($query, $device);
         }
 
+        $organizations = Organization::where('is_active', true)->orderBy('name')->get();
+        $vue = [
+            'currentDevice' => $device?->value ?? '',
+            'deviceKinds' => DeviceKind::cases(),
+            'parPersonne' => $parPersonne,
+            'jours' => $jours,
+        ];
+
+        if ($parPersonne) {
+            $personnes = $query->setEagerLoads([])
+                ->selectRaw('login_logs.user_id, COUNT(*) as logins, MAX(login_logs.created_at) as derniere')
+                ->groupBy('login_logs.user_id')
+                ->orderByDesc('logins')
+                ->orderByDesc('derniere')
+                ->paginate(25)->withQueryString();
+            $membres = User::with('organization')->whereIn('id', $personnes->pluck('user_id'))->get()->keyBy('id');
+
+            return view('admin.login-history.index', compact('personnes', 'membres', 'organizations', 'deviceStats') + $vue);
+        }
+
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
 
         match ($request->sort) {
@@ -2136,12 +2171,8 @@ class AdminController extends Controller
         };
 
         $loginLogs = $query->paginate(25)->withQueryString();
-        $organizations = Organization::where('is_active', true)->orderBy('name')->get();
 
-        return view('admin.login-history.index', compact('loginLogs', 'organizations', 'deviceStats') + [
-            'currentDevice' => $device?->value ?? '',
-            'deviceKinds' => DeviceKind::cases(),
-        ]);
+        return view('admin.login-history.index', compact('loginLogs', 'organizations', 'deviceStats') + $vue);
     }
 
     /**

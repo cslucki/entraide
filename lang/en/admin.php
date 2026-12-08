@@ -50,6 +50,9 @@ return [
     'login_as_self' => 'This is your account',
     'login_as_banned' => 'Banned account',
     'login_as_admin' => 'Administrator account',
+    'login_as_other_organization' => 'Member of another organization',
+    'login_as_closed' => 'Account closed by its owner',
+    'login_as_nested' => 'Already logged in as another account',
     'join_requests_card_empty' => 'No pending request.',
     'join_requests_card_wants_to_join' => 'is asking to join',
     'join_requests_card_accept' => 'Accept',
@@ -2240,6 +2243,10 @@ return [
     'contents_filtered_on_user' => 'Contents of :name.',
     'contents_filtered_clear' => 'View all contents',
     // TASK-1936 step 3.
+    // TASK-1938 C1 — suivi d'un envoi par lots (newsletter, relance).
+    'send_progress_session' => 'Your session changed (“Log in as”?) — sending continues in the background. Go back to your administrator account: tracking will resume on its own.',
+    'send_progress_retry' => 'Connection lost — retrying…',
+    'send_progress_reload' => 'Reload the page to finish queueing.',
     // TASK-1937 — Email&Messages > En-tête email.
     'email_headers_nav' => 'Email header',
     'email_headers_title' => 'Email headers',

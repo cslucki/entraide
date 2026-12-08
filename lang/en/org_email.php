@@ -52,7 +52,6 @@ return [
     'newsletter_progress_title' => 'Sending the newsletter',
     'newsletter_progress_summary' => ':date — :events event(s), :newcomers newcomer(s), :requests request(s), :offers offer(s), :posts post(s)',
     'newsletter_progress_done' => 'Done',
-    'newsletter_progress_stopped' => 'Interrupted — reload the page',
     'newsletter_progress_running' => 'Sending…',
     'newsletter_progress_sent' => 'Sent',
     'newsletter_progress_queued' => 'Queued',
