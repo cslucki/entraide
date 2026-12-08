@@ -143,9 +143,13 @@
                      sommaire des pages d'information (mentions legales, confidentialite, suppression de
                      compte, securite des enfants). Hors URL d'Organization : celle par defaut. --}}
                 @php
+                    // Le declencheur est l'URL (doctrine T1605) ; hors `/org/{slug}`, SEULE l'Organization
+                    // declaree par defaut (`is_default`). Ni l'Organization « courante » ni la premiere
+                    // active : sur une page globale (invitation…), elles pouvaient nommer l'Organization
+                    // d'un AUTRE compte (TASK1732, non-divulgation). Sans defaut declare : pas de badge.
                     $_slugApp = $organizationRouteParam instanceof \App\Models\Organization ? $organizationRouteParam->slug : $organizationRouteParam;
-                    $_slugApp = $_slugApp ?: (app()->bound('current_organization') ? app('current_organization')?->slug : null)
-                        ?: \App\Support\Tenancy\DefaultOrganizationResolver::resolve()?->slug;
+                    $_slugApp = $_slugApp ?: \App\Models\Organization::query()->where('is_default', true)->where('is_active', true)
+                        ->orderBy('created_at')->orderBy('id')->value('slug');
                 @endphp
                 @if ($_slugApp)
                     <x-google-play-badge :href="route('organization.app', ['organization' => $_slugApp])" size="sm" class="mx-2" data-footer-google-play />

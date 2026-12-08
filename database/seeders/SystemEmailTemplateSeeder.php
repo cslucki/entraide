@@ -858,7 +858,7 @@ class SystemEmailTemplateSeeder extends Seeder
             'subject_fr' => '[{{ organization_name }}] - Version bêta de l’appli sur Google Play',
             'subject_en' => '[{{ organization_name }}] - Beta version of the app on Google Play',
             'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p>
-<p>Bonne nouvelle : l’application BouclePro pour Android est disponible sur Google Play, en version bêta. Tu y retrouves <strong>{{ organization_name }}</strong> comme sur le site, directement depuis ton téléphone.</p>
+<p>Bonne nouvelle : notre application Android est disponible sur Google Play, en version bêta. Tu y retrouves <strong>{{ organization_name }}</strong> comme sur le site, directement depuis ton téléphone.</p>
 <p>Nous cherchons des bêta-testeurs pour l’essayer avant tout le monde. Installe-la, sers-t’en comme d’habitude, et dis-nous ce qui marche, ce qui coince et ce qui te manque.</p>
 <p><a href="{{ app_download_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Installer l’application bêta</a></p>
 <p>Tu ne te souviens plus de ton mot de passe ? <a href="{{ password_reset_url }}">Choisis-en un nouveau</a> avant d’ouvrir l’application.</p>
@@ -867,7 +867,7 @@ class SystemEmailTemplateSeeder extends Seeder
 <hr style="margin:24px 0;border:0;border-top:1px solid #eee">
 <p style="font-size:12px;color:#777">Tu reçois cette lettre parce que tu es membre de {{ organization_name }}. <a href="{{ unsubscribe_url }}">Se désinscrire de la newsletter</a></p>',
             'content_html_en' => '<p>Hello {{ recipient_first_name }},</p>
-<p>Good news: the BouclePro app for Android is available on Google Play, as a beta version. You will find <strong>{{ organization_name }}</strong> there just like on the website, right from your phone.</p>
+<p>Good news: our Android app is available on Google Play, as a beta version. You will find <strong>{{ organization_name }}</strong> there just like on the website, right from your phone.</p>
 <p>We are looking for beta testers to try it before everyone else. Install it, use it as usual, and tell us what works, what gets stuck and what you miss.</p>
 <p><a href="{{ app_download_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Install the beta app</a></p>
 <p>Can’t remember your password? <a href="{{ password_reset_url }}">Choose a new one</a> before opening the app.</p>
