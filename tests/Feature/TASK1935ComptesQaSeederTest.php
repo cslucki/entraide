@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * TASK-1935 (demande Cyril, 05/12) — les cinq comptes QA : prénom, nom, profil
  * fictif (slogan, présentation, site, LinkedIn, téléphone, ville, pays, langue,
- * URL de profil) et avatar aux initiales (`public/demo/*.gif`). Le seeder
+ * URL de profil) et avatar aux initiales (`database/seeders/avatars/*.gif`). Le seeder
  * remet ces données même sur un compte déjà présent (jumeau de la PROD).
  */
 class TASK1935ComptesQaSeederTest extends TestCase
@@ -66,7 +66,7 @@ class TASK1935ComptesQaSeederTest extends TestCase
     public function test_les_gif_d_avatar_sont_versionnes_et_de_vrais_gif(): void
     {
         foreach (['AD', 'D1', 'D2', 'L1', 'L2'] as $initiales) {
-            $chemin = public_path('demo/'.$initiales.'.gif');
+            $chemin = database_path('seeders/avatars/'.$initiales.'.gif');
             $this->assertFileExists($chemin);
             $this->assertStringStartsWith('GIF8', (string) file_get_contents($chemin, false, null, 0, 4), $initiales);
         }
