@@ -158,7 +158,8 @@ class TASK1698PublicLandingFooterTest extends TestCase
             'data-footer-mycelium' => 'Mycelium',
             'data-footer-flowchart' => 'Logigramme',
             'data-footer-opensource' => 'OpenSource',
-            'data-footer-bug' => 'Un bug ?',
+            // TASK-1939 (demande Cyril, 08/12) — « Un bug ? » remplace par le badge Google Play.
+            'data-footer-google-play' => 'badge Google Play',
             'data-footer-github' => 'icone GitHub',
         ] as $marqueur => $quoi) {
             $this->assertStringContainsString($marqueur, $html, "[{$quoi}] manque au pied.");
@@ -180,15 +181,17 @@ class TASK1698PublicLandingFooterTest extends TestCase
      */
     public function test_un_seul_lien_du_pied_exige_encore_une_connexion(): void
     {
+        // TASK-1939 (demande Cyril, 08/12) — le seul mur de connexion du pied (« Un bug ? ») a
+        // cede sa place au badge Google Play, vers une page PUBLIQUE : plus aucun lien du pied
+        // n'exige de connexion. Le signalement est dans le Sommaire des pages d'information.
         $html = $this->landing();
 
-        $bugs = route('organization.bug-reports.index', ['organization' => 'main']);
-        $this->assertStringContainsString('href="'.$bugs.'"', $html);
+        $app = route('organization.app', ['organization' => 'main']);
+        $this->assertStringContainsString('href="'.$app.'"', $html);
+        $this->assertStringNotContainsString('href="'.route('organization.bug-reports.index', ['organization' => 'main']).'"', $html);
 
         app()->forgetInstance('current_organization');
-        $this->get($bugs)->assertRedirect(
-            route('organization.login', ['organization' => 'main'])
-        );
+        $this->get($app)->assertOk();
         app()->instance('current_organization', $this->organization);
     }
 
@@ -207,7 +210,7 @@ class TASK1698PublicLandingFooterTest extends TestCase
             'data-footer-mycelium',
             'data-footer-flowchart',
             'data-footer-opensource',
-            'data-footer-bug',
+            'data-footer-google-play',
             'data-footer-github',
         ] as $marqueur) {
             $this->assertStringContainsString($marqueur, $html, "[{$marqueur}] a disparu pour un membre.");
