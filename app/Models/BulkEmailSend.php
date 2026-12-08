@@ -41,6 +41,32 @@ class BulkEmailSend extends Model
      */
     public const MEMBER_FILTER_ANDROID = 'phone_android';
 
+    /**
+     * TASK-1939 (demande Cyril, 08/12) — les appareils que la newsletter
+     * `google_play_info` peut cocher, dans l'ordre de l'ecran. Le filtre est la
+     * liste des cles cochees, separees par des virgules (`phone_android,desktop`) :
+     * les membres connectes au moins une fois depuis l'UN de ces appareils.
+     *
+     * @var list<string>
+     */
+    public const APPAREILS = ['phone_android', 'phone_ios', 'desktop', 'tablet'];
+
+    /** @return list<string> les appareils d'un filtre de membres (vide : pas un filtre d'appareils) */
+    public static function appareilsDuFiltre(?string $filtre): array
+    {
+        $cles = array_values(array_filter(explode(',', (string) $filtre)));
+
+        return $cles !== [] && array_diff($cles, self::APPAREILS) === [] ? $cles : [];
+    }
+
+    /** Le filtre d'une selection d'appareils, dans l'ordre de `APPAREILS` ; aucun : tous les membres. */
+    public static function filtreDesAppareils(array $appareils): string
+    {
+        $cles = array_values(array_intersect(self::APPAREILS, $appareils));
+
+        return $cles === [] ? self::MEMBER_FILTER_ALL : implode(',', $cles);
+    }
+
     public const CONTENT_SOURCE_CUSTOM = 'custom';
 
     public const CONTENT_SOURCE_TEMPLATE = 'template';
@@ -99,7 +125,8 @@ class BulkEmailSend extends Model
                 self::CONTENT_SOURCE_NEWSLETTER => [...self::MEMBER_FILTERS, self::MEMBER_FILTER_ANDROID],
                 default => self::MEMBER_FILTERS,
             };
-            if (! in_array($envoi->member_filter, $publics, true)) {
+            $filtreAppareils = $envoi->content_source === self::CONTENT_SOURCE_NEWSLETTER && self::appareilsDuFiltre($envoi->member_filter) !== [];
+            if (! $filtreAppareils && ! in_array($envoi->member_filter, $publics, true)) {
                 throw new InvalidArgumentException("Unknown member_filter [{$envoi->member_filter}]. Allowed: ".implode(', ', $publics).'.');
             }
             if (! in_array($envoi->content_source, self::CONTENT_SOURCES, true)) {
@@ -185,6 +212,16 @@ class BulkEmailSend extends Model
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class, 'bulk_email_send_organizations');
+    }
+
+    /** TASK-1939 — « tous les membres » ou « connectés via Smartphone Android, Ordinateur ». */
+    public function publicLisible(): string
+    {
+        $appareils = self::appareilsDuFiltre($this->member_filter);
+
+        return $appareils === []
+            ? 'tous les membres'
+            : 'connectés via '.implode(', ', array_map(fn (string $cle) => __('admin.device_stat_'.$cle), $appareils));
     }
 
     public function estNewsletter(): bool

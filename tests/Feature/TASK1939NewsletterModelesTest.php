@@ -47,7 +47,7 @@ class TASK1939NewsletterModelesTest extends TestCase
 
     private function formulaireGooglePlay(array $en_plus = []): array
     {
-        return $en_plus + ['scope' => 'selection', 'organization_ids' => [$this->org->id], 'subject' => '', 'system_template_slug' => 'google_play_info', 'android_only' => 1, 'demand_count' => 0, 'offer_count' => 0];
+        return $en_plus + ['scope' => 'selection', 'organization_ids' => [$this->org->id], 'subject' => '', 'system_template_slug' => 'google_play_info', 'devices' => ['phone_android'], 'demand_count' => 0, 'offer_count' => 0];
     }
 
     public function test_le_modele_google_play_info_existe_en_francais_et_en_anglais(): void
@@ -64,7 +64,10 @@ class TASK1939NewsletterModelesTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.newsletter', ['modele' => 'google_play_info']))
             ->assertOk()
             ->assertSee('<option value="google_play_info" selected', false)
-            ->assertSee('data-admin-newsletter-android-only', false)
+            ->assertSee('data-admin-newsletter-device="phone_android"', false)
+            ->assertSee('data-admin-newsletter-device="phone_ios"', false)
+            ->assertSee('data-admin-newsletter-device="desktop"', false)
+            ->assertSee('data-admin-newsletter-device="tablet"', false)
             ->assertSee('data-admin-newsletter-signature', false)
             ->assertSee('data-admin-newsletter-include-header', false)
             ->assertSee('data-admin-newsletter-test-emails', false)
@@ -82,9 +85,35 @@ class TASK1939NewsletterModelesTest extends TestCase
         $this->assertStringContainsString('play.google.com/store/apps/details?id=com.bouclepro.app', (string) $android->json('html'));
         $this->assertStringContainsString('Google Play', (string) $android->json('subject'));
 
-        $tous = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'android_only' => 0]))->assertOk();
+        $tous = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'devices' => []]))->assertOk();
         // Alice, Ivan et l'admin : aucune section d'entraide n'est exigee.
         $this->assertSame(3, $tous->json('recipients'));
+    }
+
+    public function test_cocher_plusieurs_appareils_elargit_les_destinataires(): void
+    {
+        $this->membre('Alice', self::ANDROID);
+        $this->membre('Ivan', self::IPHONE);
+        $this->membre('Paul', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36');
+
+        $compte = fn (array $appareils) => $this->actingAs($this->admin)
+            ->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'devices' => $appareils]))
+            ->assertOk()->json('recipients');
+
+        $this->assertSame(1, $compte(['phone_android']));
+        $this->assertSame(2, $compte(['phone_android', 'phone_ios']));
+        $this->assertSame(3, $compte(['phone_android', 'phone_ios', 'desktop']));
+        $this->assertSame(0, $compte(['tablet']));
+
+        $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'devices' => ['grille-pain']]))
+            ->assertUnprocessable();
+
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaireGooglePlay(['devices' => ['desktop', 'phone_android']]))->assertRedirect();
+        $envoi = BulkEmailSend::query()->sole();
+        $this->assertSame('phone_android,desktop', $envoi->member_filter);
+        $this->assertSame(2, $envoi->total_recipients);
+        app()->setLocale('fr');
+        $this->assertSame('connectés via Smartphone Android, Ordinateur', $envoi->publicLisible());
     }
 
     public function test_l_envoi_fige_les_utilisateurs_android_et_part_sans_contenu_d_entraide(): void

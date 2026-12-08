@@ -573,7 +573,7 @@ class BulkEmailSendService
             $send = BulkEmailSend::create([
                 'organization_id' => count($ids) === 1 ? $ids[0] : null,
                 // TASK-1939 point 3 — modele choisi et public « Android » (google_play_info).
-                'member_filter' => ($data['member_filter'] ?? null) === BulkEmailSend::MEMBER_FILTER_ANDROID ? BulkEmailSend::MEMBER_FILTER_ANDROID : BulkEmailSend::MEMBER_FILTER_ALL,
+                'member_filter' => BulkEmailSend::filtreDesAppareils(BulkEmailSend::appareilsDuFiltre($data['member_filter'] ?? null)),
                 'content_source' => BulkEmailSend::CONTENT_SOURCE_NEWSLETTER,
                 'system_template_slug' => array_key_exists((string) ($data['system_template_slug'] ?? ''), self::NEWSLETTER_MODELES) ? $data['system_template_slug'] : self::NEWSLETTER_SLUG,
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
@@ -658,11 +658,14 @@ class BulkEmailSendService
             // TASK-1881 — un membre bloque a la connexion ne pourrait ouvrir aucun lien.
             ->whereNull('login_blocked_at')
             ->whereIn('organization_id', $avecContenu)
-            // TASK-1939 point 3 — « se connectent via Android » : au moins une connexion depuis un
-            // smartphone Android, classee comme le compteur de l'historique des connexions.
-            ->when($send->member_filter === BulkEmailSend::MEMBER_FILTER_ANDROID, fn (Builder $q) => $q->whereIn('id', LoginLog::query()
+            // TASK-1939 — appareils coches (Android, iOS, ordinateur, tablette) : au moins une connexion
+            // depuis l'un d'eux, classee comme les compteurs de l'historique des connexions.
+            ->when(BulkEmailSend::appareilsDuFiltre($send->member_filter) !== [], fn (Builder $q) => $q->whereIn('id', LoginLog::query()
                 ->select('user_id')
-                ->whereIn('user_agent', DeviceKind::agentsPourCle(BulkEmailSend::MEMBER_FILTER_ANDROID))))
+                ->whereIn('user_agent', array_merge(...array_map(
+                    fn (string $cle) => DeviceKind::agentsPourCle($cle),
+                    BulkEmailSend::appareilsDuFiltre($send->member_filter),
+                )))))
             ->orderBy('id');
     }
 

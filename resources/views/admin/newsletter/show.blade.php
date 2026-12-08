@@ -18,7 +18,7 @@
                 — {{ (int) $send->event_count }} événement(s), {{ $send->arrivantsLisibles() }}, {{ $send->demand_count }} demande(s), {{ $send->offer_count }} proposition(s), {{ (int) $send->blog_count }} billet(s)
                 @else
                 {{-- TASK-1939 — google_play_info : le modele et son public. --}}
-                — <span data-admin-newsletter-show-model>{{ \App\Services\BulkEmailSendService::NEWSLETTER_MODELES[$send->system_template_slug] ?? $send->system_template_slug }}</span>, {{ $send->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? 'utilisateurs Android' : 'tous les membres' }}
+                — <span data-admin-newsletter-show-model>{{ \App\Services\BulkEmailSendService::NEWSLETTER_MODELES[$send->system_template_slug] ?? $send->system_template_slug }}</span>, {{ $send->publicLisible() }}
                 @endif
                 @if($send->subject) — « {{ $send->objetLisible() }} » @endif
                 {{-- TASK-1937 etape 4 — ce que portait l'envoi : signature saisie, en-tete. --}}

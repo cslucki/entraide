@@ -284,12 +284,14 @@ class AdminNewsletterController extends Controller
             'preview_organization_id' => ['nullable', 'uuid'],
             // TASK-1939 — le modele de newsletter, et pour google_play_info le public « Android ».
             'system_template_slug' => ['nullable', Rule::in(array_keys(BulkEmailSendService::NEWSLETTER_MODELES))],
-            'android_only' => ['nullable', 'boolean'],
+            'devices' => ['nullable', 'array'],
+            'devices.*' => ['string', Rule::in(BulkEmailSend::APPAREILS)],
         ]);
 
         $data['system_template_slug'] = (string) ($data['system_template_slug'] ?? BulkEmailSendService::NEWSLETTER_SLUG);
-        $data['member_filter'] = $data['system_template_slug'] === BulkEmailSendService::GOOGLE_PLAY_SLUG && (bool) ($data['android_only'] ?? false)
-            ? BulkEmailSend::MEMBER_FILTER_ANDROID
+        // Aucun appareil coche : tous les membres.
+        $data['member_filter'] = $data['system_template_slug'] === BulkEmailSendService::GOOGLE_PLAY_SLUG
+            ? BulkEmailSend::filtreDesAppareils($data['devices'] ?? [])
             : BulkEmailSend::MEMBER_FILTER_ALL;
 
         // Le champ arrive pre-rempli avec l'objet FR du modele : inchange, il ne

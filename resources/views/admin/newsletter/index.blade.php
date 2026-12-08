@@ -32,7 +32,7 @@
             periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             nomsComplets: @js((bool) old('newcomer_full_names', false)),
             modele: @js($modele),
-            android: @js((bool) old('android_only', true)),
+            appareils: @js(array_values((array) old('devices', [\App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID]))),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -44,14 +44,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, android_only: this.android, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, devices: this.appareils, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('android', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('appareils', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -70,18 +70,9 @@
             <input type="hidden" name="system_template_slug" value="{{ $modele }}">
 
             <div class="{{ $carte }} space-y-4">
-                {{-- TASK-1939 point 3 (demande Cyril, 08/12) — public de google_play_info : les membres
-                     qui se connectent depuis un smartphone Android (compteur « Smartphone Android » de
-                     l'historique des connexions). --}}
+                {{-- TASK-1939 point 3 — google_play_info n'a pas de sections d'entraide ; son public
+                     (appareils) se choisit dans la carte « Destinataires ». --}}
                 @unless($entraide)
-                    <label class="flex items-start gap-2 text-sm">
-                        <input type="hidden" name="android_only" value="0">
-                        <input type="checkbox" name="android_only" value="1" x-model="android" class="mt-0.5 rounded text-indigo-600" data-admin-newsletter-android-only>
-                        <span>
-                            <span class="font-medium text-gray-700 dark:text-gray-200">Utilisateurs qui se connectent via Android</span>
-                            <span class="block text-xs text-gray-500">Au moins une connexion depuis un smartphone Android (<a href="{{ route('admin.stats.login-history', ['device' => 'phone_android']) }}" class="underline">historique des connexions</a>). Décoché : tous les membres.</span>
-                        </span>
-                    </label>
                     <input type="hidden" name="demand_count" value="0">
                     <input type="hidden" name="offer_count" value="0">
                 @endunless
@@ -190,6 +181,22 @@
                         </label>
                     @endforeach
                 </div>
+                @unless($entraide)
+                    {{-- Demande Cyril (08/12) : plusieurs appareils cochables, pour elargir le public,
+                         dans la carte « Destinataires ». --}}
+                    <fieldset class="border-t border-gray-100 pt-3 text-sm dark:border-gray-700" data-admin-newsletter-devices>
+                        <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Utilisateurs qui se connectent via</legend>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach(\App\Models\BulkEmailSend::APPAREILS as $_appareil)
+                                <label class="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                                    <input type="checkbox" name="devices[]" value="{{ $_appareil }}" x-model="appareils" class="rounded text-indigo-600" data-admin-newsletter-device="{{ $_appareil }}">
+                                    {{ __('admin.device_stat_'.$_appareil) }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <span class="mt-1 block text-xs text-gray-500">Au moins une connexion depuis l'un des appareils cochés (<a href="{{ route('admin.stats.login-history') }}" class="underline">historique des connexions</a>). Rien de coché : tous les membres.</span>
+                    </fieldset>
+                @endunless
                 <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-newsletter-recipients>
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
@@ -226,7 +233,7 @@
                         @if($entraide)
                         — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->arrivantsLisibles() }}, {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
                         @else
-                        — {{ $dernier->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? 'utilisateurs Android' : 'tous les membres' }} ;
+                        — {{ $dernier->publicLisible() }} ;
                         @endif
                         {{ $dernier->sent_count }} envoyé(s) sur {{ $dernier->total_recipients }}@if($dernier->failed_count), {{ $dernier->failed_count }} échec(s)@endif.
                         <a href="{{ route('admin.newsletter.show', $dernier) }}" class="font-semibold underline" data-admin-newsletter-repeat-link>Voir cet envoi</a>
@@ -308,7 +315,7 @@
                         @if(\App\Services\BulkEmailSendService::estNewsletterEntraide($envoi->system_template_slug))
                         <span class="text-gray-500">{{ ucfirst($envoi->arrivantsLisibles()) }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
                         @else
-                        <span class="text-gray-500" data-admin-newsletter-history-model="{{ $envoi->system_template_slug }}">{{ $modeles[$envoi->system_template_slug] ?? $envoi->system_template_slug }}{{ $envoi->member_filter === \App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID ? ' — Android' : '' }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        <span class="text-gray-500" data-admin-newsletter-history-model="{{ $envoi->system_template_slug }}">{{ $modeles[$envoi->system_template_slug] ?? $envoi->system_template_slug }}{{ ' — '.$envoi->publicLisible() }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
                         @endif
                     </li>
                 @endforeach
