@@ -14,6 +14,9 @@
         : null;
     $_vitrine = $_vitrineOrg !== null;
     $_porte = $_vitrine ? (string) ($_vitrineOrg->homepage_template ?: 'bouclepro_hero_v2') : null;
+    // Demande Cyril (08/12) : sur la vitrine ArtSciLab (launchpals), le degrade reste TOUJOURS
+    // et le bouton clair/sombre disparait : la page est en clair, quoi qu'ait choisi le visiteur.
+    $_vitrineSansSombre = $_porte === 'artscilab_hero';
 
     // TASK-1813 correctif 03 — le badge « notifications non lues » etait
     // calcule DEUX fois par page : une fois par le rail (`app-side-nav`), une
@@ -217,7 +220,7 @@
 
             {{-- TASK-1939 — en vitrine, le CLAIR par defaut (le fond de l'Organization ne se voit
                  qu'en clair) ; le sombre seulement si le visiteur l'a choisi. --}}
-            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && @json($_vitrine ? 'light' : ($globalColorMode ?? 'dark')) === 'dark')) {
+            if (! @json($_vitrineSansSombre) && (localStorage.theme === 'dark' || (!('theme' in localStorage) && @json($_vitrine ? 'light' : ($globalColorMode ?? 'dark')) === 'dark'))) {
                 document.documentElement.classList.add('dark');
             } else {
                 document.documentElement.classList.remove('dark');
@@ -356,7 +359,7 @@
             @endisset
 
             @if($_vitrine)
-                <x-org-public-header />
+                <x-org-public-header :sans-sombre="$_vitrineSansSombre" />
             @endif
 
             <!-- Page Content -->

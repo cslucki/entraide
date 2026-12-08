@@ -112,6 +112,8 @@ class TASK1939PagesInformationTest extends TestCase
 
         $this->assertStringContainsString('data-bp-door="artscilab_hero"', $html);
         $this->assertStringContainsString('data-org-public-locale', $html);
+        // demande Cyril (08/12) : le degrade reste, pas de bouton clair/sombre
+        $this->assertStringNotContainsString('data-org-public-mode', $html);
     }
 
     public function test_un_membre_garde_la_navigation_de_l_application(): void

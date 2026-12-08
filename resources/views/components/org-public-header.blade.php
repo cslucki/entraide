@@ -5,6 +5,7 @@
      mobile porte deja les memes boutons. `data-guest-brand` + `> div > div` : la meme
      structure que la porte de connexion, pour que `bp-door-backgrounds.css` (texte blanc
      sur le degrade de launchpals) s'applique aussi ici. --}}
+@props(['sansSombre' => false])
 @php
     $_org = currentOrganization();
     $_multilingue = (bool) ($_org?->multilingual_enabled ?? false);
@@ -30,12 +31,14 @@
                 @endforeach
             </div>
         @endif
+        @unless($sansSombre)
         <button type="button" @click="$store.darkMode.toggle()" data-org-public-mode
                 class="w-10 h-10 rounded-full bg-white/80 dark:bg-gray-800 ring-1 ring-gray-200 dark:ring-gray-700 flex items-center justify-center text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 aria-label="{{ __('navigation.toggle_display_mode') }}">
             <svg class="block w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
             <svg class="hidden w-5 h-5 dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
         </button>
+        @endunless
         <a href="{{ $_connexion }}" data-org-public-login
            class="inline-flex items-center rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
            style="background-color: #4f46e5; color: #ffffff;">{{ __('navigation.login') }}</a>
