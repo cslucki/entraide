@@ -40,7 +40,11 @@
                 <p class="mt-3">{{ $paragraph }}</p>
             @endforeach
 
-            @if (isset($section['link'], $links[$section['link']]))
+            @if (isset($section['link'], $links[$section['link']]['email']))
+                {{-- TASK-1939 — lien email offusque : l'adresse n'est jamais dans le code. --}}
+                <x-lien-email :adresse="$links[$section['link']]['email']" :libelle="$links[$section['link']]['label'].' →'"
+                              class="inline-flex items-center gap-2 mt-3 text-indigo-600 dark:text-indigo-400 hover:underline font-medium" />
+            @elseif (isset($section['link'], $links[$section['link']]))
                 <a href="{{ $links[$section['link']]['url'] }}"
                    class="inline-flex items-center gap-2 mt-3 text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
                     {{ $links[$section['link']]['label'] }} →

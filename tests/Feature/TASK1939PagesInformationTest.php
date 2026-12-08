@@ -45,4 +45,32 @@ class TASK1939PagesInformationTest extends TestCase
             $html,
         );
     }
+
+    #[DataProvider('pages')]
+    public function test_aucune_adresse_email_n_est_en_clair(string $page): void
+    {
+        $html = $this->get('/org/ofsh-1939/'.$page)->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('#[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}#', $html);
+        $this->assertStringNotContainsString('mailto:', str_replace("'mailto:'", '', $html));
+    }
+
+    public function test_le_directeur_de_la_publication_a_un_lien_offusque(): void
+    {
+        $html = $this->get('/org/ofsh-1939/mentions-legales')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-legal-director-email', $html);
+        $this->assertStringContainsString('Écrire au directeur de la publication', $html);
+        $this->assertStringContainsString('data-courriel="'.strrev('cslucki'.'@'.'gmail.com').'"', $html);
+        $this->assertStringNotContainsString('teletravailleurs', $html);
+    }
+
+    public function test_la_securite_des_enfants_propose_d_ecrire_au_responsable(): void
+    {
+        $html = $this->get('/org/ofsh-1939/securite-enfants')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Email administrateur', $html);
+        $this->assertStringContainsString('Écrire au responsable', $html);
+        $this->assertStringContainsString('data-child-safety-email', $html);
+    }
 }

@@ -16,6 +16,7 @@ return [
     'center_title' => 'Legal & safety information',
     'center_intro' => 'BouclePro institutional information, published by Association AMT: legal notice, privacy policy, account deletion and child safety standards.',
     'toc_title' => 'Contents',
+    'director_email_link' => 'Write to the publication director',
     // TASK-1939 — the Report page, highlighted in the contents box.
     'toc_report' => 'Make a report',
     'toc_report_hint' => 'Bug, behaviour, content, child safety, Google Play app: one confidential form.',

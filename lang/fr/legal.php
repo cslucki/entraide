@@ -17,6 +17,7 @@ return [
     'center_title' => 'Informations légales & sécurité',
     'center_intro' => 'Les informations institutionnelles de BouclePro, édité par l’Association AMT : mentions légales, politique de confidentialité, suppression de compte et normes de sécurité des enfants.',
     'toc_title' => 'Sommaire',
+    'director_email_link' => 'Écrire au directeur de la publication',
     // TASK-1939 (demande Cyril, 08/12) — la page Signalement, mise en avant dans le sommaire.
     'toc_report' => 'Faire un signalement',
     'toc_report_hint' => 'Bug, comportement, contenu, sécurité des enfants, application Google Play : un seul formulaire, confidentiel.',

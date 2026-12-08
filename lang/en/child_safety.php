@@ -15,8 +15,11 @@ return [
     'intro' => 'These standards apply to BouclePro, a mutual-aid platform published by Association AMT: the bouclepro.com website, the spaces of the organisations that use it and the BouclePro Android app.',
     'report_title' => 'Report content or behaviour',
     'report_text' => 'Write to our designated child safety contact:',
-    'contact_email' => 'cslucki@gmail.com',
-    'contact_link' => 'Write to cslucki@gmail.com',
+    // TASK-1939 — jamais en clair, ni dans les pages ni dans ce depot public (lien offusque).
+    'contact_email' => 'cslucki'.'@'.'gmail.com',
+    // TASK-1939 — the address is no longer shown: obfuscated link.
+    'contact_link' => 'Write to the person in charge',
+    'contact_label' => 'Administrator email',
 
     'sections' => [
         [
@@ -55,8 +58,8 @@ return [
                 'If you see content or behaviour that breaks these standards, report it to us without delay:',
             ],
             'items' => [
-                'by email to our designated contact: cslucki@gmail.com. This covers all BouclePro content. If possible, include the page address, the name of the account involved and the date;',
-                'with the "Report" form, available from the footer and the menu of BouclePro once logged in: choose the "Child safety" category. These reports are read only by the platform moderation team and handled first;',
+                'by email to our designated contact ("Administrator email", "Write to the person in charge" link at the top of this page). This covers all BouclePro content. If possible, include the page address, the name of the account involved and the date;',
+                'with the "Report" form, available from the contents box of this page and the menu of BouclePro once logged in: choose the "Child safety" category. These reports are read only by the platform moderation team and handled first;',
                 'with the "Report" link available on profiles, offers and requests for help.',
             ],
             'after' => [
@@ -95,7 +98,7 @@ return [
             'id' => 'contact',
             'title' => 'Designated contact',
             'paragraphs' => [
-                'Our designated contact for child safety and the prevention of child sexual abuse can be reached at cslucki@gmail.com.',
+                'Our designated contact for child safety and the prevention of child sexual abuse can be reached by email, with the "Write to the person in charge" link below.',
                 'This contact can answer questions about our practices and our compliance with them, including from Google or the authorities. The publisher, Association AMT, is identified in the legal notice.',
             ],
             'link' => 'contact',

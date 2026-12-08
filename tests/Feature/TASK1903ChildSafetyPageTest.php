@@ -153,7 +153,10 @@ class TASK1903ChildSafetyPageTest extends TestCase
             ->assertSee($interdiction)
             ->assertSee($langue === 'fr' ? '18 ans' : 'aged 18')
             ->assertSee('PHAROS')
-            ->assertSee('href="mailto:cslucki@gmail.com"', false)
+            // TASK-1939 (demande Cyril, 08/12) — le contact reste joignable, par un lien OFFUSQUE :
+            // l'adresse est rangee a l'envers et le `mailto:` compose au clic, jamais en clair.
+            ->assertSee('data-courriel="'.strrev('cslucki'.'@'.'gmail.com').'"', false)
+            ->assertDontSee('cslucki'.'@'.'gmail.com')
             ->assertSee('id="signaler"', false);
     }
 

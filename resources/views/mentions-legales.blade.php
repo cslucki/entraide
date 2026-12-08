@@ -59,7 +59,8 @@
     $links = [
         'legal' => ['url' => $urls['mentions'], 'label' => __('privacy.legal_link')],
         'deletion' => ['url' => $urls['suppression-compte'], 'label' => __('privacy.deletion_link')],
-        'contact' => ['url' => 'mailto:'.__('child_safety.contact_email'), 'label' => __('child_safety.contact_link')],
+        // TASK-1939 — lien email offusque (`email` au lieu de `url`), jamais l'adresse en clair.
+        'contact' => ['email' => __('child_safety.contact_email'), 'label' => __('child_safety.contact_link')],
     ];
 
     // Une page = une rubrique : la page ciblee, ou les mentions legales.
@@ -115,10 +116,10 @@
                         <div class="mt-6 rounded-3xl bg-[color-mix(in_srgb,var(--bp-primary)_8%,transparent)] p-5 ring-1 ring-[var(--bp-border)]" data-child-safety-contact>
                             <p class="text-lg font-semibold text-[var(--bp-heading)]">{{ __('child_safety.report_title') }}</p>
                             <p class="mt-1 text-sm">{{ __('child_safety.report_text') }}</p>
-                            <a href="mailto:{{ __('child_safety.contact_email') }}"
-                               class="mt-2 inline-flex break-all text-base font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
-                                {{ __('child_safety.contact_email') }}
-                            </a>
+                            {{-- TASK-1939 (demande Cyril, 08/12) — « Email administrateur », lien offusque. --}}
+                            <p class="mt-2 text-xs uppercase tracking-wide">{{ __('child_safety.contact_label') }}</p>
+                            <x-lien-email :adresse="__('child_safety.contact_email')" :libelle="__('child_safety.contact_link')"
+                                          class="mt-1 inline-flex text-base font-semibold text-indigo-600 hover:underline dark:text-indigo-400" data-child-safety-email />
                         </div>
                     @endif
 
