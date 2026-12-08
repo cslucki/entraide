@@ -32,7 +32,7 @@
                         class="mt-1 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100">
                     <option value="">{{ __('bugs.category_placeholder') }}</option>
                     @foreach (\App\Models\BugReport::CATEGORIES as $category)
-                        <option value="{{ $category }}" @selected(old('category') === $category)>{{ __('bugs.categories.'.$category) }}</option>
+                        <option value="{{ $category }}" @selected(old('category', $categorie ?? null) === $category)>{{ __('bugs.categories.'.$category) }}</option>
                     @endforeach
                 </select>
                 @error('category')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror

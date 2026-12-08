@@ -20,9 +20,13 @@ class BugReport extends Model
 
     public const CHILD_SAFETY = 'child_safety';
 
+    /** TASK-1939 (demande Cyril, 08/12) — un probleme avec l'application Android (Google Play). */
+    public const GOOGLE_PLAY_APP = 'google_play_app';
+
     /** Ordre d'affichage du formulaire. */
     public const CATEGORIES = [
         'technical_bug',
+        self::GOOGLE_PLAY_APP,
         'inappropriate_behavior',
         'harassment_threats',
         'inappropriate_content',
