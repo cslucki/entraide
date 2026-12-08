@@ -19,6 +19,7 @@ return [
     'screenshots' => 'Captures d’écran',
     'screenshot_alt' => 'Capture d’écran :num de l’application BouclePro',
     'feature_alt' => 'BouclePro — Ne plus avancer seul',
+    'hero_title' => "Ne plus\navancer seul",
     'help_title' => 'Besoin d’aide ?',
     'forgot_password' => 'Mot de passe oublié',
     'report' => 'Signaler un problème avec l’application',
