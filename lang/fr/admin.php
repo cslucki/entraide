@@ -50,6 +50,9 @@ return [
     'login_as_self' => 'C’est votre compte',
     'login_as_banned' => 'Compte banni',
     'login_as_admin' => 'Compte administrateur',
+    'login_as_other_organization' => 'Membre d’une autre organisation',
+    'login_as_closed' => 'Compte fermé par son propriétaire',
+    'login_as_nested' => 'Déjà connecté sous un autre compte',
     'join_requests_card_empty' => 'Aucune demande en attente.',
     'join_requests_card_wants_to_join' => 'souhaite rejoindre',
     'join_requests_card_accept' => 'Accepter',
@@ -2266,6 +2269,10 @@ return [
     'contents_filtered_on_user' => 'Contenus de :name.',
     'contents_filtered_clear' => 'Voir tous les contenus',
     // TASK-1936 etape 3 — bandeau d'une liste bornee a une personne, et son role dans la liste.
+    // TASK-1938 C1 — suivi d'un envoi par lots (newsletter, relance).
+    'send_progress_session' => 'Ta session a changé (« Se connecter sous » ?) — l\'envoi continue en arrière-plan. Reviens sur ton compte administrateur : le suivi reprendra tout seul.',
+    'send_progress_retry' => 'Connexion perdue — nouvelle tentative…',
+    'send_progress_reload' => 'Recharge la page pour finir la mise en file.',
     // TASK-1937 — Email&Messages > En-tête email.
     'email_headers_nav' => 'En-tête email',
     'email_headers_title' => 'En-têtes des emails',

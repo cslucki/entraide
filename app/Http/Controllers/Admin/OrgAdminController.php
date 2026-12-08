@@ -85,6 +85,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -113,6 +114,7 @@ class OrgAdminController extends Controller
             'relaisEnAttente' => app(HelpRequestRelayService::class)->enAttente((string) $organization->id, null, 5),
             'relaisEnAttenteTotal' => app(HelpRequestRelayService::class)->nombreEnAttente((string) $organization->id),
             'metrics' => $metrics->for($organization),
+            'envoiNonTermine' => $metrics->plusAncienEnvoiNonTermine($organization),
         ]);
     }
 
@@ -979,6 +981,10 @@ class OrgAdminController extends Controller
             match ($request->status) {
                 'banned' => $query->whereNotNull('banned_at'),
                 'active' => $query->whereNull('banned_at'),
+                // TASK-1938 C7 (demande Cyril, 07/12) — « a reactiver » : non bloque, aucune
+                // connexion depuis 30 jours (jamais connecte compris). Meme regle que le
+                // compteur du tableau de bord (`OrganizationDashboardMetrics::membresAReactiver`).
+                'inactive' => OrganizationDashboardMetrics::membresAReactiver($query, now()),
                 default => null,
             };
         }
@@ -1017,6 +1023,51 @@ class OrgAdminController extends Controller
      * prerogative de tenant. Le refus renvoie vers le SuperAdmin, seul a
      * disposer de `reopenUser()`.
      */
+    /**
+     * TASK-1938 C8 (demande Cyril, 07/12) — « Se connecter sous » pour l'admin d'Organization,
+     * « simplement de son organisation ». Une seule regle, lue par le bouton de la liste des
+     * membres ET par `loginAsUser()` : la raison du refus, ou null si c'est permis.
+     * Memes refus que le SuperAdmin (soi, banni, administrateur plateforme), plus : un compte
+     * d'une autre Organization, l'administrateur de cette Organization, un compte ferme par son
+     * proprietaire, et une session deja « connectee sous » (le retour perdrait le compte d'origine).
+     */
+    public static function refusConnexionSous(Organization $organization, User $cible, User $acteur): ?string
+    {
+        return match (true) {
+            $cible->organization_id !== $organization->id => __('admin.login_as_other_organization'),
+            $cible->id === $acteur->id => __('admin.login_as_self'),
+            (bool) $cible->banned_at => __('admin.login_as_banned'),
+            (bool) $cible->is_admin, $cible->id === $organization->admin_id => __('admin.login_as_admin'),
+            $cible->estFermeVolontairement() => __('admin.login_as_closed'),
+            session()->has('admin_original_id') => __('admin.login_as_nested'),
+            default => null,
+        };
+    }
+
+    public function loginAsUser(Organization $organization, User $user): RedirectResponse
+    {
+        abort_if($user->organization_id !== $organization->id, 404);
+
+        if ($refus = self::refusConnexionSous($organization, $user, auth()->user())) {
+            return back()->with('error', $refus);
+        }
+
+        Log::info('org_admin.login_as', [
+            'organization_id' => $organization->id,
+            'admin_id' => auth()->id(),
+            'user_id' => $user->id,
+        ]);
+
+        // Meme cle que le SuperAdmin : le bandeau « Connecte sous » et son bouton de retour
+        // s'affichent partout ; le retour ramene a la liste des membres de CETTE Organization.
+        session()->put('admin_original_id', auth()->id());
+        auth()->login($user);
+        session()->regenerate();
+        session()->put('admin_original_return', route('organization.admin.users', $organization, false));
+
+        return redirect('/');
+    }
+
     public function toggleUserBan(Organization $organization, User $user): RedirectResponse
     {
         abort_if($user->organization_id !== $organization->id, 404);
@@ -2962,6 +3013,30 @@ class OrgAdminController extends Controller
             });
         }
 
+        // TASK-1938 C3 (demande Cyril, 07/12) — « Par personne », comme le superadmin (C2) : la
+        // suite de la carte « Qui se connecte le plus (30 jours) » du tableau de bord de
+        // l'organisation. Fenetre de 7, 30 (defaut) ou 90 jours ; meme recherche que la liste.
+        $parPersonne = $request->input('vue') === 'personnes';
+        $jours = in_array((int) $request->input('jours'), [7, 30, 90], true) ? (int) $request->input('jours') : 30;
+
+        if ($parPersonne) {
+            $personnes = $query->setEagerLoads([])
+                ->where('login_logs.created_at', '>=', now()->subDays($jours))
+                ->selectRaw('login_logs.user_id, COUNT(*) as logins, MAX(login_logs.created_at) as derniere')
+                ->groupBy('login_logs.user_id')
+                ->orderByDesc('logins')
+                ->orderByDesc('derniere')
+                ->paginate(25)->withQueryString();
+
+            return view('admin.org.login-history.index', [
+                'organization' => $organization,
+                'parPersonne' => true,
+                'jours' => $jours,
+                'personnes' => $personnes,
+                'membres' => User::whereIn('id', $personnes->pluck('user_id'))->get()->keyBy('id'),
+            ]);
+        }
+
         $direction = $request->direction === 'asc' ? 'asc' : 'desc';
 
         match ($request->sort) {
@@ -2978,6 +3053,8 @@ class OrgAdminController extends Controller
         return view('admin.org.login-history.index', [
             'organization' => $organization,
             'loginLogs' => $loginLogs,
+            'parPersonne' => false,
+            'jours' => $jours,
         ]);
     }
 

@@ -98,6 +98,8 @@ class TASK1489OrgRouteGuestBoundaryTest extends TestCase
         'organization.suppression-de-compte' => 'Suppression de compte, contenu global servi dans le contexte de l\'Organization.',
         // TASK-1903 — normes Securite des enfants (Google Play), meme montage.
         'organization.securite-enfants' => 'Normes Securite des enfants, contenu global servi dans le contexte de l\'Organization.',
+        // TASK-1939 (demande Cyril, 08/12) — presentation de l'application Google Play, meme montage.
+        'organization.app' => 'Presentation de l\'application Google Play, contenu global servi dans le contexte de l\'Organization.',
 
         // ─── TASK-1692 / MICRO-11.2B — DIX-HUIT ENTREES RETIREES ────────────
         //
@@ -389,6 +391,8 @@ class TASK1489OrgRouteGuestBoundaryTest extends TestCase
             'organization.suppression-de-compte',
             // TASK-1903 — meme exception `withoutMiddleware()`.
             'organization.securite-enfants',
+            // TASK-1939 — meme exception `withoutMiddleware()`.
+            'organization.app',
             'organization.flowchart',
             'organization.mycelium',
             'organization.open-source',

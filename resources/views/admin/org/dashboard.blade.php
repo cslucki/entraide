@@ -10,6 +10,8 @@
         $m = $metrics;
         $tiles = [
             ['key' => 'users',        'value' => $m['counts']['users'],    'label' => __('dashboard.org_admin_stat_users'),    'url' => $r('users'),    'tone' => 'text-indigo-600 dark:text-indigo-400'],
+            // TASK-1938 C7 — membres sans connexion depuis 30 jours, vers la liste filtree.
+            ['key' => 'inactive_members', 'value' => $m['counts']['inactive_members'], 'label' => __('dashboard.org_admin_stat_inactive_members'), 'url' => $r('users', ['status' => 'inactive']), 'tone' => 'text-amber-600 dark:text-amber-400'],
             ['key' => 'loops',        'value' => $m['counts']['loops'],    'label' => __('dashboard.org_admin_stat_loops'),    'url' => $r('loops'),    'tone' => 'text-blue-600 dark:text-blue-400'],
             ['key' => 'services',     'value' => $m['counts']['services'], 'label' => __('dashboard.org_admin_stat_services'), 'url' => $r('services'), 'tone' => 'text-green-600 dark:text-green-400'],
             ['key' => 'requests',     'value' => $m['counts']['requests'], 'label' => __('dashboard.org_admin_stat_requests'), 'url' => $r('requests'), 'tone' => 'text-orange-500 dark:text-orange-400'],
@@ -31,6 +33,16 @@
             'pending_invitations' => ['label' => __('dashboard.org_admin_attention_pending_invitations'), 'url' => $r('invitations')],
             'pending_reports'     => ['label' => __('dashboard.org_admin_attention_pending_reports'),     'url' => $r('reports')],
             'upcoming_sessions'   => ['label' => __('dashboard.org_admin_attention_upcoming_sessions'),   'url' => $r('workshops')],
+            // TASK-1938 C5 — echecs d'envoi et envois groupes restes « en cours ».
+            // TASK-1938 C6 — relances CRM du jour ou en retard.
+            'crm_due'             => ['label' => __('dashboard.org_admin_attention_crm_due'),             'url' => $r('crm.today')],
+            'failed_emails'       => ['label' => __('dashboard.org_admin_attention_failed_emails'),       'url' => $r('email-logs', ['status' => 'failed'])],
+            'unfinished_sends'    => ['label' => __('dashboard.org_admin_attention_unfinished_sends'),    'url' => match ($envoiNonTermine?->content_source) {
+                \App\Models\BulkEmailSend::CONTENT_SOURCE_NEWSLETTER => $r('newsletter.show', ['send' => $envoiNonTermine->id]),
+                \App\Models\BulkEmailSend::CONTENT_SOURCE_RELANCE => $r('relances.show', ['send' => $envoiNonTermine->id]),
+                null => $r('email-bulksending'),
+                default => $r('email-bulksending.show', ['bulkEmailSend' => $envoiNonTermine->id]),
+            }],
         ];
     @endphp
 
@@ -92,7 +104,8 @@
         <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden" data-dashboard-top-logins>
             <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
                 <h2 class="font-semibold text-gray-900 dark:text-gray-100">{{ __('dashboard.org_admin_top_logins') }}</h2>
-                <a href="{{ $r('stats.login-history') }}" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('dashboard.org_admin_see_all') }}</a>
+                {{-- TASK-1938 C3 — « Voir tout » mene au meme classement, pas a la liste brute. --}}
+                <a href="{{ $r('stats.login-history', ['vue' => 'personnes', 'jours' => 30]) }}" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline" data-dashboard-top-logins-all>{{ __('dashboard.org_admin_see_all') }}</a>
             </div>
             <div class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($m['top_logins'] as $row)

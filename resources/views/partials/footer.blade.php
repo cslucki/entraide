@@ -1,9 +1,6 @@
 @php
     $organizationRouteParam = request()->route('organization');
     $usesOrganizationRoutes = request()->routeIs('organization.*') && $organizationRouteParam;
-    $bugReportIndexRoute = $usesOrganizationRoutes
-        ? route('organization.bug-reports.index', ['organization' => $organizationRouteParam])
-        : route('bug-reports.index');
     // TASK-1608 — la cible du logigramme, resolue une fois.
     //
     // `$usesOrganizationRoutes` est deja le predicat « l'URL exprime une
@@ -140,32 +137,23 @@
                     </svg>
                     <span>{{ __('footer.opensource') }}</span>
                 </a>
-                {{-- TASK-1692, correctif post-CI — « Un bug ? » sort de la garde
-                     de navigation interne. Signaler un defaut doit rester
-                     possible depuis TOUTE page qui porte ce pied, y compris la
-                     connexion et l'inscription, ou se trouve justement
-                     quelqu'un qui n'arrive pas a entrer. Le lien reste borne a
-                     l'Organization de l'URL ; la PAGE, elle, garde sa garde de
-                     route. Meme principe que « Kit demo ». --}}
-                {{-- TASK-1605 — arbitrage MASTER : PAS de popup Alpine.
-                     « Un bug ? » mene a la vraie page de signalement, deja
-                     bornee a l'Organization (`organization.bug-reports.index`,
-                     `GET /org/{organization}/report` depuis TASK-1904). Le backend existait deja :
-                     rien n'a ete reinvente, seul le popup disparait.
-
-                     Ce qui etait ici : un `<button>` basculant
-                     `x-data="{ bugOpen: false }"`, avec le formulaire embarque
-                     pour les membres et un message pour les invites. Le
-                     formulaire et le message vivent desormais sur la page, ou
-                     ils ont la place de s'expliquer. --}}
-                <a href="{{ $bugReportIndexRoute }}"
-                   class="px-2 hover:text-gray-700 dark:hover:text-gray-200 hover:underline transition-colors"
-                   data-footer-bug-report>
-                    {{-- TASK-1904 — « Signalement » : point d'entree unique
-                         et confidentiel (bugs, comportements, contenus,
-                         securite des enfants), `/org/{slug}/report`. --}}
-                    {{ __('footer.bug_title') }}
-                </a>
+                {{-- TASK-1939 (demande Cyril, 08/12) — « Signalement » cede sa place a un petit badge
+                     « Google Play » vers la presentation de l'application (`/org/{slug}/app`), clair ou
+                     sombre selon le mode. La page Signalement reste : elle est mise en avant dans le
+                     sommaire des pages d'information (mentions legales, confidentialite, suppression de
+                     compte, securite des enfants). Hors URL d'Organization : celle par defaut. --}}
+                @php
+                    // Le declencheur est l'URL (doctrine T1605) ; hors `/org/{slug}`, SEULE l'Organization
+                    // declaree par defaut (`is_default`). Ni l'Organization « courante » ni la premiere
+                    // active : sur une page globale (invitation…), elles pouvaient nommer l'Organization
+                    // d'un AUTRE compte (TASK1732, non-divulgation). Sans defaut declare : pas de badge.
+                    $_slugApp = $organizationRouteParam instanceof \App\Models\Organization ? $organizationRouteParam->slug : $organizationRouteParam;
+                    $_slugApp = $_slugApp ?: \App\Models\Organization::query()->where('is_default', true)->where('is_active', true)
+                        ->orderBy('created_at')->orderBy('id')->value('slug');
+                @endphp
+                @if ($_slugApp)
+                    <x-google-play-badge :href="route('organization.app', ['organization' => $_slugApp])" size="sm" class="mx-2" data-footer-google-play />
+                @endif
             </div>
 
             <span class="text-[11px] opacity-60">{{ config('app.version') }}</span>

@@ -148,9 +148,6 @@
                         $loopsItems = [
                             ['route' => 'organization.admin.loops', 'label' => __('navigation.org_admin_loops'), 'icon' => 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4'],
                         ];
-                        $communityItems = [
-                            ['route' => 'organization.admin.users', 'label' => __('navigation.org_admin_users'), 'icon' => 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z'],
-                        ];
                         // TASK-1416 (CRM-4) : « Relations », le Mini-CRM de l'Organization.
                         $relationsItems = [
                             // TASK-1424 (CRM-14) : « Aujourd'hui », l'entree par defaut.
@@ -237,6 +234,18 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                         </svg>
                         {{ __('navigation.dashboard') }}
+                    </a>
+
+                    {{-- TASK-1938 C9 (demande Cyril, 07/12) — « Utilisateurs » tout en haut, comme sur le
+                         rail SuperAdmin ; la section « Communaute », qui ne portait que cette entree, disparait. --}}
+                    @php $active = $isActive('organization.admin.users'); @endphp
+                    <a href="{{ route('organization.admin.users', ['organization' => $organization->slug]) }}" data-org-admin-users-link
+                       class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition mb-2
+                               {{ $active ? 'bp-sb-active' : 'bp-sb-link' }}">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"/>
+                        </svg>
+                        {{ __('navigation.org_admin_users') }}
                     </a>
 
                     <!-- Boucles (TASK-1913 C5) -->
@@ -379,40 +388,6 @@
                         </div>
                     </div>
 
-                    <!-- Community -->
-                    @php $communityGroupActive = $isGroupActive($communityItems); @endphp
-                    <div x-data="{ open: {{ $communityGroupActive ? 'true' : "localStorage.getItem('org_admin_sidebar_community_open') !== 'false'" }} }">
-                        <button @click.stop="open = !open; localStorage.setItem('org_admin_sidebar_community_open', open)"
-                                class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm transition text-left
-                                       {{ $communityGroupActive ? 'bp-sb-group-active' : 'bp-sb-group' }}">
-                            <svg class="w-3 h-3 transition-transform duration-200 flex-shrink-0"
-                                 :class="{'rotate-180': !open}"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                            <span class="text-xs font-semibold uppercase tracking-wider">{{ __('navigation.org_admin_section_community') }}</span>
-                        </button>
-                        <div x-show="open" x-cloak
-                             x-transition:enter="transition ease-out duration-200"
-                             x-transition:enter-start="opacity-0 scale-y-95"
-                             x-transition:enter-end="opacity-100 scale-y-100"
-                             x-transition:leave="transition ease-in duration-150"
-                             x-transition:leave-start="opacity-100 scale-y-100"
-                             x-transition:leave-end="opacity-0 scale-y-95"
-                             class="origin-top">
-                            @foreach($communityItems as $item)
-                            @php $itemActive = $isActive($item['route']); @endphp
-                            <a href="{{ route($item['route'], ['organization' => $organization->slug]) }}"
-                               class="flex items-center gap-3 px-3 py-2 pl-7 rounded-lg text-sm transition
-                                       {{ $itemActive ? 'bp-sb-active' : 'bp-sb-link' }}">
-                                <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}"/>
-                                </svg>
-                                {{ $item['label'] }}
-                            </a>
-                            @endforeach
-                        </div>
-                    </div>
 
                     <!-- Email (TASK-1924) -->
                     @php $emailGroupActive = $isGroupActive($emailItems); @endphp

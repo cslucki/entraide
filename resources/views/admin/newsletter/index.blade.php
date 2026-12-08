@@ -7,6 +7,8 @@
         $champ = 'w-full rounded-lg border-gray-300 text-sm dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100';
         $carte = 'rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800';
         $ancienneSelection = old('organization_ids', []);
+        // TASK-1939 point 3 — google_play_info n'a pas de sections d'entraide (ni compteurs ni arrivants).
+        $entraide = \App\Services\BulkEmailSendService::estNewsletterEntraide($modele);
         // TASK-1923 C9 (demande Cyril, 01/12) — une ligne sous chaque nombre :
         // la clé de la section, lue dans le modèle (titre modifié compris).
         $cle = fn (string $type) => new \Illuminate\Support\HtmlString(isset($cles[$type])
@@ -22,13 +24,16 @@
             signature: @js((string) old('signature', '')),
             signatureLigne2: @js((string) old('signature_tagline', '')),
             enTete: @js((bool) old('include_header', false)),
-            demandes: @js((int) old('demand_count', 3)),
-            propositions: @js((int) old('offer_count', 3)),
-            billets: @js((int) old('blog_count', 3)),
-            evenements: @js((int) old('event_count', 3)),
-            arrivants: @js((int) old('newcomer_count', 6)),
+            demandes: @js($entraide ? (int) old('demand_count', 3) : 0),
+            propositions: @js($entraide ? (int) old('offer_count', 3) : 0),
+            billets: @js($entraide ? (int) old('blog_count', 3) : 0),
+            evenements: @js($entraide ? (int) old('event_count', 3) : 0),
+            arrivants: @js($entraide ? (int) old('newcomer_count', 6) : 0),
             periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             nomsComplets: @js((bool) old('newcomer_full_names', false)),
+            modele: @js($modele),
+            urlTelechargement: @js((string) old('app_download_url', \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT)),
+            appareils: @js(array_values((array) old('devices', [\App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID]))),
             locale: 'fr',
             onglet: 'apercu',
             rendu: null, chargement: false, erreur: null, minuteur: null,
@@ -40,24 +45,56 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, devices: this.appareils, app_download_url: this.urlTelechargement, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('appareils', () => planifier()); $watch('urlTelechargement', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
 
+            {{-- TASK-1939 point 2 (demande Cyril, 08/12) — le modele de newsletter, en haut a gauche ;
+                 le choisir recharge la page sur ce modele (`?modele=`), defaut weekly_help_digest. --}}
+            <label class="{{ $carte }} block text-sm">
+                <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Modèle de newsletter</span>
+                <select class="{{ $champ }}" aria-label="Modèle de newsletter" data-admin-newsletter-model
+                        x-on:change="window.location = @js(route('admin.newsletter')) + '?modele=' + encodeURIComponent($event.target.value)">
+                    @foreach($modeles as $_slug => $_libelle)
+                        <option value="{{ $_slug }}" @selected($modele === $_slug)>{{ $_libelle }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <input type="hidden" name="system_template_slug" value="{{ $modele }}">
+
             <div class="{{ $carte }} space-y-4">
+                {{-- TASK-1939 point 3 — google_play_info n'a pas de sections d'entraide ; son public
+                     (appareils) se choisit dans la carte « Destinataires ». --}}
+                @unless($entraide)
+                    <input type="hidden" name="demand_count" value="0">
+                    <input type="hidden" name="offer_count" value="0">
+                @endunless
+
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">Titre (objet de l'email)</span>
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
                     <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
                 </label>
+
+                {{-- TASK-1939 (demande Cyril, 08/12) — le lien du bouton « Installer l'application bêta »,
+                     propre a cet envoi ; vide : le lien Google Play par defaut. --}}
+                @unless($entraide)
+                    <label class="block text-sm">
+                        <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">URL téléchargement</span>
+                        <input type="url" name="app_download_url" x-model="urlTelechargement" maxlength="500" class="{{ $champ }}"
+                               placeholder="{{ \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT }}" data-admin-newsletter-download-url>
+                        <span class="mt-1 block text-xs text-gray-500">Lien du bouton « Installer l’application bêta ». Vide : {{ \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT }}. Clé : <code>@{{ app_download_url }}</code></span>
+                        @error('app_download_url')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                @endunless
 
                 {{-- TASK-1937 (demande Cyril, 07/12) — signature propre a CET envoi, sur deux lignes.
                      Vides : le responsable et la tagline de chaque organisation. --}}
@@ -81,6 +118,7 @@
                     </span>
                 </label>
 
+                @if($entraide)
                 {{-- TASK-1891 (demande Cyril, 23/11) : les prochains evenements de
                      l'agenda, EN TETE de la newsletter. --}}
                 <label class="block text-sm">
@@ -135,6 +173,7 @@
                     <input type="number" name="blog_count" x-model.number="billets" min="0" max="10" class="{{ $champ }}" data-admin-newsletter-blog-count>
                     {{ $cle('billets_blog') }}
                 </label>
+                @endif
             </div>
 
             <fieldset class="{{ $carte }} space-y-3">
@@ -155,10 +194,30 @@
                         </label>
                     @endforeach
                 </div>
+                @unless($entraide)
+                    {{-- Demande Cyril (08/12) : plusieurs appareils cochables, pour elargir le public,
+                         dans la carte « Destinataires ». --}}
+                    <fieldset class="border-t border-gray-100 pt-3 text-sm dark:border-gray-700" data-admin-newsletter-devices>
+                        <legend class="mb-1 font-medium text-gray-700 dark:text-gray-200">Utilisateurs qui se connectent via</legend>
+                        <div class="flex flex-wrap gap-x-4 gap-y-1">
+                            @foreach(\App\Models\BulkEmailSend::APPAREILS as $_appareil)
+                                <label class="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                                    <input type="checkbox" name="devices[]" value="{{ $_appareil }}" x-model="appareils" class="rounded text-indigo-600" data-admin-newsletter-device="{{ $_appareil }}">
+                                    {{ __('admin.device_stat_'.$_appareil) }}
+                                </label>
+                            @endforeach
+                        </div>
+                        <span class="mt-1 block text-xs text-gray-500">Au moins une connexion depuis l'un des appareils cochés (<a href="{{ route('admin.stats.login-history') }}" class="underline">historique des connexions</a>). Rien de coché : tous les membres.</span>
+                    </fieldset>
+                @endunless
                 <p class="text-sm text-gray-700 dark:text-gray-200" data-admin-newsletter-recipients>
                     <template x-if="rendu"><span><strong x-text="rendu.recipients"></strong> membre(s) abonné(s) recevront la newsletter.</span></template>
                 </p>
+                @unless($entraide)
+                <p class="text-xs text-gray-500" data-admin-newsletter-recipients-rule>Les membres désinscrits de la newsletter, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation ne reçoivent rien.</p>
+                @else
                 <p class="text-xs text-gray-500">Les membres désinscrits, bloqués, ceux dont l'email n'est pas vérifié ou dont le compte attend une validation, et ceux d'une organisation sans rien à montrer (ni événement, ni nouvel arrivant, ni demande, ni proposition, ni billet demandé) ne reçoivent rien. Le seul nouvel arrivant d'une organisation sans autre nouvelle ne reçoit rien non plus : il ne se verrait pas dans sa liste.</p>
+                @endunless
 
                 {{-- TASK-1937 (demande Cyril, 07/12) — test a une ou quelques adresses : la newsletter de
                      l'apercu, objet « [TEST] … », envoyee tout de suite ; pas enregistree comme envoi. --}}
@@ -184,7 +243,11 @@
                         Une newsletter est déjà partie le {{ $dernier->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }}
                         vers {{ $dernier->organizations->isEmpty() ? 'toutes les organisations' : $dernier->organizations->pluck('name')->join(', ') }}
                         @if($dernier->subject) — « {{ $dernier->objetLisible() }} » @endif
+                        @if($entraide)
                         — {{ (int) $dernier->event_count }} événement(s), {{ $dernier->arrivantsLisibles() }}, {{ $dernier->demand_count }} demande(s), {{ $dernier->offer_count }} proposition(s), {{ (int) $dernier->blog_count }} billet(s) ;
+                        @else
+                        — {{ $dernier->publicLisible() }} ;
+                        @endif
                         {{ $dernier->sent_count }} envoyé(s) sur {{ $dernier->total_recipients }}@if($dernier->failed_count), {{ $dernier->failed_count }} échec(s)@endif.
                         <a href="{{ route('admin.newsletter.show', $dernier) }}" class="font-semibold underline" data-admin-newsletter-repeat-link>Voir cet envoi</a>
                         <span class="mt-1 block">Je confirme vouloir en envoyer une autre.</span>
@@ -261,7 +324,12 @@
                             {{ $envoi->created_at->timezone('Europe/Paris')->format('d/m/Y H:i') }}
                             — {{ $envoi->organizations->isEmpty() ? 'Toutes les organisations' : $envoi->organizations->pluck('name')->join(', ') }}
                         </a>
+                        {{-- TASK-1939 — le modele de chaque envoi. --}}
+                        @if(\App\Services\BulkEmailSendService::estNewsletterEntraide($envoi->system_template_slug))
                         <span class="text-gray-500">{{ ucfirst($envoi->arrivantsLisibles()) }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        @else
+                        <span class="text-gray-500" data-admin-newsletter-history-model="{{ $envoi->system_template_slug }}">{{ $modeles[$envoi->system_template_slug] ?? $envoi->system_template_slug }}{{ ' — '.$envoi->publicLisible() }} — {{ $envoi->sent_count }} / {{ $envoi->total_recipients }} envoyés</span>
+                        @endif
                     </li>
                 @endforeach
             </ul>

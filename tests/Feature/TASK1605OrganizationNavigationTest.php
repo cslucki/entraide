@@ -308,10 +308,13 @@ class TASK1605OrganizationNavigationTest extends TestCase
         $this->assertStringNotContainsString('bugOpen', $html,
             'le pied de page ouvre encore un popup Alpine au lieu de mener a la page');
 
+        // TASK-1939 (demande Cyril, 08/12) — le pied mene desormais a la presentation de
+        // l'application (badge Google Play), bornee a l'Organization ; le signalement est mis
+        // en avant dans le sommaire des pages d'information.
         $this->assertStringContainsString(
-            'href="'.route('organization.bug-reports.index', ['organization' => $this->otherOrg->slug]).'"',
+            'href="'.route('organization.app', ['organization' => $this->otherOrg->slug]).'"',
             $html,
-            'le pied de page ne mene pas a la page de signalement bornee'
+            'le pied de page ne mene pas a la page de l\'application bornee'
         );
     }
 
@@ -324,8 +327,9 @@ class TASK1605OrganizationNavigationTest extends TestCase
             ->getContent();
 
         $this->assertStringNotContainsString('bugOpen', $html);
+        // TASK-1939 — le pied porte le badge Google Play borne a l'Organization.
         $this->assertStringContainsString(
-            'href="'.route('organization.bug-reports.index', ['organization' => $this->otherOrg->slug]).'"',
+            'href="'.route('organization.app', ['organization' => $this->otherOrg->slug]).'"',
             $html
         );
     }

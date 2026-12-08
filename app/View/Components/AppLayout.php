@@ -37,6 +37,8 @@ class AppLayout extends Component
         public ?string $twitterCard = null,
         public ?string $canonicalUrl = null,
         public bool $showInternalNavigation = true,
+        // TASK-1939 — habillage « vitrine » de l'Organization pour un visiteur (pages publiques scopees).
+        public bool $publicShell = false,
     ) {}
 
     public function render(): View

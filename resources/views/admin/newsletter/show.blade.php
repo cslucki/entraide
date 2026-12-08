@@ -5,26 +5,8 @@
          y revenir la reprend la ou elle en etait. --}}
     <div class="max-w-3xl space-y-6" data-admin-newsletter-progress
          x-data="{
-            etat: @js($progression),
-            arret: false,
-            get traites() { return this.etat.sent + this.etat.failed + this.etat.ambiguous + this.etat.skipped; },
-            get pourcent() { return this.etat.total > 0 ? Math.round(this.traites / this.etat.total * 100) : 100; },
-            async appel(url, methode) {
-                const r = await fetch(url, { method: methode, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) } });
-                if (!r.ok) { this.arret = true; return; }
-                this.etat = await r.json();
-            },
-            async avancer() {
-                while (!this.arret && !this.etat.done) {
-                    if (this.etat.pending > 0) {
-                        await this.appel(@js(route('admin.newsletter.batch', $send)), 'POST');
-                    } else {
-                        await new Promise(r => setTimeout(r, 2000));
-                        await this.appel(@js(route('admin.newsletter.progress', $send)), 'GET');
-                    }
-                }
-            },
-         }"
+@include('admin.partials.suivi-envoi', ['progression' => $progression, 'batchUrl' => route('admin.newsletter.batch', $send), 'progressUrl' => route('admin.newsletter.progress', $send), 'textes' => ['done' => 'Terminé', 'running' => 'Envoi en cours…']])
+}"
          x-init="avancer()">
         <a href="{{ route('admin.newsletter') }}" class="text-sm text-indigo-600 hover:underline dark:text-indigo-400">&larr; Newsletter</a>
 
@@ -32,7 +14,12 @@
             <p class="text-sm text-gray-600 dark:text-gray-300">
                 {{ $send->created_at->timezone('Europe/Paris')->format('d/m/Y à H:i') }} —
                 {{ $send->organizations->isEmpty() ? 'Toutes les organisations' : $send->organizations->pluck('name')->join(', ') }}
+                @if(\App\Services\BulkEmailSendService::estNewsletterEntraide($send->system_template_slug))
                 — {{ (int) $send->event_count }} événement(s), {{ $send->arrivantsLisibles() }}, {{ $send->demand_count }} demande(s), {{ $send->offer_count }} proposition(s), {{ (int) $send->blog_count }} billet(s)
+                @else
+                {{-- TASK-1939 — google_play_info : le modele et son public. --}}
+                — <span data-admin-newsletter-show-model>{{ \App\Services\BulkEmailSendService::NEWSLETTER_MODELES[$send->system_template_slug] ?? $send->system_template_slug }}</span>, {{ $send->publicLisible() }}
+                @endif
                 @if($send->subject) — « {{ $send->objetLisible() }} » @endif
                 {{-- TASK-1937 etape 4 — ce que portait l'envoi : signature saisie, en-tete. --}}
                 @if($send->signature) — <span data-admin-newsletter-show-signature>signature « {{ $send->signature }} »</span> @endif
@@ -41,7 +28,7 @@
 
             <div class="mt-4 flex items-center justify-between text-sm">
                 <strong class="text-gray-900 dark:text-gray-100"><span x-text="traites"></span> / <span x-text="etat.total"></span></strong>
-                <span class="text-gray-500" x-text="etat.done ? 'Terminé' : (arret ? 'Interrompu — rechargez la page' : 'Envoi en cours…')" data-admin-newsletter-status></span>
+                <span class="text-gray-500" x-text="statut" data-admin-newsletter-status></span>
             </div>
             <div class="mt-2 h-2.5 w-full rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" :aria-valuenow="pourcent" aria-valuemin="0" aria-valuemax="100">
                 <div class="h-2.5 rounded-full bg-indigo-600 transition-all" :style="'width:' + pourcent + '%'"></div>

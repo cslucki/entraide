@@ -4,6 +4,20 @@
     // `??` preserve explicitement false sur la homepage publique.
     $showInternalNavigation = (bool) ($showInternalNavigation ?? true);
 
+    // TASK-1939 (demande Cyril, 08/12) — pages publiques scopees (`/app`, pages legales) :
+    // pour un VISITEUR, la page prend le fond de la vitrine de SON Organization (meme
+    // feuille que les portes de connexion, `bp-door-backgrounds.css`), un en-tete
+    // FR/EN + clair/sombre + Connexion et le pied de page des accueils. Un membre
+    // connecte garde la navigation de l'application (decision Cyril).
+    $_vitrineOrg = ($publicShell ?? false) && ! auth()->check() && request()->route('organization')
+        ? currentOrganization()
+        : null;
+    $_vitrine = $_vitrineOrg !== null;
+    $_porte = $_vitrine ? (string) ($_vitrineOrg->homepage_template ?: 'bouclepro_hero_v2') : null;
+    // Demande Cyril (08/12) : sur la vitrine ArtSciLab (launchpals), le degrade reste TOUJOURS
+    // et le bouton clair/sombre disparait : la page est en clair, quoi qu'ait choisi le visiteur.
+    $_vitrineSansSombre = $_porte === 'artscilab_hero';
+
     // TASK-1813 correctif 03 — le badge « notifications non lues » etait
     // calcule DEUX fois par page : une fois par le rail (`app-side-nav`), une
     // fois par la barre mobile (`mobile-topbar`), pour le meme compte.
@@ -204,13 +218,26 @@
             var orgThemeKey = @json(optional($currentOrganization ?? null)?->theme?->key) || window.bpDefaultTheme;
             document.documentElement.dataset.bpTheme = localStorage.bpTheme || orgThemeKey;
 
-            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && @json($globalColorMode ?? 'dark') === 'dark')) {
+            {{-- TASK-1939 — en vitrine, le CLAIR par defaut (le fond de l'Organization ne se voit
+                 qu'en clair) ; le sombre seulement si le visiteur l'a choisi. --}}
+            if (! @json($_vitrineSansSombre) && (localStorage.theme === 'dark' || (!('theme' in localStorage) && @json($_vitrine ? 'light' : ($globalColorMode ?? 'dark')) === 'dark'))) {
                 document.documentElement.classList.add('dark');
             } else {
                 document.documentElement.classList.remove('dark');
             }
         </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @if($_vitrine)
+            <link rel="stylesheet" href="{{ asset('css/bp-door-backgrounds.css') }}?v={{ filemtime(public_path('css/bp-door-backgrounds.css')) }}">
+            <style>
+                .dark body[data-bp-door]{background:var(--bp-page) none !important}
+                .dark body[data-bp-door]::before{display:none}
+                html:not(.dark) body[data-bp-door] [data-legal-page],
+                html:not(.dark) body[data-bp-door] [data-google-play-page]{background:rgba(255,255,255,.94);border-color:rgba(255,255,255,.7)}
+                .dark body[data-bp-door="artscilab_hero"] footer,.dark body[data-bp-door="artscilab_hero"] footer *,
+                .dark body[data-bp-door="artscilab_hero"] [data-guest-brand] > div > div{color:inherit !important;text-shadow:none}
+            </style>
+        @endif
 
         @php
             $org = app()->bound('current_organization') ? app('current_organization') : null;
@@ -259,7 +286,7 @@
             // retire.
             $_conversationOuverte = request()->routeIs('messages.show', 'organization.messages.show');
         @endphp
-    <body class="font-sans antialiased">
+    <body class="font-sans antialiased" @if($_vitrine) data-bp-door="{{ $_porte }}" @endif>
         {{-- TASK-1654 — le bandeau du mode persona, en UN seul endroit.
              Voir `components/persona-banner.blade.php` : il est aussi inclus par
              le layout org-admin, qu'un persona administrateur de SA sandbox
@@ -320,7 +347,7 @@
              assertion sur son seul nom ne distinguerait pas sa DEFINITION de
              son APPLICATION. Meme idiome que `data-bp-mobile-nav` (T1609). --}}
         <div data-bp-shell-bottom-nav="{{ $showInternalNavigation && ! $_conversationOuverte ? '1' : '0' }}"
-             class="min-h-screen flex flex-col bg-[var(--bp-page)] pt-0 pb-0 md:pb-0 mobile-safe-top {{ $showInternalNavigation ? 'md:pl-20' : '' }} {{ $showInternalNavigation && ! $_conversationOuverte ? 'mobile-safe-bottom-auth' : '' }}">
+             class="min-h-screen flex flex-col {{ $_vitrine ? '' : 'bg-[var(--bp-page)]' }} pt-0 pb-0 md:pb-0 mobile-safe-top {{ $showInternalNavigation ? 'md:pl-20' : '' }} {{ $showInternalNavigation && ! $_conversationOuverte ? 'mobile-safe-bottom-auth' : '' }}">
 
             <!-- Page Heading -->
             @isset($header)
@@ -331,14 +358,22 @@
                 </header>
             @endisset
 
+            @if($_vitrine)
+                <x-org-public-header :sans-sombre="$_vitrineSansSombre" />
+            @endif
+
             <!-- Page Content -->
-            <main class="flex-1 md:min-h-screen">
+            <main class="flex-1 {{ $_vitrine ? '' : 'md:min-h-screen' }}">
                 @hasSection('content')
                     @yield('content')
                 @else
                     {{ $slot ?? '' }}
                 @endif
             </main>
+
+            @if($_vitrine)
+                @include('partials.footer')
+            @endif
 
             
         </div>

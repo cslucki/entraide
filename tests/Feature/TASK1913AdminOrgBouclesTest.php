@@ -70,11 +70,12 @@ class TASK1913AdminOrgBouclesTest extends TestCase
         $html = $this->page();
 
         $section = strpos($html, 'org_admin_sidebar_loops_open');
-        $communaute = strpos($html, 'org_admin_sidebar_community_open');
+        // TASK-1938 C9 : la section « Communaute » n'existe plus ; la section suivante est « Echanges ».
+        $suivante = strpos($html, 'org_admin_sidebar_exchanges_open');
         $this->assertNotFalse($section);
         $lien = strpos($html, 'href="'.route('organization.admin.loops', ['organization' => $this->org->slug]).'"', $section);
         $this->assertNotFalse($lien);
-        $this->assertLessThan($communaute, $lien, 'La page Boucles vit dans la section « Boucles », plus dans « Communaute ».');
+        $this->assertLessThan($suivante, $lien, 'La page Boucles vit dans la section « Boucles ».');
     }
 
     public function test_la_page_montre_les_demandes_de_l_organisation_seulement(): void

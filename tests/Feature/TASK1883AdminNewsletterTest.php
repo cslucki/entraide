@@ -96,7 +96,9 @@ class TASK1883AdminNewsletterTest extends TestCase
         $this->assertSame(2, $send->offer_count);
         $this->assertSame(1, $send->blog_count);
 
-        $this->actingAs($this->superadmin)->get(route('admin.newsletter.show', $send))->assertOk()->assertSee('data-admin-newsletter-progress', false);
+        $this->actingAs($this->superadmin)->get(route('admin.newsletter.show', $send))->assertOk()->assertSee('data-admin-newsletter-progress', false)
+            // TASK-1938 C1 — suivi commun qui ne s'arrete plus sur une erreur (`suivi-envoi`).
+            ->assertSee('x-text="statut"', false)->assertSee('jetonPerime', false)->assertDontSee('Interrompu');
 
         $etat = $this->actingAs($this->superadmin)->postJson(route('admin.newsletter.batch', $send))->assertOk()->json();
         $this->assertSame(3, $etat['sent']);

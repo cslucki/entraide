@@ -474,7 +474,8 @@ $connexionDeRecette = ! app()->isProduction()
         <a href="{{ organizationScopedUrl('mentions-legales', 'organization.mentions-legales') }}" data-footer-legal-center>{{ __('legal.center_title') }}</a>
       </span>
       <span class="foot-pair">
-        <a href="{{ route('organization.bug-reports.index', $organization) }}" data-footer-bug>{{ __('footer.bug_title') }}</a>
+        {{-- TASK-1939 (demande Cyril, 08/12) — badge Google Play a la place de « Signalement » (mis en avant dans le Sommaire des pages d'information). --}}
+        <x-google-play-badge :href="route('organization.app', ['organization' => $organization->slug])" size="sm" data-footer-google-play />
         <span class="foot-sep" aria-hidden="true">·</span>
         {{-- TASK-1698 — l'icone GitHub n'exige RIEN (`open-source.github` n'a ni
              `auth` ni `EnsureOrganizationMember`). Elle etait pourtant enfermee

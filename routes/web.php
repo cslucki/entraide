@@ -1909,6 +1909,12 @@ Route::prefix('/org/{organization}')
             ->withoutMiddleware(['auth', 'organization.member'])
             ->name('securite-enfants');
 
+        // TASK-1939 (demande Cyril, 08/12) — presentation de l'application Android (Google Play),
+        // publique comme les pages legales : lien de la newsletter google_play_info et du pied de page.
+        Route::view('/app', 'app-google-play')
+            ->withoutMiddleware(['auth', 'organization.member'])
+            ->name('app');
+
         // TASK-1613 — l'explorateur Open Source servi DANS le contexte de
         // l'Organization, exactement comme les mentions legales ci-dessus :
         // MEME controleur, MEME vue, MEME instantane. Rien n'est duplique.
@@ -2573,6 +2579,8 @@ Route::prefix('/org/{organization}')
                 Route::post('/email-bulksending/{bulkEmailSend}/batch', [OrgEmailBulkSendingController::class, 'sendBatch'])->name('email-bulksending.batch');
                 Route::get('/users', [OrgAdminController::class, 'users'])->name('users');
                 Route::patch('/users/{user}/toggle-ban', [OrgAdminController::class, 'toggleUserBan'])->name('users.toggle-ban');
+                // TASK-1938 C8 — « Se connecter sous » un membre de CETTE Organization.
+                Route::post('/users/{user}/login-as', [OrgAdminController::class, 'loginAsUser'])->middleware('throttle:20,1')->name('users.login-as');
                 Route::get('/users/{user}/delete-preview', [OrgAdminController::class, 'deletePreview'])->name('users.delete-preview');
                 Route::post('/users/{user}/delete', [OrgAdminController::class, 'deleteUser'])->name('users.delete');
 

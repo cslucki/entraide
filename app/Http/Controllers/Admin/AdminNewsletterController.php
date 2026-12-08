@@ -31,11 +31,17 @@ class AdminNewsletterController extends Controller
 
     public function __construct(private readonly BulkEmailSendService $envois) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $gabarit = app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'fr');
+        // TASK-1939 point 2 — le modele choisi dans le menu (`?modele=`) ; inconnu : le defaut.
+        $modele = array_key_exists((string) $request->query('modele'), BulkEmailSendService::NEWSLETTER_MODELES)
+            ? (string) $request->query('modele')
+            : BulkEmailSendService::NEWSLETTER_SLUG;
+        $gabarit = app(SystemEmailTemplateResolver::class)->resolve($modele, null, 'fr');
 
         return view('admin.newsletter.index', [
+            'modele' => $modele,
+            'modeles' => BulkEmailSendService::NEWSLETTER_MODELES,
             'organizations' => Organization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'slug', 'is_default']),
             'gabarit' => $gabarit,
             // TASK-1923 C9 (demande Cyril, 01/12) — sous chaque nombre, la clé
@@ -43,14 +49,14 @@ class AdminNewsletterController extends Controller
             'cles' => HelpDigestBlocks::cles((string) $gabarit?->content_html),
             // TASK-1923 (demande Cyril, 01/12) — le bouton « Modifier le texte »
             // mene au modele de la langue de l'apercu.
-            'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'en'),
+            'gabaritEn' => app(SystemEmailTemplateResolver::class)->resolve($modele, null, 'en'),
             'historique' => BulkEmailSend::query()
                 ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
                 ->with(['organizations:id,name', 'creator:id,first_name,name'])
                 ->latest()
                 ->limit(10)
                 ->get(),
-            'dernier' => $this->dernierEnvoiRecent()?->load('organizations:id,name'),
+            'dernier' => $this->dernierEnvoiRecent($modele)?->load('organizations:id,name'),
         ]);
     }
 
@@ -159,11 +165,13 @@ class AdminNewsletterController extends Controller
     private function envoiNonEnregistre(array $data): BulkEmailSend
     {
         return new BulkEmailSend([
-            'system_template_slug' => BulkEmailSendService::NEWSLETTER_SLUG,
+            'system_template_slug' => $data['system_template_slug'],
+            'member_filter' => $data['member_filter'],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
+            'app_download_url' => $data['app_download_url'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -178,16 +186,19 @@ class AdminNewsletterController extends Controller
     {
         $data = $this->valider($request);
 
-        if ($this->dernierEnvoiRecent() !== null && ! $request->boolean('confirm_repeat')) {
+        if ($this->dernierEnvoiRecent($data['system_template_slug']) !== null && ! $request->boolean('confirm_repeat')) {
             return back()->withInput()->with('error', 'Une newsletter est déjà partie il y a moins de '.self::DELAI_DOUBLON_JOURS.' jours : cochez la confirmation pour envoyer quand même.');
         }
 
         $send = $this->envois->createNewsletterSend([
             'organization_ids' => $data['organization_ids'] ?? [],
+            'system_template_slug' => $data['system_template_slug'],
+            'member_filter' => $data['member_filter'],
             'subject' => $data['subject'] ?? null,
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
+            'app_download_url' => $data['app_download_url'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -231,10 +242,16 @@ class AdminNewsletterController extends Controller
         return $this->envois->progressionNewsletter($send);
     }
 
-    private function dernierEnvoiRecent(): ?BulkEmailSend
+    /** TASK-1939 — la derniere newsletter recente DE CE MODELE (google_play_info ne bloque pas l'entraide). */
+    private function dernierEnvoiRecent(string $modele = BulkEmailSendService::NEWSLETTER_SLUG): ?BulkEmailSend
     {
         return BulkEmailSend::query()
             ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            ->when(
+                BulkEmailSendService::estNewsletterEntraide($modele),
+                fn ($q) => $q->where(fn ($qq) => $qq->whereNull('system_template_slug')->orWhere('system_template_slug', BulkEmailSendService::NEWSLETTER_SLUG)),
+                fn ($q) => $q->where('system_template_slug', $modele),
+            )
             ->where('total_recipients', '>', 0)
             ->where('created_at', '>=', now()->subDays(self::DELAI_DOUBLON_JOURS))
             ->latest()
@@ -267,11 +284,23 @@ class AdminNewsletterController extends Controller
             'newcomer_full_names' => ['nullable', 'boolean'],
             'locale' => [$apercu ? 'required' : 'nullable', 'in:fr,en'],
             'preview_organization_id' => ['nullable', 'uuid'],
+            // TASK-1939 — le modele de newsletter, et pour google_play_info le public « Android ».
+            'system_template_slug' => ['nullable', Rule::in(array_keys(BulkEmailSendService::NEWSLETTER_MODELES))],
+            // TASK-1939 — lien du bouton « Installer l'application bêta » (vide : lien par defaut).
+            'app_download_url' => ['nullable', 'url:https', 'max:500'],
+            'devices' => ['nullable', 'array'],
+            'devices.*' => ['string', Rule::in(BulkEmailSend::APPAREILS)],
         ]);
+
+        $data['system_template_slug'] = (string) ($data['system_template_slug'] ?? BulkEmailSendService::NEWSLETTER_SLUG);
+        // Aucun appareil coche : tous les membres.
+        $data['member_filter'] = $data['system_template_slug'] === BulkEmailSendService::GOOGLE_PLAY_SLUG
+            ? BulkEmailSend::filtreDesAppareils($data['devices'] ?? [])
+            : BulkEmailSend::MEMBER_FILTER_ALL;
 
         // Le champ arrive pre-rempli avec l'objet FR du modele : inchange, il ne
         // s'impose pas aux membres anglophones, qui gardent l'objet EN.
-        $objetFr = app(SystemEmailTemplateResolver::class)->resolve(BulkEmailSendService::NEWSLETTER_SLUG, null, 'fr')?->subject;
+        $objetFr = app(SystemEmailTemplateResolver::class)->resolve($data['system_template_slug'], null, 'fr')?->subject;
         if (blank($data['subject'] ?? null) || trim((string) $data['subject']) === trim((string) $objetFr)) {
             $data['subject'] = null;
         }

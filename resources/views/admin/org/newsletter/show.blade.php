@@ -5,26 +5,8 @@
 <x-org-admin-layout :title="__('org_email.newsletter_progress_title')" :organization="$organization">
     <div class="max-w-3xl space-y-6" data-org-newsletter-progress
          x-data="{
-            etat: @js($progression),
-            arret: false,
-            get traites() { return this.etat.sent + this.etat.failed + this.etat.ambiguous + this.etat.skipped; },
-            get pourcent() { return this.etat.total > 0 ? Math.round(this.traites / this.etat.total * 100) : 100; },
-            async appel(url, methode) {
-                const r = await fetch(url, { method: methode, headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) } });
-                if (!r.ok) { this.arret = true; return; }
-                this.etat = await r.json();
-            },
-            async avancer() {
-                while (!this.arret && !this.etat.done) {
-                    if (this.etat.pending > 0) {
-                        await this.appel(@js(route('organization.admin.newsletter.batch', ['organization' => $slug, 'send' => $send->id])), 'POST');
-                    } else {
-                        await new Promise(r => setTimeout(r, 2000));
-                        await this.appel(@js(route('organization.admin.newsletter.progress', ['organization' => $slug, 'send' => $send->id])), 'GET');
-                    }
-                }
-            },
-         }"
+@include('admin.partials.suivi-envoi', ['progression' => $progression, 'batchUrl' => route('organization.admin.newsletter.batch', ['organization' => $slug, 'send' => $send->id]), 'progressUrl' => route('organization.admin.newsletter.progress', ['organization' => $slug, 'send' => $send->id]), 'textes' => ['done' => __('org_email.newsletter_progress_done'), 'running' => __('org_email.newsletter_progress_running')]])
+}"
          x-init="avancer()">
         <a href="{{ route('organization.admin.newsletter', ['organization' => $slug]) }}" class="text-sm text-indigo-600 hover:underline dark:text-indigo-400">{{ __('org_email.newsletter_back') }}</a>
 
@@ -43,7 +25,7 @@
 
             <div class="mt-4 flex items-center justify-between text-sm">
                 <strong class="text-gray-900 dark:text-gray-100"><span x-text="traites"></span> / <span x-text="etat.total"></span></strong>
-                <span class="text-gray-500" x-text="etat.done ? @js(__('org_email.newsletter_progress_done')) : (arret ? @js(__('org_email.newsletter_progress_stopped')) : @js(__('org_email.newsletter_progress_running')))" data-org-newsletter-status></span>
+                <span class="text-gray-500" x-text="statut" data-org-newsletter-status></span>
             </div>
             <div class="mt-2 h-2.5 w-full rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" :aria-valuenow="pourcent" aria-valuemin="0" aria-valuemax="100">
                 <div class="h-2.5 rounded-full bg-indigo-600 transition-all" :style="'width:' + pourcent + '%'"></div>

@@ -4,16 +4,19 @@ namespace App\Services;
 
 use App\Http\Controllers\NewsletterSubscriptionController;
 use App\Jobs\SendBulkEmailToRecipient;
+use App\Models\BugReport;
 use App\Models\BulkEmailSend;
 use App\Models\BulkEmailSendRecipient;
 use App\Models\EmailHeader;
 use App\Models\EmailLog;
 use App\Models\EmailTemplate;
+use App\Models\LoginLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\HelpDigestBlocks;
 use App\Support\Email\RelancesCiblees;
+use App\Support\Devices\DeviceKind;
 use App\Support\Email\SystemEmailTemplateResolver;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -50,6 +53,34 @@ class BulkEmailSendService
 {
     /** TASK-1883 — gabarit systeme global de la newsletter. */
     public const NEWSLETTER_SLUG = 'weekly_help_digest';
+
+    /**
+     * TASK-1939 point 2 (demande Cyril, 08/12) — les modeles de newsletter que
+     * le menu de `/admin/newsletter` propose, dans son ordre ; le premier est
+     * le defaut.
+     *
+     * @var array<string, string> slug du modele systeme => libelle du menu
+     */
+    public const NEWSLETTER_MODELES = [
+        self::NEWSLETTER_SLUG => 'Newsletter d’entraide (weekly_help_digest)',
+        self::GOOGLE_PLAY_SLUG => 'Version bêta de l’appli sur Google Play (google_play_info)',
+    ];
+
+    /**
+     * TASK-1939 point 3 — 2e modele : l'invitation a tester la beta Android sur
+     * Google Play. Pas de sections d'entraide : chaque destinataire la recoit,
+     * qu'il y ait des nouvelles dans son organisation ou non.
+     */
+    public const GOOGLE_PLAY_SLUG = 'google_play_info';
+
+    /** TASK-1939 — le lien du bouton de google_play_info quand « URL téléchargement » est vide. */
+    public const URL_TELECHARGEMENT_PAR_DEFAUT = 'https://play.google.com/store/apps/details?id=com.bouclepro.app';
+
+    /** La newsletter d'entraide (sections, nouveaux arrivants), et pas un autre modele ? */
+    public static function estNewsletterEntraide(?string $slug): bool
+    {
+        return in_array($slug, [null, '', self::NEWSLETTER_SLUG], true);
+    }
 
     /** Blocs memorises le temps d'une instance (un job). */
     private ?HelpDigestBlocks $blocs = null;
@@ -545,14 +576,16 @@ class BulkEmailSendService
 
             $send = BulkEmailSend::create([
                 'organization_id' => count($ids) === 1 ? $ids[0] : null,
-                'member_filter' => BulkEmailSend::MEMBER_FILTER_ALL,
+                // TASK-1939 point 3 — modele choisi et public « Android » (google_play_info).
+                'member_filter' => BulkEmailSend::filtreDesAppareils(BulkEmailSend::appareilsDuFiltre($data['member_filter'] ?? null)),
                 'content_source' => BulkEmailSend::CONTENT_SOURCE_NEWSLETTER,
-                'system_template_slug' => self::NEWSLETTER_SLUG,
+                'system_template_slug' => array_key_exists((string) ($data['system_template_slug'] ?? ''), self::NEWSLETTER_MODELES) ? $data['system_template_slug'] : self::NEWSLETTER_SLUG,
                 'subject' => filled($data['subject'] ?? null) ? $data['subject'] : null,
                 // TASK-1937 — signature propre a l'envoi (nulle = automatique).
                 'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
                 'signature_tagline' => filled($data['signature_tagline'] ?? null) ? trim((string) $data['signature_tagline']) : null,
                 'include_header' => (bool) ($data['include_header'] ?? false),
+                'app_download_url' => filled($data['app_download_url'] ?? null) ? trim((string) $data['app_download_url']) : null,
                 'demand_count' => $data['demand_count'],
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
@@ -609,10 +642,12 @@ class BulkEmailSendService
     {
         $blocs = new HelpDigestBlocks;
         $send ??= new BulkEmailSend;
+        $entraide = self::estNewsletterEntraide($send->system_template_slug);
         $avecContenu = Organization::query()
             ->when($organizationIds !== [], fn ($q) => $q->whereIn('id', $organizationIds))
             ->get()
-            ->filter(fn (Organization $org) => $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
+            // TASK-1939 point 3 — un autre modele (google_play_info) n'a pas de sections : toutes les organisations visees.
+            ->filter(fn (Organization $org) => ! $entraide || $blocs->aDuContenu($org, $demandCount, $offerCount, $blogCount, $eventCount, $newcomerCount, $newcomerCount > 0 ? $this->arrivesDepuis($send, $org) : null))
             ->pluck('id')
             ->all();
 
@@ -628,6 +663,14 @@ class BulkEmailSendService
             // TASK-1881 — un membre bloque a la connexion ne pourrait ouvrir aucun lien.
             ->whereNull('login_blocked_at')
             ->whereIn('organization_id', $avecContenu)
+            // TASK-1939 — appareils coches (Android, iOS, ordinateur, tablette) : au moins une connexion
+            // depuis l'un d'eux, classee comme les compteurs de l'historique des connexions.
+            ->when(BulkEmailSend::appareilsDuFiltre($send->member_filter) !== [], fn (Builder $q) => $q->whereIn('id', LoginLog::query()
+                ->select('user_id')
+                ->whereIn('user_agent', array_merge(...array_map(
+                    fn (string $cle) => DeviceKind::agentsPourCle($cle),
+                    BulkEmailSend::appareilsDuFiltre($send->member_filter),
+                )))))
             ->orderBy('id');
     }
 
@@ -685,6 +728,8 @@ class BulkEmailSendService
 
         return $this->debutsArrivants[$cle] ??= BulkEmailSend::query()
             ->where('content_source', BulkEmailSend::CONTENT_SOURCE_NEWSLETTER)
+            // TASK-1939 — seule une newsletter d'entraide fixe la periode, jamais google_play_info.
+            ->where(fn ($q) => $q->whereNull('system_template_slug')->orWhere('system_template_slug', self::NEWSLETTER_SLUG))
             ->when($send->exists, fn ($q) => $q->whereKeyNot($send->getKey()))
             ->where('created_at', '<', $reference)
             ->whereIn('id', BulkEmailSendRecipient::query()
@@ -728,7 +773,7 @@ class BulkEmailSendService
         $depuis = $arrivants > 0 ? $this->arrivesDepuis($send, $org) : null;
         $this->blocs ??= new HelpDigestBlocks;
 
-        if (! $apercu && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
+        if (! $apercu && self::estNewsletterEntraide($send->system_template_slug) && ! $this->blocs->aDuContenu($org, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user)) {
             return null;
         }
 
@@ -759,8 +804,14 @@ class BulkEmailSendService
             'app_name' => (string) config('app.name'),
             // TASK-1891 (Cyril, 23/11) — « [OFSH] - newsletter du 21/11/26 ».
             'newsletter_date' => now('Europe/Paris')->format($langue === 'en' ? 'm/d/y' : 'd/m/y'),
+            // TASK-1939 — « URL téléchargement » de google_play_info (vide : le lien Google Play par defaut).
+            'app_download_url' => filled($send->app_download_url) ? (string) $send->app_download_url : self::URL_TELECHARGEMENT_PAR_DEFAUT,
+            // TASK-1939 (demande Cyril, 08/12) — liens SCOPES a l'organisation du membre (y compris
+            // `main`) : mot de passe oublie (l'application TWA ne le connait pas toujours) et bug.
+            'password_reset_url' => route('organization.password.request', ['organization' => $org->slug]),
+            'bug_report_url' => route('organization.bug-reports.index', ['organization' => $org->slug, 'category' => BugReport::GOOGLE_PLAY_APP]),
         ];
-        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
+        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date', 'app_download_url', 'password_reset_url', 'bug_report_url'];
 
         $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user, nomsComplets: (bool) $send->newcomer_full_names);
         $html = $this->emailer->interpolate($html, $vars, $cles);

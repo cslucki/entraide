@@ -52,7 +52,6 @@ return [
     'newsletter_progress_title' => 'Envoi de la newsletter',
     'newsletter_progress_summary' => ':date — :events événement(s), :newcomers arrivant(s), :requests demande(s), :offers proposition(s), :posts billet(s)',
     'newsletter_progress_done' => 'Terminé',
-    'newsletter_progress_stopped' => 'Interrompu — recharge la page',
     'newsletter_progress_running' => 'Envoi en cours…',
     'newsletter_progress_sent' => 'Envoyés',
     'newsletter_progress_queued' => 'En file',

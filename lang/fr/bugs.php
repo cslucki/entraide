@@ -9,6 +9,7 @@ return [
     'category_placeholder' => 'Choisis une catégorie…',
     'categories' => [
         'technical_bug' => 'Bug technique',
+        'google_play_app' => 'Application Google Play',
         'inappropriate_behavior' => 'Comportement déplacé',
         'harassment_threats' => 'Harcèlement ou menaces',
         'inappropriate_content' => 'Contenu inapproprié',

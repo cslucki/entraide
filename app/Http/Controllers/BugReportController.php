@@ -47,7 +47,15 @@ class BugReportController extends Controller
             ? $referer
             : null;
 
-        return view('bug-reports.index', compact('bugReports', 'organization', 'pageUrl'));
+        // TASK-1939 (demande Cyril, 08/12) — `?category=` pre-choisit la categorie (lien de la
+        // newsletter google_play_info, de la page de l'application) ; pour « Application Google
+        // Play », la page concernee est la presentation de l'application de l'Organization.
+        $categorie = in_array((string) $request->query('category'), BugReport::CATEGORIES, true) ? (string) $request->query('category') : null;
+        if ($categorie === BugReport::GOOGLE_PLAY_APP && $organization instanceof Organization) {
+            $pageUrl = route('organization.app', ['organization' => $organization->slug]);
+        }
+
+        return view('bug-reports.index', compact('bugReports', 'organization', 'pageUrl', 'categorie'));
     }
 
     public function store(Request $request): RedirectResponse
