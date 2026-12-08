@@ -55,7 +55,7 @@ class TASK1939NewsletterModelesTest extends TestCase
         foreach (['fr', 'en'] as $langue) {
             $modele = \App\Models\SystemEmailTemplate::query()->where('slug', 'google_play_info')->where('locale', $langue)->whereNull('organization_id')->first();
             $this->assertNotNull($modele, $langue);
-            $this->assertStringContainsString('https://play.google.com/store/apps/details?id=com.bouclepro.app', $modele->content_html);
+            $this->assertStringContainsString('href="{{ app_download_url }}"', $modele->content_html);
         }
     }
 
@@ -132,6 +132,44 @@ class TASK1939NewsletterModelesTest extends TestCase
         $rendu = app(BulkEmailSendService::class)->newsletterPour($alice->fresh(), $envoi);
         $this->assertNotNull($rendu);
         $this->assertStringContainsString('Alice', $rendu['body']);
+    }
+
+    public function test_l_url_telechargement_devient_le_lien_du_bouton(): void
+    {
+        $alice = $this->membre('Alice', self::ANDROID);
+        $url = 'https://exemple.test/telecharger?app=bouclepro';
+
+        $this->actingAs($this->admin)->get(route('admin.newsletter', ['modele' => 'google_play_info']))
+            ->assertSee('data-admin-newsletter-download-url', false);
+
+        $apercu = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'app_download_url' => $url]))->assertOk();
+        $this->assertStringContainsString('href="'.e($url).'"', (string) $apercu->json('html'));
+        $this->assertStringNotContainsString('com.bouclepro.app', (string) $apercu->json('html'));
+
+        // Vide : le lien Google Play par defaut.
+        $defaut = $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'en', 'app_download_url' => '']))->assertOk();
+        $this->assertStringContainsString(e(BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT), (string) $defaut->json('html'));
+
+        $this->actingAs($this->admin)->postJson(route('admin.newsletter.preview'), $this->formulaireGooglePlay(['locale' => 'fr', 'app_download_url' => 'pas une url']))
+            ->assertUnprocessable();
+
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaireGooglePlay(['app_download_url' => $url]))->assertRedirect();
+        $envoi = BulkEmailSend::query()->sole();
+        $this->assertSame($url, $envoi->app_download_url);
+        $this->assertStringContainsString('href="'.e($url).'"', app(BulkEmailSendService::class)->newsletterPour($alice->fresh(), $envoi)['body']);
+    }
+
+    public function test_les_liens_mot_de_passe_et_bug_sont_scopes_a_l_organisation_du_membre(): void
+    {
+        $this->org->update(['slug' => 'ofsh-1939']);
+        $alice = $this->membre('Alice', self::ANDROID);
+
+        $this->actingAs($this->admin)->post(route('admin.newsletter.store'), $this->formulaireGooglePlay())->assertRedirect();
+        $corps = app(BulkEmailSendService::class)->newsletterPour($alice->fresh(), BulkEmailSend::query()->sole())['body'];
+
+        $this->assertStringContainsString('href="'.e(url('/org/ofsh-1939/forgot-password')).'"', $corps);
+        $this->assertStringContainsString('href="'.e(url('/org/ofsh-1939/report?category=google_play_app')).'"', $corps);
+        $this->assertStringNotContainsString('{{', $corps);
     }
 
     public function test_un_envoi_google_play_ne_bloque_pas_la_newsletter_d_entraide(): void

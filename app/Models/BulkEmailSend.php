@@ -150,6 +150,8 @@ class BulkEmailSend extends Model
     protected $fillable = [
         'organization_id',
         'member_filter',
+        // TASK-1939 — lien du bouton de google_play_info (nul : le lien par defaut).
+        'app_download_url',
         'content_source',
         'email_template_id',
         'subject',

@@ -171,6 +171,7 @@ class AdminNewsletterController extends Controller
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
+            'app_download_url' => $data['app_download_url'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -197,6 +198,7 @@ class AdminNewsletterController extends Controller
             'signature' => $data['signature'] ?? null,
             'signature_tagline' => $data['signature_tagline'] ?? null,
             'include_header' => $data['include_header'],
+            'app_download_url' => $data['app_download_url'] ?? null,
             'demand_count' => $data['demand_count'],
             'offer_count' => $data['offer_count'],
             'blog_count' => $data['blog_count'],
@@ -284,6 +286,8 @@ class AdminNewsletterController extends Controller
             'preview_organization_id' => ['nullable', 'uuid'],
             // TASK-1939 — le modele de newsletter, et pour google_play_info le public « Android ».
             'system_template_slug' => ['nullable', Rule::in(array_keys(BulkEmailSendService::NEWSLETTER_MODELES))],
+            // TASK-1939 — lien du bouton « Installer l'application bêta » (vide : lien par defaut).
+            'app_download_url' => ['nullable', 'url:https', 'max:500'],
             'devices' => ['nullable', 'array'],
             'devices.*' => ['string', Rule::in(BulkEmailSend::APPAREILS)],
         ]);

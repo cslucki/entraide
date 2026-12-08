@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\NewsletterSubscriptionController;
 use App\Jobs\SendBulkEmailToRecipient;
+use App\Models\BugReport;
 use App\Models\BulkEmailSend;
 use App\Models\BulkEmailSendRecipient;
 use App\Models\EmailHeader;
@@ -71,6 +72,9 @@ class BulkEmailSendService
      * qu'il y ait des nouvelles dans son organisation ou non.
      */
     public const GOOGLE_PLAY_SLUG = 'google_play_info';
+
+    /** TASK-1939 — le lien du bouton de google_play_info quand « URL téléchargement » est vide. */
+    public const URL_TELECHARGEMENT_PAR_DEFAUT = 'https://play.google.com/store/apps/details?id=com.bouclepro.app';
 
     /** La newsletter d'entraide (sections, nouveaux arrivants), et pas un autre modele ? */
     public static function estNewsletterEntraide(?string $slug): bool
@@ -581,6 +585,7 @@ class BulkEmailSendService
                 'signature' => filled($data['signature'] ?? null) ? trim((string) $data['signature']) : null,
                 'signature_tagline' => filled($data['signature_tagline'] ?? null) ? trim((string) $data['signature_tagline']) : null,
                 'include_header' => (bool) ($data['include_header'] ?? false),
+                'app_download_url' => filled($data['app_download_url'] ?? null) ? trim((string) $data['app_download_url']) : null,
                 'demand_count' => $data['demand_count'],
                 'offer_count' => $data['offer_count'],
                 'blog_count' => (int) ($data['blog_count'] ?? 0),
@@ -799,8 +804,14 @@ class BulkEmailSendService
             'app_name' => (string) config('app.name'),
             // TASK-1891 (Cyril, 23/11) — « [OFSH] - newsletter du 21/11/26 ».
             'newsletter_date' => now('Europe/Paris')->format($langue === 'en' ? 'm/d/y' : 'd/m/y'),
+            // TASK-1939 — « URL téléchargement » de google_play_info (vide : le lien Google Play par defaut).
+            'app_download_url' => filled($send->app_download_url) ? (string) $send->app_download_url : self::URL_TELECHARGEMENT_PAR_DEFAUT,
+            // TASK-1939 (demande Cyril, 08/12) — liens SCOPES a l'organisation du membre (y compris
+            // `main`) : mot de passe oublie (l'application TWA ne le connait pas toujours) et bug.
+            'password_reset_url' => route('organization.password.request', ['organization' => $org->slug]),
+            'bug_report_url' => route('organization.bug-reports.index', ['organization' => $org->slug, 'category' => BugReport::GOOGLE_PLAY_APP]),
         ];
-        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date'];
+        $cles = ['recipient_name', 'recipient_first_name', 'organization_name', 'explorer_url', 'unsubscribe_url', 'app_name', 'newsletter_date', 'app_download_url', 'password_reset_url', 'bug_report_url'];
 
         $html = $this->blocs->developper((string) $gabarit->content_html, $org, $langue, $demandes, $propositions, $billets, $evenements, $arrivants, $depuis, $user, nomsComplets: (bool) $send->newcomer_full_names);
         $html = $this->emailer->interpolate($html, $vars, $cles);

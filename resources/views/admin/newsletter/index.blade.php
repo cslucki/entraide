@@ -32,6 +32,7 @@
             periode: @js((string) old('newcomer_since', \App\Models\BulkEmailSend::NEWCOMER_SINCE_LAST_NEWSLETTER)),
             nomsComplets: @js((bool) old('newcomer_full_names', false)),
             modele: @js($modele),
+            urlTelechargement: @js((string) old('app_download_url', \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT)),
             appareils: @js(array_values((array) old('devices', [\App\Models\BulkEmailSend::MEMBER_FILTER_ANDROID]))),
             locale: 'fr',
             onglet: 'apercu',
@@ -44,14 +45,14 @@
                     const r = await fetch(@js(route('admin.newsletter.preview')), {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
-                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, devices: this.appareils, locale: this.locale }),
+                        body: JSON.stringify({ scope: this.scope, organization_ids: this.ids, subject: this.subject, signature: this.signature, signature_tagline: this.signatureLigne2, include_header: this.enTete, demand_count: this.demandes, offer_count: this.propositions, blog_count: this.billets, event_count: this.evenements, newcomer_count: this.arrivants, newcomer_since: this.periode, newcomer_full_names: this.nomsComplets, system_template_slug: this.modele, devices: this.appareils, app_download_url: this.urlTelechargement, locale: this.locale }),
                     });
                     if (!r.ok) { this.erreur = 'Aperçu impossible (' + r.status + ').'; return; }
                     this.rendu = await r.json();
                 } catch (e) { this.erreur = 'Aperçu impossible.'; } finally { this.chargement = false; }
             },
          }"
-         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('appareils', () => planifier()); $watch('locale', () => apercu())">
+         x-init="apercu(); $watch('scope', () => planifier()); $watch('ids', () => planifier()); $watch('subject', () => planifier()); $watch('signature', () => planifier()); $watch('signatureLigne2', () => planifier()); $watch('enTete', () => planifier()); $watch('demandes', () => planifier()); $watch('propositions', () => planifier()); $watch('billets', () => planifier()); $watch('evenements', () => planifier()); $watch('arrivants', () => planifier()); $watch('periode', () => planifier()); $watch('nomsComplets', () => planifier()); $watch('appareils', () => planifier()); $watch('urlTelechargement', () => planifier()); $watch('locale', () => apercu())">
 
         <form method="POST" action="{{ route('admin.newsletter.store') }}" class="space-y-5" data-admin-newsletter-form>
             @csrf
@@ -82,6 +83,18 @@
                     <input type="text" name="subject" x-model="subject" maxlength="255" class="{{ $champ }}" data-admin-newsletter-subject>
                     <span class="mt-1 block text-xs text-gray-500" data-admin-newsletter-key="subject">Clés : <code>@{{ organization_name }}</code>, <code>@{{ newsletter_date }}</code></span>
                 </label>
+
+                {{-- TASK-1939 (demande Cyril, 08/12) — le lien du bouton « Installer l'application bêta »,
+                     propre a cet envoi ; vide : le lien Google Play par defaut. --}}
+                @unless($entraide)
+                    <label class="block text-sm">
+                        <span class="mb-1 block font-medium text-gray-700 dark:text-gray-200">URL téléchargement</span>
+                        <input type="url" name="app_download_url" x-model="urlTelechargement" maxlength="500" class="{{ $champ }}"
+                               placeholder="{{ \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT }}" data-admin-newsletter-download-url>
+                        <span class="mt-1 block text-xs text-gray-500">Lien du bouton « Installer l’application bêta ». Vide : {{ \App\Services\BulkEmailSendService::URL_TELECHARGEMENT_PAR_DEFAUT }}. Clé : <code>@{{ app_download_url }}</code></span>
+                        @error('app_download_url')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
+                    </label>
+                @endunless
 
                 {{-- TASK-1937 (demande Cyril, 07/12) — signature propre a CET envoi, sur deux lignes.
                      Vides : le responsable et la tagline de chaque organisation. --}}
