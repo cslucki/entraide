@@ -203,6 +203,9 @@ Route::get('/mycelium', [MyceliumController::class, 'index'])->name('mycelium');
 Route::get('/s/{code}', ShortcutController::class)->middleware('throttle:60,1')->where('code', '[a-z0-9\\-]{3,32}')->name('shortcut');
 Route::get('/launchpals', fn () => redirect()->to(route('organization.home', ['organization' => 'launchpals'], false), 301))
     ->name('public.launchpals');
+// TASK-1941 — meme raccourci pour OFSH : bouclepro.com/ofsh -> /org/ofsh.
+Route::get('/ofsh', fn () => redirect()->to(route('organization.home', ['organization' => 'ofsh'], false), 301))
+    ->name('public.ofsh');
 Route::get('/demo', function () {
     $url = config('services.bouclepro_demo.url', 'https://lastprod.com/bouclepro-prototype/');
     $locale = request()->query('lang');

@@ -15,8 +15,17 @@ class TASK1941RedirectionsPubliquesTest extends TestCase
 {
     public function test_aucun_fichier_ni_dossier_de_public_ne_masque_une_route_courte(): void
     {
-        foreach (['demo'] as $chemin) {
+        foreach (['demo', 'launchpals', 'ofsh'] as $chemin) {
             $this->assertFileDoesNotExist(public_path($chemin), "public/{$chemin} masquerait la route /{$chemin} derriere nginx");
         }
+    }
+
+    public function test_ofsh_redirige_en_permanence_vers_son_organization(): void
+    {
+        $response = $this->get('/ofsh');
+
+        $response->assertStatus(301);
+        $this->assertSame('/org/ofsh', parse_url($response->headers->get('Location'), PHP_URL_PATH));
+        $this->assertSame('/ofsh', route('public.ofsh', absolute: false));
     }
 }
