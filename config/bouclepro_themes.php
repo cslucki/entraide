@@ -3,6 +3,15 @@
 return [
     'default' => 'zen',
 
+    /*
+     * TASK-1942 I (decision Cyril, 09/12) — le bloc « publier » du Flux a deux
+     * variantes. Les Organizations listees ici (par slug) ont un theme
+     * personnalise : leur bloc prend les couleurs de ce theme (`card-*`), en
+     * clair comme en sombre. Toutes les autres ont la variante en aplats, aux
+     * couleurs fixes. Voir `App\Support\Feed\RaccourcisDuComposeur::variante()`.
+     */
+    'composeur_teinte' => ['main', 'ofsh', 'launchpals'],
+
     'themes' => [
         'zen' => [
             'label' => 'Zen',

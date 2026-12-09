@@ -57,6 +57,48 @@ return [
     'composer_close' => 'Close',
     'composer_remove_photo' => 'Remove photo',
     'composer_publish' => 'Publish',
+    // TASK-1942 I — the "publish" block of the feed and its shortcuts to the other modules.
+    'bloc_boucles_choisir' => 'Choose loops',
+    'bloc_mentionner' => 'Mention members',
+    'raccourcis' => [
+        'aplats' => [
+            'agenda' => 'A meeting',
+            'question' => 'A question',
+            'article' => 'A topic that fascinates me',
+            'service' => 'A session',
+        ],
+        'teinte' => [
+            'agenda' => 'Announce a meeting',
+            'question' => 'Ask the collective a question',
+            'article' => 'A topic that fascinates me',
+            'service' => 'Offer a service',
+        ],
+    ],
+    'raccourcis_echo' => [
+        'aplats' => [
+            'agenda' => 'Next: :fort, :date',
+            'question' => 'Latest: :fort',
+            'article' => 'Latest: :fort',
+            'service' => 'Latest: :fort',
+        ],
+        'teinte' => [
+            'agenda' => 'Next: :fort, :date',
+            'question' => 'Latest request: :fort',
+            'article' => 'Latest article: :fort',
+            'service' => 'Latest: :fort',
+        ],
+    ],
+    'raccourcis_vide' => [
+        'agenda' => 'No upcoming meeting',
+        'question' => 'No open request',
+        'article' => 'No article yet',
+        'service' => 'No offer yet',
+    ],
+    'raccourcis_citation' => '“:titre”',
+    'raccourcis_date' => 'l j M',
+    'raccourcis_quand' => ':date, :heure',
+    'raccourcis_heure' => 'g:i A',
+    'raccourcis_heure_ronde' => 'g:i A',
     'post_actions' => 'Announcement actions',
     'delete_irreversible' => 'It will disappear from the feed; in loops, its card will show it as unavailable.',
     'scope_label' => 'Scope',

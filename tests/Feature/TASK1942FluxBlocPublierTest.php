@@ -1,0 +1,268 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\CreateFeedPost;
+use App\Models\BlogPost;
+use App\Models\Loop;
+use App\Models\LoopEvent;
+use App\Models\LoopMember;
+use App\Models\Organization;
+use App\Models\Service;
+use App\Models\ServiceRequest;
+use App\Models\User;
+use App\Support\Feed\RaccourcisDuComposeur;
+use App\Support\Loops\LoopTypeRegistry;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * TASK-1942 I (demande Cyril, 09/12) — le bloc « publier » pose en tete du Flux :
+ * - le composeur au repos (Boucles a cocher, invite, barre, « Publier ») ouvre
+ *   la fenetre « Nouvelle annonce » ;
+ * - dessous, des cases menent aux formulaires des autres modules et reprennent
+ *   le prochain rendez-vous, la derniere demande, le dernier article, la
+ *   derniere proposition ;
+ * - variante `aplats` par defaut, `teinte` pour les Organizations listees dans
+ *   `bouclepro_themes.composeur_teinte`.
+ */
+class TASK1942FluxBlocPublierTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Organization $org;
+
+    private User $membre;
+
+    private Loop $boucle;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-09 10:00', 'Europe/Paris'));
+
+        $this->org = Organization::factory()->create(['is_active' => true, 'feed_post_publish_mode' => 'members']);
+        app()->instance('current_organization', $this->org);
+
+        $this->membre = User::factory()->create(['organization_id' => $this->org->id, 'bio' => 'Je me presente en quelques mots.']);
+        $this->boucle = $this->boucle($this->org, $this->membre, 'owner');
+    }
+
+    private function boucle(Organization $org, ?User $membre = null, string $role = 'member'): Loop
+    {
+        $boucle = Loop::create([
+            'organization_id' => $org->id,
+            'name' => 'Boucle '.Str::random(5),
+            'slug' => 'boucle-'.Str::lower(Str::random(8)),
+            'type' => 'general',
+            'status' => 'active',
+            'visibility' => 'public',
+            'created_by' => $membre?->id ?? User::factory()->create(['organization_id' => $org->id])->id,
+        ]);
+        app(LoopTypeRegistry::class)->applyPreset($boucle);
+
+        if ($membre !== null) {
+            LoopMember::create([
+                'organization_id' => $org->id, 'loop_id' => $boucle->id, 'user_id' => $membre->id,
+                'role' => $role, 'status' => 'active',
+            ]);
+        }
+
+        return $boucle;
+    }
+
+    private function rendezVous(Organization $org, Loop $boucle, string $titre, string $quand, string $visibilite = LoopEvent::VISIBILITY_LOOP, string $statut = LoopEvent::STATUS_SCHEDULED): LoopEvent
+    {
+        return LoopEvent::create([
+            'organization_id' => $org->id, 'loop_id' => $boucle->id, 'created_by' => $boucle->created_by,
+            'status' => $statut, 'title' => $titre, 'format' => LoopEvent::FORMAT_ONLINE,
+            'starts_at' => CarbonImmutable::parse($quand, 'Europe/Paris')->utc(),
+            'timezone' => 'Europe/Paris', 'location' => '', 'meeting_url' => '', 'visibility' => $visibilite,
+        ]);
+    }
+
+    private function article(Organization $org, string $titre, string $audience = BlogPost::AUDIENCE_ORGANIZATION): BlogPost
+    {
+        $article = BlogPost::create([
+            'user_id' => User::factory()->create(['organization_id' => $org->id])->id, 'organization_id' => $org->id,
+            'title' => $titre, 'slug' => 'article-'.Str::lower(Str::random(8)), 'content' => 'Contenu.',
+            'status' => 'published', 'published_at' => now()->subHour(),
+        ]);
+        $article->forceFill(['audience' => $audience])->save();
+
+        return $article;
+    }
+
+    private function composant(?User $qui = null)
+    {
+        return Livewire::actingAs($qui ?? $this->membre)->test(CreateFeedPost::class, ['integre' => true]);
+    }
+
+    public function test_le_bloc_remplace_l_invite_et_garde_la_fenetre_de_saisie(): void
+    {
+        $this->actingAs($this->membre)
+            ->get(route('organization.flux', ['organization' => $this->org->slug]))
+            ->assertOk()
+            ->assertSee('data-feed-composer-bloc', false)
+            ->assertSee('data-feed-composer-trigger', false)
+            ->assertSee('data-feed-bloc-publier', false)
+            ->assertSee('data-feed-bloc-photo', false)
+            ->assertSee('data-feed-bloc-boucles', false)
+            ->assertSee('data-feed-composer-sheet', false)
+            ->assertSee('data-variante-bloc="aplats"', false);
+    }
+
+    public function test_les_boucles_se_cochent_dans_le_bloc_et_le_resume_suit(): void
+    {
+        $seconde = $this->boucle($this->org, $this->membre);
+        $noms = collect([$this->boucle, $seconde])->sortBy('name')->values();
+
+        $composant = $this->composant();
+        $composant->assertSeeHtml('wire:model.live="allLoops"');
+        $this->assertStringContainsString($noms[0]->name, $this->resume($composant->html()));
+
+        $composant->set('selectedLoops', [(string) $noms[0]->id, (string) $noms[1]->id]);
+        $this->assertStringContainsString(__('feed-post.all_loops'), $this->resume($composant->html()));
+
+        $composant->set('selectedLoops', []);
+        $this->assertStringContainsString(__('feed-post.bloc_boucles_choisir'), $this->resume($composant->html()));
+    }
+
+    private function resume(string $html): string
+    {
+        preg_match('/data-feed-bloc-boucles-resume>([^<]*)</', $html, $trouve);
+
+        return html_entity_decode(trim($trouve[1] ?? ''), ENT_QUOTES);
+    }
+
+    public function test_les_cases_menent_aux_formulaires_et_reprennent_le_dernier_contenu(): void
+    {
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Ancienne demande', 'created_at' => now()->subDays(3)]);
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Cherche un formateur Excel', 'created_at' => now()->subDay()]);
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Demande close', 'status' => 'closed', 'created_at' => now()]);
+        Service::factory()->create(['organization_id' => $this->org->id, 'title' => 'Animer une classe virtuelle', 'created_at' => now()->subDay()]);
+        Service::factory()->create(['organization_id' => $this->org->id, 'title' => 'Proposition en pause', 'status' => 'paused', 'created_at' => now()]);
+        $this->article($this->org, 'Réussir son audit Qualiopi');
+        $this->rendezVous($this->org, $this->boucle, 'Café réseau', '2026-12-17 09:00');
+        $this->rendezVous($this->org, $this->boucle, 'Rencontre lointaine', '2027-01-20 14:00');
+        $this->rendezVous($this->org, $this->boucle, 'Rencontre annulée', '2026-12-10 09:00', LoopEvent::VISIBILITY_LOOP, LoopEvent::STATUS_CANCELLED);
+        $this->rendezVous($this->org, $this->boucle, 'Rencontre passée', '2026-12-01 09:00');
+
+        $slug = ['organization' => $this->org->slug];
+
+        $this->composant()
+            ->assertSeeHtml('data-feed-shortcut="agenda"')
+            ->assertSeeHtml('href="'.route('organization.events.agenda.create', $slug).'"')
+            ->assertSeeHtml('href="'.route('organization.requests.create', $slug).'"')
+            ->assertSeeHtml('href="'.route('organization.blog.create', $slug).'"')
+            ->assertSeeHtml('href="'.route('organization.services.create', $slug).'"')
+            ->assertSee('Un rendez-vous')
+            ->assertSee('Une question')
+            ->assertSee('Un sujet qui me fascine')
+            ->assertSee('Une intervention')
+            ->assertSeeHtml('Prochain : <b>Café réseau</b>, jeudi 17 déc.')
+            ->assertSeeHtml('Dernière : <b>« Cherche un formateur Excel »</b>')
+            ->assertSeeHtml('Dernier : <b>« Réussir son audit Qualiopi »</b>')
+            ->assertSeeHtml('Dernière : <b>« Animer une classe virtuelle »</b>')
+            ->assertDontSee('Demande close')
+            ->assertDontSee('Proposition en pause')
+            ->assertDontSee('Rencontre annulée')
+            ->assertDontSee('Rencontre passée');
+    }
+
+    public function test_une_organization_a_theme_personnalise_a_la_variante_teintee_et_son_vocabulaire(): void
+    {
+        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
+
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Cherche un formateur Excel']);
+        Service::factory()->create(['organization_id' => $this->org->id, 'title' => 'Animer une classe virtuelle']);
+        $this->article($this->org, 'Réussir son audit Qualiopi');
+        $this->rendezVous($this->org, $this->boucle, 'Café réseau', '2026-12-17 09:00');
+
+        $this->assertSame('teinte', RaccourcisDuComposeur::variante($this->org));
+
+        $this->composant()
+            ->assertSeeHtml('data-variante-bloc="teinte"')
+            ->assertSee('Annoncer un rendez-vous')
+            ->assertSee('Poser une question au collectif')
+            ->assertSee('Un sujet qui me fascine')
+            ->assertSee('Proposer un service')
+            ->assertSeeHtml('Prochain : <b>Café réseau</b>, jeudi 17 déc. à 9 h')
+            ->assertSeeHtml('Dernière demande : <b>« Cherche un formateur Excel »</b>')
+            ->assertSeeHtml('Dernier article : <b>« Réussir son audit Qualiopi »</b>')
+            ->assertSeeHtml('Dernière : <b>« Animer une classe virtuelle »</b>');
+    }
+
+    public function test_sans_contenu_chaque_case_le_dit_et_un_titre_est_echappe(): void
+    {
+        $this->composant()
+            ->assertSee('Aucun rendez-vous à venir')
+            ->assertSee('Aucune demande en cours')
+            ->assertSee('Aucun article pour l’instant')
+            ->assertSee('Aucune proposition pour l’instant');
+
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Besoin <script>alert(1)</script>']);
+
+        $this->composant()
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSeeHtml('Besoin &lt;script&gt;alert(1)&lt;/script&gt;');
+    }
+
+    public function test_rien_d_une_autre_organization_ni_d_une_boucle_etrangere_ne_remonte(): void
+    {
+        $autre = Organization::factory()->create(['is_active' => true]);
+        $boucleAutre = $this->boucle($autre);
+        ServiceRequest::factory()->create(['organization_id' => $autre->id, 'title' => 'Demande du voisin']);
+        Service::factory()->create(['organization_id' => $autre->id, 'title' => 'Proposition du voisin']);
+        $this->article($autre, 'Article du voisin');
+        $this->rendezVous($autre, $boucleAutre, 'Rencontre du voisin', '2026-12-12 09:00', LoopEvent::VISIBILITY_ORGANIZATION);
+
+        // Meme Organization, mais une Boucle dont le membre n'est pas : son
+        // rendez-vous reserve a la Boucle et son Article reserve ne sortent pas.
+        $etrangere = $this->boucle($this->org);
+        $this->rendezVous($this->org, $etrangere, 'Rencontre réservée', '2026-12-11 09:00');
+        $this->rendezVous($this->org, $etrangere, 'Rencontre ouverte à tous', '2026-12-15 09:00', LoopEvent::VISIBILITY_ORGANIZATION);
+        $this->article($this->org, 'Manifeste réservé', BlogPost::AUDIENCE_LOOP);
+
+        $this->composant()
+            ->assertDontSee('Demande du voisin')
+            ->assertDontSee('Proposition du voisin')
+            ->assertDontSee('Article du voisin')
+            ->assertDontSee('Rencontre du voisin')
+            ->assertDontSee('Rencontre réservée')
+            ->assertDontSee('Manifeste réservé')
+            ->assertSee('Rencontre ouverte à tous');
+    }
+
+    public function test_la_case_rendez_vous_disparait_pour_qui_ne_peut_pas_en_creer(): void
+    {
+        // Un rendez-vous appartient a une Boucle : sans Boucle, on ne peut pas
+        // en creer (`creationContextFor()` rend `no_loop`), la case n'est pas la.
+        $sansBoucle = User::factory()->create(['organization_id' => $this->org->id, 'bio' => 'Je me presente en quelques mots.']);
+
+        $this->composant($sansBoucle)
+            ->assertSeeHtml('data-feed-shortcut="question"')
+            ->assertSeeHtml('data-feed-shortcut="article"')
+            ->assertSeeHtml('data-feed-shortcut="service"')
+            ->assertDontSeeHtml('data-feed-shortcut="agenda"')
+            ->assertSeeHtml('style="--n: 3"');
+
+        // Le membre d'une Boucle qui peut organiser a la case, et quatre colonnes.
+        $this->composant()
+            ->assertSeeHtml('data-feed-shortcut="agenda"')
+            ->assertSeeHtml('style="--n: 4"');
+    }
+
+    public function test_sans_presentation_le_bloc_n_est_pas_rendu(): void
+    {
+        $sans = User::factory()->create(['organization_id' => $this->org->id, 'bio' => null]);
+
+        $this->composant($sans)
+            ->assertSeeHtml('data-feed-presentation-required')
+            ->assertDontSeeHtml('data-feed-composer-bloc');
+    }
+}

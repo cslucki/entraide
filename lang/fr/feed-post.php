@@ -57,6 +57,49 @@ return [
     'composer_close' => 'Fermer',
     'composer_remove_photo' => 'Retirer la photo',
     'composer_publish' => 'Publier',
+    // TASK-1942 I — le bloc « publier » du Flux et ses cases vers les autres modules.
+    // `aplats` : variante par défaut ; `teinte` : Organisations à thème personnalisé.
+    'bloc_boucles_choisir' => 'Choisir des boucles',
+    'bloc_mentionner' => 'Mentionner des membres',
+    'raccourcis' => [
+        'aplats' => [
+            'agenda' => 'Un rendez-vous',
+            'question' => 'Une question',
+            'article' => 'Un sujet qui me fascine',
+            'service' => 'Une intervention',
+        ],
+        'teinte' => [
+            'agenda' => 'Annoncer un rendez-vous',
+            'question' => 'Poser une question au collectif',
+            'article' => 'Un sujet qui me fascine',
+            'service' => 'Proposer un service',
+        ],
+    ],
+    'raccourcis_echo' => [
+        'aplats' => [
+            'agenda' => 'Prochain : :fort, :date',
+            'question' => 'Dernière : :fort',
+            'article' => 'Dernier : :fort',
+            'service' => 'Dernière : :fort',
+        ],
+        'teinte' => [
+            'agenda' => 'Prochain : :fort, :date',
+            'question' => 'Dernière demande : :fort',
+            'article' => 'Dernier article : :fort',
+            'service' => 'Dernière : :fort',
+        ],
+    ],
+    'raccourcis_vide' => [
+        'agenda' => 'Aucun rendez-vous à venir',
+        'question' => 'Aucune demande en cours',
+        'article' => 'Aucun article pour l’instant',
+        'service' => 'Aucune proposition pour l’instant',
+    ],
+    'raccourcis_citation' => '« :titre »',
+    'raccourcis_date' => 'l j M',
+    'raccourcis_quand' => ':date à :heure',
+    'raccourcis_heure' => 'G \\h i',
+    'raccourcis_heure_ronde' => 'G \\h',
     'post_actions' => 'Actions sur l\'annonce',
     'delete_irreversible' => 'Elle disparaîtra du Flux ; dans les Boucles, sa carte la dira indisponible.',
     'scope_label' => 'Portée',

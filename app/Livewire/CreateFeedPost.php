@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Services\LoopMessageService;
 use App\Services\UrlPreviewService;
 use App\Support\Feed\FeedMentions;
+use App\Support\Feed\RaccourcisDuComposeur;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -392,6 +393,16 @@ class CreateFeedPost extends Component
         $presentationAFaire = $user !== null && EnsureProfileComplete::estIncomplet($user);
         $urlCreer = $this->urlCreer();
 
-        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer'));
+        // TASK-1942 I — le bloc « publier » pose sur le Flux : ses cases (un
+        // rendez-vous, une question, un article, un service) et sa variante.
+        $raccourcis = [];
+        $variante = 'aplats';
+
+        if ($this->integre && $org && $user && ! $presentationAFaire) {
+            $raccourcis = app(RaccourcisDuComposeur::class)->pour($org, $user, $this->urlPrefixee);
+            $variante = RaccourcisDuComposeur::variante($org);
+        }
+
+        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer', 'raccourcis', 'variante'));
     }
 }
