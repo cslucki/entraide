@@ -110,6 +110,13 @@ return [
      * alors, si la Boucle est connue (publique ou privee), le livreur
      * met son NOM a la place, qui est ce que la personne cherche.
      */
+    // TASK-1942 — ce qui a été commenté, dans le courriel de mention (`{{ content_type }}`).
+    'comment_mention_type' => [
+        'article' => 'l’article',
+        'request' => 'la demande d’aide',
+        'service' => 'la proposition d’aide',
+    ],
+
     'push_body' => [
         'loop_poll_created' => 'Ouvre BouclePro pour voter.',
         'loop_article_published' => 'Ouvre BouclePro pour lire l\'article.',
@@ -159,6 +166,9 @@ return [
         // s'affiche sur un ecran VERROUILLE, meme doctrine que ses voisines.
         'feed_post_comment_created' => 'Ouvre le Flux pour lire le commentaire.',
         'feed_post_mention_created' => 'Ouvre le Flux pour lire l’annonce.',
+        // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
+        'blog_comment_mention_created' => 'Ouvre BouclePro pour lire le commentaire.',
+        'entraide_comment_mention_created' => 'Ouvre BouclePro pour lire le commentaire.',
     ],
 
     'push_title' => [
@@ -211,6 +221,9 @@ return [
         // l'item, sur un ecran verrouille.
         'feed_post_comment_created' => 'Nouveau commentaire sur le Flux',
         'feed_post_mention_created' => 'On t’a identifié sur le Flux',
+        // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
+        'blog_comment_mention_created' => 'On t’a mentionné dans un commentaire',
+        'entraide_comment_mention_created' => 'On t’a mentionné dans un commentaire',
     ],
 
     /*
@@ -255,6 +268,9 @@ return [
         'blog_todo_assigned' => ['title' => ':prenom te confie une tâche', 'body' => 'Dans un article en cours d’écriture.'],
         'feed_post_comment_created' => ['title' => ':prenom a commenté ta publication', 'body' => ':preview'],
         'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => ':preview'],
+        // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
+        'blog_comment_mention_created' => ['title' => ':prenom t’a mentionné dans un commentaire', 'body' => ':preview'],
+        'entraide_comment_mention_created' => ['title' => ':prenom t’a mentionné dans un commentaire', 'body' => ':preview'],
         'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide : :preview'],
         'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Propose un évènement : :preview'],
         'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Lance un sondage : :preview'],
@@ -331,6 +347,9 @@ return [
         // TASK-1810 (demande Cyril, 12/11) — on a commente ou réagi à un item du Flux.
         'feed_post_comment_created' => 'Commentaires sur mes items du Flux',
         'feed_post_mention_created' => 'Mentions dans les annonces du Flux',
+        // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
+        'blog_comment_mention_created' => 'Je suis mentionné dans un commentaire d’article',
+        'entraide_comment_mention_created' => 'Je suis mentionné dans un commentaire de demande ou de proposition d’aide',
         'feed_post_reaction_created' => 'Réactions sur mes items du Flux',
     ],
 
@@ -516,6 +535,15 @@ return [
         'blog_co_author_added' => [
             'subject' => ':prenom t’a nommé co-auteur d’un article',
             'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a nommé co-auteur d’un article : <strong>:titre</strong>.</p><p>Voici le lien de cet article :</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
+        ],
+        // TASK-1942 — repli du gabarit global `comment_mention_created` (une entrée par clé du catalogue) : `:prenom`, `:titre`, `:extrait`, `:url` et `:reglages` restent des JETONS.
+        'blog_comment_mention_created' => [
+            'subject' => ':prenom t’a mentionné dans un commentaire',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a mentionné dans un commentaire sur <strong>:titre</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
+        ],
+        'entraide_comment_mention_created' => [
+            'subject' => ':prenom t’a mentionné dans un commentaire',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a mentionné dans un commentaire sur <strong>:titre</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         'feed_post_mention_created' => [
             'subject' => ':prenom t’a identifié sur le Flux',

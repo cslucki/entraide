@@ -396,6 +396,8 @@ final class NotificationPushText
             NotificationCatalogue::ENTRAIDE_COMMENT_CREATED => ['entraide_comments', 'content'],
             NotificationCatalogue::FEED_POST_COMMENT_CREATED => ['feed_post_comments', 'content'],
             NotificationCatalogue::FEED_POST_MENTION_CREATED => ['feed_posts', 'content'],
+            NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED => ['blog_comments', 'content'],
+            NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED => ['entraide_comments', 'content'],
             default => null,
         };
 

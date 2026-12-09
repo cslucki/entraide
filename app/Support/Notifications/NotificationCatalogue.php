@@ -433,6 +433,21 @@ final class NotificationCatalogue
     public const FEED_POST_MENTION_CREATED = 'feed.post_mention.created';
 
     /**
+     * TASK-1942 (demande Cyril, 09/12) — on m'a mentionne (`@Prenom Nom`) dans
+     * un commentaire d'ARTICLE. Distinct de `BLOG_COMMENT_CREATED` (« on a
+     * commente ton article ») : l'auteur de l'article et l'auteur du
+     * commentaire parent ne peuvent pas etre mentionnes, ils sont deja
+     * prevenus par celle-la. Preference email PROPRE (decision Cyril).
+     */
+    public const BLOG_COMMENT_MENTION_CREATED = 'blog.comment_mention.created';
+
+    /**
+     * TASK-1942 — meme fait sous une demande ou une proposition d'aide.
+     * Distinct de `ENTRAIDE_COMMENT_CREATED`, preference email propre.
+     */
+    public const ENTRAIDE_COMMENT_MENTION_CREATED = 'entraide.comment_mention.created';
+
+    /**
      * TASK-1885 C5 (demande Cyril, 22/11) — on m'a envoye un message dans une
      * DISCUSSION PRIVEE (`Transaction::isDirectConversation()`).
      *
@@ -1205,6 +1220,33 @@ final class NotificationCatalogue
             'category' => 'feed',
             'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
             'object_type' => self::OBJECT_FEED_POST,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+                self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        // TASK-1942 — une mention dans un commentaire d'article ou d'entraide.
+        // Meme classement que les mentions du Flux et du ChatLoop : on
+        // m'interpelle nommement, l'in-app n'est donc PAS desactivable
+        // (« elle ne peut etre desactivee », Cyril) ; courriel et Web Push le
+        // sont.
+        self::BLOG_COMMENT_MENTION_CREATED => [
+            'category' => 'blog',
+            'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
+            'object_type' => self::OBJECT_BLOG_COMMENT,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+                self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        self::ENTRAIDE_COMMENT_MENTION_CREATED => [
+            'category' => 'entraide',
+            'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
+            'object_type' => self::OBJECT_ENTRAIDE_COMMENT,
             'channels' => [
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],

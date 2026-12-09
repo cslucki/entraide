@@ -72,6 +72,9 @@ final class NotificationPushTemplates
         'entraide.comment.created.service',
         'feed.post_comment.created',
         'feed.post_mention.created',
+        // TASK-1942 — mention dans un commentaire : le debut du commentaire.
+        'blog.comment_mention.created',
+        'entraide.comment_mention.created',
     ];
 
     /** TASK-1931 C5 — les modeles dont le texte peut porter la reaction (l'emoji). */
@@ -164,6 +167,10 @@ final class NotificationPushTemplates
 
         'feed.post_comment.created' => 'feed_post_comment_created',
         'feed.post_mention.created' => 'feed_post_mention_created',
+
+        // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
+        'blog.comment_mention.created' => 'blog_comment_mention_created',
+        'entraide.comment_mention.created' => 'entraide_comment_mention_created',
         'feed.post_reaction.created' => 'feed_post_reaction_created',
     ];
 

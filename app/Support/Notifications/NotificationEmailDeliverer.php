@@ -19,6 +19,7 @@ use App\Models\BlogPost;
 use App\Models\BlogTodo;
 use App\Models\User;
 use App\Services\Blog\BlogCommentMailer;
+use App\Services\Comments\CommentMentionMailer;
 use App\Services\Entraide\EntraideCommentMailer;
 use App\Services\Feed\FeedCommentMailer;
 use App\Services\Blog\BlogCoAuthorMailer;
@@ -843,6 +844,40 @@ final class NotificationEmailDeliverer
                 'subject' => $reel['subject'],
                 'body' => $reel['body'],
                 'body_for_log' => $journal['body'],
+            ];
+        }
+
+        // TASK-1942 — la mention dans un commentaire d'article ou d'entraide.
+        // Sans cette branche, l'email partirait par le repli de langue, en
+        // silence. Lecture sans portee globale pour le blog (worker), mais
+        // `SoftDeletes` garde : un commentaire supprime ne part pas.
+        if ($cle === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
+            || $cle === NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED) {
+            $commentaire = $cle === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
+                ? BlogComment::query()->withoutGlobalScope(BelongsToOrganizationScope::class)
+                : EntraideComment::query();
+
+            $commentaire = $commentaire
+                ->whereKey((string) $notification->object_id)
+                ->where('organization_id', $notification->organization_id)
+                ->first();
+
+            if ($commentaire === null) {
+                return null;
+            }
+
+            $acteur = $notification->actor_id
+                ? User::find((string) $notification->actor_id)
+                : User::find((string) $commentaire->user_id);
+
+            $mentionMailer = app(CommentMentionMailer::class);
+            $reel = $mentionMailer->compose($commentaire, $destinataire, $acteur, $cible, $locale);
+            $expurge = $mentionMailer->compose($commentaire, $destinataire, $acteur, self::LIEN_EXPURGE, $locale, pourJournal: true);
+
+            return [
+                'subject' => $reel['subject'],
+                'body' => $reel['body'],
+                'body_for_log' => $expurge['body'],
             ];
         }
 
