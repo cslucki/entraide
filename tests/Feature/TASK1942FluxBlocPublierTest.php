@@ -166,12 +166,12 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSee('Un sujet qui me fascine')
             ->assertSee('Une intervention')
             ->assertSeeHtml('data-feed-shortcut-dernier><b>Café réseau</b></a>, jeudi 17 déc.')
-            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Cherche un formateur Excel »</b></a>')
-            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Réussir son audit Qualiopi »</b></a>')
-            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Animer une classe virtuelle »</b></a>')
-            ->assertSeeHtml('Prochain : <a href=')
-            ->assertSeeHtml('Dernière : <a href=')
-            ->assertSeeHtml('Dernier : <a href=')
+            ->assertSeeHtml("data-feed-shortcut-dernier><b>«\u{00A0}Cherche un formateur Excel\u{00A0}»</b></a>")
+            ->assertSeeHtml("data-feed-shortcut-dernier><b>«\u{00A0}Réussir son audit Qualiopi\u{00A0}»</b></a>")
+            ->assertSeeHtml("data-feed-shortcut-dernier><b>«\u{00A0}Animer une classe virtuelle\u{00A0}»</b></a>")
+            ->assertSeeHtml("Prochain\u{00A0}: <a href=")
+            ->assertSeeHtml("Dernière\u{00A0}: <a href=")
+            ->assertSeeHtml("Dernier\u{00A0}: <a href=")
             ->assertDontSee('Demande close')
             ->assertDontSee('Proposition en pause')
             ->assertDontSee('Rencontre annulée')
@@ -195,14 +195,14 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSee('Poser une question au collectif')
             ->assertSee('Un sujet qui me fascine')
             ->assertSee('Proposer un service')
-            ->assertSeeHtml('Prochain : <a href=')
-            ->assertSeeHtml('<b>Café réseau</b></a>, jeudi 17 déc. à 9 h')
-            ->assertSeeHtml('Dernière demande : <a href=')
-            ->assertSeeHtml('<b>« Cherche un formateur Excel »</b></a>')
-            ->assertSeeHtml('Dernier article : <a href=')
-            ->assertSeeHtml('<b>« Réussir son audit Qualiopi »</b></a>')
-            ->assertSeeHtml('Dernière : <a href=')
-            ->assertSeeHtml('<b>« Animer une classe virtuelle »</b></a>');
+            ->assertSeeHtml("Prochain\u{00A0}: <a href=")
+            ->assertSeeHtml("<b>Café réseau</b></a>, jeudi 17 déc. à 9\u{00A0}h")
+            ->assertSeeHtml("Dernière demande\u{00A0}: <a href=")
+            ->assertSeeHtml("<b>«\u{00A0}Cherche un formateur Excel\u{00A0}»</b></a>")
+            ->assertSeeHtml("Dernier article\u{00A0}: <a href=")
+            ->assertSeeHtml("<b>«\u{00A0}Réussir son audit Qualiopi\u{00A0}»</b></a>")
+            ->assertSeeHtml("Dernière\u{00A0}: <a href=")
+            ->assertSeeHtml("<b>«\u{00A0}Animer une classe virtuelle\u{00A0}»</b></a>");
     }
 
     /**
@@ -272,9 +272,9 @@ class TASK1942FluxBlocPublierTest extends TestCase
 
         $html = $this->composant()
             ->assertSeeHtml($lien(route('organization.events.agenda', $slug).'#agenda-event-'.$cafe->id, 'Café réseau'))
-            ->assertSeeHtml($lien(route('organization.requests.show', $slug + ['request' => $demande->id]), '« Cherche un formateur Excel »'))
-            ->assertSeeHtml($lien(route('organization.blog.show', $slug + ['post' => $article->slug]), '« Réussir son audit Qualiopi »'))
-            ->assertSeeHtml($lien(route('organization.services.show', $slug + ['service' => $service->id]), '« Animer une classe virtuelle »'))
+            ->assertSeeHtml($lien(route('organization.requests.show', $slug + ['request' => $demande->id]), "«\u{00A0}Cherche un formateur Excel\u{00A0}»"))
+            ->assertSeeHtml($lien(route('organization.blog.show', $slug + ['post' => $article->slug]), "«\u{00A0}Réussir son audit Qualiopi\u{00A0}»"))
+            ->assertSeeHtml($lien(route('organization.services.show', $slug + ['service' => $service->id]), "«\u{00A0}Animer une classe virtuelle\u{00A0}»"))
             ->html();
 
         $this->assertSame(4, substr_count($html, 'data-feed-shortcut-creer'));
@@ -304,6 +304,26 @@ class TASK1942FluxBlocPublierTest extends TestCase
 
         $this->assertSame(4, substr_count($html, 'data-feed-shortcut-creer'));
         $this->assertSame(0, substr_count($html, 'data-feed-shortcut-dernier'));
+    }
+
+    /**
+     * TASK-1942 N (demande Cyril, 09/12) — aucun guillemet ni signe isole en
+     * debut de ligne : les espaces qui les precedent sont insecables. Le cas
+     * vu par Cyril : « De quelle aide as-tu besoin ? * », coupe avant « * » ».
+     */
+    public function test_la_ligne_citee_ne_se_coupe_ni_sur_un_guillemet_ni_sur_un_signe_isole(): void
+    {
+        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
+        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'De quelle aide as-tu besoin ? *']);
+
+        $this->composant()
+            ->assertSeeHtml("Dernière demande\u{00A0}: <a href=")
+            ->assertSeeHtml("<b>«\u{00A0}De quelle aide as-tu besoin\u{00A0}?\u{00A0}*\u{00A0}»</b>");
+
+        $this->assertSame("Prochain\u{00A0}: :fort, :date", RaccourcisDuComposeur::insecables('Prochain : :fort, :date'));
+        $this->assertSame("Atelier\u{00A0}– créatif\u{00A0}& numérique\u{00A0}!", RaccourcisDuComposeur::insecables('Atelier – créatif & numérique !'));
+        $this->assertSame('Latest request: “Help shape LaunchPals…”', RaccourcisDuComposeur::insecables('Latest request: “Help shape LaunchPals…”'));
+        $this->assertSame('Besoin <script>alert(1)</script>', RaccourcisDuComposeur::insecables('Besoin <script>alert(1)</script>'));
     }
 
     /** Les regles CSS du bloc, une par ligne. */

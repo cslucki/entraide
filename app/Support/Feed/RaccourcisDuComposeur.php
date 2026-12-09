@@ -146,6 +146,25 @@ final class RaccourcisDuComposeur
             ->first();
     }
 
+    /**
+     * TASK-1942 N (demande Cyril, 09/12) — pas de retour a la ligne sur un
+     * guillemet ni sur un signe isole : l'espace qui precede un mot fait
+     * uniquement de signes (« ? », « : », « * », « » », « – »...) et celle qui
+     * suit un guillemet ouvrant deviennent insecables. « besoin ? * » reste
+     * ainsi d'un seul tenant, et « » » ne part jamais seul a la ligne.
+     *
+     * S'applique a du texte brut (avant echappement) comme a un gabarit deja
+     * echappe : seules des espaces sont remplacees.
+     */
+    public static function insecables(string $texte): string
+    {
+        return (string) preg_replace(
+            ['/ +(?=[^\p{L}\p{N}\s]+(?:\s|$))/u', '/(?<=[«“„(\[]) +/u'],
+            "\u{00A0}",
+            $texte,
+        );
+    }
+
     private function titre(?string $titre): ?string
     {
         $titre = trim((string) $titre);

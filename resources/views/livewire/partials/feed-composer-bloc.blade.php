@@ -40,8 +40,11 @@
     };
 
     // La ligne « vivante » d'une case : le gabarit vient du lexique, le titre
-    // (donnee d'un membre) est echappe ICI avant d'etre mis en gras.
-    $_echo = function (array $case) use ($variante): string {
+    // (donnee d'un membre) est echappe ICI avant d'etre mis en gras. Gabarit et
+    // titre passent par `insecables()` : aucun guillemet ni signe isole en
+    // debut de ligne (TASK-1942 N).
+    $_insecables = fn (string $texte): string => \App\Support\Feed\RaccourcisDuComposeur::insecables($texte);
+    $_echo = function (array $case) use ($variante, $_insecables): string {
         if ($case['titre'] === null) {
             return e(__('feed-post.raccourcis_vide.'.$case['cle']));
         }
@@ -62,13 +65,13 @@
             }
         }
 
-        $cite = '<b>'.e($fort).'</b>';
+        $cite = '<b>'.e($_insecables($fort)).'</b>';
 
         if (($case['lien'] ?? null) !== null) {
             $cite = '<a href="'.e($case['lien']).'" class="bp-case__dernier" data-feed-shortcut-dernier>'.$cite.'</a>';
         }
 
-        return strtr(e(__('feed-post.raccourcis_echo.'.$variante.'.'.$case['cle'])), [
+        return strtr($_insecables(e(__('feed-post.raccourcis_echo.'.$variante.'.'.$case['cle']))), [
             ':fort' => $cite,
             ':date' => e($date),
         ]);

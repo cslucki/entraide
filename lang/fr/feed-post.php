@@ -98,8 +98,9 @@ return [
     'raccourcis_citation' => '« :titre »',
     'raccourcis_date' => 'l j M',
     'raccourcis_quand' => ':date à :heure',
-    'raccourcis_heure' => 'G \\h i',
-    'raccourcis_heure_ronde' => 'G \\h',
+    // Espaces insecables (U+00A0) : « 9 h 30 » ne se coupe pas.
+    'raccourcis_heure' => "G\u{00A0}\\h\u{00A0}i",
+    'raccourcis_heure_ronde' => "G\u{00A0}\\h",
     'post_actions' => 'Actions sur l\'annonce',
     'delete_irreversible' => 'Elle disparaîtra du Flux ; dans les Boucles, sa carte la dira indisponible.',
     'scope_label' => 'Portée',
