@@ -8,6 +8,7 @@ import { notificationsBadgeRealtime } from './notifications-badge-realtime.js';
 import { messageThreadAdaptivePolling, messageThreadRealtimeNudge } from './message-thread-adaptive-polling.js';
 import { messagesUnreadBadgeRealtime } from './messages-unread-badge-realtime.js';
 import { voiceRecorder, voiceNotePlayer } from './voice-notes.js';
+import { selecteurDeMentions } from './mentions/selecteur.js';
 import * as FilePond from 'filepond';
 import 'filepond/dist/filepond.min.css';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
@@ -341,6 +342,20 @@ function registerVoiceNotes() {
 
     Alpine.data('voiceRecorder', voiceRecorder);
     Alpine.data('voiceNotePlayer', voiceNotePlayer);
+}
+
+/**
+ * TASK-1942 C6 — le pop-up « Mentionner membres », commun à tous les éditeurs
+ * à mentions. Même idempotence que les `register*()` voisins.
+ */
+function registerSelecteurDeMentions() {
+    if (!window.Alpine || window.__selecteurDeMentionsRegistered) {
+        return;
+    }
+
+    window.__selecteurDeMentionsRegistered = true;
+
+    Alpine.data('selecteurDeMentions', selecteurDeMentions);
 }
 
 /**
@@ -8696,6 +8711,7 @@ document.addEventListener('alpine:init', () => {
     registerChatLoopAdaptivePolling();
     registerMessageThreadAdaptivePolling();
     registerVoiceNotes();
+    registerSelecteurDeMentions();
     registerBlogSnapshotCard();
     registerBlogEditor();
     registerBlogMethodSelectionCard();
@@ -8720,6 +8736,7 @@ registerAlpineStores();
 registerChatLoopAdaptivePolling();
 registerMessageThreadAdaptivePolling();
 registerVoiceNotes();
+registerSelecteurDeMentions();
 registerBlogSnapshotCard();
 registerBlogEditor();
 registerBlogMethodSelectionCard();

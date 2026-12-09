@@ -169,7 +169,7 @@
 <div data-tiptap-container
      @if($format === 'html') data-format="html" @endif
      @if($composer) data-variante="composeur" data-placeholder="{{ $placeholder }}" @endif
-     @if($mentions) data-mentions="{{ json_encode($mentions, JSON_UNESCAPED_UNICODE) }}" @endif
+     @if($mentions) data-mentions="{{ json_encode($mentions, JSON_UNESCAPED_UNICODE) }}" data-mentions-cible="mentions-{{ $name }}" @endif
      @if($wireModel) wire:ignore @endif
      class="markdown-wysiwyg-editor {{ $tall ? 'bp-editeur-grand' : '' }} {{ $composer ? 'bp-composeur' : '' }}"
      data-i18n-undo="{{ __('ai.markdown_undo') }}"
@@ -195,6 +195,11 @@
         class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 {{ $invalid ? 'border-red-500' : '' }}"
     >{{ $value }}</textarea>
 </div>
+@if($mentions)
+{{-- TASK-1942 C6 — le pop-up « Mentionner membres » de CET éditeur (ouvert par son bouton, ou
+     par `@` au-delà de 10 personnes). `wire:ignore` : un rendu Livewire ne le referme pas. --}}
+<div wire:ignore><x-mentions.selecteur :cible="'mentions-'.$name" /></div>
+@endif
 @if($fullscreen)
 </div>
 @endif

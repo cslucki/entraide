@@ -135,6 +135,7 @@ use App\Http\Controllers\LoopToolsController;
 use App\Http\Controllers\LoopWatchExportController;
 use App\Http\Controllers\MemberAiProfileConversationsController;
 use App\Http\Controllers\MemberAiProfileInteractionController;
+use App\Http\Controllers\MentionController;
 use App\Http\Controllers\MessageAttachmentController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MyceliumController;
@@ -318,6 +319,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/blog/{post:slug}', [BlogController::class, 'destroy'])->name('blog.destroy');
     Route::post('/blog/{post:slug}/commentaires', [BlogCommentController::class, 'store'])->name('blog.comment.store');
     Route::delete('/commentaires/{comment}', [BlogCommentController::class, 'destroy'])->name('blog.comment.destroy');
+
+    // TASK-1942 C6 — le point d'accès unique des menus de mention (contexte chiffré).
+    // UN seul segment : `/x/membres` serait lu comme « slug partenaire + fonctionnalité »
+    // par `ResolveUrlOrganization` (404).
+    Route::post('/mentions-membres', MentionController::class)->middleware('throttle:120,1')->name('mentions.membres');
 
     // Blog editor AJAX endpoints
     Route::post('/blog/upload-image', [BlogController::class, 'uploadImage'])->name('blog.upload-image');

@@ -5,6 +5,7 @@ namespace App\Support\Comments;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Feed\FeedMentions;
+use App\Support\Mentions\ContexteDeMention;
 
 /**
  * TASK-1942 (demande Cyril, 09/12) — les mentions `@Prenom Nom` dans un
@@ -19,7 +20,8 @@ use App\Support\Feed\FeedMentions;
  *   l'annonce, l'auteur du commentaire parent — ils sont déjà prévenus par la
  *   notification « a commenté ». Absents du menu ; tapés quand même, ils sont
  *   ignorés sans erreur ;
- * - 5 personnes au plus (même plafond que le Flux) : au-delà, refus.
+ * - 10 personnes au plus (TASK-1942 C6, arbitrage Cyril 09/12 : comme le
+ *   Chatloop) : au-delà, refus.
  *
  * Le texte analysé est le Markdown du commentaire, RENDU puis ramené au texte
  *
@@ -28,7 +30,7 @@ use App\Support\Feed\FeedMentions;
  */
 final class CommentMentions
 {
-    public const MAX_PERSONNES = FeedMentions::MAX_PERSONNES;
+    public const MAX_PERSONNES = 10;
 
     public function __construct(private readonly FeedMentions $flux) {}
 
@@ -88,15 +90,25 @@ final class CommentMentions
      */
     public function configurationDuMenu(Organization $org, User $auteur, array $exclus = []): array
     {
+        // TASK-1942 C6 — plus de liste dans la page : le menu interroge
+        // l'annuaire commun (`AnnuaireDesMentions`) avec ce contexte chiffré.
+        $contexte = new ContexteDeMention(
+            (string) $org->id,
+            (string) $auteur->id,
+            ContexteDeMention::ORGANISATION,
+            exclus: $this->ecartes($auteur, $exclus),
+            max: self::MAX_PERSONNES,
+        );
+
         return [
             'audience' => 'organisation',
-            'candidats' => $this->mentionnables($org, $auteur, $exclus),
+            'source' => ['url' => route('mentions.membres', [], false), 'contexte' => $contexte->jeton()],
             'animees' => [],
             'admin' => false,
             'bouclesFixes' => [],
             'max' => self::MAX_PERSONNES,
             'jetons' => ['tous' => FeedMentions::JETON_TOUS, 'membres' => FeedMentions::JETON_MEMBRES],
-            'libelles' => ['tous' => '', 'membres' => '', 'liste' => __('feed-post.mentions_list_label')],
+            'libelles' => ['tous' => '', 'membres' => '', 'liste' => __('feed-post.mentions_list_label')] + ContexteDeMention::libelles(),
         ];
     }
 

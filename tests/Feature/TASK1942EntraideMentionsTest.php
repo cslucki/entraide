@@ -9,6 +9,8 @@ use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Mentions\AnnuaireDesMentions;
+use App\Support\Mentions\ContexteDeMention;
 use App\Support\Notifications\NotificationCatalogue;
 use Database\Seeders\SystemEmailTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -108,16 +110,16 @@ class TASK1942EntraideMentionsTest extends TestCase
     {
         $menu = $this->composant($this->alain)->viewData('menuMentions');
 
-        $noms = array_column($menu['candidats'], 'nom');
+        $noms = collect(app(AnnuaireDesMentions::class)->chercher(ContexteDeMention::depuisJeton($menu['source']['contexte']))['personnes'])->pluck('nom')->all();
         $this->assertContains('Sylvie Commente', $noms);
         $this->assertContains('Luis Lecteur', $noms);
         $this->assertNotContains('Patrick Auteur', $noms);
         $this->assertNotContains('Alain Mentionne', $noms);
     }
 
-    public function test_plus_de_cinq_mentions_sont_refusees_sans_rien_publier(): void
+    public function test_plus_de_dix_mentions_sont_refusees_sans_rien_publier(): void
     {
-        $noms = collect(range(1, 6))
+        $noms = collect(range(1, 11))
             ->map(fn (int $i) => User::factory()->complete()->create(['organization_id' => $this->org->id, 'first_name' => 'Membre', 'name' => 'Numero'.chr(64 + $i)]))
             ->map(fn (User $u) => '@'.$u->publicDisplayName())
             ->implode(' ');

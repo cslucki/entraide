@@ -2,6 +2,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
+import { chercherMembres, contientNom, elementAvatar, SEUIL_POPUP } from './mentions/annuaire.js';
 
 const ACTIVE_EDITORS = new WeakMap();
 
@@ -192,17 +193,26 @@ function buildToolbar(editor, container) {
 }
 
 /**
- * TASK-1880 (demande Cyril, 22/11) — le menu `@` des annonces du Flux.
+ * TASK-1880 (demande Cyril, 22/11) — le menu `@` des annonces du Flux, repris
+ * par les commentaires d'article et d'entraide (TASK-1942).
  *
- * Opt-in : seul un conteneur qui porte `data-mentions` (configuration JSON
- * rendue par `FeedMentions::configurationDuMenu()`) l'active. Tout est CLIENT
- * et rien n'y est cru sur parole : le serveur re-analyse le texte a
- * l'enregistrement (personnes, `@tous`, `@membres`, plafond, exclusivite).
+ * TASK-1942 C6 (demande Cyril, 09/12) — une SEULE source et un SEUL pop-up :
  *
- * Les personnes proposees suivent les Boucles COCHEES dans le formulaire (lues
- * dans le DOM : l'editeur vit sous `wire:ignore`), ou les Boucles deja
- * enregistrees (`bouclesFixes`, page de modification).
+ * - les personnes viennent de l'annuaire commun (`POST /mentions-membres`,
+ *   `resources/js/mentions/annuaire.js`), triées par prénom, avec avatar ; la
+ *   page n'embarque plus la liste ;
+ * - le bouton « Mentionner membres » (« Mentions » sur téléphone) ouvre le
+ *   pop-up Alpine commun (`x-mentions.selecteur`), recherche et choix
+ *   multiple ; il est désactivé une fois le plafond atteint ;
+ * - `@` ouvre la petite liste (avatars, tri par prénom) jusqu'à 10 personnes
+ *   mentionnables, le pop-up au-delà ;
+ * - une personne déjà nommée dans le texte n'est plus proposée.
+ *
+ * Opt-in : seul un conteneur qui porte `data-mentions` l'active. Rien n'y est
+ * cru sur parole : le serveur re-analyse le texte à l'enregistrement.
  */
+const normaliserMention = (s) => (s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
 function installMentions(editor, container, editorDiv) {
     let cfg;
     try {
@@ -210,17 +220,24 @@ function installMentions(editor, container, editorDiv) {
     } catch {
         return;
     }
-    if (!cfg) return;
+    if (!cfg || !cfg.source) return;
+
+    const cible = container.dataset.mentionsCible || '';
+    const max = cfg.max || 10;
+    const libelles = cfg.libelles || {};
 
     const menu = document.createElement('ul');
     menu.setAttribute('role', 'listbox');
-    menu.setAttribute('aria-label', cfg.libelles?.liste || '');
+    menu.setAttribute('aria-label', libelles.liste || '');
     menu.dataset.feedMentionMenu = '';
     menu.hidden = true;
-    menu.className = 'mt-1 max-h-60 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900';
+    menu.className = 'mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900';
     editorDiv.after(menu);
 
-    const etat = { ouvert: false, debut: 0, fin: 0, resultats: [], index: 0 };
+    const etat = { ouvert: false, debut: 0, fin: 0, resultats: [], index: 0, plage: null, popupDebut: null };
+    // Les noms déjà vus (id → nom) : compter les mentions du texte sans rappeler le serveur.
+    const noms = new Map();
+    const donnees = { cle: null, total: 0, liste: [], enCours: null };
 
     const bouclesChoisies = () => {
         if (Array.isArray(cfg.bouclesFixes)) return cfg.bouclesFixes;
@@ -230,6 +247,97 @@ function installMentions(editor, container, editorDiv) {
         const toutes = form.querySelector('input[type="checkbox"][wire\\:model\\.live="allLoops"]');
         return (toutes && toutes.checked ? cases : cases.filter((c) => c.checked)).map((c) => c.value);
     };
+    const bouclesPourLaSource = () => (cfg.audience === 'organisation' ? null : bouclesChoisies());
+    const cleCourante = () => JSON.stringify(bouclesPourLaSource());
+    const texte = () => editor.getText();
+
+    const retenir = (personnes) => (personnes || []).forEach((p) => { if (!p.special) noms.set(p.id, p.nom); });
+    const nombreDeMentions = () => {
+        const t = texte();
+        return [...noms.values()].filter((n) => contientNom(t, n)).length;
+    };
+
+    /* `@tous` / `@membres` : mêmes règles qu'avant (TASK-1880), jamais pour un commentaire. */
+    const speciaux = () => {
+        const liste = [];
+        const choisies = bouclesChoisies();
+        if (cfg.admin && cfg.jetons?.membres) liste.push({ special: true, nom: cfg.jetons.membres, libelle: libelles.membres });
+        if ((cfg.animees || []).some((b) => choisies.includes(b)) && cfg.jetons?.tous) {
+            liste.push({ special: true, nom: cfg.jetons.tous, libelle: libelles.tous });
+        }
+        return liste;
+    };
+
+    const charger = () => {
+        const cle = cleCourante();
+        if (donnees.cle === cle) return Promise.resolve();
+        if (donnees.enCours) return donnees.enCours;
+        donnees.enCours = chercherMembres(cfg.source, { texte: texte(), boucles: bouclesPourLaSource() })
+            .then((r) => {
+                retenir(r.personnes);
+                retenir(r.deja);
+                donnees.cle = cle;
+                donnees.total = r.total;
+                donnees.liste = r.personnes;
+                majBouton();
+            })
+            .catch(() => {})
+            .finally(() => { donnees.enCours = null; });
+        return donnees.enCours;
+    };
+
+    /* Le bouton « Mentionner membres » / « Mentions », au bout de la barre d'outils. */
+    const barre = container.querySelector('[role="toolbar"]');
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.dataset.mentionsBouton = '';
+    bouton.className = 'ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-indigo-300 dark:hover:bg-indigo-900/30';
+    const arobase = document.createElement('span');
+    arobase.textContent = '@';
+    arobase.setAttribute('aria-hidden', 'true');
+    const long = document.createElement('span');
+    long.className = 'hidden sm:inline';
+    long.textContent = libelles.bouton || 'Mentionner membres';
+    const court = document.createElement('span');
+    court.className = 'sm:hidden';
+    court.textContent = libelles.bouton_court || 'Mentions';
+    bouton.append(arobase, long, court);
+    bouton.addEventListener('mousedown', (e) => e.preventDefault());
+    bouton.addEventListener('click', () => {
+        const { from, to } = editor.state.selection;
+        ouvrirPopup({ from, to });
+    });
+    if (barre) barre.appendChild(bouton);
+    else editorDiv.before(bouton);
+
+    function majBouton() {
+        const plein = nombreDeMentions() >= max;
+        bouton.disabled = plein;
+        bouton.title = plein ? (libelles.limite || '').replace(':max', max) : (libelles.bouton || '');
+    }
+
+    function ouvrirPopup(plage) {
+        etat.plage = plage;
+        fermer();
+        window.dispatchEvent(new CustomEvent('bp-mentions:ouvrir', {
+            detail: { cible, source: cfg.source, texte: texte(), boucles: bouclesPourLaSource(), max, speciaux: speciaux() },
+        }));
+    }
+
+    window.addEventListener('bp-mentions:inserer', (e) => {
+        if (e.detail?.cible !== cible || !etat.plage) return;
+        const personnes = e.detail.personnes || [];
+        retenir(personnes);
+        const insertion = personnes.map((p) => (p.special ? p.nom : '@' + p.nom)).join(' ') + ' ';
+        editor.chain().focus().insertContentAt(etat.plage, insertion).run();
+        etat.plage = null;
+        majBouton();
+    });
+    window.addEventListener('bp-mentions:ferme', (e) => {
+        if (e.detail?.cible !== cible) return;
+        etat.plage = null;
+        editor.commands.focus();
+    });
 
     const fermer = () => {
         etat.ouvert = false;
@@ -244,18 +352,30 @@ function installMentions(editor, container, editorDiv) {
             li.setAttribute('role', 'option');
             li.setAttribute('aria-selected', i === etat.index ? 'true' : 'false');
             li.dataset.feedMentionOption = r.special ? r.nom : r.id;
-            li.className = 'flex cursor-pointer flex-col px-3 py-2 text-sm '
+            li.className = 'flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm '
                 + (i === etat.index ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-200' : 'text-gray-800 dark:text-gray-100');
-            const nom = document.createElement('span');
-            nom.className = 'font-semibold';
-            nom.textContent = r.special ? r.nom : '@' + r.nom;
-            li.appendChild(nom);
-            if (r.libelle) {
-                const sous = document.createElement('span');
-                sous.className = 'text-xs text-gray-500 dark:text-gray-400';
-                sous.textContent = r.libelle;
-                li.appendChild(sous);
+            if (r.special) {
+                const pastille = document.createElement('span');
+                pastille.className = 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 font-semibold text-amber-700 dark:bg-amber-900/50 dark:text-amber-200';
+                pastille.textContent = '@';
+                li.appendChild(pastille);
+            } else {
+                li.appendChild(elementAvatar(r.avatar));
             }
+            const bloc = document.createElement('span');
+            bloc.className = 'min-w-0 flex flex-col';
+            const nom = document.createElement('span');
+            nom.className = 'truncate font-semibold';
+            nom.textContent = r.special ? r.nom : r.nom;
+            bloc.appendChild(nom);
+            const sous = r.special ? r.libelle : r.detail;
+            if (sous) {
+                const s = document.createElement('span');
+                s.className = 'truncate text-xs text-gray-500 dark:text-gray-400';
+                s.textContent = sous;
+                bloc.appendChild(s);
+            }
+            li.appendChild(bloc);
             li.addEventListener('mousedown', (e) => {
                 e.preventDefault();
                 choisir(r);
@@ -271,35 +391,47 @@ function installMentions(editor, container, editorDiv) {
 
         const avant = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
         const m = avant.match(/(^|\s)@([^\s@]{0,30})$/);
-        if (!m) { fermer(); return; }
+        if (!m) { fermer(); etat.popupDebut = null; return; }
 
-        const q = m[2].toLowerCase();
-        const choisies = bouclesChoisies();
-        const speciaux = [];
+        const debut = $from.pos - m[2].length - 1;
+        if (etat.popupDebut === debut) return;
 
-        if (cfg.admin && cfg.jetons.membres.slice(1).startsWith(q)) {
-            speciaux.push({ special: true, nom: cfg.jetons.membres, libelle: cfg.libelles.membres });
-        }
-        if ((cfg.animees || []).some((b) => choisies.includes(b)) && cfg.jetons.tous.slice(1).startsWith(q)) {
-            speciaux.push({ special: true, nom: cfg.jetons.tous, libelle: cfg.libelles.tous });
+        if (donnees.cle !== cleCourante()) {
+            charger().then(() => { if (donnees.cle === cleCourante()) detecter(); });
+            return;
         }
 
-        const personnes = (cfg.candidats || [])
-            .filter((c) => cfg.audience === 'organisation' || c.boucles.some((b) => choisies.includes(b)))
-            .filter((c) => q === '' || c.nom.toLowerCase().includes(q));
+        // Point D — au-delà de 10 personnes mentionnables, `@` ouvre le pop-up.
+        if (donnees.total > SEUIL_POPUP) {
+            etat.popupDebut = debut;
+            ouvrirPopup({ from: debut, to: $from.pos });
+            return;
+        }
+
+        const q = normaliserMention(m[2]);
+        const t = texte();
+        const personnes = donnees.liste
+            .filter((c) => !contientNom(t, c.nom))
+            .filter((c) => q === '' || normaliserMention(c.nom + ' ' + (c.detail || '')).includes(q));
+        const plein = nombreDeMentions() >= max;
 
         etat.ouvert = true;
         etat.fin = $from.pos;
-        etat.debut = $from.pos - m[2].length - 1;
-        etat.resultats = [...speciaux, ...personnes].slice(0, 8);
+        etat.debut = debut;
+        etat.resultats = [
+            ...speciaux().filter((s) => s.nom.slice(1).startsWith(m[2].toLowerCase())),
+            ...(plein ? [] : personnes),
+        ];
         etat.index = 0;
         rendre();
     };
 
     const choisir = (r) => {
-        const texte = (r.special ? r.nom : '@' + r.nom) + ' ';
-        editor.chain().focus().insertContentAt({ from: etat.debut, to: etat.fin }, texte).run();
+        const insertion = (r.special ? r.nom : '@' + r.nom) + ' ';
+        retenir([r]);
+        editor.chain().focus().insertContentAt({ from: etat.debut, to: etat.fin }, insertion).run();
         fermer();
+        majBouton();
     };
 
     // Capture : le menu passe AVANT ProseMirror (Entree ne doit pas couper le paragraphe).
@@ -321,8 +453,12 @@ function installMentions(editor, container, editorDiv) {
     }, true);
 
     editor.on('selectionUpdate', detecter);
-    editor.on('update', detecter);
+    editor.on('update', () => { detecter(); majBouton(); });
+    editor.on('focus', () => { charger(); });
     editor.on('blur', () => setTimeout(fermer, 150));
+
+    // Un texte qui porte DÉJÀ des mentions (modification) : les compter dès l'ouverture.
+    if (texte().includes('@')) charger();
 }
 
 function setupEditor(container) {

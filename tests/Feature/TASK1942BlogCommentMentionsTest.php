@@ -8,6 +8,8 @@ use App\Models\BlogPost;
 use App\Models\MemberNotification;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Mentions\AnnuaireDesMentions;
+use App\Support\Mentions\ContexteDeMention;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTargetResolver;
 use Database\Seeders\SystemEmailTemplateSeeder;
@@ -108,9 +110,9 @@ class TASK1942BlogCommentMentionsTest extends TestCase
         $this->composant($this->luis)->assertSeeHtml('id="commentaire-'.$commentaire->id.'"');
     }
 
-    public function test_plus_de_cinq_mentions_sont_refusees(): void
+    public function test_plus_de_dix_mentions_sont_refusees(): void
     {
-        $noms = collect(range(1, 6))
+        $noms = collect(range(1, 11))
             ->map(fn (int $i) => User::factory()->complete()->create(['organization_id' => $this->org->id, 'first_name' => 'Membre', 'name' => 'Numero'.chr(64 + $i)]))
             ->map(fn (User $u) => '@'.$u->publicDisplayName())
             ->implode(' ');
@@ -137,7 +139,7 @@ class TASK1942BlogCommentMentionsTest extends TestCase
             ->assertSeeHtml('Ancien commentaire<br />')
             ->assertDontSeeHtml('<script>x</script>');
 
-        $noms = array_column($vue->viewData('menuMentions')['candidats'], 'nom');
+        $noms = collect(app(AnnuaireDesMentions::class)->chercher(ContexteDeMention::depuisJeton($vue->viewData('menuMentions')['source']['contexte']))['personnes'])->pluck('nom')->all();
         $this->assertContains('Sylvie Commente', $noms);
         $this->assertNotContains('Patrick Auteur', $noms, 'l\'auteur de l\'article');
         $this->assertNotContains('Alain Mentionne', $noms, 'soi-même');

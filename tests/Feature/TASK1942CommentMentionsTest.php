@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Comments\CommentMentions;
+use App\Support\Mentions\AnnuaireDesMentions;
+use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
  * TASK-1942 C1 — le service commun des mentions de commentaire (articles et
- * entraide) : membres de l'Organization seulement, exclus écartés, 5 au plus.
+ * entraide) : membres de l'Organization seulement, exclus écartés, 10 au plus (C6).
  */
 class TASK1942CommentMentionsTest extends TestCase
 {
@@ -71,17 +73,27 @@ class TASK1942CommentMentionsTest extends TestCase
         $this->assertSame([(string) $alice->id], $analyse['personnes']);
     }
 
-    public function test_au_dela_de_cinq_personnes_l_analyse_refuse(): void
+    /** TASK-1942 C6 — plafond porté à 10 (arbitrage Cyril, 09/12 : comme le Chatloop). */
+    public function test_au_dela_de_dix_personnes_l_analyse_refuse(): void
     {
-        $noms = collect(range(1, 6))->map(fn (int $i) => $this->membre('Membre', 'Numero'.chr(64 + $i)))->map(fn (User $u) => '@'.$u->publicDisplayName());
+        $noms = collect(range(1, 11))->map(fn (int $i) => $this->membre('Membre', 'Numero'.chr(64 + $i)))->map(fn (User $u) => '@'.$u->publicDisplayName());
 
-        $cinq = $this->service()->analyser($noms->take(5)->implode(' '), $this->org, $this->auteur);
-        $six = $this->service()->analyser($noms->implode(' '), $this->org, $this->auteur);
+        $dix = $this->service()->analyser($noms->take(10)->implode(' '), $this->org, $this->auteur);
+        $onze = $this->service()->analyser($noms->implode(' '), $this->org, $this->auteur);
 
-        $this->assertNull($cinq['erreur']);
-        $this->assertCount(5, $cinq['personnes']);
-        $this->assertNotNull($six['erreur']);
-        $this->assertSame([], $six['personnes']);
+        $this->assertNull($dix['erreur']);
+        $this->assertCount(10, $dix['personnes']);
+        $this->assertNotNull($onze['erreur']);
+        $this->assertSame([], $onze['personnes']);
+    }
+
+    public function test_un_meme_membre_nomme_deux_fois_ne_compte_qu_une_fois(): void
+    {
+        $alice = $this->membre('Alice', 'Durand');
+
+        $analyse = $this->service()->analyser('@Alice Durand puis encore @Alice Durand', $this->org, $this->auteur);
+
+        $this->assertSame([(string) $alice->id], $analyse['personnes']);
     }
 
     public function test_le_menu_ne_propose_ni_tous_ni_membres(): void
@@ -93,7 +105,8 @@ class TASK1942CommentMentionsTest extends TestCase
         $this->assertSame('organisation', $menu['audience']);
         $this->assertFalse($menu['admin']);
         $this->assertSame([], $menu['animees']);
-        $this->assertSame(5, $menu['max']);
-        $this->assertSame(['Alice Durand'], array_column($menu['candidats'], 'nom'));
+        $this->assertSame(10, $menu['max']);
+        $this->assertArrayNotHasKey('candidats', $menu, 'C6 — la liste vient de l\'annuaire commun, plus de la page');
+        $this->assertSame(['Alice Durand'], collect(app(AnnuaireDesMentions::class)->chercher(ContexteDeMention::depuisJeton($menu['source']['contexte']))['personnes'])->pluck('nom')->all());
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
 use App\Support\Loops\LoopRoleRegistry;
+use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Support\Collection;
 
 /**
@@ -246,9 +247,20 @@ final class FeedMentions
      */
     public function configurationDuMenu(Organization $org, User $auteur, array $boucleIds, bool $audienceOrganisation, bool $estAdministrateur, ?array $bouclesFixes = null): array
     {
+        // TASK-1942 C6 — plus de liste dans la page : le menu interroge
+        // l'annuaire commun avec ce contexte chiffré (Boucles PROPOSÉES ; le
+        // client envoie celles cochées, l'annuaire n'en garde que l'intersection).
+        $contexte = new ContexteDeMention(
+            (string) $org->id,
+            (string) $auteur->id,
+            $audienceOrganisation ? ContexteDeMention::ORGANISATION : ContexteDeMention::BOUCLES,
+            boucles: array_values(array_map('strval', $boucleIds)),
+            max: self::MAX_PERSONNES,
+        );
+
         return [
             'audience' => $audienceOrganisation ? 'organisation' : 'boucles',
-            'candidats' => $this->mentionnables($org, $auteur, $boucleIds, $audienceOrganisation),
+            'source' => ['url' => route('mentions.membres', [], false), 'contexte' => $contexte->jeton()],
             'animees' => $this->bouclesAnimees($org, $auteur, $boucleIds),
             'admin' => $estAdministrateur,
             'bouclesFixes' => $bouclesFixes,
@@ -258,7 +270,7 @@ final class FeedMentions
                 'tous' => __('feed-post.mention_all_option'),
                 'membres' => __('feed-post.mention_members_option'),
                 'liste' => __('feed-post.mentions_list_label'),
-            ],
+            ] + ContexteDeMention::libelles(),
         ];
     }
 
