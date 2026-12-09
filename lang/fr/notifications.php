@@ -705,4 +705,8 @@ return [
     'entraide_points_received_sentence' => '{1} :count point t’a été transféré.|[2,*] :count points t’ont été transférés.',
     'entraide_points_received_sentence_offert' => 'C’était un coup de main offert.',
     'loop_event_email_practical_in_person' => 'Sur place : :location',
+
+    // TASK-1942 Q — ce qui s'ecrit a la place du nom de la Boucle quand la meme
+    // demande d'aide est diffusee dans d'autres Boucles du destinataire.
+    'boucle_et_autres' => '{1} :loop et 1 autre|[2,*] :loop et :nombre autres',
 ];

@@ -14,12 +14,14 @@ use App\Models\LoopMessage;
 use App\Models\LoopPoll;
 use App\Models\LoopRoadmapItem;
 use App\Models\LoopWatchItem;
+use App\Models\MemberNotification;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Feed\FeedEventRenderer;
 use App\Support\Images\ImageVariantService;
+use App\Support\Notifications\BouclesDUneDemande;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmitter;
 use App\Support\Notifications\NotificationPreferenceResolver;
@@ -173,6 +175,8 @@ class LoopMessageService
             ->whereKeyNot($auteur->getKey())
             ->get();
 
+        $destinataires = $this->sansLesDejaPrevenusDeLaDemande($destinataires, $loop, $message);
+
         if ($destinataires->isEmpty()) {
             return;
         }
@@ -250,6 +254,61 @@ class LoopMessageService
                 canauxAutorises: $canaux,
             );
         }
+    }
+
+    /**
+     * TASK-1942 Q (demande Cyril, 09/12) — une MEME demande diffusee dans
+     * plusieurs Boucles ne previent chaque membre qu'UNE fois.
+     *
+     * Avant : une notification, un Push et un email PAR Boucle. Quelqu'un qui
+     * partage trois Boucles avec l'auteur recevait trois fois le meme besoin.
+     *
+     * La regle : on retire des destinataires ceux qui ont deja une
+     * notification de CETTE demande, posee par une autre Boucle. Elle vaut pour
+     * les trois chemins, sans code propre a chacun :
+     *  - l'envoi dans plusieurs Boucles d'un coup (`HelpRequestRelayService::
+     *    envoyer()`, qui pose la demande partout puis previent Boucle par
+     *    Boucle) ;
+     *  - la Boucle ajoutee plus tard depuis la modification de la demande ;
+     *  - l'envoi qui attendait la VALIDATION du proprietaire ou d'un
+     *    administrateur, et qui part des heures apres les autres.
+     *
+     * La premiere Boucle qui previent quelqu'un porte donc sa notification ;
+     * une Boucle qu'il a mise en sourdine n'en cree pas, et laisse la suivante
+     * le prevenir. Le texte, lui, dit « Alpha et 2 autres » a l'affichage
+     * (`BouclesDUneDemande`).
+     *
+     * Une demande NATIVE d'une Boucle (`sendHelpRequestMessage()`) n'a pas de
+     * `service_request_id` : elle ne passe par aucune requete ici.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, User>  $destinataires
+     * @return \Illuminate\Database\Eloquent\Collection<int, User>
+     */
+    private function sansLesDejaPrevenusDeLaDemande($destinataires, Loop $loop, LoopMessage $message)
+    {
+        $demandeId = $message->metadata['service_request_id'] ?? null;
+
+        if (! is_string($demandeId) || $demandeId === '' || $destinataires->isEmpty()) {
+            return $destinataires;
+        }
+
+        $dejaPrevenus = MemberNotification::query()
+            ->where('organization_id', $loop->organization_id)
+            ->where('notification_key', NotificationCatalogue::LOOP_HELP_REQUEST_CREATED)
+            ->whereIn('recipient_id', $destinataires->modelKeys())
+            ->whereIn(
+                'event_id',
+                BouclesDUneDemande::projections($demandeId, (string) $loop->organization_id)
+                    ->whereKeyNot($message->getKey())
+                    ->select('id'),
+            )
+            ->pluck('recipient_id')
+            ->map(fn ($id) => (string) $id)
+            ->flip();
+
+        return $destinataires
+            ->reject(fn (User $destinataire): bool => $dejaPrevenus->has((string) $destinataire->id))
+            ->values();
     }
 
     /**
@@ -394,6 +453,10 @@ class LoopMessageService
         User $sender,
         ServiceRequest $request,
         bool $sansEmail = false,
+        // TASK-1942 Q — `false` quand l'appelant pose la demande dans PLUSIEURS
+        // Boucles : il previent ensuite, une fois toutes posees
+        // (`prevenirDeLaDemandePosee()`).
+        bool $prevenir = true,
     ): LoopMessage {
         $this->assertCanSend($loop, $sender);
 
@@ -405,27 +468,61 @@ class LoopMessageService
             throw new \RuntimeException('The service request cannot be projected into this loop.');
         }
 
-        return DB::transaction(function () use ($loop, $sender, $request, $sansEmail) {
-            $message = LoopMessage::create([
-                'loop_id' => $loop->id,
-                'sender_id' => $sender->id,
-                'body' => __('requests.chat_projection_body', ['title' => $request->title]),
-                'type' => 'help_request',
-                'metadata' => [
-                    'projection_type' => 'service_request',
-                    'service_request_id' => $request->id,
-                ],
-                'organization_id' => $loop->organization_id,
+        $message = null;
+
+        try {
+            return DB::transaction(function () use ($loop, $sender, $request, $sansEmail, $prevenir, &$message) {
+                $message = LoopMessage::create([
+                    'loop_id' => $loop->id,
+                    'sender_id' => $sender->id,
+                    'body' => __('requests.chat_projection_body', ['title' => $request->title]),
+                    'type' => 'help_request',
+                    'metadata' => [
+                        'projection_type' => 'service_request',
+                        'service_request_id' => $request->id,
+                    ],
+                    'organization_id' => $loop->organization_id,
+                ]);
+
+                if ($prevenir) {
+                    $this->notifierLaDemandeDAide($loop, $sender, $message, $sansEmail);
+                }
+
+                event(new LoopMessageCreated($message));
+
+                $loop->touch();
+
+                return $message;
+            });
+        } catch (BroadcastException $e) {
+            // TASK-1942 Q — meme garde que `sendUserMessage()` (TASK-1839) :
+            // sous le pilote `sync`, la diffusion temps reel part au commit ;
+            // si le serveur de diffusion est injoignable, la demande est DEJA
+            // posee. Sans cette garde, l'envoi dans plusieurs Boucles comptait
+            // la Boucle en echec, puis ne prevenait plus ses membres.
+            if ($message === null) {
+                throw $e;
+            }
+
+            Log::warning('TASK-1942 diffusion temps reel en echec, demande deja posee dans la Boucle.', [
+                'loop_id' => (string) $loop->id,
+                'message_id' => $message->id,
+                'raison' => $e->getMessage(),
             ]);
 
-            $this->notifierLaDemandeDAide($loop, $sender, $message, $sansEmail);
-
-            event(new LoopMessageCreated($message));
-
-            $loop->touch();
-
             return $message;
-        });
+        }
+    }
+
+    /**
+     * TASK-1942 Q — prevenir les membres d'une Boucle d'une demande DEJA posee
+     * par `sendServiceRequestProjection(prevenir: false)`. Second temps de
+     * `HelpRequestRelayService::envoyer()` : toutes les Boucles ont alors leur
+     * message, et l'email peut dire dans combien la demande se trouve.
+     */
+    public function prevenirDeLaDemandePosee(Loop $loop, User $auteur, LoopMessage $message, bool $sansEmail = false): void
+    {
+        DB::transaction(fn () => $this->notifierLaDemandeDAide($loop, $auteur, $message, $sansEmail));
     }
 
     /**

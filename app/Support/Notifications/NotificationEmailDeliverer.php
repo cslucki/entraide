@@ -1114,8 +1114,13 @@ final class NotificationEmailDeliverer
             $titre = $demande === null ? '' : (trim((string) ($demande->metadata['title'] ?? ''))
                 ?: Str::limit(trim((string) $demande->body), 140));
 
-            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre);
-            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale, $titre);
+            // TASK-1942 Q — la meme demande dans d'autres Boucles du
+            // destinataire : un seul email, qui le dit (« Alpha et 2 autres »).
+            $boucles = app(BouclesDUneDemande::class);
+            $nomAffiche = $boucles->libelle((string) $loop->name, $boucles->nombrePour($notification), $locale);
+
+            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre, $nomAffiche);
+            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale, $titre, $nomAffiche);
 
             return [
                 'subject' => $reel['subject'],

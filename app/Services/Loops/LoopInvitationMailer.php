@@ -384,6 +384,9 @@ class LoopInvitationMailer
         ?string $urlOverride = null,
         ?string $locale = null,
         string $titreDemande = '',
+        // TASK-1942 Q — « Alpha et 2 autres » quand la meme demande est dans
+        // d'autres Boucles du destinataire (`BouclesDUneDemande::libelle()`).
+        ?string $nomDeBoucleAffiche = null,
     ): array {
         $langue = $locale ?: app()->getLocale();
         $langueOrigine = app()->getLocale();
@@ -406,7 +409,7 @@ class LoopInvitationMailer
                     'recipient_name' => $destinataire->publicDisplayName(),
                     'recipient_email' => $destinataire->email,
                     'organization_name' => $organization?->name ?? '',
-                    'loop_name' => $loop->name ?? '',
+                    'loop_name' => $nomDeBoucleAffiche ?? ($loop->name ?? ''),
                     // L'auteur peut avoir ete desactive entre la publication
                     // et l'envoi — meme garde que `composeForJoinRequestCreated()`.
                     'requester_name' => $auteur?->publicDisplayName() ?? __('profile.deactivated_user'),

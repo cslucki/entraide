@@ -630,4 +630,8 @@ return [
     'entraide_points_received_sentence' => '{1} :count point has been sent to you.|[2,*] :count points have been sent to you.',
     'entraide_points_received_sentence_offert' => 'It was a helping hand, freely given.',
     'loop_event_email_practical_in_person' => 'In person: :location',
+
+    // TASK-1942 Q — written in place of the loop name when the same help
+    // request is shared in other loops of the recipient.
+    'boucle_et_autres' => '{1} :loop and 1 other|[2,*] :loop and :nombre others',
 ];

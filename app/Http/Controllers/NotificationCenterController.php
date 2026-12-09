@@ -14,6 +14,7 @@ use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\Entraide\TempsPartage;
+use App\Support\Notifications\BouclesDUneDemande;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTargetResolver;
 use Illuminate\Http\JsonResponse;
@@ -624,6 +625,11 @@ class NotificationCenterController extends Controller
         $cibles = app(NotificationTargetResolver::class);
         $parIdentifiant = $notifications->keyBy(fn ($notification) => (string) $notification->id);
 
+        // TASK-1942 Q — une demande d'aide diffusee dans d'autres Boucles du
+        // lecteur : sa seule notification le dit (« Alpha et 2 autres »).
+        $boucles = app(BouclesDUneDemande::class);
+        $autresBoucles = $boucles->autresBoucles($notifications);
+
         $sujets = [];
 
         foreach ($boucleParNotification as $notificationId => $boucleId) {
@@ -644,7 +650,7 @@ class NotificationCenterController extends Controller
                 continue;
             }
 
-            $sujets[$notificationId] = $nom;
+            $sujets[$notificationId] = $boucles->libelle($nom, $autresBoucles[$notificationId] ?? 0);
         }
 
         return $sujets;

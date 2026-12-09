@@ -48,11 +48,24 @@ class HelpRequestRelayService
         $enAttente = collect();
         $echecs = collect();
 
+        // TASK-1942 Q — DEUX temps : la demande est d'abord posee dans toutes
+        // les Boucles, puis leurs membres sont prevenus. Les emails et les Push
+        // sont composes des qu'une notification est ecrite : prevenir Boucle
+        // apres Boucle des la pose ferait partir celui de la premiere avant que
+        // les suivantes existent, et l'unique notification d'un membre ne
+        // pourrait pas dire « Alpha et 2 autres » (`BouclesDUneDemande`).
+        //
+        // Pas de transaction commune pour autant : chaque Boucle garde la
+        // sienne, et l'echec de l'une — pose, diffusion temps reel ou envoi —
+        // ne defait ni ne tait les autres.
+        $aPrevenir = [];
+
         foreach ($boucles as $boucle) {
             try {
                 if ($this->envoieDirectement($auteur, $boucle)) {
-                    $message = $this->loopMessages->sendServiceRequestProjection($boucle, $auteur, $demande, $sansEmail);
+                    $message = $this->loopMessages->sendServiceRequestProjection($boucle, $auteur, $demande, $sansEmail, prevenir: false);
                     $envoyees->push(['boucle' => $boucle, 'message_id' => (string) $message->id]);
+                    $aPrevenir[] = [$boucle, $message];
 
                     continue;
                 }
@@ -76,6 +89,16 @@ class HelpRequestRelayService
             } catch (\Throwable $echec) {
                 report($echec);
                 $echecs->push($boucle);
+            }
+        }
+
+        foreach ($aPrevenir as [$boucle, $message]) {
+            try {
+                $this->loopMessages->prevenirDeLaDemandePosee($boucle, $auteur, $message, $sansEmail);
+            } catch (\Throwable $echec) {
+                // La demande EST posee dans la Boucle : une notification qui
+                // echoue se signale, elle ne transforme pas l'envoi en echec.
+                report($echec);
             }
         }
 
