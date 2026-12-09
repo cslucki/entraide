@@ -62,32 +62,16 @@ return [
     'bloc_boucles_choisir' => 'Choisir des boucles',
     'bloc_mentionner' => 'Mentionner des membres',
     'raccourcis' => [
-        'aplats' => [
-            'agenda' => 'Un rendez-vous',
-            'question' => 'Une question',
-            'article' => 'Un sujet qui me fascine',
-            'service' => 'Une intervention',
-        ],
-        'teinte' => [
-            'agenda' => 'Annoncer un rendez-vous',
-            'question' => 'Poser une question au collectif',
-            'article' => 'Un sujet qui me fascine',
-            'service' => 'Proposer un service',
-        ],
+        'agenda' => 'Un rendez-vous',
+        'question' => 'Une question',
+        'article' => 'Un sujet qui me fascine',
+        'service' => 'Une intervention',
     ],
     'raccourcis_echo' => [
-        'aplats' => [
-            'agenda' => 'Prochain : :fort, :date',
-            'question' => 'Dernière : :fort',
-            'article' => 'Dernier : :fort',
-            'service' => 'Dernière : :fort',
-        ],
-        'teinte' => [
-            'agenda' => 'Prochain : :fort, :date',
-            'question' => 'Dernière demande : :fort',
-            'article' => 'Dernier article : :fort',
-            'service' => 'Dernière : :fort',
-        ],
+        'agenda' => 'Prochain : :fort, :date',
+        'question' => 'Dernière : :fort',
+        'article' => 'Dernier : :fort',
+        'service' => 'Dernière : :fort',
     ],
     'raccourcis_vide' => [
         'agenda' => 'Aucun rendez-vous à venir',
@@ -97,10 +81,6 @@ return [
     ],
     'raccourcis_citation' => '« :titre »',
     'raccourcis_date' => 'l j M',
-    'raccourcis_quand' => ':date à :heure',
-    // Espaces insecables (U+00A0) : « 9 h 30 » ne se coupe pas.
-    'raccourcis_heure' => "G\u{00A0}\\h\u{00A0}i",
-    'raccourcis_heure_ronde' => "G\u{00A0}\\h",
     'post_actions' => 'Actions sur l\'annonce',
     'delete_irreversible' => 'Elle disparaîtra du Flux ; dans les Boucles, sa carte la dira indisponible.',
     'scope_label' => 'Portée',

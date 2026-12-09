@@ -27,8 +27,8 @@ use Tests\TestCase;
  * - dessous, des cases menent aux formulaires des autres modules et reprennent
  *   le prochain rendez-vous, la derniere demande, le dernier article, la
  *   derniere proposition ;
- * - variante `aplats` par defaut, `teinte` pour les Organizations listees dans
- *   `bouclepro_themes.composeur_teinte`.
+ * - UN seul modele partout (decision Cyril, 09/12, correctif O) : des cases en
+ *   aplats, aux couleurs « carte » du theme de l'Organization.
  */
 class TASK1942FluxBlocPublierTest extends TestCase
 {
@@ -114,7 +114,7 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSee('data-feed-bloc-photo', false)
             ->assertSee('data-feed-bloc-boucles', false)
             ->assertSee('data-feed-composer-sheet', false)
-            ->assertSee('data-variante-bloc="aplats"', false);
+            ->assertDontSee('data-variante-bloc', false);
     }
 
     public function test_les_boucles_se_cochent_dans_le_bloc_et_le_resume_suit(): void
@@ -178,81 +178,75 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertDontSee('Rencontre passée');
     }
 
-    public function test_une_organization_a_theme_personnalise_a_la_variante_teintee_et_son_vocabulaire(): void
+    /**
+     * TASK-1942 O (decision Cyril, 09/12) — le modele en aplats partout, aux
+     * couleurs de l'Organization : chaque case prend une couleur « carte » du
+     * theme, eclaircie pour garder le texte a l'encre lisible. Plus de liste
+     * d'instances, plus de seconde variante, plus de couleur fixe.
+     */
+    public function test_les_cases_sont_des_aplats_aux_couleurs_du_theme_pour_toute_organization(): void
     {
-        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
+        $regles = $this->reglesDuBloc($this->composant()->html());
+        $bloc = '[data-feed-composer-bloc]';
 
-        ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Cherche un formateur Excel']);
-        Service::factory()->create(['organization_id' => $this->org->id, 'title' => 'Animer une classe virtuelle']);
-        $this->article($this->org, 'Réussir son audit Qualiopi');
-        $this->rendezVous($this->org, $this->boucle, 'Café réseau', '2026-12-17 09:00');
+        foreach (['agenda' => 'loop', 'question' => 'exchange', 'article' => 'news', 'service' => 'directory'] as $cle => $jeton) {
+            $this->assertContains($bloc.' .bp-case--'.$cle.'{--c:var(--bp-card-'.$jeton.')}', $regles);
+        }
 
-        $this->assertSame('teinte', RaccourcisDuComposeur::variante($this->org));
+        $case = $regles->first(fn (string $r) => str_starts_with($r, $bloc.' .bp-case{'));
+        $this->assertStringContainsString('background:color-mix(in srgb,var(--c) var(--p),#fff)', $case);
+        $this->assertStringContainsString('color:#10192b', $case);
+        $this->assertContains('.dark '.$bloc.' .bp-case{--p:80%}', $regles);
 
-        $this->composant()
-            ->assertSeeHtml('data-variante-bloc="teinte"')
-            ->assertSee('Annoncer un rendez-vous')
-            ->assertSee('Poser une question au collectif')
-            ->assertSee('Un sujet qui me fascine')
-            ->assertSee('Proposer un service')
-            ->assertSeeHtml("Prochain\u{00A0}: <a href=")
-            ->assertSeeHtml("<b>Café réseau</b></a>, jeudi 17 déc. à 9\u{00A0}h")
-            ->assertSeeHtml("Dernière demande\u{00A0}: <a href=")
-            ->assertSeeHtml("<b>«\u{00A0}Cherche un formateur Excel\u{00A0}»</b></a>")
-            ->assertSeeHtml("Dernier article\u{00A0}: <a href=")
-            ->assertSeeHtml("<b>«\u{00A0}Réussir son audit Qualiopi\u{00A0}»</b></a>")
-            ->assertSeeHtml("Dernière\u{00A0}: <a href=")
-            ->assertSeeHtml("<b>«\u{00A0}Animer une classe virtuelle\u{00A0}»</b></a>");
+        $css = $regles->implode("\n");
+        foreach (['#ff8d9a', '#5ed3e9', '#f2a93b', '#98e078', 'data-variante-bloc'] as $ancien) {
+            $this->assertStringNotContainsString($ancien, $css);
+        }
+
+        $this->assertFalse(method_exists(RaccourcisDuComposeur::class, 'variante'));
+        $this->assertNull(config('bouclepro_themes.composeur_teinte'));
     }
 
     /**
-     * TASK-1942 J (decision Cyril, 09/12) — sur une instance a theme, la carte
-     * ou l'on ecrit, son menu des Boucles et « Publier » prennent les jetons du
-     * theme. La variante `aplats` garde ses classes : chaque regle de la carte
-     * est bornee a `teinte`.
+     * TASK-1942 J puis O (decisions Cyril, 09/12) — la carte ou l'on ecrit, son
+     * menu des Boucles et « Publier » prennent les jetons du theme, pour toute
+     * Organization. Aucune couleur Tailwind ne reste sur ces elements : elle
+     * l'emporterait sur le theme en mode sombre.
      */
-    public function test_en_variante_teintee_la_carte_et_publier_suivent_les_jetons_du_theme(): void
+    public function test_la_carte_et_publier_suivent_les_jetons_du_theme(): void
     {
-        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
-
         $html = $this->composant()->html();
-
-        $this->assertMatchesRegularExpression('/<div class="bp-carte [^"]*">/', $html);
-        $this->assertMatchesRegularExpression('/data-feed-bloc-publier\s+class="bp-publier /', $html);
-
         $regles = $this->reglesDuBloc($html);
-        $teinte = '[data-feed-composer-bloc][data-variante-bloc="teinte"]';
+        $bloc = '[data-feed-composer-bloc]';
 
-        $this->assertTrue($regles->contains(fn (string $r) => str_starts_with($r, $teinte.' .bp-carte')
-            && str_contains($r, 'background:var(--bp-panel)') && str_contains($r, 'border-color:var(--bp-border)')));
-        $this->assertTrue($regles->contains(fn (string $r) => str_starts_with($r, $teinte.' .bp-publier{')
-            && str_contains($r, 'background:var(--bp-primary)')));
+        $this->assertContains($bloc.' .bp-carte,'.$bloc.' .bp-menu{background:var(--bp-panel);border:1px solid var(--bp-border)}', $regles);
+        $this->assertContains($bloc.' .bp-publier{background:var(--bp-primary);color:#fff}', $regles);
+        $this->assertContains('.dark '.$bloc.' .bp-publier{color:var(--bp-panel)}', $regles);
 
-        $horsTeinte = $regles->filter(fn (string $r) => preg_match('/\.bp-(carte|menu|invite|barre|outil|photo|mention|publier|trait)/', $r) === 1
-            && ! str_contains($r, 'data-variante-bloc="teinte"'));
-        $this->assertSame([], $horsTeinte->values()->all());
+        foreach (['/<div class="(bp-carte [^"]*)">/', '/data-feed-bloc-publier\s+class="(bp-publier [^"]*)"/', '/class="(bp-invite [^"]*)"/', '/class="(bp-barre [^"]*)"/'] as $motif) {
+            $this->assertSame(1, preg_match($motif, $html, $classes), $motif);
+            $this->assertDoesNotMatchRegularExpression('/\b(bg|text|border)-(white|gray|indigo|emerald|sky)\b/', $classes[1], $motif);
+        }
     }
 
     /**
      * TASK-1942 K (decision Cyril, 09/12) — sur telephone, les cases sont
      * compactes : icone et titre, sans la ligne « Dernier... ». La regle doit
-     * venir APRES celles des deux variantes, qui ont la meme specificite.
+     * venir APRES les regles de base, qui ont la meme specificite.
      */
-    public function test_sur_telephone_les_cases_sont_compactes_dans_les_deux_variantes(): void
+    public function test_sur_telephone_les_cases_sont_compactes(): void
     {
-        foreach (['aplats' => [], 'teinte' => [$this->org->slug]] as $variante => $liste) {
-            config(['bouclepro_themes.composeur_teinte' => $liste]);
+        $regles = $this->reglesDuBloc($this->composant()->html());
+        $telephone = $regles->search('@media (max-width:639.98px){');
 
-            $regles = $this->reglesDuBloc($this->composant()->assertSeeHtml('data-variante-bloc="'.$variante.'"')->html());
-            $telephone = $regles->search('@media (max-width:639.98px){');
+        $this->assertNotFalse($telephone);
+        $this->assertSame('[data-feed-composer-bloc] .bp-case__echo{display:none}', $regles->slice($telephone)->first(fn (string $r) => str_contains($r, '.bp-case__echo')));
+        $this->assertTrue($regles->slice($telephone)->contains(fn (string $r) => str_starts_with($r, '[data-feed-composer-bloc] .bp-case{') && str_contains($r, 'flex-direction:row') && str_contains($r, 'min-height:0')));
 
-            $this->assertNotFalse($telephone, $variante);
-            $this->assertSame('[data-feed-composer-bloc] .bp-case__echo{display:none}', $regles->slice($telephone)->first(fn (string $r) => str_contains($r, '.bp-case__echo')), $variante);
-            $this->assertTrue($regles->slice($telephone)->contains(fn (string $r) => str_starts_with($r, '[data-feed-composer-bloc] .bp-case{') && str_contains($r, 'flex-direction:row') && str_contains($r, 'min-height:0')), $variante);
-
-            $derniereRegleDeVariante = $regles->keys()->last(fn (int $i) => str_starts_with($regles[$i], '[data-variante-bloc=') || str_contains($regles[$i], '[data-variante-bloc="teinte"] .bp-'));
-            $this->assertGreaterThan($derniereRegleDeVariante, $telephone, $variante);
-        }
+        $base = $regles->search(fn (string $r) => str_starts_with($r, '[data-feed-composer-bloc] .bp-case{') && str_contains($r, 'min-height:8.5rem'));
+        $this->assertNotFalse($base);
+        $this->assertGreaterThan($base, $telephone);
+        $this->assertGreaterThan($regles->search('@media (min-width:640px){'), $telephone);
     }
 
     /**
@@ -313,11 +307,10 @@ class TASK1942FluxBlocPublierTest extends TestCase
      */
     public function test_la_ligne_citee_ne_se_coupe_ni_sur_un_guillemet_ni_sur_un_signe_isole(): void
     {
-        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
         ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'De quelle aide as-tu besoin ? *']);
 
         $this->composant()
-            ->assertSeeHtml("Dernière demande\u{00A0}: <a href=")
+            ->assertSeeHtml("Dernière\u{00A0}: <a href=")
             ->assertSeeHtml("<b>«\u{00A0}De quelle aide as-tu besoin\u{00A0}?\u{00A0}*\u{00A0}»</b>");
 
         $this->assertSame("Prochain\u{00A0}: :fort, :date", RaccourcisDuComposeur::insecables('Prochain : :fort, :date'));

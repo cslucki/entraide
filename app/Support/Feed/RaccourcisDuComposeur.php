@@ -41,18 +41,6 @@ final class RaccourcisDuComposeur
     public function __construct(private LoopEventService $evenements) {}
 
     /**
-     * La variante du bloc : `teinte` (couleurs du theme de l'Organization) pour
-     * les Organizations listees dans `bouclepro_themes.composeur_teinte`,
-     * `aplats` (couleurs pleines, les memes partout) pour les autres.
-     */
-    public static function variante(Organization $organization): string
-    {
-        return in_array($organization->slug, (array) config('bouclepro_themes.composeur_teinte', []), true)
-            ? 'teinte'
-            : 'aplats';
-    }
-
-    /**
      * @return list<array{cle: string, url: string, titre: ?string, quand: ?CarbonInterface, lien: ?string}>
      */
     public function pour(Organization $organization, User $user, bool $urlPrefixee): array

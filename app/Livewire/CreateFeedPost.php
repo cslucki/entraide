@@ -394,15 +394,13 @@ class CreateFeedPost extends Component
         $urlCreer = $this->urlCreer();
 
         // TASK-1942 I — le bloc « publier » pose sur le Flux : ses cases (un
-        // rendez-vous, une question, un article, un service) et sa variante.
+        // rendez-vous, une question, un article, un service).
         $raccourcis = [];
-        $variante = 'aplats';
 
         if ($this->integre && $org && $user && ! $presentationAFaire) {
             $raccourcis = app(RaccourcisDuComposeur::class)->pour($org, $user, $this->urlPrefixee);
-            $variante = RaccourcisDuComposeur::variante($org);
         }
 
-        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer', 'raccourcis', 'variante'));
+        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer', 'raccourcis'));
     }
 }
