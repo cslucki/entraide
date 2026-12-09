@@ -61,6 +61,8 @@ return [
     // `aplats` : variante par défaut ; `teinte` : Organisations à thème personnalisé.
     'bloc_boucles_choisir' => 'Choisir des boucles',
     'bloc_mentionner' => 'Mentionner des membres',
+    'bloc_mot_photo' => 'Photo',
+    'bloc_mot_mention' => 'Mentionner',
     'raccourcis' => [
         'agenda' => 'Un rendez-vous',
         'question' => 'Une question',

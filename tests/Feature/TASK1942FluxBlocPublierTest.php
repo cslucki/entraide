@@ -319,6 +319,44 @@ class TASK1942FluxBlocPublierTest extends TestCase
         $this->assertSame('Besoin <script>alert(1)</script>', RaccourcisDuComposeur::insecables('Besoin <script>alert(1)</script>'));
     }
 
+    /**
+     * TASK-1942 P (choix Cyril, 09/12, proposition 1) — la barre ne porte que
+     * « Photo » et « Mentionner », ecrits en toutes lettres, puis « Publier ».
+     * Les boutons de mise en forme n'y sont plus : ils ne faisaient qu'ouvrir
+     * la fenetre, ou se trouve la vraie mise en forme.
+     */
+    public function test_la_barre_ne_porte_que_photo_mentionner_et_publier(): void
+    {
+        $barre = fn (): string => Str::before(Str::after($this->composant()->html(), 'data-feed-bloc-barre'), 'data-feed-composer-shortcuts');
+
+        $fr = $barre();
+        $this->assertSame(3, substr_count($fr, '<button'));
+        $this->assertMatchesRegularExpression('/data-feed-bloc-photo\b[^>]*class="bp-mot bp-mot--photo[^>]*>.*?<span>Photo<\/span>/s', $fr);
+        $this->assertMatchesRegularExpression('/data-feed-bloc-mention\b[^>]*class="bp-mot bp-mot--mention[^>]*>.*?<span>Mentionner<\/span>/s', $fr);
+        $this->assertMatchesRegularExpression('/data-feed-bloc-publier\b[^>]*>\s*Publier\s*</s', $fr);
+
+        foreach (['ai.markdown_bold', 'ai.markdown_link', 'ai.markdown_bullet_list', 'ai.markdown_youtube'] as $outil) {
+            $this->assertStringNotContainsString('title="'.__($outil).'"', $fr, $outil);
+        }
+        $this->assertStringNotContainsString('bp-outil', $fr);
+
+        // Telephones etroits : la barre se resserre sous 400 px (les trois
+        // boutons debordaient a 360 px) et « Mentionner » devient une icone
+        // seule sous 360 px.
+        $regles = $this->reglesDuBloc($this->composant()->html());
+        $etroit = $regles->search('@media (max-width:399.98px){');
+        $tresEtroit = $regles->search('@media (max-width:359.98px){');
+        $this->assertNotFalse($etroit);
+        $this->assertGreaterThan($etroit, $tresEtroit);
+        $this->assertStringStartsWith('[data-feed-composer-bloc] .bp-barre{gap:', $regles[$etroit + 1]);
+        $this->assertSame('[data-feed-composer-bloc] .bp-mot--mention span{display:none}', $regles[$tresEtroit + 1]);
+
+        app()->setLocale('en');
+        $en = $barre();
+        $this->assertStringContainsString('<span>Photo</span>', $en);
+        $this->assertStringContainsString('<span>Mention</span>', $en);
+    }
+
     /** Les regles CSS du bloc, une par ligne. */
     private function reglesDuBloc(string $html): Collection
     {

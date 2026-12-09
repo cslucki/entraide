@@ -60,6 +60,8 @@ return [
     // TASK-1942 I — the "publish" block of the feed and its shortcuts to the other modules.
     'bloc_boucles_choisir' => 'Choose loops',
     'bloc_mentionner' => 'Mention members',
+    'bloc_mot_photo' => 'Photo',
+    'bloc_mot_mention' => 'Mention',
     'raccourcis' => [
         'agenda' => 'A meeting',
         'question' => 'A question',

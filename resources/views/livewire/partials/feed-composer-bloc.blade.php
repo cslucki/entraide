@@ -1,9 +1,13 @@
 {{-- TASK-1942 I (demande Cyril, 09/12) — le bloc « publier » pose en tete du Flux.
 
-     Il remplace l'invite d'une ligne. On n'y ecrit pas : le texte, les boutons
-     de mise en forme, « Mentionner » et « Publier » ouvrent la fenetre « Nouvelle
-     annonce » (la seule zone de saisie) ; « Photo » ouvre d'abord le choix du
-     fichier, puis la fenetre. Les Boucles se cochent ici ou dans la fenetre :
+     Il remplace l'invite d'une ligne. On n'y ecrit pas : le texte, « Mentionner »
+     et « Publier » ouvrent la fenetre « Nouvelle annonce » (la seule zone de
+     saisie) ; « Photo » ouvre d'abord le choix du fichier, puis la fenetre.
+
+     TASK-1942 P (choix Cyril, 09/12, proposition 1) — la barre ne porte que ce
+     qui sert AVANT d'ecrire, et l'ecrit en toutes lettres : « Photo »,
+     « Mentionner ». Les boutons de mise en forme n'y sont plus : ils ne
+     faisaient qu'ouvrir la fenetre, ou la vraie mise en forme se trouve. Les Boucles se cochent ici ou dans la fenetre :
      ce sont les MEMES proprietes Livewire (`selectedLoops`, `allLoops`).
 
      Dessous, les cases menent aux formulaires des autres modules et disent ce
@@ -68,21 +72,19 @@
             ':date' => e($date),
         ]);
     };
-    $_outil = 'bp-outil hidden h-9 w-9 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] sm:grid';
 @endphp
 <div data-feed-composer-bloc>
     <style>
         [data-feed-composer-bloc] .bp-boucles-pastille{color:var(--bp-accent);border:1px solid color-mix(in srgb,var(--bp-accent) 45%,transparent);background:color-mix(in srgb,var(--bp-accent) 9%,transparent)}
         [data-feed-composer-bloc] .bp-carte,[data-feed-composer-bloc] .bp-menu{background:var(--bp-panel);border:1px solid var(--bp-border)}
-        [data-feed-composer-bloc] .bp-invite,[data-feed-composer-bloc] .bp-outil,[data-feed-composer-bloc] .bp-menu__vide{color:var(--bp-muted)}
+        [data-feed-composer-bloc] .bp-invite,[data-feed-composer-bloc] .bp-menu__vide{color:var(--bp-muted)}
         [data-feed-composer-bloc] .bp-invite:hover{color:var(--bp-text)}
         [data-feed-composer-bloc] .bp-barre{border-top:1px solid var(--bp-border)}
-        [data-feed-composer-bloc] .bp-trait{background:var(--bp-border)}
-        [data-feed-composer-bloc] .bp-outil:hover,[data-feed-composer-bloc] .bp-menu__ligne:hover{background:color-mix(in srgb,var(--bp-text) 8%,transparent)}
-        [data-feed-composer-bloc] .bp-photo{color:var(--bp-accent)}
-        [data-feed-composer-bloc] .bp-photo:hover{background:color-mix(in srgb,var(--bp-accent) 14%,transparent)}
-        [data-feed-composer-bloc] .bp-mention{color:var(--bp-primary)}
-        [data-feed-composer-bloc] .bp-mention:hover{background:color-mix(in srgb,var(--bp-primary) 14%,transparent)}
+        [data-feed-composer-bloc] .bp-menu__ligne:hover{background:color-mix(in srgb,var(--bp-text) 8%,transparent)}
+        [data-feed-composer-bloc] .bp-mot{display:inline-flex;align-items:center;gap:.4rem;flex:none;border-radius:999px;padding:.5rem .8rem .5rem .7rem;font-size:.84rem;font-weight:700;line-height:1.1;color:var(--m);background:color-mix(in srgb,var(--m) 11%,transparent)}
+        [data-feed-composer-bloc] .bp-mot:hover{background:color-mix(in srgb,var(--m) 20%,transparent)}
+        [data-feed-composer-bloc] .bp-mot--photo{--m:var(--bp-accent)}
+        [data-feed-composer-bloc] .bp-mot--mention{--m:var(--bp-primary)}
         [data-feed-composer-bloc] .bp-menu__ligne{color:var(--bp-text)}
         [data-feed-composer-bloc] .bp-menu__ligne--toutes{border-bottom:1px solid var(--bp-border)}
         [data-feed-composer-bloc] .bp-menu__coche{color:var(--bp-primary);--tw-ring-color:var(--bp-primary)}
@@ -114,6 +116,15 @@
         @media (min-width:640px){
             [data-feed-composer-bloc] .bp-cases{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
             [data-feed-composer-bloc] .bp-cases>.bp-case:last-child:nth-child(odd){grid-column:auto}
+        }
+        @media (max-width:399.98px){
+            [data-feed-composer-bloc] .bp-barre{gap:.3rem}
+            [data-feed-composer-bloc] .bp-mot{gap:.3rem;padding:.45rem .6rem .45rem .5rem;font-size:.8rem}
+            [data-feed-composer-bloc] .bp-publier{padding-left:1rem;padding-right:1rem}
+        }
+        @media (max-width:359.98px){
+            [data-feed-composer-bloc] .bp-mot--mention span{display:none}
+            [data-feed-composer-bloc] .bp-mot--mention{padding:.5rem .6rem}
         }
         @media (max-width:639.98px){
             [data-feed-composer-bloc] .bp-cases{gap:.5rem;margin-top:.5rem}
@@ -162,30 +173,19 @@
                     {{ __('feed-post.composer_placeholder', ['name' => $prenom]) }}
                 </button>
 
-                <div class="bp-barre flex items-center gap-0.5 pt-2.5" data-feed-bloc-barre>
+                <div class="bp-barre flex items-center gap-1.5 pt-2.5" data-feed-bloc-barre>
                     <button type="button" x-on:click="choisirPhoto()" data-feed-bloc-photo title="{{ __('feed-post.composer_photo') }}" aria-label="{{ __('feed-post.composer_photo') }}"
-                            class="bp-photo grid h-9 w-9 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)]">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5.2-5.2a1.5 1.5 0 0 0-2.1 0L5 19.5"/></svg>
+                            class="bp-mot bp-mot--photo transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)]">
+                        <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5.2-5.2a1.5 1.5 0 0 0-2.1 0L5 19.5"/></svg>
+                        <span>{{ __('feed-post.bloc_mot_photo') }}</span>
                     </button>
                     @if($mentions)
                         <button type="button" x-on:click="ouvrir('mention')" data-feed-bloc-mention title="{{ __('feed-post.bloc_mentionner') }}" aria-label="{{ __('feed-post.bloc_mentionner') }}"
-                                class="bp-mention grid h-9 w-9 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)]">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/></svg>
+                                class="bp-mot bp-mot--mention transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)]">
+                            <svg class="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/></svg>
+                            <span>{{ __('feed-post.bloc_mot_mention') }}</span>
                         </button>
                     @endif
-                    <span class="bp-trait mx-1.5 hidden h-5 w-px sm:block" aria-hidden="true"></span>
-                    <button type="button" x-on:click="ouvrir()" title="{{ __('ai.markdown_bold') }}" aria-label="{{ __('ai.markdown_bold') }}" class="{{ $_outil }}">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg>
-                    </button>
-                    <button type="button" x-on:click="ouvrir()" title="{{ __('ai.markdown_link') }}" aria-label="{{ __('ai.markdown_link') }}" class="{{ $_outil }}">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>
-                    </button>
-                    <button type="button" x-on:click="ouvrir()" title="{{ __('ai.markdown_bullet_list') }}" aria-label="{{ __('ai.markdown_bullet_list') }}" class="{{ $_outil }}">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1" fill="currentColor"/></svg>
-                    </button>
-                    <button type="button" x-on:click="ouvrir()" title="{{ __('ai.markdown_youtube') }}" aria-label="{{ __('ai.markdown_youtube') }}" class="{{ $_outil }}">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3z"/></svg>
-                    </button>
                     <button type="button" x-on:click="ouvrir()" data-feed-bloc-publier
                             class="bp-publier ml-auto shrink-0 rounded-full px-5 py-2.5 text-sm font-extrabold shadow-sm transition">
                         {{ __('feed-post.composer_publish') }}
