@@ -29,6 +29,9 @@ class TASK1930TutoiementGardeFouTest extends TestCase
         'crm.action_type.meeting',
         'loops.not_enough_content_to_summarize',
         'member_ai_profile.contact_options.proposer_rendez_vous',
+        // TASK-1942 — case Agenda du bloc « publier » du Flux.
+        'feed-post.raccourcis.agenda',
+        'feed-post.raccourcis_vide.agenda',
         // S'adresse aux deux membres d'une entraide.
         'entraide.conversation_d_abord',
         // Texte posé dans le document du collectif de la Boucle, relu par RootDocumentLocaleRepairService.
