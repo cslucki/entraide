@@ -16,6 +16,11 @@
        jetons du theme (`--bp-panel`, `--bp-border`, `--bp-primary`...). Les classes
        Tailwind grises/indigo restent le rendu de la variante `aplats`.
 
+     Sur telephone (moins de 640 px), les cases sont compactes : icone et titre
+     sur une ligne, sans la ligne « Dernier... » — le bloc ne doit pas repousser la
+     premiere annonce hors de l'ecran. Cette regle vient APRES celles des deux
+     variantes : a specificite egale, c'est l'ordre qui la fait gagner.
+
      Variables : celles du composant + `$moi`, `$prenom`. Aucun commentaire dans
      le <style> : il serait rendu dans la page. --}}
 @php
@@ -109,6 +114,13 @@
         [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier:hover{background:var(--bp-primary-deep)}
         .dark [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier{color:var(--bp-panel)}
         .dark [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier:hover{background:color-mix(in srgb,var(--bp-primary) 86%,#fff)}
+        @media (max-width:639.98px){
+            [data-feed-composer-bloc] .bp-cases{gap:.5rem;margin-top:.5rem}
+            [data-feed-composer-bloc] .bp-case{flex-direction:row;align-items:center;gap:.55rem;min-height:0;padding:.6rem .7rem;border-radius:1rem}
+            [data-feed-composer-bloc] .bp-case__pastille{width:1.875rem;height:1.875rem;border-radius:.625rem}
+            [data-feed-composer-bloc] .bp-case__titre{margin-top:0;font-size:.8125rem;line-height:1.2}
+            [data-feed-composer-bloc] .bp-case__echo{display:none}
+        }
         @media (prefers-reduced-motion:reduce){[data-feed-composer-bloc] .bp-case{transition:none}}
     </style>
 

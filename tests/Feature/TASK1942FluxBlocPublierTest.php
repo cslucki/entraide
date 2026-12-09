@@ -226,6 +226,28 @@ class TASK1942FluxBlocPublierTest extends TestCase
         $this->assertSame([], $horsTeinte->values()->all());
     }
 
+    /**
+     * TASK-1942 K (decision Cyril, 09/12) — sur telephone, les cases sont
+     * compactes : icone et titre, sans la ligne « Dernier... ». La regle doit
+     * venir APRES celles des deux variantes, qui ont la meme specificite.
+     */
+    public function test_sur_telephone_les_cases_sont_compactes_dans_les_deux_variantes(): void
+    {
+        foreach (['aplats' => [], 'teinte' => [$this->org->slug]] as $variante => $liste) {
+            config(['bouclepro_themes.composeur_teinte' => $liste]);
+
+            $regles = $this->reglesDuBloc($this->composant()->assertSeeHtml('data-variante-bloc="'.$variante.'"')->html());
+            $telephone = $regles->search('@media (max-width:639.98px){');
+
+            $this->assertNotFalse($telephone, $variante);
+            $this->assertSame('[data-feed-composer-bloc] .bp-case__echo{display:none}', $regles->slice($telephone)->first(fn (string $r) => str_contains($r, '.bp-case__echo')), $variante);
+            $this->assertTrue($regles->slice($telephone)->contains(fn (string $r) => str_starts_with($r, '[data-feed-composer-bloc] .bp-case{') && str_contains($r, 'flex-direction:row') && str_contains($r, 'min-height:0')), $variante);
+
+            $derniereRegleDeVariante = $regles->keys()->last(fn (int $i) => str_starts_with($regles[$i], '[data-variante-bloc=') || str_contains($regles[$i], '[data-variante-bloc="teinte"] .bp-'));
+            $this->assertGreaterThan($derniereRegleDeVariante, $telephone, $variante);
+        }
+    }
+
     /** Les regles CSS du bloc, une par ligne. */
     private function reglesDuBloc(string $html): Collection
     {
