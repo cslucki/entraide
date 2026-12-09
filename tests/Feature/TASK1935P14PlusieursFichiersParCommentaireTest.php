@@ -57,11 +57,11 @@ class TASK1935P14PlusieursFichiersParCommentaireTest extends TestCase
         $html = Livewire::actingAs($this->aidant)->test(EntraideComments::class, ['annonce' => $this->demande])->html();
 
         // « Photo » : la galerie, images seules, plusieurs d'un coup.
-        $this->assertMatchesRegularExpression('/data-entraide-comment-add="photo">.*?Photo\s*<input type="file" wire:model="pieces" class="sr-only" accept="image\/\*" multiple>/s', $html);
+        $this->assertMatchesRegularExpression('/data-entraide-comment-add="photo">.*?Photo\s*<input type="file" x-on:change="bpEnvoyerUnParUn\(\$event, \$wire, \'pieces\'\)" class="sr-only" accept="image\/\*" multiple>/s', $html);
         // « Prendre photo » : l'appareil photo, téléphone seulement.
         $this->assertMatchesRegularExpression('/<label class="[^"]*md:hidden" data-entraide-comment-add="camera">.*?Prendre photo\s*<input type="file" wire:model="pieces" class="sr-only" accept="image\/\*" capture="environment">/s', $html);
         // « Fichiers » : le système de fichiers, tous les types acceptés.
-        $this->assertMatchesRegularExpression('/data-entraide-comment-add="fichiers">.*?Fichiers\s*<input type="file" wire:model="pieces" class="sr-only" accept="\.jpg,\.jpeg,\.png,\.gif,\.webp,\.pdf,\.doc,\.docx,\.xls,\.xlsx" multiple>/s', $html);
+        $this->assertMatchesRegularExpression('/data-entraide-comment-add="fichiers">.*?Fichiers\s*<input type="file" x-on:change="bpEnvoyerUnParUn\(\$event, \$wire, \'pieces\'\)" class="sr-only" accept="\.jpg,\.jpeg,\.png,\.gif,\.webp,\.pdf,\.doc,\.docx,\.xls,\.xlsx" multiple>/s', $html);
         $this->assertStringNotContainsString('Joindre un fichier', $html);
     }
 

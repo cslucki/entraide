@@ -9,12 +9,15 @@ import { messageThreadAdaptivePolling, messageThreadRealtimeNudge } from './mess
 import { messagesUnreadBadgeRealtime } from './messages-unread-badge-realtime.js';
 import { voiceRecorder, voiceNotePlayer } from './voice-notes.js';
 import { selecteurDeMentions } from './mentions/selecteur.js';
+import { envoyerUnParUn } from './envoi-un-par-un.js';
 import * as FilePond from 'filepond';
 import 'filepond/dist/filepond.min.css';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
 import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import Sortable from 'sortablejs';
 window.FilePond = FilePond;
+// TASK-1943 — selecteurs de fichiers multiples compatibles avec les envois temporaires S3.
+window.bpEnvoyerUnParUn = envoyerUnParUn;
 window.createBlogEditor = createEditor;
 
 /**

@@ -505,7 +505,7 @@
                  multiple : jusqu'a 4 images d'un coup. Un selecteur de TOUT
                  type (trombone de la Messagerie) reste un fichier unique. --}}
             @if($uploadAccept === 'image/*')
-            <input type="file" x-ref="uploadInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+            <input type="file" x-ref="uploadInput" x-on:change="bpEnvoyerUnParUn($event, $wire, 'photos')" accept="image/*" multiple class="hidden">
             @else
             <input type="file" x-ref="uploadInput" wire:model.live="photo" accept="{{ $uploadAccept }}" class="hidden">
             @endif
@@ -534,8 +534,12 @@
              une image » doit, lui, ne montrer que des images. Meme modele
              `photo`, meme chemin serveur — seul l'`accept` change.
              Inerte tant qu'aucun bouton ne l'invoque, comme `cameraInput`. --}}
-        {{-- TASK-1910 C2 — la galerie choisit jusqu'a 4 images (`photos`). --}}
-        <input type="file" x-ref="imageInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+        {{-- TASK-1910 C2 — la galerie choisit jusqu'a 4 images (`photos`).
+             TASK-1943 — SANS `wire:model` : en PROD (envois temporaires sur S3),
+             Livewire refuse tout `wire:model` sur un champ `multiple` (erreur
+             500, une image ou quatre). Les fichiers partent un par un
+             (`resources/js/envoi-un-par-un.js`). --}}
+        <input type="file" x-ref="imageInput" x-on:change="bpEnvoyerUnParUn($event, $wire, 'photos')" accept="image/*" multiple class="hidden">
         @if($voice && $uploadAccept !== 'image/*')
         {{-- TASK-1910 C2 — sur ordinateur, la Messagerie n'avait que le
              trombone (un fichier) : ce bouton ouvre la galerie d'images. --}}
