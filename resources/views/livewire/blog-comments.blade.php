@@ -18,7 +18,8 @@
     $iconeRepondre = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>';
     $iconeSupprimer = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>';
 @endphp
-<div id="fil-commentaires" class="scroll-mt-24" wire:poll.visible.15s>
+{{-- TASK-1942 C5 — `apercu` : l'aperçu d'une pièce jointe (`x-entraide.apercu-piece`, en bas). --}}
+<div id="fil-commentaires" class="scroll-mt-24" wire:poll.visible.15s x-data="{ apercu: null }">
 
     <div class="flex items-baseline justify-between border-t border-gray-200 dark:border-gray-700 pt-6 mb-4">
         <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
@@ -32,18 +33,24 @@
     @auth
     {{-- La zone de saisie, TOUJOURS visible : c'est la l'essentiel du
          correctif. Elle vivait derriere le picto. --}}
-    <div class="flex gap-3 mb-6" data-comment-compose>
+    {{-- TASK-1942 C5 — `envoi` : « Commenter » attend la fin de l'envoi des fichiers
+         (sinon le commentaire partirait SANS eux), comme l'entraide. --}}
+    <div class="flex gap-3 mb-6" data-comment-compose
+         x-data="{ envoi: false }"
+         x-on:livewire-upload-start="envoi = true" x-on:livewire-upload-finish="envoi = false"
+         x-on:livewire-upload-error="envoi = false" x-on:livewire-upload-cancel="envoi = false">
         <img src="{{ auth()->user()->avatar_url }}" alt="" class="hidden sm:block w-9 h-9 rounded-full flex-shrink-0">
         <div class="flex-1 min-w-0">
             <div data-comment-input>
                 <x-markdown-wysiwyg-editor name="blog-comment-content" format="markdown" wire-model="content" :value="$content" :mentions="$menuMentions"
                     :placeholder="__('blog.placeholder_comment')" rows="3" :invalid="$errors->has('content')" />
             </div>
+            @include('livewire.partials.commentaire-pieces', ['propriete' => 'pieces', 'fichiers' => $pieces])
             @error('content')
             <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
             @enderror
             <div class="mt-2 flex justify-end">
-                <button type="button" wire:click="addComment" wire:loading.attr="disabled" data-comment-submit
+                <button type="button" wire:click="addComment" wire:loading.attr="disabled" x-bind:disabled="envoi" data-comment-submit
                         class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-full transition">
                     {{ __('blog.btn_add_comment') }}
                 </button>
@@ -81,6 +88,15 @@
                          les liens dangereux : c'est la protection XSS. Un ancien commentaire en texte
                          brut s'affiche à l'identique (retours à la ligne conservés). --}}
                     <div class="{{ $classeCorps }}" data-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
+                    {{-- TASK-1942 C5 — les fichiers joints : les tuiles de l'entraide (image et PDF dans l'aperçu). --}}
+                    @if($commentaire->files->isNotEmpty())
+                    <div class="mt-2 flex flex-wrap gap-2" data-comment-files data-pieces-groupe>
+                        @foreach($commentaire->files as $fichier)
+                            <x-entraide.piece-jointe :url="$fichier->url()" :nom="$fichier->original_name" :mime="$fichier->mime_type"
+                                data-comment-file="{{ $fichier->id }}" />
+                        @endforeach
+                    </div>
+                    @endif
 
                     <div class="mt-1 flex items-center gap-1 -ml-2">
                         @auth
@@ -101,9 +117,13 @@
                          qu'un identifiant. --}}
                     @auth
                     @if($replyTo === (string) $commentaire->id)
-                    <div class="mt-3" data-reply-compose="{{ $commentaire->id }}">
+                    <div class="mt-3" data-reply-compose="{{ $commentaire->id }}"
+                         x-data="{ envoi: false }"
+                         x-on:livewire-upload-start="envoi = true" x-on:livewire-upload-finish="envoi = false"
+                         x-on:livewire-upload-error="envoi = false" x-on:livewire-upload-cancel="envoi = false">
                         <x-markdown-wysiwyg-editor name="blog-reply-content" format="markdown" wire-model="replyContent" :value="$replyContent" :mentions="$menuMentionsReponse"
                             :placeholder="__('blog.placeholder_reply')" rows="3" :invalid="$errors->has('replyContent')" />
+                        @include('livewire.partials.commentaire-pieces', ['propriete' => 'piecesReponse', 'fichiers' => $piecesReponse])
                         @error('replyContent')
                         <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
                         @enderror
@@ -111,7 +131,7 @@
                             <button type="button" wire:click="cancelReply" class="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                                 {{ __('blog.btn_cancel_reply') }}
                             </button>
-                            <button type="button" wire:click="addReply" wire:loading.attr="disabled" data-reply-submit
+                            <button type="button" wire:click="addReply" wire:loading.attr="disabled" x-bind:disabled="envoi" data-reply-submit
                                     class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-full transition">
                                 {{ __('blog.btn_reply') }}
                             </button>
@@ -140,6 +160,15 @@
                                     <span class="text-xs text-gray-400">· {{ $reponse->created_at->diffForHumans() }}</span>
                                 </div>
                                 <div class="{{ $classeCorps }}" data-comment-body>{!! markdown((string) $reponse->content) !!}</div>
+                                {{-- TASK-1942 C5 — les fichiers joints : les tuiles de l'entraide (image et PDF dans l'aperçu). --}}
+                                @if($reponse->files->isNotEmpty())
+                                <div class="mt-2 flex flex-wrap gap-2" data-comment-files data-pieces-groupe>
+                                    @foreach($reponse->files as $fichier)
+                                        <x-entraide.piece-jointe :url="$fichier->url()" :nom="$fichier->original_name" :mime="$fichier->mime_type"
+                                            data-comment-file="{{ $fichier->id }}" />
+                                    @endforeach
+                                </div>
+                                @endif
                                 @auth
                                 <div class="mt-1 flex items-center gap-1 -ml-2">
                                     {{-- TASK-1942 C4 — répondre à une réponse : elle se range sous la racine. --}}
@@ -165,4 +194,6 @@
         @endforeach
     </ul>
     @endif
+
+    <x-entraide.apercu-piece />
 </div>

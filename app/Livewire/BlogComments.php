@@ -2,7 +2,9 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\JointDesFichiersAuxCommentaires;
 use App\Models\BlogComment;
+use App\Models\BlogCommentFile;
 use App\Models\BlogPost;
 use App\Models\Organization;
 use App\Models\User;
@@ -14,9 +16,12 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Ramsey\Uuid\Uuid;
 
 /**
@@ -55,6 +60,8 @@ use Ramsey\Uuid\Uuid;
  */
 class BlogComments extends Component
 {
+    use JointDesFichiersAuxCommentaires, WithFileUploads;
+
     #[Locked]
     public string $postId;
 
@@ -64,6 +71,33 @@ class BlogComments extends Component
     public ?string $replyTo = null;
 
     public string $replyContent = '';
+
+    /**
+     * TASK-1942 C5 — photos et fichiers joints, comme l'entraide (« Photo »,
+     * « Prendre photo » sur téléphone, « Fichiers ») : du commentaire, puis de
+     * la réponse en cours.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $pieces = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $piecesReponse = [];
+
+    protected function proprietesDePieces(): array
+    {
+        return ['pieces', 'piecesReponse'];
+    }
+
+    public function updatedPieces(): void
+    {
+        $this->trierLesPieces('pieces');
+    }
+
+    public function updatedPiecesReponse(): void
+    {
+        $this->trierLesPieces('piecesReponse');
+    }
 
     public function mount(BlogPost $post): void
     {
@@ -91,7 +125,7 @@ class BlogComments extends Component
     {
         abort_unless(auth()->check(), 403);
 
-        $this->validate(['content' => 'required|string|max:2000']);
+        $this->validate(['content' => 'required|string|max:2000', ...$this->reglesDesPieces('pieces')]);
 
         $post = $this->post();
 
@@ -102,11 +136,12 @@ class BlogComments extends Component
             return;
         }
 
-        $commentaire = $this->creer($post, $this->content, null);
+        $commentaire = $this->creer($post, $this->content, null, $this->pieces);
         $this->publierDansLeFlux($post, $commentaire);
         app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->content = '';
+        $this->pieces = [];
         $this->viderEditeur('blog-comment-content');
         $this->dispatch('comment-added');
     }
@@ -120,7 +155,8 @@ class BlogComments extends Component
         // commentaire racine — le fil n'a toujours qu'un niveau.
         $this->replyTo = (string) $this->racinePour($this->post(), $commentId)->id;
         $this->replyContent = '';
-        $this->resetErrorBag('replyContent');
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['replyContent', 'piecesReponse']);
         $this->ouvrirEditeur('[data-reply-compose]');
     }
 
@@ -128,6 +164,8 @@ class BlogComments extends Component
     {
         $this->replyTo = null;
         $this->replyContent = '';
+        $this->piecesReponse = [];
+        $this->resetErrorBag(['replyContent', 'piecesReponse']);
     }
 
     public function addReply(): void
@@ -135,7 +173,7 @@ class BlogComments extends Component
         abort_unless(auth()->check(), 403);
         abort_if($this->replyTo === null, 404);
 
-        $this->validate(['replyContent' => 'required|string|max:2000']);
+        $this->validate(['replyContent' => 'required|string|max:2000', ...$this->reglesDesPieces('piecesReponse')]);
 
         $post = $this->post();
 
@@ -153,7 +191,7 @@ class BlogComments extends Component
             return;
         }
 
-        $reponse = $this->creer($post, $this->replyContent, (string) $parent->id);
+        $reponse = $this->creer($post, $this->replyContent, (string) $parent->id, $this->piecesReponse);
         app(CommentMentionNotifier::class)->notifier($reponse, $mentionnes, auth()->user());
 
         $this->cancelReply();
@@ -212,15 +250,24 @@ class BlogComments extends Component
         ), report: true);
     }
 
-    private function creer(BlogPost $post, string $contenu, ?string $parentId): BlogComment
+    /** @param  array<int, TemporaryUploadedFile>  $fichiers */
+    private function creer(BlogPost $post, string $contenu, ?string $parentId, array $fichiers = []): BlogComment
     {
-        $commentaire = BlogComment::create([
-            'blog_post_id' => $post->id,
-            'user_id' => auth()->id(),
-            'parent_id' => $parentId,
-            'content' => $contenu,
-            'is_approved' => true,
-        ]);
+        // TASK-1942 C5 — le commentaire et ses fichiers, ensemble ou pas du tout.
+        $commentaire = DB::transaction(function () use ($post, $contenu, $parentId, $fichiers) {
+            $commentaire = BlogComment::create([
+                'blog_post_id' => $post->id,
+                'user_id' => auth()->id(),
+                'parent_id' => $parentId,
+                'content' => $contenu,
+                'is_approved' => true,
+            ]);
+
+            // Sous l'Organization de l'ARTICLE, jamais celle du contexte de requête.
+            $this->rangerLesFichiers($commentaire, (string) $post->organization_id, $fichiers, BlogCommentFile::DOSSIER);
+
+            return $commentaire;
+        });
 
         $this->prevenirLAuteur($post, $commentaire);
 
@@ -396,11 +443,12 @@ class BlogComments extends Component
             ->where('is_approved', true)
             ->with([
                 'user',
+                'files',
                 // Les reponses en ordre CHRONOLOGIQUE : un fil se lit du plus
                 // ancien au plus recent. La relation `replies()` du modele est
                 // en `latest()` et sert ailleurs — on ordonne ici plutot que
                 // de la retourner pour tout le monde.
-                'replies' => fn ($q) => $q->where('is_approved', true)->oldest()->with('user'),
+                'replies' => fn ($q) => $q->where('is_approved', true)->oldest()->with(['user', 'files']),
             ])
             ->latest()
             ->get();

@@ -1,4 +1,5 @@
-{{-- TASK-1935 P14 (demande Cyril, 05/12) — joindre PLUSIEURS fichiers a un commentaire ou a une
+{{-- TASK-1942 C5 — partagé par les commentaires d'entraide ET d'article (ex-`entraide-comment-pieces`).
+     TASK-1935 P14 (demande Cyril, 05/12) — joindre PLUSIEURS fichiers a un commentaire ou a une
      reponse, images ou non. Trois boutons, avec les icones de la Messagerie privee :
        « Photo »          la galerie (images seules, plusieurs d'un coup) ;
        « Prendre photo »  l'appareil photo — telephone seulement (`md:hidden`) : `capture` n'a
@@ -10,7 +11,7 @@
      `$max` (facultatif, P19 : en modification, le plafond moins les fichiers gardes). --}}
 @php
     $classeBouton = 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700';
-    $max = $max ?? \App\Models\EntraideCommentFile::FICHIERS_MAX;
+    $max = $max ?? \App\Support\Comments\CommentFiles::FICHIERS_MAX;
     $plein = count($fichiers) >= $max;
 @endphp
 <div class="mt-2" data-entraide-comment-pieces="{{ $propriete }}">
@@ -58,12 +59,12 @@
         <label class="{{ $classeBouton }}" data-entraide-comment-add="fichiers">
             <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
             {{ __('entraide.commentaires.fichiers') }}
-            <input type="file" wire:model="{{ $propriete }}" class="sr-only" accept="{{ \App\Models\EntraideCommentFile::pourAttributAccept() }}" multiple>
+            <input type="file" wire:model="{{ $propriete }}" class="sr-only" accept="{{ \App\Support\Comments\CommentFiles::pourAttributAccept() }}" multiple>
         </label>
         </span>
         <span wire:loading wire:target="{{ $propriete }}" class="text-xs text-gray-500 dark:text-gray-400">{{ __('entraide.commentaires.envoi_fichier') }}</span>
         <span class="text-xs text-gray-400" data-entraide-comment-file-help>
-            {{ $plein ? __('entraide.commentaires.fichiers_plein', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) : __('entraide.commentaires.fichier_aide', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) }}
+            {{ $plein ? __('entraide.commentaires.fichiers_plein', ['max' => \App\Support\Comments\CommentFiles::FICHIERS_MAX]) : __('entraide.commentaires.fichier_aide', ['max' => \App\Support\Comments\CommentFiles::FICHIERS_MAX]) }}
         </span>
     </div>
     @error($propriete)

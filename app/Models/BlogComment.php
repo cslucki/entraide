@@ -39,6 +39,12 @@ class BlogComment extends Model
         return $this->hasMany(self::class, 'parent_id')->where('is_approved', true)->latest();
     }
 
+    /** TASK-1942 C5 — les fichiers joints, dans l'ordre d'ajout. */
+    public function files(): HasMany
+    {
+        return $this->hasMany(BlogCommentFile::class, 'blog_comment_id')->oldest();
+    }
+
     public function likes(): MorphMany
     {
         return $this->morphMany(Like::class, 'likeable');
