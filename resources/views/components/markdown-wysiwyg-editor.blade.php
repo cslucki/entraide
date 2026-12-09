@@ -6,7 +6,8 @@
     — une regression visuelle sur un ecran qui n'a rien demande serait le pire
     resultat possible pour une amelioration d'ergonomie.
 --}}
-@props(['name' => 'description', 'value' => '', 'required' => false, 'minLength' => null, 'placeholder' => '', 'invalid' => false, 'rows' => 5, 'fullscreen' => false, 'tall' => false, 'format' => 'markdown', 'wireModel' => null, 'composer' => false, 'mentions' => null])
+@props(['name' => 'description', 'value' => '', 'required' => false, 'minLength' => null, 'placeholder' => '', 'invalid' => false, 'rows' => 5, 'fullscreen' => false, 'tall' => false, 'format' => 'markdown', 'wireModel' => null, 'composer' => false, 'mentions' => null, 'differe' => false])
+{{-- TASK-1942 G — `differe` : TipTap ne démarre qu'à la demande (`bp:markdown-editor:init` avec `detail.conteneur`). --}}
 {{-- TASK-1879 — `format="html"` : l'editeur lit et rend du HTML (annonces du Flux) ;
      `wireModel` : lie le champ a Livewire (le conteneur est alors `wire:ignore`,
      TipTap gerant son propre DOM). Sans ces attributs, sortie inchangee. --}}
@@ -171,6 +172,7 @@
      @if($composer) data-variante="composeur" data-placeholder="{{ $placeholder }}" @endif
      @if($mentions) data-mentions="{{ json_encode($mentions, JSON_UNESCAPED_UNICODE) }}" data-mentions-cible="mentions-{{ $name }}" @endif
      @if($wireModel) wire:ignore @endif
+     @if($differe) data-tiptap-differe @endif
      class="markdown-wysiwyg-editor {{ $tall ? 'bp-editeur-grand' : '' }} {{ $composer ? 'bp-composeur' : '' }}"
      data-i18n-undo="{{ __('ai.markdown_undo') }}"
      data-i18n-redo="{{ __('ai.markdown_redo') }}"

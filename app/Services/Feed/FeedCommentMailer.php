@@ -7,6 +7,7 @@ use App\Models\FeedPostComment;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Feed\FeedEventRenderer;
+use App\Support\Feed\FeedMentions;
 use App\Support\Notifications\GabaritEmail;
 use Illuminate\Support\Str;
 
@@ -96,7 +97,8 @@ final class FeedCommentMailer
             // Le corps n'est PAS echappe ici : `EmailerService::interpolate()`
             // passe chaque variable par `e()`. Les retours a la ligne sont
             // rendus par `white-space: pre-line` dans le gabarit.
-            $corps = trim((string) $commentaire->content);
+            // TASK-1942 G — le commentaire est en Markdown (TipTap) : l'extrait en texte.
+            $corps = trim(FeedMentions::texte(markdown((string) $commentaire->content)));
             $extrait = $corps === ''
                 ? (string) __('notifications.feed_post_comment_email_excerpt_empty')
                 : Str::limit($corps, self::EXTRAIT_MAX);

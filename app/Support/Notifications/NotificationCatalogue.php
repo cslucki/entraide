@@ -448,6 +448,13 @@ final class NotificationCatalogue
     public const ENTRAIDE_COMMENT_MENTION_CREATED = 'entraide.comment_mention.created';
 
     /**
+     * TASK-1942 G (demande Cyril, 09/12) — meme fait sous un item du FLUX.
+     * Distinct de `FEED_POST_COMMENT_CREATED` (« on a commente ton item ») et
+     * de `FEED_POST_MENTION_CREATED` (mention dans l'annonce elle-meme).
+     */
+    public const FEED_COMMENT_MENTION_CREATED = 'feed.comment_mention.created';
+
+    /**
      * TASK-1885 C5 (demande Cyril, 22/11) — on m'a envoye un message dans une
      * DISCUSSION PRIVEE (`Transaction::isDirectConversation()`).
      *
@@ -1247,6 +1254,18 @@ final class NotificationCatalogue
             'category' => 'entraide',
             'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
             'object_type' => self::OBJECT_ENTRAIDE_COMMENT,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+                self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        // TASK-1942 G — mention dans un commentaire du Flux, meme regime.
+        self::FEED_COMMENT_MENTION_CREATED => [
+            'category' => 'feed',
+            'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
+            'object_type' => self::OBJECT_FEED_POST_COMMENT,
             'channels' => [
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],

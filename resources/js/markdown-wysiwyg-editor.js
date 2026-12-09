@@ -553,7 +553,9 @@ function handleSetContent(event) {
 }
 
 function initAll() {
-    document.querySelectorAll('[data-tiptap-container]').forEach((container) => {
+    // TASK-1942 G — `data-tiptap-differe` : démarré seulement à la demande
+    // (commentaires du Flux, un éditeur par carte, ouvert avec le fil).
+    document.querySelectorAll('[data-tiptap-container]:not([data-tiptap-differe])').forEach((container) => {
         try {
             setupEditor(container);
         } catch (e) {
@@ -566,7 +568,16 @@ document.addEventListener('bp:markdown-editor:set-content', handleSetContent);
 
 // On-demand init for editors injected after load (e.g. inside a Livewire modal).
 // setupEditor() guards already-initialized containers via data-tiptap-initialized.
-document.addEventListener('bp:markdown-editor:init', () => initAll());
+// TASK-1942 G — `detail.conteneur` : démarrer CE seul éditeur (même différé).
+document.addEventListener('bp:markdown-editor:init', (e) => {
+    const conteneur = e.detail?.conteneur;
+    if (!conteneur) return initAll();
+    try {
+        setupEditor(conteneur);
+    } catch (err) {
+        console.warn('Tiptap Markdown editor initialization failed, falling back to textarea', err);
+    }
+});
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initAll);

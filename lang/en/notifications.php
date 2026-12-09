@@ -104,6 +104,7 @@ return [
         'article' => 'the article',
         'request' => 'the help request',
         'service' => 'the help offer',
+        'feed' => 'the Feed post',
     ],
 
     'push_body' => [
@@ -152,6 +153,7 @@ return [
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'Open BouclePro to read the comment.',
         'entraide_comment_mention_created' => 'Open BouclePro to read the comment.',
+        'feed_comment_mention_created' => 'Open the Feed to read the comment.',
     ],
 
     'push_title' => [
@@ -205,6 +207,7 @@ return [
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'You were mentioned in a comment',
         'entraide_comment_mention_created' => 'You were mentioned in a comment',
+        'feed_comment_mention_created' => 'You were mentioned in a comment',
     ],
 
     /*
@@ -245,6 +248,7 @@ return [
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
         'entraide_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
+        'feed_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
         'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Is asking for help: :preview'],
         'loop_event_created' => ['title' => ':prenom · :loop', 'body' => 'Is proposing an event: :preview'],
         'loop_poll_created' => ['title' => ':prenom · :loop', 'body' => 'Started a poll: :preview'],
@@ -316,6 +320,7 @@ return [
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'I am mentioned in an article comment',
         'entraide_comment_mention_created' => 'I am mentioned in a comment on a help request or offer',
+        'feed_comment_mention_created' => 'I am mentioned in a Feed comment',
         'feed_post_reaction_created' => 'Reactions on my Feed items',
     ],
 
@@ -489,6 +494,10 @@ return [
             'body' => '<p>Hello,</p><p><strong>:prenom</strong> mentioned you in a comment on <strong>:titre</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">View the comment</a></p><p>If the link does not work, copy this address into your browser:<br>:url</p><p>See you soon,<br>The BouclePro team</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">To stop receiving this email, go to <a href=":reglages">Notification settings</a>.</p>',
         ],
         'entraide_comment_mention_created' => [
+            'subject' => ':prenom mentioned you in a comment',
+            'body' => '<p>Hello,</p><p><strong>:prenom</strong> mentioned you in a comment on <strong>:titre</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">View the comment</a></p><p>If the link does not work, copy this address into your browser:<br>:url</p><p>See you soon,<br>The BouclePro team</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">To stop receiving this email, go to <a href=":reglages">Notification settings</a>.</p>',
+        ],
+        'feed_comment_mention_created' => [
             'subject' => ':prenom mentioned you in a comment',
             'body' => '<p>Hello,</p><p><strong>:prenom</strong> mentioned you in a comment on <strong>:titre</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">View the comment</a></p><p>If the link does not work, copy this address into your browser:<br>:url</p><p>See you soon,<br>The BouclePro team</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">To stop receiving this email, go to <a href=":reglages">Notification settings</a>.</p>',
         ],

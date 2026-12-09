@@ -75,6 +75,7 @@ final class NotificationPushTemplates
         // TASK-1942 — mention dans un commentaire : le debut du commentaire.
         'blog.comment_mention.created',
         'entraide.comment_mention.created',
+        'feed.comment_mention.created',
     ];
 
     /** TASK-1931 C5 — les modeles dont le texte peut porter la reaction (l'emoji). */
@@ -171,6 +172,7 @@ final class NotificationPushTemplates
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog.comment_mention.created' => 'blog_comment_mention_created',
         'entraide.comment_mention.created' => 'entraide_comment_mention_created',
+        'feed.comment_mention.created' => 'feed_comment_mention_created',
         'feed.post_reaction.created' => 'feed_post_reaction_created',
     ];
 

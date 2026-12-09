@@ -4,13 +4,17 @@ namespace App\Services\Comments;
 
 use App\Models\BlogComment;
 use App\Models\EntraideComment;
+use App\Models\FeedPost;
+use App\Models\FeedPostComment;
 use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Comments\CommentMentionNotifier;
+use App\Support\Feed\FeedEventRenderer;
+use App\Support\Feed\FeedMentions;
 use App\Support\Notifications\GabaritEmail;
-use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Support\Str;
 
 /**
@@ -39,7 +43,7 @@ final class CommentMentionMailer
      * @return array{subject: string, body: string, fallback_reason: string|null}
      */
     public function compose(
-        BlogComment|EntraideComment $commentaire,
+        BlogComment|EntraideComment|FeedPostComment $commentaire,
         User $destinataire,
         ?User $acteur,
         string $url,
@@ -68,9 +72,7 @@ final class CommentMentionMailer
                     : route('notifications.preferences.edit'));
 
             $prenom = $acteur?->publicFirstName() ?? __('profile.deactivated_user');
-            $cle = str_replace('.', '_', $commentaire instanceof BlogComment
-                ? NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
-                : NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED);
+            $cle = str_replace('.', '_', CommentMentionNotifier::cle($commentaire));
 
             return app(GabaritEmail::class)->rendre(
                 slug: self::SLUG,
@@ -117,8 +119,22 @@ final class CommentMentionMailer
      *
      * @return array{0: string, 1: string}
      */
-    private function contenuCommente(BlogComment|EntraideComment $commentaire): array
+    private function contenuCommente(BlogComment|EntraideComment|FeedPostComment $commentaire): array
     {
+        // TASK-1942 G — un item du Flux : son libellé d'événement, son titre,
+        // ou le début de son texte (sans balises), comme la carte du Flux.
+        if ($commentaire instanceof FeedPostComment) {
+            $item = FeedPost::query()
+                ->whereKey($commentaire->feed_post_id)
+                ->where('organization_id', $commentaire->organization_id)
+                ->first();
+
+            $titre = $item === null ? '' : (FeedEventRenderer::libelle($item)
+                ?? (filled($item->title) ? (string) $item->title : Str::limit(FeedMentions::texte((string) $item->content), 120)));
+
+            return [(string) __('notifications.comment_mention_type.feed'), (string) $titre];
+        }
+
         if ($commentaire instanceof BlogComment) {
             $article = $commentaire->post()
                 ->withoutGlobalScope(BelongsToOrganizationScope::class)

@@ -4,6 +4,7 @@ namespace App\Support\Comments;
 
 use App\Models\BlogComment;
 use App\Models\EntraideComment;
+use App\Models\FeedPostComment;
 use App\Models\User;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
@@ -35,7 +36,7 @@ final class CommentMentionNotifier
     /**
      * @param  list<string>  $personnes  ids rendus par `CommentMentions::analyser()`
      */
-    public function notifier(BlogComment|EntraideComment $commentaire, array $personnes, User $auteur): void
+    public function notifier(BlogComment|EntraideComment|FeedPostComment $commentaire, array $personnes, User $auteur): void
     {
         $cle = self::cle($commentaire);
         $organisation = (string) $commentaire->organization_id;
@@ -74,11 +75,14 @@ final class CommentMentionNotifier
 
     }
 
-    public static function cle(BlogComment|EntraideComment $commentaire): string
+    public static function cle(BlogComment|EntraideComment|FeedPostComment $commentaire): string
     {
-        return $commentaire instanceof BlogComment
-            ? NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
-            : NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED;
+        return match (true) {
+            $commentaire instanceof BlogComment => NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED,
+            // TASK-1942 G — commentaire d'un item du Flux.
+            $commentaire instanceof FeedPostComment => NotificationCatalogue::FEED_COMMENT_MENTION_CREATED,
+            default => NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED,
+        };
     }
 
     public static function identifiantEvenement(string $cle, string $commentaireId, string $destinataireId): string

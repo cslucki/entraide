@@ -852,10 +852,14 @@ final class NotificationEmailDeliverer
         // silence. Lecture sans portee globale pour le blog (worker), mais
         // `SoftDeletes` garde : un commentaire supprime ne part pas.
         if ($cle === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
-            || $cle === NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED) {
-            $commentaire = $cle === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
-                ? BlogComment::query()->withoutGlobalScope(BelongsToOrganizationScope::class)
-                : EntraideComment::query();
+            || $cle === NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED
+            || $cle === NotificationCatalogue::FEED_COMMENT_MENTION_CREATED) {
+            // TASK-1942 G — `FeedPostComment` ne porte aucune portée : borné par `organization_id` ci-dessous.
+            $commentaire = match ($cle) {
+                NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED => BlogComment::query()->withoutGlobalScope(BelongsToOrganizationScope::class),
+                NotificationCatalogue::FEED_COMMENT_MENTION_CREATED => FeedPostComment::query()->where('is_approved', true),
+                default => EntraideComment::query(),
+            };
 
             $commentaire = $commentaire
                 ->whereKey((string) $notification->object_id)
