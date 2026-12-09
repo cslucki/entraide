@@ -788,13 +788,23 @@ class User extends Authenticatable implements MustVerifyEmail
         // TASK-1880 (demande Cyril, 22/11) — un membre arrive sur le Flux de son
         // Organization (il arrivait sur ses Boucles). Administrateur
         // d'Organization et superadmin gardent leur tableau de bord (arbitrage).
-        if ($this->organization_id && $this->organization?->is_active) {
-            return $this->organization->is_default
-                ? route('flux', absolute: false)
-                : route('organization.flux', ['organization' => $this->organization->slug], absolute: false);
+        return $this->adresseDuFlux() ?? '/dashboard';
+    }
+
+    /**
+     * TASK-1945 C1 — le Flux de l'Organization du compte, ou null s'il n'en a
+     * pas d'active. Partage par l'arrivee apres connexion (TASK-1880) et par
+     * le lancement de l'application (PWA et appli Google Play).
+     */
+    public function adresseDuFlux(): ?string
+    {
+        if (! $this->organization_id || ! $this->organization?->is_active) {
+            return null;
         }
 
-        return '/dashboard';
+        return $this->organization->is_default
+            ? route('flux', absolute: false)
+            : route('organization.flux', ['organization' => $this->organization->slug], absolute: false);
     }
 
     /**

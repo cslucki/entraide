@@ -39,7 +39,11 @@
 // `isCacheableAsset()` plus bas) : sans ce bump, un navigateur ayant deja
 // installe la PWA locale AVANT ce correctif garderait indefiniment en cache
 // l'ancien manifest fige sur "BouclePro".
-const CACHE_NAME = 'bouclepro-v9';
+//
+// TASK-1945 C1 — v9 -> v10 : le manifeste lance desormais la PWA sur
+// `/?app=1` (arrivee sur le Flux). Il est servi CACHE-FIRST : sans ce bump,
+// une PWA deja installee garderait l'ancien `start_url` indefiniment.
+const CACHE_NAME = 'bouclepro-v10';
 
 // TASK-1740 — la version du Service Worker, pour la RENDRE OBSERVABLE.
 //
@@ -52,7 +56,7 @@ const CACHE_NAME = 'bouclepro-v9';
 // La page des reglages interroge cette valeur et l'affiche. Une version
 // absente ou ancienne dit alors, sans ambiguite, que le SW doit etre mis a
 // jour.
-const SW_VERSION = 'T1931-avatar-1';
+const SW_VERSION = 'T1945-lancement-1';
 
 // `install` fait `cache.addAll(SHELL_ASSETS)`, et `addAll` est ATOMIQUE : une
 // seule URL en 404 fait echouer l'installation ENTIERE du Service Worker, donc
