@@ -56,7 +56,7 @@ const CACHE_NAME = 'bouclepro-v10';
 // La page des reglages interroge cette valeur et l'affiche. Une version
 // absente ou ancienne dit alors, sans ambiguite, que le SW doit etre mis a
 // jour.
-const SW_VERSION = 'T1945-lancement-1';
+const SW_VERSION = 'T1945-badge-1';
 
 // `install` fait `cache.addAll(SHELL_ASSETS)`, et `addAll` est ATOMIQUE : une
 // seule URL en 404 fait echouer l'installation ENTIERE du Service Worker, donc
@@ -398,11 +398,13 @@ function afficherDepuisCharge(charge) {
   return self.registration.showNotification(titre, {
     body: corps,
     icon: icone,
-    // Pas de `badge` : Android attend ici une silhouette MONOCHROME sur fond
-    // transparent, qu'il peint en blanc dans la barre d'etat. Lui donner le
-    // logo couleur 192 px produisait une barre d'etat VIDE — recette du 01/11 :
-    // l'essai sans badge montrait la cloche par defaut, celui avec badge ne
-    // montrait rien. Sans badge, Chrome met sa propre cloche, qui s'affiche.
+    // TASK-1945 C3 — le `badge` est l'icone de la barre d'etat Android. Android
+    // n'en garde que l'OPACITE et la peint en blanc : il faut une silhouette
+    // sur fond transparent. Le logo couleur 192 px (essai du 01/11) etait
+    // entierement opaque et donnait une barre VIDE ; sans badge, Chrome
+    // mettait sa cloche. Celle-ci est le symbole BouclePro en blanc, alpha
+    // conserve (meme dessin que l'icone de l'appli Google Play).
+    badge: '/brand/notification-badge-96.png',
     // `tag` : un second message de la meme famille REMPLACE le precedent au
     // lieu de s'empiler (anti-bruit, CDC 9.3). `renotify` previent a nouveau,
     // sinon le remplacement serait silencieux.

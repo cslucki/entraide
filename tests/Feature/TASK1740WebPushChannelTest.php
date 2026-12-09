@@ -350,16 +350,19 @@ class TASK1740WebPushChannelTest extends TestCase
         $this->assertSame('high', $vu->header('Urgency')[0] ?? null);
     }
 
-    public function test_le_service_worker_ne_pose_AUCUN_badge(): void
+    public function test_le_badge_du_service_worker_est_la_silhouette_jamais_le_logo_couleur(): void
     {
         // Android attend ici une silhouette MONOCHROME sur fond transparent,
         // qu'il peint en blanc dans la barre d'etat ; le logo couleur 192 px ne
         // s'y prete pas et produisait une barre d'etat VIDE. Recette du 01/11 :
         // l'essai sans badge montrait la cloche par defaut de Chrome, celui
         // avec badge ne montrait aucune icone.
+        // TASK-1945 C3 — le badge revient, avec la silhouette blanche dediee
+        // (`TASK1945IconeDesNotificationsTest` en verifie les pixels).
         $sw = file_get_contents(public_path('sw.js'));
 
-        $this->assertStringNotContainsString('badge:', $sw);
+        preg_match_all('/badge:\s*([^,\n]+)/', $sw, $badges);
+        $this->assertSame(["'/brand/notification-badge-96.png'"], $badges[1]);
         // TASK-1931 C4 — l'icone par defaut reste celle de l'application ; l'avatar de l'auteur ne la remplace que s'il est signe et de notre origine.
         $this->assertStringContainsString("let icone = '/brand/icon-192.png';", $sw);
         $this->assertStringContainsString('icon: icone,', $sw);
