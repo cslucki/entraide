@@ -165,10 +165,13 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSee('Une question')
             ->assertSee('Un sujet qui me fascine')
             ->assertSee('Une intervention')
-            ->assertSeeHtml('Prochain : <b>Café réseau</b>, jeudi 17 déc.')
-            ->assertSeeHtml('Dernière : <b>« Cherche un formateur Excel »</b>')
-            ->assertSeeHtml('Dernier : <b>« Réussir son audit Qualiopi »</b>')
-            ->assertSeeHtml('Dernière : <b>« Animer une classe virtuelle »</b>')
+            ->assertSeeHtml('data-feed-shortcut-dernier><b>Café réseau</b></a>, jeudi 17 déc.')
+            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Cherche un formateur Excel »</b></a>')
+            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Réussir son audit Qualiopi »</b></a>')
+            ->assertSeeHtml('data-feed-shortcut-dernier><b>« Animer une classe virtuelle »</b></a>')
+            ->assertSeeHtml('Prochain : <a href=')
+            ->assertSeeHtml('Dernière : <a href=')
+            ->assertSeeHtml('Dernier : <a href=')
             ->assertDontSee('Demande close')
             ->assertDontSee('Proposition en pause')
             ->assertDontSee('Rencontre annulée')
@@ -192,10 +195,14 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSee('Poser une question au collectif')
             ->assertSee('Un sujet qui me fascine')
             ->assertSee('Proposer un service')
-            ->assertSeeHtml('Prochain : <b>Café réseau</b>, jeudi 17 déc. à 9 h')
-            ->assertSeeHtml('Dernière demande : <b>« Cherche un formateur Excel »</b>')
-            ->assertSeeHtml('Dernier article : <b>« Réussir son audit Qualiopi »</b>')
-            ->assertSeeHtml('Dernière : <b>« Animer une classe virtuelle »</b>');
+            ->assertSeeHtml('Prochain : <a href=')
+            ->assertSeeHtml('<b>Café réseau</b></a>, jeudi 17 déc. à 9 h')
+            ->assertSeeHtml('Dernière demande : <a href=')
+            ->assertSeeHtml('<b>« Cherche un formateur Excel »</b></a>')
+            ->assertSeeHtml('Dernier article : <a href=')
+            ->assertSeeHtml('<b>« Réussir son audit Qualiopi »</b></a>')
+            ->assertSeeHtml('Dernière : <a href=')
+            ->assertSeeHtml('<b>« Animer une classe virtuelle »</b></a>');
     }
 
     /**
@@ -246,6 +253,57 @@ class TASK1942FluxBlocPublierTest extends TestCase
             $derniereRegleDeVariante = $regles->keys()->last(fn (int $i) => str_starts_with($regles[$i], '[data-variante-bloc=') || str_contains($regles[$i], '[data-variante-bloc="teinte"] .bp-'));
             $this->assertGreaterThan($derniereRegleDeVariante, $telephone, $variante);
         }
+    }
+
+    /**
+     * TASK-1942 M (demande Cyril, 09/12) — l'element cite dans une case est
+     * cliquable et mene a CET element ; le titre de la case mene toujours au
+     * formulaire. Deux liens cote a cote, jamais l'un dans l'autre.
+     */
+    public function test_l_element_cite_dans_une_case_mene_a_cet_element(): void
+    {
+        $demande = ServiceRequest::factory()->create(['organization_id' => $this->org->id, 'title' => 'Cherche un formateur Excel']);
+        $service = Service::factory()->create(['organization_id' => $this->org->id, 'title' => 'Animer une classe virtuelle']);
+        $article = $this->article($this->org, 'Réussir son audit Qualiopi');
+        $cafe = $this->rendezVous($this->org, $this->boucle, 'Café réseau', '2026-12-17 09:00');
+
+        $slug = ['organization' => $this->org->slug];
+        $lien = fn (string $url, string $cite): string => '<a href="'.e($url).'" class="bp-case__dernier" data-feed-shortcut-dernier><b>'.$cite.'</b></a>';
+
+        $html = $this->composant()
+            ->assertSeeHtml($lien(route('organization.events.agenda', $slug).'#agenda-event-'.$cafe->id, 'Café réseau'))
+            ->assertSeeHtml($lien(route('organization.requests.show', $slug + ['request' => $demande->id]), '« Cherche un formateur Excel »'))
+            ->assertSeeHtml($lien(route('organization.blog.show', $slug + ['post' => $article->slug]), '« Réussir son audit Qualiopi »'))
+            ->assertSeeHtml($lien(route('organization.services.show', $slug + ['service' => $service->id]), '« Animer une classe virtuelle »'))
+            ->html();
+
+        $this->assertSame(4, substr_count($html, 'data-feed-shortcut-creer'));
+        $this->assertSame(4, substr_count($html, 'data-feed-shortcut-dernier'));
+
+        // Aucun lien dans un lien : entre un <a et son </a>, pas d'autre <a.
+        preg_match_all('/<a\b[^>]*>(.*?)<\/a>/s', Str::after($html, 'data-feed-composer-shortcuts'), $liens);
+        $this->assertNotEmpty($liens[1]);
+        foreach ($liens[1] as $contenu) {
+            $this->assertStringNotContainsString('<a', $contenu);
+        }
+
+        // Sur l'Organization par defaut, hors `/org/{slug}`, les liens sont ceux de la racine.
+        $this->org->forceFill(['is_default' => true])->save();
+        $cases = collect(app(RaccourcisDuComposeur::class)->pour($this->org->fresh(), $this->membre, false))->keyBy('cle');
+
+        $this->assertSame(route('events.agenda').'#agenda-event-'.$cafe->id, $cases['agenda']['lien']);
+        $this->assertSame(route('requests.show', ['request' => $demande->id]), $cases['question']['lien']);
+        $this->assertSame(route('blog.show', ['post' => $article->slug]), $cases['article']['lien']);
+        $this->assertSame(route('services.show', ['service' => $service->id]), $cases['service']['lien']);
+    }
+
+    /** Sans rien a citer, une case n'a qu'un lien : celui du formulaire. */
+    public function test_une_case_sans_contenu_n_a_pas_de_lien_vers_un_element(): void
+    {
+        $html = $this->composant()->html();
+
+        $this->assertSame(4, substr_count($html, 'data-feed-shortcut-creer'));
+        $this->assertSame(0, substr_count($html, 'data-feed-shortcut-dernier'));
     }
 
     /** Les regles CSS du bloc, une par ligne. */

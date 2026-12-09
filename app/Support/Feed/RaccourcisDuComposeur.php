@@ -23,6 +23,12 @@ use Illuminate\Support\Str;
  * proposition). Une case n'est rendue que si la personne peut creer dans ce
  * module : une case qui mene a un refus est du bruit.
  *
+ * TASK-1942 M (demande Cyril, 09/12) — l'element cite est cliquable : `lien`
+ * mene a la demande, a l'article, a la proposition, ou a la ligne du rendez-vous
+ * dans l'Agenda (ancre `agenda-event-{id}`, comme le Flux : un rendez-vous n'a
+ * pas de page a lui). Demandes et propositions sont ouvertes a toute
+ * l'Organization ; l'article et le rendez-vous sont deja filtres ci-dessous.
+ *
  * Tout est lu avec `organization_id` pose EXPLICITEMENT sur la requete : le
  * composeur vit dans un composant Livewire, ou l'Organization « courante » d'un
  * aller-retour n'est pas une preuve (cf. `CreateFeedPost::org()`).
@@ -47,66 +53,74 @@ final class RaccourcisDuComposeur
     }
 
     /**
-     * @return list<array{cle: string, url: string, titre: ?string, quand: ?CarbonInterface}>
+     * @return list<array{cle: string, url: string, titre: ?string, quand: ?CarbonInterface, lien: ?string}>
      */
     public function pour(Organization $organization, User $user, bool $urlPrefixee): array
     {
-        $url = fn (string $racine, string $prefixee): string => $organization->is_default && ! $urlPrefixee && Route::has($racine)
-            ? route($racine)
-            : route($prefixee, ['organization' => $organization->slug]);
+        $url = fn (string $racine, string $prefixee, array $parametres = []): string => $organization->is_default && ! $urlPrefixee && Route::has($racine)
+            ? route($racine, $parametres)
+            : route($prefixee, ['organization' => $organization->slug] + $parametres);
+
+        // Une case : son formulaire, et — s'il y a un titre a citer — le lien
+        // de l'element cite. Sans titre, pas de lien : rien a cliquer.
+        $case = fn (string $cle, string $creer, ?string $titre, ?\Closure $lien, ?CarbonInterface $quand = null): array => [
+            'cle' => $cle,
+            'url' => $creer,
+            'titre' => $titre = $this->titre($titre),
+            'quand' => $quand,
+            'lien' => $titre !== null && $lien !== null ? $lien() : null,
+        ];
 
         $cases = [];
 
         if ($this->evenements->creationContextFor($user, $organization->id)['loops']->isNotEmpty()) {
             $prochain = $this->prochainRendezVous($organization, $user);
-            $cases[] = [
-                'cle' => 'agenda',
-                'url' => $url('events.agenda.create', 'organization.events.agenda.create'),
-                'titre' => $this->titre($prochain?->title),
-                'quand' => $prochain?->startsAtLocal(),
-            ];
+            $cases[] = $case(
+                'agenda',
+                $url('events.agenda.create', 'organization.events.agenda.create'),
+                $prochain?->title,
+                $prochain ? fn (): string => $url('events.agenda', 'organization.events.agenda').'#agenda-event-'.$prochain->getKey() : null,
+                $prochain?->startsAtLocal(),
+            );
         }
 
-        $cases[] = [
-            'cle' => 'question',
-            'url' => $url('requests.create', 'organization.requests.create'),
-            'titre' => $this->titre(
-                ServiceRequest::withoutGlobalScopes()->open()
-                    ->where('organization_id', $organization->id)
-                    ->orderByDesc('created_at')->orderByDesc('id')
-                    ->value('title')
-            ),
-            'quand' => null,
-        ];
+        $demande = ServiceRequest::withoutGlobalScopes()->open()
+            ->where('organization_id', $organization->id)
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->first(['id', 'title']);
+        $cases[] = $case(
+            'question',
+            $url('requests.create', 'organization.requests.create'),
+            $demande?->title,
+            $demande ? fn (): string => $url('requests.show', 'organization.requests.show', ['request' => $demande->getKey()]) : null,
+        );
 
         if ($user->organization_id === $organization->id && ! $user->banned_at) {
-            $cases[] = [
-                'cle' => 'article',
-                'url' => $url('blog.create', 'organization.blog.create'),
-                // Un Article reserve a une Boucle n'appartient qu'a elle : son
-                // titre ne sort pas ici (meme regle que le Flux, TASK-1911).
-                'titre' => $this->titre(
-                    BlogPost::query()->published()
-                        ->where('organization_id', $organization->id)
-                        ->whereIn('audience', [BlogPost::AUDIENCE_PUBLIC, BlogPost::AUDIENCE_ORGANIZATION])
-                        ->orderByDesc('published_at')->orderByDesc('id')
-                        ->value('title')
-                ),
-                'quand' => null,
-            ];
+            // Un Article reserve a une Boucle n'appartient qu'a elle : son
+            // titre ne sort pas ici (meme regle que le Flux, TASK-1911).
+            $article = BlogPost::query()->published()
+                ->where('organization_id', $organization->id)
+                ->whereIn('audience', [BlogPost::AUDIENCE_PUBLIC, BlogPost::AUDIENCE_ORGANIZATION])
+                ->orderByDesc('published_at')->orderByDesc('id')
+                ->first(['id', 'slug', 'title']);
+            $cases[] = $case(
+                'article',
+                $url('blog.create', 'organization.blog.create'),
+                $article?->title,
+                $article ? fn (): string => $url('blog.show', 'organization.blog.show', ['post' => $article->slug]) : null,
+            );
         }
 
-        $cases[] = [
-            'cle' => 'service',
-            'url' => $url('services.create', 'organization.services.create'),
-            'titre' => $this->titre(
-                Service::withoutGlobalScopes()->active()
-                    ->where('organization_id', $organization->id)
-                    ->orderByDesc('created_at')->orderByDesc('id')
-                    ->value('title')
-            ),
-            'quand' => null,
-        ];
+        $service = Service::withoutGlobalScopes()->active()
+            ->where('organization_id', $organization->id)
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->first(['id', 'title']);
+        $cases[] = $case(
+            'service',
+            $url('services.create', 'organization.services.create'),
+            $service?->title,
+            $service ? fn (): string => $url('services.show', 'organization.services.show', ['service' => $service->getKey()]) : null,
+        );
 
         return $cases;
     }

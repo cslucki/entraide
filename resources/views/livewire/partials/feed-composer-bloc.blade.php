@@ -9,6 +9,11 @@
      Dessous, les cases menent aux formulaires des autres modules et disent ce
      qui s'y est passe en dernier (`RaccourcisDuComposeur`).
 
+     TASK-1942 M — une case porte DEUX liens, donc ce n'est plus un <a> (un lien
+     dans un lien est interdit) : le titre mene au formulaire et son `::after`
+     couvre toute la case ; l'element cite (`.bp-case__dernier`) passe au-dessus
+     et mene a cet element.
+
      Deux variantes, choisies par Organization (`bouclepro_themes.composeur_teinte`) :
      - `aplats` : cases de couleur pleine, les memes en clair et en sombre ;
      - `teinte` : cases teintees aux couleurs du theme (`--bp-card-*`) ; la carte
@@ -57,8 +62,14 @@
             }
         }
 
+        $cite = '<b>'.e($fort).'</b>';
+
+        if (($case['lien'] ?? null) !== null) {
+            $cite = '<a href="'.e($case['lien']).'" class="bp-case__dernier" data-feed-shortcut-dernier>'.$cite.'</a>';
+        }
+
         return strtr(e(__('feed-post.raccourcis_echo.'.$variante.'.'.$case['cle'])), [
-            ':fort' => '<b>'.e($fort).'</b>',
+            ':fort' => $cite,
             ':date' => e($date),
         ]);
     };
@@ -69,11 +80,16 @@
         [data-feed-composer-bloc] .bp-boucles-pastille{color:var(--bp-accent);border:1px solid color-mix(in srgb,var(--bp-accent) 45%,transparent);background:color-mix(in srgb,var(--bp-accent) 9%,transparent)}
         [data-feed-composer-bloc] .bp-cases{display:grid;gap:.625rem;margin-top:.625rem;grid-template-columns:repeat(2,minmax(0,1fr))}
         [data-feed-composer-bloc] .bp-cases>.bp-case:last-child:nth-child(odd){grid-column:span 2}
-        [data-feed-composer-bloc] .bp-case{display:flex;flex-direction:column;gap:.5rem;min-width:0;padding:.95rem;border-radius:1.375rem;text-decoration:none;transition:border-color .15s,filter .15s}
-        [data-feed-composer-bloc] .bp-case:focus-visible{outline:2px solid var(--bp-accent);outline-offset:2px}
+        [data-feed-composer-bloc] .bp-case{--r:1.375rem;position:relative;display:flex;flex-direction:column;gap:.5rem;min-width:0;padding:.95rem;border-radius:var(--r);transition:border-color .15s,filter .15s}
         [data-feed-composer-bloc] .bp-case__pastille{display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:.75rem;flex:none}
         [data-feed-composer-bloc] .bp-case__pastille svg{width:1.125rem;height:1.125rem}
-        [data-feed-composer-bloc] .bp-case__titre{font-weight:800;line-height:1.25}
+        [data-feed-composer-bloc] .bp-case__titre{font-weight:800;line-height:1.25;color:inherit;text-decoration:none}
+        [data-feed-composer-bloc] .bp-case__titre::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
+        [data-feed-composer-bloc] .bp-case__titre:focus-visible{outline:none}
+        [data-feed-composer-bloc] .bp-case__titre:focus-visible::after{outline:2px solid var(--bp-accent);outline-offset:2px}
+        [data-feed-composer-bloc] .bp-case__dernier{position:relative;z-index:1;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);border-radius:.25rem}
+        [data-feed-composer-bloc] .bp-case__dernier:hover,[data-feed-composer-bloc] .bp-case__dernier:focus-visible{text-decoration-color:currentColor;text-decoration-thickness:2px}
+        [data-feed-composer-bloc] .bp-case__dernier:focus-visible{outline:2px solid var(--bp-accent);outline-offset:2px}
         [data-feed-composer-bloc] .bp-case__echo{margin-top:auto;font-size:.78rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
         [data-variante-bloc="aplats"] .bp-case{min-height:8.5rem;background:var(--f);color:#10192b}
         [data-variante-bloc="aplats"] .bp-case:hover{filter:brightness(1.06)}
@@ -98,7 +114,7 @@
         [data-variante-bloc="teinte"] .bp-case__pastille{background:color-mix(in srgb,var(--c) 22%,transparent);color:color-mix(in srgb,var(--c) 55%,var(--bp-text))}
         [data-variante-bloc="teinte"] .bp-case__titre{font-size:.9375rem}
         [data-variante-bloc="teinte"] .bp-case__echo{background:color-mix(in srgb,var(--bp-panel) 72%,transparent);border-radius:.625rem;padding:.45rem .55rem}
-        [data-variante-bloc="teinte"] .bp-case__echo b{font-weight:800;color:color-mix(in srgb,var(--c) 45%,var(--bp-text))}
+        [data-variante-bloc="teinte"] .bp-case__echo b,[data-variante-bloc="teinte"] .bp-case__dernier{font-weight:800;color:color-mix(in srgb,var(--c) 45%,var(--bp-text))}
         [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-carte,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu{background:var(--bp-panel);border-color:var(--bp-border)}
         [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-invite,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-outil,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu__vide{color:var(--bp-muted)}
         [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-invite:hover{color:var(--bp-text)}
@@ -116,7 +132,7 @@
         .dark [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier:hover{background:color-mix(in srgb,var(--bp-primary) 86%,#fff)}
         @media (max-width:639.98px){
             [data-feed-composer-bloc] .bp-cases{gap:.5rem;margin-top:.5rem}
-            [data-feed-composer-bloc] .bp-case{flex-direction:row;align-items:center;gap:.55rem;min-height:0;padding:.6rem .7rem;border-radius:1rem}
+            [data-feed-composer-bloc] .bp-case{--r:1rem;flex-direction:row;align-items:center;gap:.55rem;min-height:0;padding:.6rem .7rem}
             [data-feed-composer-bloc] .bp-case__pastille{width:1.875rem;height:1.875rem;border-radius:.625rem}
             [data-feed-composer-bloc] .bp-case__titre{margin-top:0;font-size:.8125rem;line-height:1.2}
             [data-feed-composer-bloc] .bp-case__echo{display:none}
@@ -197,7 +213,7 @@
     @if(count($raccourcis) > 0)
         <div class="bp-cases" style="--n: {{ count($raccourcis) }}" data-feed-composer-shortcuts>
             @foreach($raccourcis as $_case)
-                <a href="{{ $_case['url'] }}" class="bp-case bp-case--{{ $_case['cle'] }}" data-feed-shortcut="{{ $_case['cle'] }}">
+                <div class="bp-case bp-case--{{ $_case['cle'] }}" data-feed-shortcut="{{ $_case['cle'] }}">
                     <span class="bp-case__pastille" aria-hidden="true">
                         <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                             @switch($_case['cle'])
@@ -215,9 +231,9 @@
                             @endswitch
                         </svg>
                     </span>
-                    <strong class="bp-case__titre">{{ __('feed-post.raccourcis.'.$variante.'.'.$_case['cle']) }}</strong>
+                    <a href="{{ $_case['url'] }}" class="bp-case__titre" data-feed-shortcut-creer>{{ __('feed-post.raccourcis.'.$variante.'.'.$_case['cle']) }}</a>
                     <span class="bp-case__echo" data-feed-shortcut-echo>{!! $_echo($_case) !!}</span>
-                </a>
+                </div>
             @endforeach
         </div>
     @endif
