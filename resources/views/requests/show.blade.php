@@ -190,7 +190,7 @@
                                 data-entraide-negocier>
                             {{ __('entraide.proposer_autre_temps') }}
                         </button>
-                        <span class="text-xs text-gray-500">{{ __('services.show.your_balance', ['temps' => \App\Support\Entraide\TempsPartage::solde(auth()->user()->points_balance)]) }}</span>
+                        <span class="text-xs text-gray-500">{{ __('services.show.your_balance', ['temps' => \App\Support\Entraide\TempsPartage::minutesEtPoints(auth()->user()->points_balance, offertSiZero: false)]) }}</span>
                     </form>
                     <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('entraide.conversation_d_abord') }}</p>
                     @if($errors->any())

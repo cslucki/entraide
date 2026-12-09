@@ -1,4 +1,5 @@
-{{-- TASK-1935 P14 (demande Cyril, 05/12) — joindre PLUSIEURS fichiers a un commentaire ou a une
+{{-- TASK-1942 C5 — partagé par les commentaires d'entraide ET d'article (ex-`entraide-comment-pieces`).
+     TASK-1935 P14 (demande Cyril, 05/12) — joindre PLUSIEURS fichiers a un commentaire ou a une
      reponse, images ou non. Trois boutons, avec les icones de la Messagerie privee :
        « Photo »          la galerie (images seules, plusieurs d'un coup) ;
        « Prendre photo »  l'appareil photo — telephone seulement (`md:hidden`) : `capture` n'a
@@ -10,29 +11,22 @@
      `$max` (facultatif, P19 : en modification, le plafond moins les fichiers gardes). --}}
 @php
     $classeBouton = 'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700';
-    $max = $max ?? \App\Models\EntraideCommentFile::FICHIERS_MAX;
+    $max = $max ?? \App\Support\Comments\CommentFiles::FICHIERS_MAX;
     $plein = count($fichiers) >= $max;
 @endphp
 <div class="mt-2" data-entraide-comment-pieces="{{ $propriete }}">
     @if($fichiers !== [])
     <ul class="mb-2 flex flex-wrap gap-2" data-entraide-comment-file-chips>
         @foreach($fichiers as $fichier)
+        {{-- TASK-1942 S — la MEME tuile carree que le commentaire publie (`x-entraide.piece-jointe`),
+             des l'envoi : on voit d'avance ce qui sera publie. --}}
         <li class="relative" wire:key="{{ $propriete }}-{{ $fichier->getFilename() }}" data-entraide-comment-file-chip>
-            @if(str_starts_with((string) $fichier->getMimeType(), 'image/') && $fichier->isPreviewable())
-            <img src="{{ $fichier->temporaryUrl() }}" alt="{{ $fichier->getClientOriginalName() }}" title="{{ $fichier->getClientOriginalName() }}"
-                 class="h-14 w-14 rounded-lg border border-gray-200 object-cover dark:border-gray-600">
+            <x-entraide.piece-jointe statique
+                :url="str_starts_with((string) $fichier->getMimeType(), 'image/') && $fichier->isPreviewable() ? $fichier->temporaryUrl() : null"
+                :nom="$fichier->getClientOriginalName()" :mime="$fichier->getMimeType()" />
             <button type="button" wire:click="retirerPiece('{{ $propriete }}', '{{ $fichier->getFilename() }}')"
                     title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->getClientOriginalName() }}"
-                    class="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-xs leading-none text-white shadow transition hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">&times;</button>
-            @else
-            <span class="inline-flex h-14 max-w-[14rem] items-center gap-1.5 rounded-lg bg-gray-100 px-3 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                <svg class="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-                <span class="truncate">{{ $fichier->getClientOriginalName() }}</span>
-                <button type="button" wire:click="retirerPiece('{{ $propriete }}', '{{ $fichier->getFilename() }}')"
-                        title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->getClientOriginalName() }}"
-                        class="-mr-1 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-sm leading-none text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-red-900/30">&times;</button>
-            </span>
-            @endif
+                    class="absolute -right-1.5 -top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm leading-none text-white shadow transition hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">&times;</button>
         </li>
         @endforeach
     </ul>
@@ -58,12 +52,12 @@
         <label class="{{ $classeBouton }}" data-entraide-comment-add="fichiers">
             <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10.5v6m3-3H9m4.06-7.19-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg>
             {{ __('entraide.commentaires.fichiers') }}
-            <input type="file" wire:model="{{ $propriete }}" class="sr-only" accept="{{ \App\Models\EntraideCommentFile::pourAttributAccept() }}" multiple>
+            <input type="file" wire:model="{{ $propriete }}" class="sr-only" accept="{{ \App\Support\Comments\CommentFiles::pourAttributAccept() }}" multiple>
         </label>
         </span>
         <span wire:loading wire:target="{{ $propriete }}" class="text-xs text-gray-500 dark:text-gray-400">{{ __('entraide.commentaires.envoi_fichier') }}</span>
         <span class="text-xs text-gray-400" data-entraide-comment-file-help>
-            {{ $plein ? __('entraide.commentaires.fichiers_plein', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) : __('entraide.commentaires.fichier_aide', ['max' => \App\Models\EntraideCommentFile::FICHIERS_MAX]) }}
+            {{ $plein ? __('entraide.commentaires.fichiers_plein', ['max' => \App\Support\Comments\CommentFiles::FICHIERS_MAX]) : __('entraide.commentaires.fichier_aide', ['max' => \App\Support\Comments\CommentFiles::FICHIERS_MAX]) }}
         </span>
     </div>
     @error($propriete)

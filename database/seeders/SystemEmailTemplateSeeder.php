@@ -852,6 +852,23 @@ class SystemEmailTemplateSeeder extends Seeder
         ],
         // TASK-1939 point 3 (demande Cyril, 08/12) — 2e modele de newsletter : inviter les
         // utilisateurs Android a tester la beta de l'application sur Google Play.
+        // TASK-1942 (demande Cyril, 09/12) — « Tu as été mentionné dans un
+        // commentaire » : UN gabarit GLOBAL pour les commentaires d'article ET
+        // d'entraide (demande / proposition d'aide). `content_type` porte
+        // « l’article », « la demande d’aide » ou « la proposition d’aide ».
+        // Posé AUSSI par la migration jumelle
+        // `2026_12_09_100000_ajouter_le_gabarit_comment_mention_created`, qui lit
+        // CETTE définition.
+        'comment_mention_created' => [
+            'name_fr' => 'Mention dans un commentaire',
+            'name_en' => 'Mention in a comment',
+            'subject_fr' => '{{ author_short_name }} t’a mentionné dans un commentaire',
+            'subject_en' => '{{ author_short_name }} mentioned you in a comment',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} t’a mentionné dans un commentaire sur {{ content_type }} <strong>{{ content_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir le commentaire</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} mentioned you in a comment on {{ content_type }} <strong>{{ content_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the comment</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'recipient_first_name', 'author_name', 'author_first_name', 'author_short_name', 'organization_name', 'content_type', 'content_title', 'comment_excerpt', 'comment_url', 'preferences_url', 'app_name'],
+        ],
+
         'google_play_info' => [
             'name_fr' => 'Version bêta de l’appli sur Google Play',
             'name_en' => 'Beta version of the app on Google Play',

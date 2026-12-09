@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\EstUnFichierDeCommentaire;
+use App\Support\Comments\CommentFiles;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * TASK-1934 C4.d — un fichier joint a un commentaire d'entraide. Meme disque
@@ -14,15 +15,14 @@ use Illuminate\Support\Facades\Storage;
  */
 class EntraideCommentFile extends Model
 {
-    use HasUuids;
+    use EstUnFichierDeCommentaire, HasUuids;
 
-    /** Memes types et meme plafond que les pieces jointes d'une demande. */
-    public const MIMES = 'jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx';
+    /** TASK-1942 C5 — les règles vivent dans `CommentFiles`, communes au blog. */
+    public const MIMES = CommentFiles::MIMES;
 
-    public const TAILLE_MAX_KO = 10240;
+    public const TAILLE_MAX_KO = CommentFiles::TAILLE_MAX_KO;
 
-    /** TASK-1935 P14 — fichiers par commentaire : le plafond des pieces jointes d'une demande. */
-    public const FICHIERS_MAX = 5;
+    public const FICHIERS_MAX = CommentFiles::FICHIERS_MAX;
 
     public const DOSSIER = 'entraide-comment-files';
 
@@ -31,21 +31,5 @@ class EntraideCommentFile extends Model
     public function comment(): BelongsTo
     {
         return $this->belongsTo(EntraideComment::class, 'entraide_comment_id');
-    }
-
-    public function url(): string
-    {
-        return Storage::disk('public')->url($this->path);
-    }
-
-    /** TASK-1935 P14 — la liste pour l'attribut `accept` du bouton « Fichiers ». */
-    public static function pourAttributAccept(): string
-    {
-        return '.'.str_replace(',', ',.', self::MIMES);
-    }
-
-    public function estUneImage(): bool
-    {
-        return str_starts_with((string) $this->mime_type, 'image/');
     }
 }

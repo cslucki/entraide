@@ -1380,6 +1380,8 @@
                  et le chat agent n'ont pas de menu `@`, et c'est voulu. --}}
             :mentionables="$mentionables"
             :mentions="true"
+            {{-- TASK-1942 C6b — l'annuaire et le pop-up communs. --}}
+            :mentions-source="$sourceMentions"
             {{-- TASK-1797 — `false` pour tout le monde sauf le proprietaire et
                  l'animateur de CETTE Boucle (voir le docblock de la propriete
                  dans `LoopChat`). N'autorise rien a elle seule : l'affichage
@@ -1597,6 +1599,17 @@
                                          c'est le marqueur que lit
                                          `TASK1693MobileMessagingTest`, et il ne
                                          doit pas disparaitre du ChatLoop. --}}
+                                    {{-- TASK-1942 C6b (demande Cyril, 09/12) — « Mentions » :
+                                         le pop-up commun « Mentionner membres ». --}}
+                                    @if($sourceMentions)
+                                    <button type="button" x-on:click="sheetOpen = false; mentionOuvrirPopup()"
+                                        data-mentions-tuile
+                                        x-bind:disabled="mentionAuPlafond"
+                                        class="flex flex-col items-center gap-1.5 rounded-xl px-1.5 py-2 text-center transition hover:bg-gray-50 disabled:opacity-40 dark:hover:bg-gray-700">
+                                        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-lg font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-300" aria-hidden="true">@</span>
+                                        <span class="text-[11px] font-medium leading-tight text-gray-700 dark:text-gray-200">{{ __('mentions.bouton_court') }}</span>
+                                    </button>
+                                    @endif
                                     <button type="button" x-on:click="$refs.cameraInput?.click(); sheetOpen = false"
                                         data-composer-take-photo
                                         data-composer-camera

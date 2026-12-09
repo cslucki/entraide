@@ -665,7 +665,8 @@ final class FeedEventRenderer
                 'teinte' => 'rose',
                 'ronde' => false,
                 'titre' => (string) $article->title,
-                'texte' => Str::limit(trim((string) $objet->content), 160),
+                // TASK-1942 C4 — commentaire en Markdown : l'extrait en texte.
+                'texte' => Str::limit(FeedMentions::texte(markdown((string) $objet->content)), 160),
             ];
         }
 

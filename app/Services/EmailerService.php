@@ -98,6 +98,8 @@ class EmailerService
         'loop_event_created',
         'feed_post_comment_created',
         'feed_post_mention_created',
+        // TASK-1942 — mention dans un commentaire (auteur en `sender`).
+        'comment_mention_created',
         'blog_comment_created',
         'blog_todo_assigned',
         'blog_co_author_added',

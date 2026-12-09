@@ -119,13 +119,24 @@ class TASK1880FeedMentionsTest extends TestCase
         $this->assertSame([], $this->notifies());
     }
 
-    public function test_more_than_five_people_is_refused(): void
+    /** TASK-1942 (décision Cyril, 09/12) — plafond 10, comme le Chatloop et les commentaires. */
+    public function test_more_than_ten_people_is_refused(): void
     {
-        $noms = collect(range(1, 6))->map(fn () => '@'.$this->membre($this->boucle)->publicDisplayName())->implode(' ');
+        $noms = collect(range(1, 11))->map(fn () => '@'.$this->membre($this->boucle)->publicDisplayName())->implode(' ');
 
         $this->publier($this->auteur, "<p>{$noms}</p>", [$this->boucle])->assertHasErrors('content');
 
         $this->assertSame(0, FeedPost::count());
+    }
+
+    public function test_ten_people_are_accepted(): void
+    {
+        $noms = collect(range(1, 10))->map(fn () => '@'.$this->membre($this->boucle)->publicDisplayName())->implode(' ');
+
+        $this->publier($this->auteur, "<p>{$noms}</p>", [$this->boucle])->assertHasNoErrors();
+
+        $this->assertSame(1, FeedPost::count());
+        $this->assertCount(10, $this->notifies());
     }
 
     public function test_tous_is_refused_to_a_simple_member(): void

@@ -48,12 +48,25 @@
         ouvert: false,
         // Le curseur dans la zone d'ecriture des que la fenetre est visible
         // (quelques essais : la fenetre est encore en transition).
-        viser(essai = 0) {
+        viser(essai = 0, ensuite = null) {
             const zone = this.$root.querySelector('.ProseMirror');
             zone?.focus();
-            if (document.activeElement !== zone && essai < 12) { setTimeout(() => this.viser(essai + 1), 60); }
+            if (document.activeElement !== zone && essai < 12) { setTimeout(() => this.viser(essai + 1, ensuite), 60); return; }
+            ensuite?.();
         },
+        // TASK-1942 I — tout le bloc ouvre la fenetre ; « Mentionner » y ouvre
+        // en plus le pop-up des membres, une fois le curseur pose.
+        ouvrir(mode = null) {
+            this.ouvert = true;
+            this.$nextTick(() => this.viser(0, mode === 'mention'
+                ? () => this.$root.querySelector('[data-feed-composer-sheet] [data-mentions-bouton]')?.click()
+                : null));
+        },
+        // « Photo » : le choix du fichier d'abord ; la fenetre s'ouvre quand
+        // une image est choisie (ecouteur `change` ci-dessous).
+        choisirPhoto() { this.$root.querySelector('[data-feed-composer-sheet] input[type=file]')?.click(); },
      }"
+     x-on:change="if ($event.target.type === 'file' && $event.target.files.length && ! ouvert) { ouvrir(); }"
      x-init="
         {{-- TASK-1879 — « Ecrire une annonce » (FAB, « Cooperer ») arrive par
              #ecrire : le composeur s'ouvre directement. --}}
@@ -68,13 +81,7 @@
      "
      x-effect="document.documentElement.classList.toggle('overflow-hidden', ouvert)"
      x-on:keydown.escape.window="ouvert = false">
-    <button type="button" data-feed-composer-trigger
-            x-on:click="ouvert = true; $nextTick(() => viser())"
-            class="flex w-full items-center gap-3 rounded-3xl border border-gray-200 bg-white p-3 text-left shadow-sm transition hover:border-gray-300 active:scale-[0.99] sm:p-4 dark:border-gray-700 dark:bg-gray-900 dark:hover:border-gray-600">
-        <x-user-avatar :user="$moi" size="md" variant="solid" class="shrink-0" />
-        <span class="min-w-0 flex-1 truncate rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-500 transition sm:text-base dark:bg-gray-800 dark:text-gray-400">{{ __('feed-post.composer_placeholder', ['name' => $prenom]) }}</span>
-        <svg class="h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg>
-    </button>
+    @include('livewire.partials.feed-composer-bloc')
 
     <style>
         @media (min-width: 640px) {

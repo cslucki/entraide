@@ -42,7 +42,7 @@
                  x-on:livewire-upload-start="envoi = true" x-on:livewire-upload-finish="envoi = false"
                  x-on:livewire-upload-error="envoi = false" x-on:livewire-upload-cancel="envoi = false">
                 <div data-entraide-comment-edit-input>
-                    <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte"
+                    <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte" :mentions="$menuMentionsModif ?? null"
                         :placeholder="__('entraide.commentaires.modifier')" rows="3" :invalid="$errors->has('modifierTexte')" />
                 </div>
                 @error('modifierTexte')
@@ -85,7 +85,7 @@
                 @endif
                 {{-- TASK-1935 P19 (demande Cyril, 05/12) — en modification, on AJOUTE aussi des fichiers :
                      memes trois boutons qu'a la publication ; le plafond compte les fichiers gardes. --}}
-                @include('livewire.partials.entraide-comment-pieces', ['propriete' => 'piecesModif', 'fichiers' => $piecesModif ?? [], 'max' => $placeModif ?? 0])
+                @include('livewire.partials.commentaire-pieces', ['propriete' => 'piecesModif', 'fichiers' => $piecesModif ?? [], 'max' => $placeModif ?? 0])
                 <div class="mt-2 flex items-center justify-end gap-2">
                     <button type="button" wire:click="cancelEdit" data-entraide-comment-edit-cancel
                             class="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 rounded-full transition">

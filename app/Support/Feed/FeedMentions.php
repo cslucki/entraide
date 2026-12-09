@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
 use App\Support\Loops\LoopRoleRegistry;
+use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
  *
  * Un message porte UN SEUL mode (arbitrages de Cyril) :
  *
- * - nominatif : 1 a 5 personnes, qui doivent pouvoir LIRE l'annonce ;
+ * - nominatif : 1 a 10 personnes (`MAX_PERSONNES`), qui doivent pouvoir LIRE l'annonce ;
  * - `@tous` : les membres des Boucles CHOISIES dont l'auteur est proprietaire
  *   ou animateur (meme regle que le ChatLoop, `LoopChat::calculerPeutMentionnerTous`) ;
  * - `@membres` : tous les membres de l'Organization, reserve a son
@@ -30,7 +31,8 @@ use Illuminate\Support\Collection;
  */
 final class FeedMentions
 {
-    public const MAX_PERSONNES = 5;
+    // TASK-1942 (décision Cyril, 09/12) — 10, comme le Chatloop et les commentaires.
+    public const MAX_PERSONNES = 10;
 
     public const JETON_TOUS = '@tous';
 
@@ -246,9 +248,20 @@ final class FeedMentions
      */
     public function configurationDuMenu(Organization $org, User $auteur, array $boucleIds, bool $audienceOrganisation, bool $estAdministrateur, ?array $bouclesFixes = null): array
     {
+        // TASK-1942 C6 — plus de liste dans la page : le menu interroge
+        // l'annuaire commun avec ce contexte chiffré (Boucles PROPOSÉES ; le
+        // client envoie celles cochées, l'annuaire n'en garde que l'intersection).
+        $contexte = new ContexteDeMention(
+            (string) $org->id,
+            (string) $auteur->id,
+            $audienceOrganisation ? ContexteDeMention::ORGANISATION : ContexteDeMention::BOUCLES,
+            boucles: array_values(array_map('strval', $boucleIds)),
+            max: self::MAX_PERSONNES,
+        );
+
         return [
             'audience' => $audienceOrganisation ? 'organisation' : 'boucles',
-            'candidats' => $this->mentionnables($org, $auteur, $boucleIds, $audienceOrganisation),
+            'source' => ['url' => route('mentions.membres', [], false), 'contexte' => $contexte->jeton()],
             'animees' => $this->bouclesAnimees($org, $auteur, $boucleIds),
             'admin' => $estAdministrateur,
             'bouclesFixes' => $bouclesFixes,
@@ -258,12 +271,17 @@ final class FeedMentions
                 'tous' => __('feed-post.mention_all_option'),
                 'membres' => __('feed-post.mention_members_option'),
                 'liste' => __('feed-post.mentions_list_label'),
-            ],
+            ] + ContexteDeMention::libelles(),
         ];
     }
 
-    /** @param  list<string>|null  $ids  null = toute l'Organization */
-    private function utilisateursDeLOrganisation(Organization $org, ?array $ids = null): Collection
+    /**
+     * Membres actifs (ni bannis ni desactives) de l'Organization. Partage avec
+     * `CommentMentions` (TASK-1942).
+     *
+     * @param  list<string>|null  $ids  null = toute l'Organization
+     */
+    public function utilisateursDeLOrganisation(Organization $org, ?array $ids = null): Collection
     {
         return User::query()
             ->withoutGlobalScope(BelongsToOrganizationScope::class)
@@ -282,8 +300,8 @@ final class FeedMentions
         return (bool) preg_match('/(^|\s)'.preg_quote($jeton, '/').'(?![\p{L}\p{N}_-])/u', $texte);
     }
 
-    /** « @Prenom Nom » suivi d'une fin de mot (pas « @Prenom Nomade »). */
-    private static function contientNom(string $texte, string $nom): bool
+    /** « @Prenom Nom » suivi d'une fin de mot (pas « @Prenom Nomade »). Partage avec `CommentMentions` (TASK-1942). */
+    public static function contientNom(string $texte, string $nom): bool
     {
         return (bool) preg_match('/(^|\s)@'.preg_quote($nom, '/').'(?![\p{L}\p{N}_-])/u', $texte);
     }
