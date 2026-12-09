@@ -15,6 +15,7 @@ use App\Support\Feed\RaccourcisDuComposeur;
 use App\Support\Loops\LoopTypeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -195,6 +196,42 @@ class TASK1942FluxBlocPublierTest extends TestCase
             ->assertSeeHtml('Dernière demande : <b>« Cherche un formateur Excel »</b>')
             ->assertSeeHtml('Dernier article : <b>« Réussir son audit Qualiopi »</b>')
             ->assertSeeHtml('Dernière : <b>« Animer une classe virtuelle »</b>');
+    }
+
+    /**
+     * TASK-1942 J (decision Cyril, 09/12) — sur une instance a theme, la carte
+     * ou l'on ecrit, son menu des Boucles et « Publier » prennent les jetons du
+     * theme. La variante `aplats` garde ses classes : chaque regle de la carte
+     * est bornee a `teinte`.
+     */
+    public function test_en_variante_teintee_la_carte_et_publier_suivent_les_jetons_du_theme(): void
+    {
+        config(['bouclepro_themes.composeur_teinte' => [$this->org->slug]]);
+
+        $html = $this->composant()->html();
+
+        $this->assertMatchesRegularExpression('/<div class="bp-carte [^"]*">/', $html);
+        $this->assertMatchesRegularExpression('/data-feed-bloc-publier\s+class="bp-publier /', $html);
+
+        $regles = $this->reglesDuBloc($html);
+        $teinte = '[data-feed-composer-bloc][data-variante-bloc="teinte"]';
+
+        $this->assertTrue($regles->contains(fn (string $r) => str_starts_with($r, $teinte.' .bp-carte')
+            && str_contains($r, 'background:var(--bp-panel)') && str_contains($r, 'border-color:var(--bp-border)')));
+        $this->assertTrue($regles->contains(fn (string $r) => str_starts_with($r, $teinte.' .bp-publier{')
+            && str_contains($r, 'background:var(--bp-primary)')));
+
+        $horsTeinte = $regles->filter(fn (string $r) => preg_match('/\.bp-(carte|menu|invite|barre|outil|photo|mention|publier|trait)/', $r) === 1
+            && ! str_contains($r, 'data-variante-bloc="teinte"'));
+        $this->assertSame([], $horsTeinte->values()->all());
+    }
+
+    /** Les regles CSS du bloc, une par ligne. */
+    private function reglesDuBloc(string $html): Collection
+    {
+        preg_match('/<style>(.*?)<\/style>/s', Str::after($html, 'data-feed-composer-bloc'), $style);
+
+        return collect(explode("\n", $style[1] ?? ''))->map(fn (string $ligne) => trim($ligne))->filter()->values();
     }
 
     public function test_sans_contenu_chaque_case_le_dit_et_un_titre_est_echappe(): void

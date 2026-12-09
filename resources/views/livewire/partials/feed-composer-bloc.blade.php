@@ -11,7 +11,10 @@
 
      Deux variantes, choisies par Organization (`bouclepro_themes.composeur_teinte`) :
      - `aplats` : cases de couleur pleine, les memes en clair et en sombre ;
-     - `teinte` : cases teintees aux couleurs du theme (`--bp-card-*`).
+     - `teinte` : cases teintees aux couleurs du theme (`--bp-card-*`) ; la carte
+       ou l'on ecrit, son menu des Boucles et « Publier » prennent eux aussi les
+       jetons du theme (`--bp-panel`, `--bp-border`, `--bp-primary`...). Les classes
+       Tailwind grises/indigo restent le rendu de la variante `aplats`.
 
      Variables : celles du composant + `$moi`, `$prenom`. Aucun commentaire dans
      le <style> : il serait rendu dans la page. --}}
@@ -54,7 +57,7 @@
             ':date' => e($date),
         ]);
     };
-    $_outil = 'hidden h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] sm:grid dark:text-gray-400 dark:hover:bg-gray-800';
+    $_outil = 'bp-outil hidden h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] sm:grid dark:text-gray-400 dark:hover:bg-gray-800';
 @endphp
 <div data-feed-composer-bloc data-variante-bloc="{{ $variante }}">
     <style>
@@ -91,10 +94,25 @@
         [data-variante-bloc="teinte"] .bp-case__titre{font-size:.9375rem}
         [data-variante-bloc="teinte"] .bp-case__echo{background:color-mix(in srgb,var(--bp-panel) 72%,transparent);border-radius:.625rem;padding:.45rem .55rem}
         [data-variante-bloc="teinte"] .bp-case__echo b{font-weight:800;color:color-mix(in srgb,var(--c) 45%,var(--bp-text))}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-carte,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu{background:var(--bp-panel);border-color:var(--bp-border)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-invite,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-outil,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu__vide{color:var(--bp-muted)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-invite:hover{color:var(--bp-text)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-barre{border-top-color:var(--bp-border)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-trait{background:var(--bp-border)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-outil:hover,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu__ligne:hover{background:color-mix(in srgb,var(--bp-text) 8%,transparent)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-photo{color:var(--bp-accent)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-photo:hover{background:color-mix(in srgb,var(--bp-accent) 14%,transparent)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-mention,[data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu__coche{color:var(--bp-primary)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-mention:hover{background:color-mix(in srgb,var(--bp-primary) 14%,transparent)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-menu__ligne{color:var(--bp-text);border-color:var(--bp-border)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier{background:var(--bp-primary);color:#fff;--tw-ring-color:var(--bp-primary);--tw-ring-offset-color:var(--bp-panel)}
+        [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier:hover{background:var(--bp-primary-deep)}
+        .dark [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier{color:var(--bp-panel)}
+        .dark [data-feed-composer-bloc][data-variante-bloc="teinte"] .bp-publier:hover{background:color-mix(in srgb,var(--bp-primary) 86%,#fff)}
         @media (prefers-reduced-motion:reduce){[data-feed-composer-bloc] .bp-case{transition:none}}
     </style>
 
-    <div class="rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+    <div class="bp-carte rounded-3xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <div class="flex gap-3.5">
             <div class="hidden shrink-0 sm:block"><x-user-avatar :user="$moi" size="md" variant="solid" /></div>
             <div class="min-w-0 flex-1">
@@ -108,41 +126,41 @@
                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
                     <div x-cloak x-show="menu" x-transition.opacity.duration.100ms role="group" aria-label="{{ __('feed-post.composer_audience') }}"
-                         class="absolute left-0 top-full z-30 mt-1.5 w-72 max-w-[calc(100vw-4rem)] rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                         class="bp-menu absolute left-0 top-full z-30 mt-1.5 w-72 max-w-[calc(100vw-4rem)] rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-900">
                         @if(count($loops) > 1)
-                            <label class="mb-1 flex cursor-pointer items-center gap-2.5 rounded-xl border-b border-gray-100 px-2.5 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-100 dark:hover:bg-gray-800">
-                                <input type="checkbox" wire:model.live="allLoops" class="h-[18px] w-[18px] rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                            <label class="bp-menu__ligne mb-1 flex cursor-pointer items-center gap-2.5 rounded-xl border-b border-gray-100 px-2.5 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:border-gray-800 dark:text-gray-100 dark:hover:bg-gray-800">
+                                <input type="checkbox" wire:model.live="allLoops" class="bp-menu__coche h-[18px] w-[18px] rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
                                 {{ __('feed-post.all_loops') }}
                             </label>
                         @endif
                         @forelse($loops as $_boucle)
-                            <label class="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800 {{ $allLoops ? 'opacity-70' : '' }}">
-                                <input type="checkbox" wire:model.live="selectedLoops" value="{{ data_get($_boucle, 'id') }}" @disabled($allLoops) class="h-[18px] w-[18px] rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                            <label class="bp-menu__ligne flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800 {{ $allLoops ? 'opacity-70' : '' }}">
+                                <input type="checkbox" wire:model.live="selectedLoops" value="{{ data_get($_boucle, 'id') }}" @disabled($allLoops) class="bp-menu__coche h-[18px] w-[18px] rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
                                 <span class="min-w-0 truncate">{{ data_get($_boucle, 'name') }}</span>
                             </label>
                         @empty
-                            <p class="px-2.5 py-2 text-sm text-gray-500 dark:text-gray-400">{{ __('feed-post.no_loops') }}</p>
+                            <p class="bp-menu__vide px-2.5 py-2 text-sm text-gray-500 dark:text-gray-400">{{ __('feed-post.no_loops') }}</p>
                         @endforelse
                     </div>
                 </div>
 
                 <button type="button" data-feed-composer-trigger x-on:click="ouvrir()"
-                        class="block w-full rounded-lg py-2.5 text-left text-lg font-medium text-gray-500 transition hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] sm:text-xl dark:text-gray-400 dark:hover:text-gray-100">
+                        class="bp-invite block w-full rounded-lg py-2.5 text-left text-lg font-medium text-gray-500 transition hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] sm:text-xl dark:text-gray-400 dark:hover:text-gray-100">
                     {{ __('feed-post.composer_placeholder', ['name' => $prenom]) }}
                 </button>
 
-                <div class="flex items-center gap-0.5 border-t border-gray-200 pt-2.5 dark:border-gray-700" data-feed-bloc-barre>
+                <div class="bp-barre flex items-center gap-0.5 border-t border-gray-200 pt-2.5 dark:border-gray-700" data-feed-bloc-barre>
                     <button type="button" x-on:click="choisirPhoto()" data-feed-bloc-photo title="{{ __('feed-post.composer_photo') }}" aria-label="{{ __('feed-post.composer_photo') }}"
-                            class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-emerald-600 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] dark:text-emerald-400 dark:hover:bg-emerald-900/30">
+                            class="bp-photo grid h-9 w-9 shrink-0 place-items-center rounded-full text-emerald-600 transition hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] dark:text-emerald-400 dark:hover:bg-emerald-900/30">
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5.2-5.2a1.5 1.5 0 0 0-2.1 0L5 19.5"/></svg>
                     </button>
                     @if($mentions)
                         <button type="button" x-on:click="ouvrir('mention')" data-feed-bloc-mention title="{{ __('feed-post.bloc_mentionner') }}" aria-label="{{ __('feed-post.bloc_mentionner') }}"
-                                class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sky-600 transition hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] dark:text-sky-400 dark:hover:bg-sky-900/30">
+                                class="bp-mention grid h-9 w-9 shrink-0 place-items-center rounded-full text-sky-600 transition hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bp-accent)] dark:text-sky-400 dark:hover:bg-sky-900/30">
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M15.8 12v1.4a2.6 2.6 0 0 0 5.2 0V12a9 9 0 1 0-3.6 7.2"/></svg>
                         </button>
                     @endif
-                    <span class="mx-1.5 hidden h-5 w-px bg-gray-200 sm:block dark:bg-gray-700" aria-hidden="true"></span>
+                    <span class="bp-trait mx-1.5 hidden h-5 w-px bg-gray-200 sm:block dark:bg-gray-700" aria-hidden="true"></span>
                     <button type="button" x-on:click="ouvrir()" title="{{ __('ai.markdown_bold') }}" aria-label="{{ __('ai.markdown_bold') }}" class="{{ $_outil }}">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg>
                     </button>
@@ -156,7 +174,7 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3z"/></svg>
                     </button>
                     <button type="button" x-on:click="ouvrir()" data-feed-bloc-publier
-                            class="ml-auto shrink-0 rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
+                            class="bp-publier ml-auto shrink-0 rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900">
                         {{ __('feed-post.composer_publish') }}
                     </button>
                 </div>
