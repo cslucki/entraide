@@ -53,7 +53,7 @@ class HelpRequestRelayService
         // sont composes des qu'une notification est ecrite : prevenir Boucle
         // apres Boucle des la pose ferait partir celui de la premiere avant que
         // les suivantes existent, et l'unique notification d'un membre ne
-        // pourrait pas dire « Alpha et 2 autres » (`BouclesDUneDemande`).
+        // pourrait pas dire « Alpha et 2 autres » (`BouclesDUnMemeEnvoi`).
         //
         // Pas de transaction commune pour autant : chaque Boucle garde la
         // sienne, et l'echec de l'une — pose, diffusion temps reel ou envoi —

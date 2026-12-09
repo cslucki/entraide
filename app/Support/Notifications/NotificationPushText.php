@@ -78,7 +78,7 @@ final class NotificationPushText
     private ?int $regroupes = null;
 
     /**
-     * TASK-1942 Q — le nombre d'autres Boucles d'une meme demande, par
+     * TASK-1942 Q, R — le nombre d'autres Boucles d'un meme envoi, par
      * notification : `nomDeBoucle()` est appele plusieurs fois par texte.
      *
      * @var array<string, int>
@@ -380,10 +380,10 @@ final class NotificationPushText
             return null;
         }
 
-        // TASK-1942 Q — une demande diffusee dans d'autres Boucles du
-        // destinataire : « Alpha et 2 autres ». Le nom est tronque AVANT, pour
-        // que la mention des autres Boucles ne soit jamais coupee.
-        $boucles = app(BouclesDUneDemande::class);
+        // TASK-1942 Q, R — une demande ou un article diffuse dans d'autres
+        // Boucles du destinataire : « Alpha et 2 autres ». Le nom est tronque
+        // AVANT, pour que la mention des autres Boucles ne soit jamais coupee.
+        $boucles = app(BouclesDUnMemeEnvoi::class);
 
         return $boucles->libelle(
             mb_strimwidth($nom, 0, self::LONGUEUR_BOUCLE, '…'),

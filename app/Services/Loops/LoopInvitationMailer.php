@@ -385,7 +385,7 @@ class LoopInvitationMailer
         ?string $locale = null,
         string $titreDemande = '',
         // TASK-1942 Q — « Alpha et 2 autres » quand la meme demande est dans
-        // d'autres Boucles du destinataire (`BouclesDUneDemande::libelle()`).
+        // d'autres Boucles du destinataire (`BouclesDUnMemeEnvoi::libelle()`).
         ?string $nomDeBoucleAffiche = null,
     ): array {
         $langue = $locale ?: app()->getLocale();

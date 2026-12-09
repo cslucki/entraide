@@ -1116,7 +1116,7 @@ final class NotificationEmailDeliverer
 
             // TASK-1942 Q — la meme demande dans d'autres Boucles du
             // destinataire : un seul email, qui le dit (« Alpha et 2 autres »).
-            $boucles = app(BouclesDUneDemande::class);
+            $boucles = app(BouclesDUnMemeEnvoi::class);
             $nomAffiche = $boucles->libelle((string) $loop->name, $boucles->nombrePour($notification), $locale);
 
             $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre, $nomAffiche);
