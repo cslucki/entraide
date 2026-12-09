@@ -51,6 +51,8 @@ use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
 use App\Support\Loops\PostableLoops;
+use App\Support\Mentions\AnnuaireDesMentions;
+use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -1630,11 +1632,25 @@ class LoopChat extends Component
             // la MEME fonction que `LoopMembersCard` emploie pour afficher ces
             // personnes. Un test qui re-derive la regle d'une vue finit par
             // diverger d'elle — et ici, c'est pire : le nom sert de garde.
-            ->map(fn (User $u) => ['id' => (string) $u->getKey(), 'nom' => trim($u->publicDisplayName())])
+            // TASK-1942 C6b (demande Cyril, 09/12) — triées par PRÉNOM, avec
+            // l'avatar : même ordre et même pastille que le pop-up commun
+            // (`AnnuaireDesMentions`).
+            ->sortBy(fn (User $u) => AnnuaireDesMentions::normaliser((string) ($u->first_name ?: $u->publicDisplayName())).' '.AnnuaireDesMentions::normaliser((string) $u->name))
+            ->map(fn (User $u) => ['id' => (string) $u->getKey(), 'nom' => trim($u->publicDisplayName()), 'avatar' => (string) $u->avatar_url])
             ->reject(fn (array $m) => $m['nom'] === '')
             ->values()
             ->all();
     }
+
+    /**
+     * TASK-1942 C6b (demande Cyril, 09/12) — la source du pop-up commun
+     * « Mentionner membres » : l'annuaire unique (`MentionController`),
+     * limité aux membres de CETTE Boucle, chiffré par le serveur.
+     *
+     * @var array{url: string, contexte: string}|null
+     */
+    #[Locked]
+    public ?array $sourceMentions = null;
 
     /**
      * TASK-1797 — l'AUTORITE serveur sur `@tous`, re-derivee depuis la base.
@@ -1886,6 +1902,20 @@ class LoopChat extends Component
         }
 
         $this->nomsPourMentions = $noms;
+
+        if ($moi !== null && $this->sourceMentions === null) {
+            $this->sourceMentions = [
+                'url' => route('mentions.membres', [], false),
+                'contexte' => (new ContexteDeMention(
+                    (string) $this->loop->organization_id,
+                    (string) $moi->getKey(),
+                    ContexteDeMention::BOUCLES,
+                    [(string) $this->loop->getKey()],
+                    [],
+                    self::MENTIONS_MAX,
+                ))->jeton(),
+            ];
+        }
 
         // TASK-1797 — re-derive a chaque fois que la composition de la Boucle
         // change, jamais lue depuis une propriete recopiee. Affichage
