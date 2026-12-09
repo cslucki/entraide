@@ -6,6 +6,7 @@ use App\Models\BlogComment;
 use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
+use App\Support\Feed\FeedMentions;
 use App\Support\Notifications\GabaritEmail;
 use Illuminate\Support\Str;
 
@@ -84,7 +85,9 @@ final class BlogCommentMailer
             // `&amp;` à la place de `&`. Les retours à la ligne sont rendus par
             // `white-space: pre-line` dans le gabarit — un `<br>` injecté ici
             // serait échappé et s'afficherait tel quel.
-            $corps = trim((string) $commentaire->content);
+            // TASK-1942 C4 — le commentaire est désormais du Markdown (TipTap) : on
+            // l'envoie en texte, sans `**` ni `#`.
+            $corps = FeedMentions::texte(markdown((string) $commentaire->content));
             $extrait = $corps === ''
                 ? (string) __('notifications.blog_comment_email_excerpt_empty')
                 : Str::limit($corps, self::EXTRAIT_MAX);

@@ -4,7 +4,10 @@ namespace App\Livewire;
 
 use App\Models\BlogComment;
 use App\Models\BlogPost;
+use App\Models\Organization;
 use App\Models\User;
+use App\Support\Comments\CommentMentionNotifier;
+use App\Support\Comments\CommentMentions;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use App\Support\Notifications\NotificationCatalogue;
@@ -92,10 +95,19 @@ class BlogComments extends Component
 
         $post = $this->post();
 
+        // TASK-1942 C4 — les mentions `@Prénom Nom` (5 au plus), avant tout envoi.
+        $mentionnes = $this->mentionnes($post, $this->content, null, 'content');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         $commentaire = $this->creer($post, $this->content, null);
         $this->publierDansLeFlux($post, $commentaire);
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->content = '';
+        $this->viderEditeur('blog-comment-content');
         $this->dispatch('comment-added');
     }
 
@@ -103,18 +115,13 @@ class BlogComments extends Component
     {
         abort_unless(auth()->check(), 403);
 
-        // On ne propose de repondre qu'a un commentaire DE CET ARTICLE, et de
-        // premier niveau : la base autorise la profondeur, le produit n'en
-        // affiche qu'une (reference Twitter, arbitrage de Cyril).
-        $parent = BlogComment::where('id', $commentId)
-            ->where('blog_post_id', $this->post()->id)
-            ->whereNull('parent_id')
-            ->first();
-
-        abort_if($parent === null, 404);
-
-        $this->replyTo = (string) $parent->id;
+        // On ne repond qu'a un commentaire DE CET ARTICLE. TASK-1942 C4 : comme
+        // l'entraide, on peut repondre a une REPONSE ; elle se range sous le
+        // commentaire racine — le fil n'a toujours qu'un niveau.
+        $this->replyTo = (string) $this->racinePour($this->post(), $commentId)->id;
         $this->replyContent = '';
+        $this->resetErrorBag('replyContent');
+        $this->ouvrirEditeur('[data-reply-compose]');
     }
 
     public function cancelReply(): void
@@ -139,7 +146,15 @@ class BlogComments extends Component
 
         abort_if($parent === null, 404);
 
-        $this->creer($post, $this->replyContent, (string) $parent->id);
+        // TASK-1942 C4 — l'auteur du commentaire racine ne peut pas être mentionné.
+        $mentionnes = $this->mentionnes($post, $this->replyContent, (string) $parent->id, 'replyContent');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
+        $reponse = $this->creer($post, $this->replyContent, (string) $parent->id);
+        app(CommentMentionNotifier::class)->notifier($reponse, $mentionnes, auth()->user());
 
         $this->cancelReply();
         $this->dispatch('comment-added');
@@ -292,6 +307,85 @@ class BlogComments extends Component
     }
 
     /**
+     * TASK-1942 C4 — le commentaire RACINE d'un commentaire de CET article :
+     * lui-même s'il est de premier niveau, son parent sinon.
+     */
+    private function racinePour(BlogPost $post, string $commentId): BlogComment
+    {
+        $commentaire = BlogComment::where('id', $commentId)->where('blog_post_id', $post->id)->first();
+        abort_if($commentaire === null, 404);
+
+        if ($commentaire->parent_id === null) {
+            return $commentaire;
+        }
+
+        $racine = BlogComment::where('id', $commentaire->parent_id)->where('blog_post_id', $post->id)->whereNull('parent_id')->first();
+        abort_if($racine === null, 404);
+
+        return $racine;
+    }
+
+    /**
+     * TASK-1942 C4 — qui ne peut pas être mentionné : l'auteur de l'article et,
+     * pour une réponse, l'auteur du commentaire racine (déjà prévenus).
+     *
+     * @return list<string|null>
+     */
+    private function exclusDesMentions(BlogPost $post, ?string $parentId): array
+    {
+        $parent = $parentId !== null ? BlogComment::query()->whereKey($parentId)->value('user_id') : null;
+
+        return [(string) $post->user_id, $parent !== null ? (string) $parent : null];
+    }
+
+    /**
+     * Les ids des personnes mentionnées, ou `null` après avoir posé l'erreur.
+     *
+     * @return list<string>|null
+     */
+    private function mentionnes(BlogPost $post, string $contenu, ?string $parentId, string $champ): ?array
+    {
+        $organisation = Organization::query()->whereKey($post->organization_id)->first();
+
+        if ($organisation === null) {
+            return [];
+        }
+
+        $analyse = app(CommentMentions::class)->analyser($contenu, $organisation, auth()->user(), $this->exclusDesMentions($post, $parentId));
+
+        if ($analyse['erreur'] !== null) {
+            $this->addError($champ, $analyse['erreur']);
+
+            return null;
+        }
+
+        return $analyse['personnes'];
+    }
+
+    private function menuDesMentions(BlogPost $post, ?string $parentId): ?array
+    {
+        $organisation = Organization::query()->whereKey($post->organization_id)->first();
+
+        if (! auth()->check() || $organisation === null) {
+            return null;
+        }
+
+        return app(CommentMentions::class)->configurationDuMenu($organisation, auth()->user(), $this->exclusDesMentions($post, $parentId));
+    }
+
+    /** L'éditeur vit sous `wire:ignore` : on le vide par l'événement qu'il écoute. */
+    private function viderEditeur(string $nom): void
+    {
+        $this->js("document.dispatchEvent(new CustomEvent('bp:markdown-editor:set-content', { detail: { name: '".$nom."', markdown: '' } }))");
+    }
+
+    /** Un éditeur injecté après le chargement (réponse) s'initialise à la demande. */
+    private function ouvrirEditeur(string $conteneur): void
+    {
+        $this->js("setTimeout(() => { document.dispatchEvent(new CustomEvent('bp:markdown-editor:init')); document.querySelector('".$conteneur." [data-tiptap-container]')?._tiptapEditor?.commands.focus(); }, 80)");
+    }
+
+    /**
      * @return Collection<int, BlogComment>
      */
     private function fil(BlogPost $post): Collection
@@ -320,6 +414,9 @@ class BlogComments extends Component
         return view('livewire.blog-comments', [
             'post' => $post,
             'commentaires' => $commentaires,
+            // TASK-1942 C4 — le menu `@` des deux éditeurs.
+            'menuMentions' => $this->menuDesMentions($post, null),
+            'menuMentionsReponse' => $this->replyTo !== null ? $this->menuDesMentions($post, $this->replyTo) : null,
             'total' => $commentaires->count() + $commentaires->sum(fn ($c) => $c->replies->count()),
         ]);
     }

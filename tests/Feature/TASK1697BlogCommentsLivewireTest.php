@@ -174,8 +174,12 @@ class TASK1697BlogCommentsLivewireTest extends TestCase
             ->assertDontSee('data-reply-compose="'.$deux->id.'"', false);
     }
 
-    /** Une seule profondeur : repondre a une reponse est refuse. */
-    public function test_repondre_a_une_reponse_est_refuse(): void
+    /**
+     * Une seule profondeur. TASK-1942 C4 (demande Cyril, 09/12) : comme
+     * l'entraide, on PEUT répondre à une réponse ; elle se range sous le
+     * commentaire racine — le fil garde un seul niveau.
+     */
+    public function test_repondre_a_une_reponse_se_range_sous_la_racine(): void
     {
         $commentaire = $this->commentaire($this->lecteur, 'Racine.');
         $reponse = $this->reponse($commentaire, $this->auteur, 'Reponse.');
@@ -183,7 +187,12 @@ class TASK1697BlogCommentsLivewireTest extends TestCase
         Livewire::actingAs($this->lecteur)
             ->test(BlogComments::class, ['post' => $this->article])
             ->call('startReply', (string) $reponse->id)
-            ->assertStatus(404);
+            ->assertSet('replyTo', (string) $commentaire->id)
+            ->set('replyContent', 'Sous la racine.')
+            ->call('addReply')
+            ->assertHasNoErrors();
+
+        $this->assertSame((string) $commentaire->id, (string) BlogComment::where('content', 'Sous la racine.')->value('parent_id'));
     }
 
     public function test_repondre_a_un_commentaire_d_un_autre_article_est_refuse(): void

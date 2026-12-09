@@ -672,6 +672,11 @@ class NotificationTargetResolver
             ? route('organization.blog.show', ['organization' => $organization->slug, 'post' => $post->slug])
             : route('blog.show', $post->slug);
 
+        // TASK-1942 C4 — une mention mène AU commentaire (« lien direct »).
+        if ($notification->notification_key === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED) {
+            return $url.'#commentaire-'.$comment->id;
+        }
+
         return $url.'#commentaires';
     }
 
