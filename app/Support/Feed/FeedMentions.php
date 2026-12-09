@@ -262,8 +262,13 @@ final class FeedMentions
         ];
     }
 
-    /** @param  list<string>|null  $ids  null = toute l'Organization */
-    private function utilisateursDeLOrganisation(Organization $org, ?array $ids = null): Collection
+    /**
+     * Membres actifs (ni bannis ni desactives) de l'Organization. Partage avec
+     * `CommentMentions` (TASK-1942).
+     *
+     * @param  list<string>|null  $ids  null = toute l'Organization
+     */
+    public function utilisateursDeLOrganisation(Organization $org, ?array $ids = null): Collection
     {
         return User::query()
             ->withoutGlobalScope(BelongsToOrganizationScope::class)
@@ -282,8 +287,8 @@ final class FeedMentions
         return (bool) preg_match('/(^|\s)'.preg_quote($jeton, '/').'(?![\p{L}\p{N}_-])/u', $texte);
     }
 
-    /** « @Prenom Nom » suivi d'une fin de mot (pas « @Prenom Nomade »). */
-    private static function contientNom(string $texte, string $nom): bool
+    /** « @Prenom Nom » suivi d'une fin de mot (pas « @Prenom Nomade »). Partage avec `CommentMentions` (TASK-1942). */
+    public static function contientNom(string $texte, string $nom): bool
     {
         return (bool) preg_match('/(^|\s)@'.preg_quote($nom, '/').'(?![\p{L}\p{N}_-])/u', $texte);
     }
