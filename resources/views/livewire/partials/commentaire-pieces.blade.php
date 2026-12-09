@@ -18,22 +18,15 @@
     @if($fichiers !== [])
     <ul class="mb-2 flex flex-wrap gap-2" data-entraide-comment-file-chips>
         @foreach($fichiers as $fichier)
+        {{-- TASK-1942 S — la MEME tuile carree que le commentaire publie (`x-entraide.piece-jointe`),
+             des l'envoi : on voit d'avance ce qui sera publie. --}}
         <li class="relative" wire:key="{{ $propriete }}-{{ $fichier->getFilename() }}" data-entraide-comment-file-chip>
-            @if(str_starts_with((string) $fichier->getMimeType(), 'image/') && $fichier->isPreviewable())
-            <img src="{{ $fichier->temporaryUrl() }}" alt="{{ $fichier->getClientOriginalName() }}" title="{{ $fichier->getClientOriginalName() }}"
-                 class="h-14 w-14 rounded-lg border border-gray-200 object-cover dark:border-gray-600">
+            <x-entraide.piece-jointe statique
+                :url="str_starts_with((string) $fichier->getMimeType(), 'image/') && $fichier->isPreviewable() ? $fichier->temporaryUrl() : null"
+                :nom="$fichier->getClientOriginalName()" :mime="$fichier->getMimeType()" />
             <button type="button" wire:click="retirerPiece('{{ $propriete }}', '{{ $fichier->getFilename() }}')"
                     title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->getClientOriginalName() }}"
-                    class="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-xs leading-none text-white shadow transition hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">&times;</button>
-            @else
-            <span class="inline-flex h-14 max-w-[14rem] items-center gap-1.5 rounded-lg bg-gray-100 px-3 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                <svg class="h-4 w-4 flex-shrink-0 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-                <span class="truncate">{{ $fichier->getClientOriginalName() }}</span>
-                <button type="button" wire:click="retirerPiece('{{ $propriete }}', '{{ $fichier->getFilename() }}')"
-                        title="{{ __('entraide.commentaires.retirer_piece') }}" aria-label="{{ __('entraide.commentaires.retirer_piece') }} : {{ $fichier->getClientOriginalName() }}"
-                        class="-mr-1 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-sm leading-none text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:bg-red-900/30">&times;</button>
-            </span>
-            @endif
+                    class="absolute -right-1.5 -top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-sm leading-none text-white shadow transition hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">&times;</button>
         </li>
         @endforeach
     </ul>
