@@ -4,10 +4,13 @@ namespace App\Livewire;
 
 use App\Models\EntraideComment;
 use App\Models\EntraideCommentFile;
+use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Comments\CommentMentionNotifier;
+use App\Support\Comments\CommentMentions;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
@@ -222,6 +225,13 @@ class EntraideComments extends Component
             ...$this->reglesDesPieces('pieces'),
         ]);
 
+        // TASK-1942 C3 — les mentions `@Prénom Nom` (5 au plus), avant tout envoi.
+        $mentionnes = $this->mentionnes($annonce, $this->content, null, 'content');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
         // c'est la personne qu'on limite, pas la page.
         $cle = 'entraide-comment:'.auth()->id();
@@ -237,6 +247,7 @@ class EntraideComments extends Component
         RateLimiter::hit($cle, 60);
 
         $commentaire = $this->creer($annonce, $this->content, null, $this->pieces);
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->content = '';
         $this->pieces = [];
@@ -347,6 +358,15 @@ class EntraideComments extends Component
             'piecesModif.*' => self::regleDUnePiece(),
         ]);
 
+        // TASK-1942 C3 — une mention AJOUTÉE en modification prévient la personne ;
+        // celles déjà prévenues pour ce commentaire ne le sont pas une seconde
+        // fois (identifiant d'événement déterministe du notificateur).
+        $mentionnes = $this->mentionnes($this->annonce(), $this->modifierTexte, $commentaire->parent_id !== null ? (string) $commentaire->parent_id : null, 'modifierTexte');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         // TASK-1935 P15 — les fichiers retires partent avec l'enregistrement : les
         // lignes dans la meme transaction que le texte, le disque APRES (un
         // fichier efface du disque pour une ecriture annulee serait perdu).
@@ -373,6 +393,8 @@ class EntraideComments extends Component
         if ($chemins !== []) {
             Storage::disk('public')->delete($chemins);
         }
+
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->modifierId = null;
         $this->modifierTexte = '';
@@ -523,6 +545,14 @@ class EntraideComments extends Component
             ...$this->reglesDesPieces('piecesReponse'),
         ]);
 
+        // TASK-1942 C3 — l'auteur du commentaire auquel on répond est prévenu
+        // par « réponse à ton commentaire » : il ne peut pas être mentionné.
+        $mentionnes = $this->mentionnes($annonce, $this->reponse, (string) $racine->id, 'reponse');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         $cle = 'entraide-comment:'.auth()->id();
 
         if (RateLimiter::tooManyAttempts($cle, self::ECRITURES_PAR_MINUTE)) {
@@ -534,6 +564,7 @@ class EntraideComments extends Component
         RateLimiter::hit($cle, 60);
 
         $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->piecesReponse);
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->reponse = '';
         $this->piecesReponse = [];
@@ -771,6 +802,57 @@ class EntraideComments extends Component
     }
 
     /**
+     * TASK-1942 C3 — les personnes qu'on ne peut pas mentionner : l'auteur de
+     * l'annonce et, pour une réponse, l'auteur du commentaire racine — tous deux
+     * déjà prévenus par « a commenté » / « a répondu ».
+     *
+     * @return list<string|null>
+     */
+    private function exclusDesMentions(Service|ServiceRequest $annonce, ?string $parentId): array
+    {
+        $parent = $parentId !== null ? EntraideComment::query()->whereKey($parentId)->value('user_id') : null;
+
+        return [(string) $annonce->user_id, $parent !== null ? (string) $parent : null];
+    }
+
+    /**
+     * Les ids des personnes mentionnées, ou `null` après avoir posé l'erreur
+     * (plus de 5 personnes) sur le champ.
+     *
+     * @return list<string>|null
+     */
+    private function mentionnes(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, string $champ): ?array
+    {
+        $organisation = Organization::query()->whereKey($annonce->organization_id)->first();
+
+        if ($organisation === null) {
+            return [];
+        }
+
+        $analyse = app(CommentMentions::class)->analyser($contenu, $organisation, auth()->user(), $this->exclusDesMentions($annonce, $parentId));
+
+        if ($analyse['erreur'] !== null) {
+            $this->addError($champ, $analyse['erreur']);
+
+            return null;
+        }
+
+        return $analyse['personnes'];
+    }
+
+    /** La configuration du menu `@` d'un éditeur (null hors connexion). */
+    private function menuDesMentions(Service|ServiceRequest $annonce, ?string $parentId): ?array
+    {
+        $organisation = Organization::query()->whereKey($annonce->organization_id)->first();
+
+        if (! auth()->check() || $organisation === null) {
+            return null;
+        }
+
+        return app(CommentMentions::class)->configurationDuMenu($organisation, auth()->user(), $this->exclusDesMentions($annonce, $parentId));
+    }
+
+    /**
      * TASK-1934 C4.d — l'editeur TipTap est dans un conteneur `wire:ignore` :
      * Livewire ne repeint pas son contenu. Apres un envoi reussi, on le vide
      * par l'evenement que l'editeur ecoute.
@@ -851,6 +933,13 @@ class EntraideComments extends Component
             // TASK-1935 P19 — ce que le commentaire en cours de modification peut encore recevoir.
             'placeModif' => $this->placePourLaModification(),
             'commentaires' => $commentaires,
+            // TASK-1942 C3 — le menu `@` de chaque éditeur : nouveau commentaire,
+            // réponse (sans l'auteur du commentaire racine), modification.
+            'menuMentions' => $this->menuDesMentions($annonce, null),
+            'menuMentionsReponse' => $this->repondreA !== null ? $this->menuDesMentions($annonce, $this->repondreA) : null,
+            'menuMentionsModif' => $this->modifierId !== null
+                ? $this->menuDesMentions($annonce, (string) EntraideComment::query()->whereKey($this->modifierId)->value('parent_id') ?: null)
+                : null,
             // Le total compte les reponses aussi : ce sont des commentaires.
             'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
         ]);

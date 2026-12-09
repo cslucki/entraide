@@ -67,7 +67,7 @@
             {{-- TASK-1934 C4.d (demande Cyril, 04/12) — la barre d'edition TipTap, comme sur
                  la creation d'une demande : le commentaire s'ecrit en Markdown. --}}
             <div data-entraide-comment-input>
-                <x-markdown-wysiwyg-editor name="entraide-comment-content" format="markdown" wire-model="content" :value="$content"
+                <x-markdown-wysiwyg-editor name="entraide-comment-content" format="markdown" wire-model="content" :value="$content" :mentions="$menuMentions"
                     :placeholder="__('entraide.commentaires.placeholder')" rows="3" :invalid="$errors->has('content')" />
             </div>
             @include('livewire.partials.entraide-comment-pieces', ['propriete' => 'pieces', 'fichiers' => $pieces])
@@ -116,7 +116,7 @@
                 <img src="{{ auth()->user()->avatar_url }}" alt="" class="hidden sm:block w-7 h-7 rounded-full flex-shrink-0">
                 <div class="flex-1 min-w-0">
                     <div data-entraide-reply-input>
-                        <x-markdown-wysiwyg-editor name="entraide-reply-content" format="markdown" wire-model="reponse" :value="$reponse"
+                        <x-markdown-wysiwyg-editor name="entraide-reply-content" format="markdown" wire-model="reponse" :value="$reponse" :mentions="$menuMentionsReponse"
                             :placeholder="__('entraide.commentaires.reponse_placeholder')" rows="3" :invalid="$errors->has('reponse')" />
                     </div>
                     @include('livewire.partials.entraide-comment-pieces', ['propriete' => 'piecesReponse', 'fichiers' => $piecesReponse])

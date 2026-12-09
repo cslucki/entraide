@@ -42,7 +42,7 @@
                  x-on:livewire-upload-start="envoi = true" x-on:livewire-upload-finish="envoi = false"
                  x-on:livewire-upload-error="envoi = false" x-on:livewire-upload-cancel="envoi = false">
                 <div data-entraide-comment-edit-input>
-                    <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte"
+                    <x-markdown-wysiwyg-editor name="entraide-edit-content" format="markdown" wire-model="modifierTexte" :value="$modifierTexte" :mentions="$menuMentionsModif ?? null"
                         :placeholder="__('entraide.commentaires.modifier')" rows="3" :invalid="$errors->has('modifierTexte')" />
                 </div>
                 @error('modifierTexte')
