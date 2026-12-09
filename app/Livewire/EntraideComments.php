@@ -732,7 +732,7 @@ class EntraideComments extends Component
 
     /**
      * Les ids des personnes mentionnées, ou `null` après avoir posé l'erreur
-     * (plus de 5 personnes) sur le champ.
+     * (plus de 10 personnes) sur le champ.
      *
      * @return list<string>|null
      */

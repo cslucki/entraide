@@ -213,7 +213,7 @@ class CreateFeedPost extends Component
             return;
         }
 
-        // TASK-1880 — un seul mode de mention par message : 1 a 5 personnes,
+        // TASK-1880 — un seul mode de mention par message : 1 a 10 personnes,
         // OU `@tous` (Boucles choisies dont on est proprietaire/animateur), OU
         // `@membres` (administrateur de l'Organization).
         $boucleIds = $this->bouclesDiffusables($org->id, $user)

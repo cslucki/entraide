@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  *
  * Un message porte UN SEUL mode (arbitrages de Cyril) :
  *
- * - nominatif : 1 a 5 personnes, qui doivent pouvoir LIRE l'annonce ;
+ * - nominatif : 1 a 10 personnes (`MAX_PERSONNES`), qui doivent pouvoir LIRE l'annonce ;
  * - `@tous` : les membres des Boucles CHOISIES dont l'auteur est proprietaire
  *   ou animateur (meme regle que le ChatLoop, `LoopChat::calculerPeutMentionnerTous`) ;
  * - `@membres` : tous les membres de l'Organization, reserve a son
@@ -31,7 +31,8 @@ use Illuminate\Support\Collection;
  */
 final class FeedMentions
 {
-    public const MAX_PERSONNES = 5;
+    // TASK-1942 (décision Cyril, 09/12) — 10, comme le Chatloop et les commentaires.
+    public const MAX_PERSONNES = 10;
 
     public const JETON_TOUS = '@tous';
 
