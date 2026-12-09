@@ -86,7 +86,8 @@ class TASK1805PwaEnvironmentNameTest extends TestCase
         $manifest = $this->get('/site.webmanifest')->json();
 
         $this->assertSame('/', $manifest['id']);
-        $this->assertSame('/', $manifest['start_url']);
+        // TASK-1945 C1 — le lancement porte `?app=1` pour arriver sur le Flux.
+        $this->assertSame('/?app=1', $manifest['start_url']);
         $this->assertSame('/', $manifest['scope']);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame(config('pwa.theme_color'), $manifest['theme_color']);

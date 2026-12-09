@@ -122,6 +122,9 @@ class TASK1931AvatarPushTest extends TestCase
 
         $this->assertStringContainsString("avatar.origin === self.location.origin && avatar.pathname.indexOf('/push/avatar/') === 0", $sw);
         $this->assertStringContainsString("let icone = '/brand/icon-192.png';", $sw);
-        $this->assertStringContainsString("const CACHE_NAME = 'bouclepro-v9';", $sw, 'le Service Worker change : son cache monte de version');
+        // TASK-1945 — v9 au moins : une version suivante du cache ne doit pas faire rougir ce test.
+        $this->assertMatchesRegularExpression('/const CACHE_NAME = \'bouclepro-v(\d+)\';/', $sw);
+        preg_match('/const CACHE_NAME = \'bouclepro-v(\d+)\';/', $sw, $version);
+        $this->assertGreaterThanOrEqual(9, (int) $version[1], 'le Service Worker change : son cache monte de version');
     }
 }

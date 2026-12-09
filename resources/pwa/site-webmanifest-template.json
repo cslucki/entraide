@@ -3,7 +3,7 @@
   "name": "__APP_NAME__",
   "short_name": "__APP_NAME__",
   "description": "Plateforme d'entraide et de micro-services",
-  "start_url": "/",
+  "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#1B1FCC",
