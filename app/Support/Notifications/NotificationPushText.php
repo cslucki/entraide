@@ -77,6 +77,14 @@ final class NotificationPushText
     /** Combien de faits non lus se regroupent dans ce Push (TASK-1931 C3 bis) ; `null` hors regroupement. */
     private ?int $regroupes = null;
 
+    /**
+     * TASK-1942 Q, R — le nombre d'autres Boucles d'un meme envoi, par
+     * notification : `nomDeBoucle()` est appele plusieurs fois par texte.
+     *
+     * @var array<string, int>
+     */
+    private array $autresBoucles = [];
+
     /** Au-dela, un fait non lu est trop ancien pour etre « une nouveaute » de plus. */
     private const FENETRE_REGROUPEMENT_HEURES = 24;
 
@@ -368,7 +376,19 @@ final class NotificationPushText
             ->where('organization_id', $notification->organization_id)
             ->value('name'));
 
-        return $nom === '' ? null : mb_strimwidth($nom, 0, self::LONGUEUR_BOUCLE, '…');
+        if ($nom === '') {
+            return null;
+        }
+
+        // TASK-1942 Q, R — une demande ou un article diffuse dans d'autres
+        // Boucles du destinataire : « Alpha et 2 autres ». Le nom est tronque
+        // AVANT, pour que la mention des autres Boucles ne soit jamais coupee.
+        $boucles = app(BouclesDUnMemeEnvoi::class);
+
+        return $boucles->libelle(
+            mb_strimwidth($nom, 0, self::LONGUEUR_BOUCLE, '…'),
+            $this->autresBoucles[(string) $notification->id] ??= $boucles->nombrePour($notification),
+        );
     }
 
     /**
@@ -396,6 +416,9 @@ final class NotificationPushText
             NotificationCatalogue::ENTRAIDE_COMMENT_CREATED => ['entraide_comments', 'content'],
             NotificationCatalogue::FEED_POST_COMMENT_CREATED => ['feed_post_comments', 'content'],
             NotificationCatalogue::FEED_POST_MENTION_CREATED => ['feed_posts', 'content'],
+            NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED => ['blog_comments', 'content'],
+            NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED => ['entraide_comments', 'content'],
+            NotificationCatalogue::FEED_COMMENT_MENTION_CREATED => ['feed_post_comments', 'content'],
             default => null,
         };
 

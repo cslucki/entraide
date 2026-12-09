@@ -2,12 +2,16 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\JointDesFichiersAuxCommentaires;
 use App\Models\EntraideComment;
 use App\Models\EntraideCommentFile;
+use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Support\Comments\CommentMentionNotifier;
+use App\Support\Comments\CommentMentions;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
@@ -82,7 +86,7 @@ use Ramsey\Uuid\Uuid;
  */
 class EntraideComments extends Component
 {
-    use WithFileUploads;
+    use JointDesFichiersAuxCommentaires, WithFileUploads;
 
     #[Locked]
     public string $annonceId;
@@ -222,6 +226,13 @@ class EntraideComments extends Component
             ...$this->reglesDesPieces('pieces'),
         ]);
 
+        // TASK-1942 C3 — les mentions `@Prénom Nom` (5 au plus), avant tout envoi.
+        $mentionnes = $this->mentionnes($annonce, $this->content, null, 'content');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         // CDC §4, limitation de frequence. Bornee au MEMBRE et non a l'annonce :
         // c'est la personne qu'on limite, pas la page.
         $cle = 'entraide-comment:'.auth()->id();
@@ -237,6 +248,7 @@ class EntraideComments extends Component
         RateLimiter::hit($cle, 60);
 
         $commentaire = $this->creer($annonce, $this->content, null, $this->pieces);
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->content = '';
         $this->pieces = [];
@@ -347,6 +359,15 @@ class EntraideComments extends Component
             'piecesModif.*' => self::regleDUnePiece(),
         ]);
 
+        // TASK-1942 C3 — une mention AJOUTÉE en modification prévient la personne ;
+        // celles déjà prévenues pour ce commentaire ne le sont pas une seconde
+        // fois (identifiant d'événement déterministe du notificateur).
+        $mentionnes = $this->mentionnes($this->annonce(), $this->modifierTexte, $commentaire->parent_id !== null ? (string) $commentaire->parent_id : null, 'modifierTexte');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         // TASK-1935 P15 — les fichiers retires partent avec l'enregistrement : les
         // lignes dans la meme transaction que le texte, le disque APRES (un
         // fichier efface du disque pour une ecriture annulee serait perdu).
@@ -357,15 +378,7 @@ class EntraideComments extends Component
             $commentaire->files()->whereKey($retires->modelKeys())->delete();
 
             // TASK-1935 P19 — les fichiers ajoutes, sous l'Organization du commentaire.
-            foreach ($this->piecesModif as $fichier) {
-                $commentaire->files()->create([
-                    'organization_id' => $commentaire->organization_id,
-                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
-                    'original_name' => $fichier->getClientOriginalName(),
-                    'mime_type' => $fichier->getMimeType(),
-                    'size' => (int) $fichier->getSize(),
-                ]);
-            }
+            $this->rangerLesFichiers($commentaire, (string) $commentaire->organization_id, $this->piecesModif, EntraideCommentFile::DOSSIER);
 
             return $retires->pluck('path')->all();
         });
@@ -373,6 +386,8 @@ class EntraideComments extends Component
         if ($chemins !== []) {
             Storage::disk('public')->delete($chemins);
         }
+
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->modifierId = null;
         $this->modifierTexte = '';
@@ -424,80 +439,10 @@ class EntraideComments extends Component
         $this->trierLesPieces('piecesReponse');
     }
 
-    /**
-     * TASK-1935 P14 — un fichier refuse (type, poids) n'entre pas dans la
-     * liste, et on le NOMME : avec plusieurs fichiers, « un fichier est
-     * refuse » ne dit pas lequel. Au-dela du plafond, les premiers sont gardes.
-     * Meme idiome que `ImagesMultiples` (Messagerie).
-     */
-    private function trierLesPieces(string $propriete, int $max = EntraideCommentFile::FICHIERS_MAX): void
+    /** TASK-1942 C5 — les listes que la page peut viser (`JointDesFichiersAuxCommentaires`). */
+    protected function proprietesDePieces(): array
     {
-        $refuses = [];
-        $gardes = [];
-
-        foreach ((array) $this->{$propriete} as $fichier) {
-            if (! $fichier instanceof TemporaryUploadedFile) {
-                continue;
-            }
-
-            if (validator(['piece' => $fichier], ['piece' => self::regleDUnePiece()])->fails()) {
-                $refuses[] = $fichier->getClientOriginalName();
-
-                continue;
-            }
-
-            $gardes[] = $fichier;
-        }
-
-        $this->resetErrorBag($propriete);
-
-        if ($refuses !== []) {
-            $this->addError($propriete, trans_choice('entraide.commentaires.fichiers_refuses', count($refuses), ['noms' => implode(', ', $refuses)]));
-        }
-
-        if (count($gardes) > $max) {
-            $gardes = array_slice($gardes, 0, $max);
-            $this->addError($propriete, __('entraide.commentaires.fichiers_max', ['max' => EntraideCommentFile::FICHIERS_MAX]));
-        }
-
-        $this->{$propriete} = $gardes;
-    }
-
-    /** @return array<int, string> la regle d'UN fichier joint */
-    private static function regleDUnePiece(): array
-    {
-        return ['file', 'mimes:'.EntraideCommentFile::MIMES, 'max:'.EntraideCommentFile::TAILLE_MAX_KO];
-    }
-
-    /**
-     * Revalidation serveur a la publication : la liste a deja ete triee a la
-     * selection, ceci est la garde qui compte.
-     *
-     * @return array<string, mixed>
-     */
-    private function reglesDesPieces(string $propriete): array
-    {
-        return [
-            $propriete => ['array', 'max:'.EntraideCommentFile::FICHIERS_MAX],
-            $propriete.'.*' => self::regleDUnePiece(),
-        ];
-    }
-
-    /**
-     * TASK-1934 C4.d — retirer un fichier choisi avant l'envoi. TASK-1935 P14 :
-     * vise par le nom de son fichier TEMPORAIRE, pas par son rang — deux clics
-     * rapides sur deux « × » retireraient sinon le mauvais (le rang du second
-     * a change entre-temps).
-     */
-    public function retirerPiece(string $propriete, string $fichierTemporaire): void
-    {
-        abort_unless(in_array($propriete, ['pieces', 'piecesReponse', 'piecesModif'], true), 404);
-
-        $this->{$propriete} = array_values(array_filter(
-            $this->{$propriete},
-            fn ($fichier) => ! $fichier instanceof TemporaryUploadedFile || $fichier->getFilename() !== $fichierTemporaire,
-        ));
-        $this->resetErrorBag($propriete);
+        return ['pieces', 'piecesReponse', 'piecesModif'];
     }
 
     public function cancelReply(): void
@@ -523,6 +468,14 @@ class EntraideComments extends Component
             ...$this->reglesDesPieces('piecesReponse'),
         ]);
 
+        // TASK-1942 C3 — l'auteur du commentaire auquel on répond est prévenu
+        // par « réponse à ton commentaire » : il ne peut pas être mentionné.
+        $mentionnes = $this->mentionnes($annonce, $this->reponse, (string) $racine->id, 'reponse');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
         $cle = 'entraide-comment:'.auth()->id();
 
         if (RateLimiter::tooManyAttempts($cle, self::ECRITURES_PAR_MINUTE)) {
@@ -534,6 +487,7 @@ class EntraideComments extends Component
         RateLimiter::hit($cle, 60);
 
         $commentaire = $this->creer($annonce, $this->reponse, (string) $racine->id, $this->piecesReponse);
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
 
         $this->reponse = '';
         $this->piecesReponse = [];
@@ -644,15 +598,7 @@ class EntraideComments extends Component
 
             // TASK-1934 C4.d — les fichiers joints, ranges sous l'Organization de
             // l'ANNONCE, dans la meme transaction que le commentaire.
-            foreach ($fichiers as $fichier) {
-                $commentaire->files()->create([
-                    'organization_id' => $annonce->organization_id,
-                    'path' => $fichier->store(EntraideCommentFile::DOSSIER, 'public'),
-                    'original_name' => $fichier->getClientOriginalName(),
-                    'mime_type' => $fichier->getMimeType(),
-                    'size' => (int) $fichier->getSize(),
-                ]);
-            }
+            $this->rangerLesFichiers($commentaire, (string) $annonce->organization_id, $fichiers, EntraideCommentFile::DOSSIER);
 
             return $commentaire;
         });
@@ -771,6 +717,57 @@ class EntraideComments extends Component
     }
 
     /**
+     * TASK-1942 C3 — les personnes qu'on ne peut pas mentionner : l'auteur de
+     * l'annonce et, pour une réponse, l'auteur du commentaire racine — tous deux
+     * déjà prévenus par « a commenté » / « a répondu ».
+     *
+     * @return list<string|null>
+     */
+    private function exclusDesMentions(Service|ServiceRequest $annonce, ?string $parentId): array
+    {
+        $parent = $parentId !== null ? EntraideComment::query()->whereKey($parentId)->value('user_id') : null;
+
+        return [(string) $annonce->user_id, $parent !== null ? (string) $parent : null];
+    }
+
+    /**
+     * Les ids des personnes mentionnées, ou `null` après avoir posé l'erreur
+     * (plus de 10 personnes) sur le champ.
+     *
+     * @return list<string>|null
+     */
+    private function mentionnes(Service|ServiceRequest $annonce, string $contenu, ?string $parentId, string $champ): ?array
+    {
+        $organisation = Organization::query()->whereKey($annonce->organization_id)->first();
+
+        if ($organisation === null) {
+            return [];
+        }
+
+        $analyse = app(CommentMentions::class)->analyser($contenu, $organisation, auth()->user(), $this->exclusDesMentions($annonce, $parentId));
+
+        if ($analyse['erreur'] !== null) {
+            $this->addError($champ, $analyse['erreur']);
+
+            return null;
+        }
+
+        return $analyse['personnes'];
+    }
+
+    /** La configuration du menu `@` d'un éditeur (null hors connexion). */
+    private function menuDesMentions(Service|ServiceRequest $annonce, ?string $parentId): ?array
+    {
+        $organisation = Organization::query()->whereKey($annonce->organization_id)->first();
+
+        if (! auth()->check() || $organisation === null) {
+            return null;
+        }
+
+        return app(CommentMentions::class)->configurationDuMenu($organisation, auth()->user(), $this->exclusDesMentions($annonce, $parentId));
+    }
+
+    /**
      * TASK-1934 C4.d — l'editeur TipTap est dans un conteneur `wire:ignore` :
      * Livewire ne repeint pas son contenu. Apres un envoi reussi, on le vide
      * par l'evenement que l'editeur ecoute.
@@ -851,6 +848,13 @@ class EntraideComments extends Component
             // TASK-1935 P19 — ce que le commentaire en cours de modification peut encore recevoir.
             'placeModif' => $this->placePourLaModification(),
             'commentaires' => $commentaires,
+            // TASK-1942 C3 — le menu `@` de chaque éditeur : nouveau commentaire,
+            // réponse (sans l'auteur du commentaire racine), modification.
+            'menuMentions' => $this->menuDesMentions($annonce, null),
+            'menuMentionsReponse' => $this->repondreA !== null ? $this->menuDesMentions($annonce, $this->repondreA) : null,
+            'menuMentionsModif' => $this->modifierId !== null
+                ? $this->menuDesMentions($annonce, (string) EntraideComment::query()->whereKey($this->modifierId)->value('parent_id') ?: null)
+                : null,
             // Le total compte les reponses aussi : ce sont des commentaires.
             'total' => $commentaires->count() + $commentaires->sum(fn (EntraideComment $c) => $c->replies->count()),
         ]);

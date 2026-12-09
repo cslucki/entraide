@@ -358,6 +358,13 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
             // reglables, jamais d'email. La cle nomme le fait, pas le support.
             NotificationCatalogue::CONVERSATION_PRIVATE_REACTION,
             NotificationCatalogue::LOOP_MESSAGE_REACTION_CREATED,
+            // TASK-1942 (demande Cyril, 09/12) — on m'a MENTIONNE dans un
+            // commentaire d'article, d'entraide ou du Flux : in-app ON non
+            // configurable, email et Web Push ON configurables (meme regime
+            // que les mentions du ChatLoop et du Flux).
+            NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED,
+            NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED,
+            NotificationCatalogue::FEED_COMMENT_MENTION_CREATED,
         ];
 
         sort($attendues);

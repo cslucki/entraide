@@ -4,8 +4,11 @@ namespace App\Livewire\Concerns;
 
 use App\Models\FeedPost;
 use App\Models\FeedPostComment;
+use App\Models\Organization;
 use App\Models\Reaction;
 use App\Models\User;
+use App\Support\Comments\CommentMentionNotifier;
+use App\Support\Comments\CommentMentions;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmissionConflict;
 use App\Support\Notifications\NotificationEmitter;
@@ -139,6 +142,22 @@ trait ReactsAndCommentsOnFeedPosts
             "commentForms.{$feedPostId}" => ['required', 'string', 'max:2000'],
         ]);
 
+        // TASK-1942 G (demande Cyril, 09/12) — les mentions `@Prenom Nom`,
+        // comme sous un article ou une annonce d'entraide : membres de
+        // l'Organization de l'item, sans l'auteur de l'item (déjà prévenu par
+        // « a commenté »), 10 au plus, une personne nommée deux fois compte
+        // une fois. Le menu n'autorise rien : le texte est ré-analysé ici.
+        $organisation = Organization::query()->find($post->organization_id);
+        $mentions = $organisation === null
+            ? ['personnes' => [], 'erreur' => null]
+            : app(CommentMentions::class)->analyser((string) $this->commentForms[$feedPostId], $organisation, $user, [$post->user_id]);
+
+        if ($mentions['erreur'] !== null) {
+            $this->addError("commentForms.{$feedPostId}", $mentions['erreur']);
+
+            return;
+        }
+
         $commentaire = FeedPostComment::create([
             'feed_post_id' => $post->id,
             'organization_id' => $orgId,
@@ -148,8 +167,14 @@ trait ReactsAndCommentsOnFeedPosts
         ]);
 
         $this->commentForms[$feedPostId] = '';
+        // TASK-1942 G — l'éditeur TipTap (`wire:ignore`) se vide à la main.
+        $this->js("document.dispatchEvent(new CustomEvent('bp:markdown-editor:set-content', { detail: { name: 'feed-comment-".$post->id."', markdown: '' } }))");
 
         $this->prevenirApresCommentaireFlux($post, $commentaire, $user);
+
+        if ($mentions['personnes'] !== []) {
+            app(CommentMentionNotifier::class)->notifier($commentaire, $mentions['personnes'], $user);
+        }
     }
 
     /**

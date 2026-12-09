@@ -73,8 +73,8 @@ class TASK1922Etape4TextesParDefautTest extends TestCase
 
         foreach (['fr', 'en'] as $langue) {
             $textes = trans(TexteParDefaut::FICHIER, [], $langue);
-            // TASK-1934 C4.c : +1 (`blog_comment_by_user`).
-            $this->assertCount(32, $textes, $langue);
+            // TASK-1934 C4.c : +1 (`blog_comment_by_user`). TASK-1942 : +1 (`comment_mention_created`).
+            $this->assertCount(33, $textes, $langue);
 
             foreach ($textes as $slug => $texte) {
                 $this->assertArrayHasKey($slug, $catalogue);

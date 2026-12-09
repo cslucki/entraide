@@ -87,11 +87,38 @@ class BlogPostObserver implements ShouldHandleEventsAfterCommit
             return;
         }
 
+        // TASK-1942 R — DEUX temps, comme pour une demande d'aide (Q) :
+        // l'article est d'abord annonce dans toutes ses Boucles, puis leurs
+        // membres sont prevenus. Le Push est compose des qu'une notification
+        // est ecrite : prevenir Boucle apres Boucle ferait partir celui de la
+        // premiere avant que les suivantes existent, et l'unique notification
+        // d'un membre ne pourrait pas dire « Alpha et 2 autres ».
+        $aPrevenir = [];
+
         foreach ($post->linkedLoops() as $loop) {
             try {
-                $this->loopMessages->sendArticlePublishedMessage($loop, $auteur, $post);
+                $message = $this->loopMessages->sendArticlePublishedMessage($loop, $auteur, $post, prevenir: false);
+
+                // `null` : deja annonce dans cette Boucle, donc deja prevenue.
+                if ($message !== null) {
+                    $aPrevenir[] = [$loop, $message];
+                }
             } catch (\Throwable $e) {
                 Log::warning('TASK-1826 : annonce de publication impossible dans la Boucle', [
+                    'blog_post_id' => $post->id,
+                    'loop_id' => $loop->id,
+                    'erreur' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        foreach ($aPrevenir as [$loop, $message]) {
+            try {
+                $this->loopMessages->prevenirDeLArticleAnnonce($loop, $auteur, $message);
+            } catch (\Throwable $e) {
+                // L'article EST annonce dans la Boucle : une notification qui
+                // echoue se signale, elle ne defait pas l'annonce.
+                Log::warning('TASK-1942 : notification de publication impossible dans la Boucle', [
                     'blog_post_id' => $post->id,
                     'loop_id' => $loop->id,
                     'erreur' => $e->getMessage(),

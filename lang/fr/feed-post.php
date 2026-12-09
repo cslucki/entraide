@@ -57,6 +57,32 @@ return [
     'composer_close' => 'Fermer',
     'composer_remove_photo' => 'Retirer la photo',
     'composer_publish' => 'Publier',
+    // TASK-1942 I — le bloc « publier » du Flux et ses cases vers les autres modules.
+    // `aplats` : variante par défaut ; `teinte` : Organisations à thème personnalisé.
+    'bloc_boucles_choisir' => 'Choisir des boucles',
+    'bloc_mentionner' => 'Mentionner des membres',
+    'bloc_mot_photo' => 'Photo',
+    'bloc_mot_mention' => 'Mentionner',
+    'raccourcis' => [
+        'agenda' => 'Un rendez-vous',
+        'question' => 'Une question',
+        'article' => 'Un sujet qui me fascine',
+        'service' => 'Une intervention',
+    ],
+    'raccourcis_echo' => [
+        'agenda' => 'Prochain : :fort, :date',
+        'question' => 'Dernière : :fort',
+        'article' => 'Dernier : :fort',
+        'service' => 'Dernière : :fort',
+    ],
+    'raccourcis_vide' => [
+        'agenda' => 'Aucun rendez-vous à venir',
+        'question' => 'Aucune demande en cours',
+        'article' => 'Aucun article pour l’instant',
+        'service' => 'Aucune proposition pour l’instant',
+    ],
+    'raccourcis_citation' => '« :titre »',
+    'raccourcis_date' => 'l j M',
     'post_actions' => 'Actions sur l\'annonce',
     'delete_irreversible' => 'Elle disparaîtra du Flux ; dans les Boucles, sa carte la dira indisponible.',
     'scope_label' => 'Portée',

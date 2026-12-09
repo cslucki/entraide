@@ -51,6 +51,11 @@
     // chargement (Boucle sans autre membre) : le premier membre ajoute doit
     // pouvoir etre mentionne sans recharger. `null` = deduit de la liste.
     'mentions' => null,
+    // TASK-1942 C6b (demande Cyril, 09/12) — la source de l'annuaire COMMUN
+    // (`{url, contexte}`, `LoopChat::$sourceMentions`) : bouton « Mentionner
+    // membres », pop-up partagé avec TipTap, et `@` qui l'ouvre au-delà de
+    // dix personnes. Seul le ChatLoop la passe.
+    'mentionsSource' => null,
     // TASK-1886 — le MESSAGE VOCAL, OPT-IN. Seule la Messagerie privee le
     // passe : c'est le seul serveur qui sait recevoir un vocal (`$voice`) et
     // le faire expirer. Le ChatLoop et le chat agent gardent leur bouton
@@ -183,6 +188,9 @@
          `voice`, le FORMULAIRE est la pilule : trombone, champ, micro ou
          envoi vivent DANS le meme cadre, et l'enregistrement s'y deroule
          aussi. Sans `voice`, le gabarit d'avant, a l'octet. --}}
+    @if($mentionsSource)
+    <div wire:ignore><x-mentions.selecteur :cible="'mentions-'.$model" /></div>
+    @endif
     <form wire:submit="sendMessage" class="{{ $voice
         ? 'flex items-end gap-0.5 rounded-[26px] border border-gray-300 bg-white p-1 shadow-sm transition focus-within:border-[color:var(--bp-primary)] dark:border-gray-600 dark:bg-gray-900'
         : 'flex items-end '.(isset($leading) ? 'gap-2 md:gap-3' : 'gap-3') }}"
@@ -228,11 +236,109 @@
             canMentionAll: @js((bool) $canMentionAll),
             confirmTousOuvert: false,
 
+            /* TASK-1942 C6b (demande Cyril, 09/12) — le pop-up COMMUN
+               « Mentionner membres » (`selecteurDeMentions`, le meme que
+               TipTap). `mentionArobase` : le `@` qui l'a deja ouvert, pour ne
+               pas le rouvrir a chaque frappe ; `mentionInsertion` : ou poser
+               les mentions choisies. */
+            mentionsSource: @js($mentionsSource),
+            mentionCible: @js('mentions-'.$model),
+            mentionMax: {{ \App\Livewire\LoopChat::MENTIONS_MAX }},
+            mentionSeuilPopup: 10,
+            mentionArobase: null,
+            mentionInsertion: null,
+            mentionNombre: 0,
+            formulaire: null,
+
+            init() {
+                this.formulaire = this.$el;
+                if (! this.mentionsSource) return;
+                window.addEventListener('bp-mentions:inserer', (e) => {
+                    if (e.detail?.cible === this.mentionCible) this.mentionInserer(e.detail.personnes || []);
+                });
+                window.addEventListener('bp-mentions:ferme', (e) => {
+                    if (e.detail?.cible === this.mentionCible) this.champ()?.focus();
+                });
+            },
+
+            champ() {
+                return this.formulaire?.querySelector('textarea[data-composer-input]') ?? null;
+            },
+
+            /* Minuscules, sans accents : « Élodie » = « elodie » (meme regle
+               que `AnnuaireDesMentions::normaliser`). */
+            normaliser(t) {
+                return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            },
+
+            /* « @Prenom Nom » en mot entier (meme regle que `FeedMentions::contientNom`). */
+            contientNom(texte, nom) {
+                const echappe = nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                return new RegExp('(^|\\s)@' + echappe + '(?![\\p{L}\\p{N}_-])', 'u').test(texte);
+            },
+
+            mentionCompter() {
+                const texte = this.champ()?.value ?? '';
+                this.mentionNombre = this.mentionables.filter((m) => this.contientNom(texte, m.nom)).length;
+            },
+
+            get mentionAuPlafond() {
+                return this.mentionNombre >= this.mentionMax;
+            },
+
+            mentionOuvrirPopup(depuisArobase = null) {
+                const el = this.champ();
+                if (! el || ! this.mentionsSource) return;
+                const fin = el.selectionStart ?? el.value.length;
+                this.mentionInsertion = { debut: depuisArobase ?? fin, fin };
+                this.mentionOuvert = false;
+                window.dispatchEvent(new CustomEvent('bp-mentions:ouvrir', { detail: {
+                    cible: this.mentionCible,
+                    source: this.mentionsSource,
+                    texte: el.value,
+                    max: this.mentionMax,
+                    speciaux: this.canMentionAll
+                        ? [{ special: true, nom: '@' + '{{ \App\Livewire\LoopChat::MENTION_ALL_TOKEN }}', libelle: @js(__('loops.mention_all_option')) }]
+                        : [],
+                } }));
+            },
+
+            /* Les personnes choisies dans le pop-up, posees au curseur (ou a
+               la place du `@` tape qui l'a ouvert). */
+            mentionInserer(personnes) {
+                const el = this.champ();
+                if (! el || personnes.length === 0) return;
+                const fin = el.value.length;
+                const zone = this.mentionInsertion ?? { debut: el.selectionStart ?? fin, fin: el.selectionEnd ?? fin };
+                const avant = el.value.slice(0, zone.debut);
+                const apres = el.value.slice(zone.fin);
+                const espace = avant !== '' && ! /\s$/.test(avant) ? ' ' : '';
+                const insere = espace + personnes.map((p) => p.special ? p.nom : '@' + p.nom).join(' ') + ' ';
+
+                el.value = avant + insere + apres.replace(/^ /, '');
+                const curseur = (avant + insere).length;
+                el.setSelectionRange(curseur, curseur);
+
+                personnes.filter((p) => ! p.special).forEach((p) => {
+                    if (! this.mentionsChoisies.includes(p.id)) this.mentionsChoisies.push(p.id);
+                });
+                this.mentionInsertion = null;
+                this.mentionArobase = null;
+
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.focus();
+                $wire.set('mentionsSelectionnees', this.mentionsChoisies, false);
+            },
+
             get mentionResultats() {
                 if (! this.mentionOuvert) return [];
-                const f = this.mentionFiltre.toLowerCase();
-                const resultats = this.mentionables
-                    .filter((m) => f === '' || m.nom.toLowerCase().includes(f));
+                const f = this.normaliser(this.mentionFiltre);
+                /* TASK-1942 C6b — deja nommees : plus proposees ; plafond
+                   atteint : plus personne. */
+                const texte = this.champ()?.value ?? '';
+                const resultats = this.mentionAuPlafond ? [] : this.mentionables
+                    .filter((m) => ! this.contientNom(texte, m.nom))
+                    .filter((m) => f === '' || this.normaliser(m.nom).includes(f));
 
                 /* TASK-1797 — « Tous les membres » vit DANS la meme liste,
                    filtree par le MEME texte : pas de second menu, pas de
@@ -259,7 +365,18 @@
                 const avant = el.value.slice(0, el.selectionStart);
                 const m = avant.match(/(^|\s)@([^\s@]{0,30})$/);
 
-                if (m === null) { this.mentionOuvert = false; return; }
+                this.mentionCompter();
+
+                if (m === null) { this.mentionOuvert = false; this.mentionArobase = null; return; }
+
+                /* TASK-1942 C6b (point D) — plus de dix personnes
+                   mentionnables : le `@` ouvre le pop-up, une fois par `@`. */
+                const position = avant.length - m[2].length - 1;
+                if (this.mentionsSource && this.mentionables.length > this.mentionSeuilPopup && this.mentionArobase !== position && ! this.mentionAuPlafond) {
+                    this.mentionArobase = position;
+                    this.mentionOuvrirPopup(position);
+                    return;
+                }
 
                 this.mentionOuvert = true;
                 this.mentionFiltre = m[2];
@@ -388,7 +505,7 @@
                  multiple : jusqu'a 4 images d'un coup. Un selecteur de TOUT
                  type (trombone de la Messagerie) reste un fichier unique. --}}
             @if($uploadAccept === 'image/*')
-            <input type="file" x-ref="uploadInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+            <input type="file" x-ref="uploadInput" x-on:change="bpEnvoyerUnParUn($event, $wire, 'photos')" accept="image/*" multiple class="hidden">
             @else
             <input type="file" x-ref="uploadInput" wire:model.live="photo" accept="{{ $uploadAccept }}" class="hidden">
             @endif
@@ -417,8 +534,12 @@
              une image » doit, lui, ne montrer que des images. Meme modele
              `photo`, meme chemin serveur — seul l'`accept` change.
              Inerte tant qu'aucun bouton ne l'invoque, comme `cameraInput`. --}}
-        {{-- TASK-1910 C2 — la galerie choisit jusqu'a 4 images (`photos`). --}}
-        <input type="file" x-ref="imageInput" wire:model.live="photos" accept="image/*" multiple class="hidden">
+        {{-- TASK-1910 C2 — la galerie choisit jusqu'a 4 images (`photos`).
+             TASK-1943 — SANS `wire:model` : en PROD (envois temporaires sur S3),
+             Livewire refuse tout `wire:model` sur un champ `multiple` (erreur
+             500, une image ou quatre). Les fichiers partent un par un
+             (`resources/js/envoi-un-par-un.js`). --}}
+        <input type="file" x-ref="imageInput" x-on:change="bpEnvoyerUnParUn($event, $wire, 'photos')" accept="image/*" multiple class="hidden">
         @if($voice && $uploadAccept !== 'image/*')
         {{-- TASK-1910 C2 — sur ordinateur, la Messagerie n'avait que le
              trombone (un fichier) : ce bouton ouvre la galerie d'images. --}}
@@ -452,6 +573,19 @@
             </svg>
         </button>
         @endif
+        @endif
+
+        @if($mentionsSource)
+        {{-- TASK-1942 C6b (demande Cyril, 09/12) — « Mentionner membres » sur
+             ordinateur ; sur telephone, la tuile « Mentions » du menu « + »
+             (ChatLoop). Grise au plafond. --}}
+        <button type="button" data-mentions-bouton
+                x-on:click="mentionOuvrirPopup()"
+                x-bind:disabled="mentionAuPlafond"
+                title="{{ __('mentions.bouton') }}"
+                class="{{ isset($leading) ? 'hidden md:inline-flex' : 'inline-flex' }} mb-1 h-9 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-gray-100 px-3 text-xs font-semibold text-gray-600 transition hover:bg-gray-200 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+            <span aria-hidden="true" class="text-sm">@</span>{{ __('mentions.bouton') }}
+        </button>
         @endif
 
         {{-- TASK-1329 : le declencheur du menu mobile (`$leading`, le « + »)
@@ -522,7 +656,10 @@
                              distinct (le symbole de la mention elle-meme),
                              jamais des initiales qui ne representeraient
                              personne. --}}
-                        <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+                        {{-- TASK-1942 C6b — l'avatar, comme le pop-up commun. --}}
+                        <img x-show="! personne.special && personne.avatar" x-bind:src="personne.avatar || ''" alt="" loading="lazy"
+                             class="h-7 w-7 shrink-0 rounded-full bg-gray-100 object-cover dark:bg-gray-700">
+                        <span x-show="personne.special || ! personne.avatar" class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
                               x-bind:class="personne.special
                                   ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-200'
                                   : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-200'"

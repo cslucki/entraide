@@ -43,7 +43,21 @@
 @endphp
 
 <div class="flex items-start gap-3">
-    <article id="feed-post-{{ $post->id }}" class="min-w-0 flex-1 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900" x-data="{ showComments: false, showReactions: false }">
+    <article id="feed-post-{{ $post->id }}" class="min-w-0 flex-1 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900" x-data="{ showComments: false, showReactions: false,
+                 {{-- TASK-1942 G — un lien `#commentaire-<id>` (mention, « a commenté ») ouvre le fil et y
+                      descend ; l'éditeur du commentaire ne démarre qu'à l'ouverture du fil. --}}
+                 init() {
+                     const cible = location.hash.startsWith('#commentaire-') ? document.getElementById(location.hash.slice(1)) : null;
+                     if (cible && this.$el.contains(cible)) {
+                         this.showComments = true;
+                         this.demarrerEditeur();
+                         this.$nextTick(() => cible.scrollIntoView({ block: 'center' }));
+                     }
+                     this.$watch('showComments', (ouvert) => { if (ouvert) this.demarrerEditeur(); });
+                 },
+                 demarrerEditeur() {
+                     this.$nextTick(() => document.dispatchEvent(new CustomEvent('bp:markdown-editor:init', { detail: { conteneur: this.$el.querySelector('[data-feed-comment-editeur] [data-tiptap-container]') } })));
+                 } }">
     <div class="space-y-4 p-4 sm:p-5">
         {{-- TASK-1879 (demande Cyril, 22/11) — en-tete facon Facebook : l'avatar
              entre DANS la carte (fin de la gouttiere TASK-1812 c07), la date
@@ -353,7 +367,7 @@
                              d'un long commentaire), et un anneau d'accent au
                              survol et au focus clavier. --}}
                         @php($_lienCommentateur = \App\Support\Feed\FeedEventRenderer::lienProfil($comment->user, currentOrganization()?->slug))
-                        <div class="flex items-start gap-2" data-feed-comment>
+                        <div class="flex scroll-mt-24 items-start gap-2" id="commentaire-{{ $comment->id }}" data-feed-comment>
                             @if($_lienCommentateur)
                                 <a href="{{ $_lienCommentateur }}"
                                    data-feed-comment-avatar="{{ $comment->user?->id }}"
@@ -373,7 +387,9 @@
                                         {{ $comment->user?->publicDisplayName() ?? __('feed.member_fallback') }}
                                     @endif
                                 </p>
-                                <p class="mt-0.5 whitespace-pre-line break-words text-gray-600 dark:text-gray-300">{{ $comment->content }}</p>
+                                {{-- TASK-1942 G — Markdown (TipTap). `markdown()` ÉCHAPPE le HTML saisi et refuse
+                                     les liens dangereux ; un ancien commentaire en texte brut garde ses retours à la ligne. --}}
+                                <div class="mt-0.5 break-words text-gray-600 dark:text-gray-300 [&_a]:text-indigo-600 [&_a]:underline dark:[&_a]:text-indigo-400 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-300 [&_blockquote]:pl-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold" data-feed-comment-body>{!! markdown((string) $comment->content) !!}</div>
                             </div>
                         </div>
                     @endforeach
@@ -388,8 +404,15 @@
                      gouttiere ne serait pas droite. Pas de lien ici — c'est son
                      propre visage, et le champ n'est pas un fil. --}}
                 <x-user-avatar :user="auth()->user()" size="md" variant="solid" class="mt-0.5 shrink-0" />
-                <div class="min-w-0 flex-1 space-y-2">
-                    <textarea wire:model="commentForms.{{ $post->id }}" rows="2" class="w-full rounded-2xl border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100" placeholder="{{ __('feed.comment_placeholder') }}"></textarea>
+                <div class="min-w-0 flex-1 space-y-2" data-feed-comment-editeur>
+                    {{-- TASK-1942 G (demande Cyril, 09/12) — l'éditeur TipTap des articles et de l'entraide,
+                         avec « Mentionner membres » (membres de l'Organization, sans l'auteur de l'item,
+                         déjà prévenu). `differe` : il démarre à l'ouverture du fil, pas pour chaque carte. --}}
+                    @php($_orgFlux = currentOrganization())
+                    @php($_menuMentionsFlux = auth()->check() && $_orgFlux && (string) $_orgFlux->id === (string) $post->organization_id ? app(\App\Support\Comments\CommentMentions::class)->configurationDuMenu($_orgFlux, auth()->user(), [$post->user_id]) : null)
+                    <x-markdown-wysiwyg-editor name="feed-comment-{{ $post->id }}" format="markdown" wire-model="commentForms.{{ $post->id }}" value=""
+                        :mentions="$_menuMentionsFlux" :differe="true" rows="2" :placeholder="__('feed.comment_placeholder')"
+                        :invalid="$errors->has('commentForms.'.$post->id)" />
                     @error('commentForms.'.$post->id) <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p> @enderror
                     <button type="submit" class="inline-flex min-h-[44px] items-center rounded-full bg-gray-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-700 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white">{{ __('feed.comment_submit') }}</button>
                 </div>

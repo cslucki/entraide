@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Services\LoopMessageService;
 use App\Services\UrlPreviewService;
 use App\Support\Feed\FeedMentions;
+use App\Support\Feed\RaccourcisDuComposeur;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -213,7 +214,7 @@ class CreateFeedPost extends Component
             return;
         }
 
-        // TASK-1880 — un seul mode de mention par message : 1 a 5 personnes,
+        // TASK-1880 — un seul mode de mention par message : 1 a 10 personnes,
         // OU `@tous` (Boucles choisies dont on est proprietaire/animateur), OU
         // `@membres` (administrateur de l'Organization).
         $boucleIds = $this->bouclesDiffusables($org->id, $user)
@@ -392,6 +393,14 @@ class CreateFeedPost extends Component
         $presentationAFaire = $user !== null && EnsureProfileComplete::estIncomplet($user);
         $urlCreer = $this->urlCreer();
 
-        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer'));
+        // TASK-1942 I — le bloc « publier » pose sur le Flux : ses cases (un
+        // rendez-vous, une question, un article, un service).
+        $raccourcis = [];
+
+        if ($this->integre && $org && $user && ! $presentationAFaire) {
+            $raccourcis = app(RaccourcisDuComposeur::class)->pour($org, $user, $this->urlPrefixee);
+        }
+
+        return view('livewire.create-feed-post', compact('loops', 'peutPublierATous', 'mentions', 'presentationAFaire', 'urlCreer', 'raccourcis'));
     }
 }

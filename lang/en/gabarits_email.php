@@ -117,6 +117,10 @@ return [
         'subject' => '{{ author_short_name }} replied on the Feed',
         'body' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} replied on the Feed about something that concerns you: <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View in the Feed</a></p><p>No rush: the comment will wait for you.</p>',
     ],
+    'comment_mention_created' => [
+        'subject' => '{{ author_short_name }} mentioned you in a comment',
+        'body' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} mentioned you in a comment on {{ content_type }} <strong>{{ content_title }}</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the comment</a></p>',
+    ],
     'feed_post_mention_created' => [
         'subject' => '{{ author_short_name }} tagged you on the Feed',
         'body' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_short_name }} tagged you in a Feed announcement:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_message }}</blockquote><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">View the announcement in the Feed</a></p>',

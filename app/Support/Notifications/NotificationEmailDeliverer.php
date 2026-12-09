@@ -19,6 +19,7 @@ use App\Models\BlogPost;
 use App\Models\BlogTodo;
 use App\Models\User;
 use App\Services\Blog\BlogCommentMailer;
+use App\Services\Comments\CommentMentionMailer;
 use App\Services\Entraide\EntraideCommentMailer;
 use App\Services\Feed\FeedCommentMailer;
 use App\Services\Blog\BlogCoAuthorMailer;
@@ -846,6 +847,44 @@ final class NotificationEmailDeliverer
             ];
         }
 
+        // TASK-1942 — la mention dans un commentaire d'article ou d'entraide.
+        // Sans cette branche, l'email partirait par le repli de langue, en
+        // silence. Lecture sans portee globale pour le blog (worker), mais
+        // `SoftDeletes` garde : un commentaire supprime ne part pas.
+        if ($cle === NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED
+            || $cle === NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED
+            || $cle === NotificationCatalogue::FEED_COMMENT_MENTION_CREATED) {
+            // TASK-1942 G — `FeedPostComment` ne porte aucune portée : borné par `organization_id` ci-dessous.
+            $commentaire = match ($cle) {
+                NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED => BlogComment::query()->withoutGlobalScope(BelongsToOrganizationScope::class),
+                NotificationCatalogue::FEED_COMMENT_MENTION_CREATED => FeedPostComment::query()->where('is_approved', true),
+                default => EntraideComment::query(),
+            };
+
+            $commentaire = $commentaire
+                ->whereKey((string) $notification->object_id)
+                ->where('organization_id', $notification->organization_id)
+                ->first();
+
+            if ($commentaire === null) {
+                return null;
+            }
+
+            $acteur = $notification->actor_id
+                ? User::find((string) $notification->actor_id)
+                : User::find((string) $commentaire->user_id);
+
+            $mentionMailer = app(CommentMentionMailer::class);
+            $reel = $mentionMailer->compose($commentaire, $destinataire, $acteur, $cible, $locale);
+            $expurge = $mentionMailer->compose($commentaire, $destinataire, $acteur, self::LIEN_EXPURGE, $locale, pourJournal: true);
+
+            return [
+                'subject' => $reel['subject'],
+                'body' => $reel['body'],
+                'body_for_log' => $expurge['body'],
+            ];
+        }
+
         // TASK-1880 — la mention dans une annonce du Flux. `FeedPost` ne porte
         // aucune portee d'Organization : la frontiere de tenant est posee a la
         // main. Sans cette branche, l'email partirait par le repli de langue.
@@ -1075,8 +1114,13 @@ final class NotificationEmailDeliverer
             $titre = $demande === null ? '' : (trim((string) ($demande->metadata['title'] ?? ''))
                 ?: Str::limit(trim((string) $demande->body), 140));
 
-            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre);
-            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale, $titre);
+            // TASK-1942 Q — la meme demande dans d'autres Boucles du
+            // destinataire : un seul email, qui le dit (« Alpha et 2 autres »).
+            $boucles = app(BouclesDUnMemeEnvoi::class);
+            $nomAffiche = $boucles->libelle((string) $loop->name, $boucles->nombrePour($notification), $locale);
+
+            $reel = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, $cible, $locale, $titre, $nomAffiche);
+            $expurge = $mailer->composeForHelpRequest($loop, $destinataire, $auteur, self::LIEN_EXPURGE, $locale, $titre, $nomAffiche);
 
             return [
                 'subject' => $reel['subject'],
