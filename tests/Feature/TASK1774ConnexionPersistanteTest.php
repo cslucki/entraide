@@ -114,7 +114,13 @@ class TASK1774ConnexionPersistanteTest extends TestCase
             'decocher doit vouloir dire quelque chose');
     }
 
-    /** Se deconnaitre volontairement revoque le cookie. */
+    /**
+     * Se deconnecter volontairement revoque le cookie DE CET APPAREIL.
+     *
+     * TASK-1945 C2 (Cyril, 09/12) : le jeton ne tourne plus. Il tournait, et
+     * c'etait la cause des deconnexions du telephone : se deconnecter sur
+     * l'ordinateur invalidait le cookie de reconnexion de tous les appareils.
+     */
     public function test_la_deconnexion_volontaire_revoque_la_reconnexion(): void
     {
         $membre = $this->membre();
@@ -130,11 +136,17 @@ class TASK1774ConnexionPersistanteTest extends TestCase
         $jetonAvant = $membre->fresh()->getRememberToken();
         $this->assertNotNull($jetonAvant);
 
-        $this->actingAs($membre->fresh())->post(route('logout'));
+        $membre = $membre->fresh();
+        $reponse = $this->actingAs($membre)
+            ->withCookie($this->nomDuCookie(), $membre->getAuthIdentifier().'|'.$jetonAvant.'|'.$membre->getAuthPassword())
+            ->post(route('logout'));
 
         $this->assertGuest();
-        $this->assertNotSame($jetonAvant, $membre->fresh()->getRememberToken(),
-            'le jeton doit tourner, sinon un cookie deja pose rouvrirait la porte');
+        $cookie = $reponse->getCookie($this->nomDuCookie(), false);
+        $this->assertNotNull($cookie, 'la deconnexion doit effacer le cookie de reconnexion de cet appareil');
+        $this->assertTrue($cookie->isCleared(), 'le cookie de reconnexion de cet appareil doit etre expire');
+        $this->assertSame($jetonAvant, $membre->fresh()->getRememberToken(),
+            'TASK-1945 C2 : le jeton ne tourne plus, les autres appareils restent connectes');
     }
 
     /**

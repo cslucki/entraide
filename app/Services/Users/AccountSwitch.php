@@ -66,7 +66,10 @@ class AccountSwitch
          */
         $persistante = request()->cookies->has(Auth::guard('web')->getRecallerName());
 
-        Auth::logout();
+        // TASK-1945 C2 — quitter le compte de depart sur CET appareil seulement :
+        // `logout()` faisait tourner son `remember_token` et deconnectait ses
+        // autres appareils (le telephone) a la fin de leur session.
+        Auth::guard('web')->logoutCurrentDevice();
         session()->invalidate();
         session()->regenerateToken();
 

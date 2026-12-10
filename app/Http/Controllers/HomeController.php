@@ -13,6 +13,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Support\Homepage\RootDestination;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -26,8 +27,27 @@ class HomeController extends Controller
 
     private const SANS_ACCENTS = 'aaaaaaaccceeeeeeeiiiiinnooooooouuuuuyyzzzsslAAAAAAACCCEEEEEEEIIIIINNOOOOOOOUUUUUYYZZZSSL';
 
-    public function index(): RedirectResponse|View
+    /** TASK-1945 C1 — parametre du `start_url` du manifeste : la PWA se lance sur `/?app=1`. */
+    public const PARAMETRE_DE_LANCEMENT = 'app';
+
+    public function index(Request $request): RedirectResponse|View
     {
+        // TASK-1945 C1 (demande Cyril, 09/12) — lancer l'application, c'est
+        // arriver sur le Flux de son Organization, pas sur une page d'accueil.
+        // Seul le LANCEMENT est vise : la racine ouverte depuis le site garde
+        // son comportement. Deux signaux le reconnaissent :
+        //  - la PWA demande `/?app=1` (`start_url` du manifeste ; `id` reste
+        //    `/`, les PWA deja installees ne changent pas d'identite) ;
+        //  - l'appli Google Play (TWA) ouvre `/` avec le referent
+        //    `android-app://<paquet>/` que Chrome pose au lancement : rien a
+        //    reconstruire dans l'appli pour que cela marche.
+        // Un visiteur non connecte, ou sans Organization active, continue
+        // vers le comportement ordinaire de la racine.
+        if ($this->lanceParLApplication($request)
+            && ($flux = $request->user()?->adresseDuFlux()) !== null) {
+            return redirect()->to($flux);
+        }
+
         // TASK-1782 — un membre d'une Organization scopee qui demande la racine
         // veut SON accueil, pas celui de la plateforme.
         //
@@ -100,6 +120,12 @@ class HomeController extends Controller
         $categories = Category::orderBy('name_b2c')->get();
 
         return view('home', compact('stats', 'featuredServices', 'categories', 'defaultOrganization'));
+    }
+
+    private function lanceParLApplication(Request $request): bool
+    {
+        return $request->query(self::PARAMETRE_DE_LANCEMENT) === '1'
+            || str_starts_with((string) $request->headers->get('referer'), 'android-app://');
     }
 
     public function members(): View

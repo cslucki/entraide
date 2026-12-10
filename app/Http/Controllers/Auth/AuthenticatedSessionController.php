@@ -107,7 +107,16 @@ class AuthenticatedSessionController extends Controller
     {
         $organization = currentOrganization();
 
-        Auth::guard('web')->logout();
+        // TASK-1945 C2 (demande Cyril, 09/12) — se deconnecter ici ne deconnecte
+        // QUE cet appareil. `logout()` faisait tourner le `remember_token` du
+        // compte : le telephone (PWA, appli Google Play) perdait sa connexion
+        // persistante des que la personne se deconnectait sur l'ordinateur, et
+        // redemandait ses identifiants a la fin de sa session de deux heures.
+        // `logoutCurrentDevice()` efface la session ET le cookie de reconnexion
+        // de cet appareil, sans toucher aux autres. Changer de mot de passe
+        // fait toujours tourner le jeton (`NewPasswordController`) ; un compte
+        // banni ou supprime est toujours deconnecte partout.
+        Auth::guard('web')->logoutCurrentDevice();
 
         $request->session()->invalidate();
 
