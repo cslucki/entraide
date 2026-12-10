@@ -42,6 +42,7 @@ import {
     CLE_DIVERGE,
     comparerCleVapid,
     confirmer,
+    estAppliAndroid,
     estRevoque,
     etatServeur,
     libelleAppareil,
@@ -138,6 +139,12 @@ if (bloc) {
     const plusTardParDefaut = plusTardBtn ? plusTardBtn.textContent : '';
     const accepterParDefaut = accepterBtn ? accepterBtn.textContent : '';
 
+    // TASK-1948 — dans l'appli installée sur Android, un refus se rouvre dans
+    // les paramètres du téléphone, pas dans « les réglages du site ». Le texte
+    // du navigateur reste le repli.
+    const corpsDuRefus = () =>
+        (estAppliAndroid() && bloc.dataset.pushTextDeniedAndroidBody) || bloc.dataset.pushTextDeniedBody;
+
     /**
      * Habille le bloc pour UN état, puis le montre.
      *
@@ -153,7 +160,7 @@ if (bloc) {
             corps.textContent =
                 etatPermission === 'cle-perimee' ? (bloc.dataset.pushTextStaleKeyBody || corpsParDefaut)
                 : etatPermission === 'granted' ? (bloc.dataset.pushTextGrantedBody || corpsParDefaut)
-                : etatPermission === 'denied' ? (bloc.dataset.pushTextDeniedBody || corpsParDefaut)
+                : etatPermission === 'denied' ? (corpsDuRefus() || corpsParDefaut)
                 : corpsParDefaut;
         }
 

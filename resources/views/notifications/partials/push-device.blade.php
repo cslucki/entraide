@@ -267,6 +267,11 @@
                « non prises en charge », qui accuse le navigateur. --}}
           data-text-unavailable="{{ __('push.state_unavailable') }}"
           data-text-denied-help="{{ __('push.denied_help') }}"
+          {{-- TASK-1948 — l'état et la consigne propres à l'appli installée
+               sur Android, où un refus se rouvre dans les paramètres du
+               téléphone. Le script choisit : lui seul sait où il tourne. --}}
+          data-text-denied-android="{{ __('push.state_denied_android') }}"
+          data-text-denied-android-help="{{ __('push.denied_android_help') }}"
           data-text-unsupported-help="{{ __('push.unsupported_help') }}"
           data-text-unavailable-help="{{ __('push.unavailable_help') }}"
           {{-- TASK-1744 — le message affiché quand l'appareil est enregistré.
