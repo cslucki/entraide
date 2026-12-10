@@ -33,6 +33,7 @@ import {
     comparerCleVapid,
     confirmer as confirmerAuServeur,
     empreinteEndpoint,
+    estAppliAndroid,
     estRevoque,
     etatServeur as interrogerServeur,
     jeton,
@@ -103,10 +104,15 @@ if (bloc) {
     };
 
     const peindre = (etat, nombre, aide, appareil) => {
+        // TASK-1948 — dans l'appli installée sur Android, un refus se rouvre
+        // dans les paramètres du téléphone : l'état et la consigne le disent.
+        // Le texte du navigateur reste le repli, jamais un écran vide.
+        const dansAppliAndroid = estAppliAndroid();
+
         const libelles = {
             on: textes.textOn,
             off: textes.textOff,
-            denied: textes.textDenied,
+            denied: (dansAppliAndroid && textes.textDeniedAndroid) || textes.textDenied,
             unsupported: textes.textUnsupported,
             unavailable: textes.textUnavailable,
         };
@@ -158,7 +164,7 @@ if (bloc) {
         const texteAide =
             aide ??
             (etat === 'denied'
-                ? textes.textDeniedHelp
+                ? (dansAppliAndroid && textes.textDeniedAndroidHelp) || textes.textDeniedHelp
                 : etat === 'unsupported'
                   ? textes.textUnsupportedHelp
                   : etat === 'unavailable'

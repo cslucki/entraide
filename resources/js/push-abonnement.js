@@ -52,6 +52,27 @@ export const libelleAppareil = () => {
 };
 
 /**
+ * Sommes-nous dans l'appli INSTALLÉE sur un téléphone Android ?
+ *
+ * TASK-1948 — là, l'autorisation des notifications n'appartient plus au
+ * navigateur mais à l'application Android (appli du Play Store, ou appli
+ * installée depuis Chrome sur Android 13 et suivants) : elle se rouvre dans
+ * les paramètres du TÉLÉPHONE, et Chrome ne la relit qu'à son propre
+ * démarrage (mesuré le 10/12/2026). Les deux écrans qui expliquent un refus
+ * posent donc cette question avant de choisir leur consigne — et la posent
+ * ici, à un seul endroit.
+ */
+export const estAppliAndroid = () => {
+    let installee = false;
+
+    try {
+        installee = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    } catch (e) {}
+
+    return installee && /Android/i.test(navigator.userAgent || '');
+};
+
+/**
  * Ce NAVIGATEUR sait-il faire du Push ? La question porte sur lui SEUL.
  *
  * TASK-1768 — elle est isolée parce qu'elle ne se confond pas avec « le Push

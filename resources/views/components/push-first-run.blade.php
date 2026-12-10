@@ -80,6 +80,10 @@
              data-push-text-failed="{{ __('pwa.first_run_failed') }}"
              data-push-text-granted-body="{{ __('pwa.first_run_granted_body') }}"
              data-push-text-denied-body="{{ __('pwa.first_run_denied_body') }}"
+             {{-- TASK-1948 — dans l'appli installée sur Android, un refus se
+                  rouvre dans les paramètres du téléphone. Le script choisit
+                  entre les deux consignes : lui seul sait où il tourne. --}}
+             data-push-text-denied-android-body="{{ __('pwa.first_run_denied_android_body') }}"
              data-push-text-understood="{{ __('pwa.first_run_understood') }}"
              {{-- TASK-1822 — l'abonnement existe mais sa clé VAPID n'a plus
                   cours : la permission n'est pas en cause, l'appareil ne
