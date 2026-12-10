@@ -24,6 +24,10 @@ return [
     // n'est relue qu'au redémarrage (voir `pwa.first_run_denied_android_body`).
     'state_denied_android' => 'Bloquées dans les réglages de ton téléphone',
     'denied_android_help' => 'Les notifications de BouclePro sont bloquées sur ce téléphone. Pour les réactiver : Paramètres du téléphone › Applications › BouclePro › Notifications, autorise-les, puis redémarre ton téléphone. Reviens ensuite sur cette page pour les activer.',
+    // TASK-1949 — toujours dans l'appli installée sur Android : l'appui sur
+    // « Activer » s'est terminé sans accord ni refus (appli réinstallée, Chrome
+    // pas encore redémarré). La page restait muette ; elle donne la consigne.
+    'enable_no_effect_android_help' => 'L’autorisation n’a pas été accordée. Si aucune fenêtre ne s’est affichée : Paramètres du téléphone › Applications › BouclePro › Notifications, autorise-les, puis redémarre ton téléphone. Reviens ensuite sur cette page pour les activer.',
     'unsupported_help' => 'Ce navigateur ne propose pas les notifications web. Sur iPhone, installe d’abord BouclePro sur ton écran d’accueil : les notifications ne sont disponibles que depuis l’application installée.',
     'unavailable_help' => 'Les notifications ne sont pas encore proposées sur cet espace. Ton navigateur, lui, sait les recevoir : il n’y a rien à faire de ton côté.',
 

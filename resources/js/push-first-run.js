@@ -145,6 +145,10 @@ if (bloc) {
     const corpsDuRefus = () =>
         (estAppliAndroid() && bloc.dataset.pushTextDeniedAndroidBody) || bloc.dataset.pushTextDeniedBody;
 
+    // TASK-1949 — l'état « sans effet » explique sans poser de report : après
+    // le redémarrage du téléphone, la proposition doit revenir d'elle-même.
+    let sansReport = false;
+
     /**
      * Habille le bloc pour UN état, puis le montre.
      *
@@ -156,11 +160,18 @@ if (bloc) {
      * actives depuis des semaines ne lui apprendrait rien.
      */
     const proposer = (etatPermission) => {
+        // TASK-1949 — `sans-effet` : la demande s'est terminée sans accord ni
+        // refus dans l'appli installée sur Android. Comme pour un refus, on
+        // explique et on retire le bouton qui ne peut qu'échouer.
+        const explication = etatPermission === 'denied' || etatPermission === 'sans-effet';
+        sansReport = etatPermission === 'sans-effet';
+
         if (corps) {
             corps.textContent =
                 etatPermission === 'cle-perimee' ? (bloc.dataset.pushTextStaleKeyBody || corpsParDefaut)
                 : etatPermission === 'granted' ? (bloc.dataset.pushTextGrantedBody || corpsParDefaut)
                 : etatPermission === 'denied' ? (corpsDuRefus() || corpsParDefaut)
+                : etatPermission === 'sans-effet' ? (bloc.dataset.pushTextNoEffectAndroidBody || corpsParDefaut)
                 : corpsParDefaut;
         }
 
@@ -174,11 +185,11 @@ if (bloc) {
         // `denied` : aucun bouton d'activation — il ne pourrait qu'échouer.
         // Et « Plus tard » devient « Compris » : on ne reporte pas une
         // explication, on en prend acte.
-        montrer(accepterBtn, etatPermission !== 'denied');
+        montrer(accepterBtn, !explication);
 
         if (plusTardBtn) {
             plusTardBtn.textContent =
-                etatPermission === 'denied'
+                explication
                     ? (bloc.dataset.pushTextUnderstood || plusTardParDefaut)
                     : plusTardParDefaut;
         }
@@ -295,9 +306,11 @@ if (bloc) {
     };
 
     plusTardBtn?.addEventListener('click', () => {
-        reporter();
+        // TASK-1949 — « Compris » sur la consigne « sans effet » ne reporte
+        // rien : la proposition doit revenir après le redémarrage.
+        if (!sansReport) reporter();
         montrer(bloc, false);
-        dire('report-en-cours');
+        dire(sansReport ? 'consigne-lue' : 'report-en-cours');
     });
 
     accepterBtn?.addEventListener('click', async () => {
@@ -324,6 +337,13 @@ if (bloc) {
                 reporter();
                 proposer('denied');
                 dire('permission-refusee');
+            } else if (Notification.permission !== 'granted' && estAppliAndroid() && bloc.dataset.pushTextNoEffectAndroidBody) {
+                // TASK-1949 — ni accord ni refus dans l'appli installée sur
+                // Android : la demande n'a pas pu s'afficher (appli
+                // réinstallée, Chrome pas encore redémarré). La carte se
+                // retirait après un message de panne ; elle donne la consigne.
+                proposer('sans-effet');
+                dire('demande-sans-effet');
             } else {
                 // Panne technique (réseau, serveur) : PAS de report — un
                 // incident passager ne doit pas acheter sept jours de

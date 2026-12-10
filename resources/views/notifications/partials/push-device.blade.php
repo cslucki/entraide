@@ -272,6 +272,9 @@
                téléphone. Le script choisit : lui seul sait où il tourne. --}}
           data-text-denied-android="{{ __('push.state_denied_android') }}"
           data-text-denied-android-help="{{ __('push.denied_android_help') }}"
+          {{-- TASK-1949 — même appli : l'appui sur « Activer » s'est terminé
+               sans accord ni refus. La page restait muette, elle explique. --}}
+          data-text-enable-no-effect-android-help="{{ __('push.enable_no_effect_android_help') }}"
           data-text-unsupported-help="{{ __('push.unsupported_help') }}"
           data-text-unavailable-help="{{ __('push.unavailable_help') }}"
           {{-- TASK-1744 — le message affiché quand l'appareil est enregistré.
