@@ -120,7 +120,9 @@ class TASK1942FluxBlocPublierTest extends TestCase
     public function test_les_boucles_se_cochent_dans_le_bloc_et_le_resume_suit(): void
     {
         $seconde = $this->boucle($this->org, $this->membre);
-        $noms = collect([$this->boucle, $seconde])->sortBy('name')->values();
+        // L'ordre attendu est demandé à la base, comme le fait le composant :
+        // un tri PHP met les majuscules d'abord, PostgreSQL non (T1947).
+        $noms = Loop::whereIn('id', [$this->boucle->id, $seconde->id])->orderBy('name')->get();
 
         $composant = $this->composant();
         $composant->assertSeeHtml('wire:model.live="allLoops"');
