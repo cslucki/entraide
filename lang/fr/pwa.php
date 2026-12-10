@@ -152,6 +152,11 @@ return [
      */
     'first_run_granted_body' => 'Ton autorisation est déjà accordée : il ne reste qu’à activer cet appareil, sans nouvelle demande.',
     'first_run_denied_body' => "Les notifications sont bloquées pour {$appName} dans ton navigateur. Pour les rouvrir : réglages du site (icône à côté de l’adresse, ou Paramètres › Notifications), autorise les notifications, puis reviens ici.",
+    // TASK-1948 — dans l'appli installée sur Android, l'autorisation appartient
+    // à l'application du TÉLÉPHONE : pas de barre d'adresse, pas de « réglages
+    // du site ». Et Chrome ne relit cette autorisation qu'à son démarrage, d'où
+    // le redémarrage (mesuré le 10/12/2026, Samsung S23, Android 16).
+    'first_run_denied_android_body' => "Les notifications sont bloquées pour {$appName} sur ce téléphone. Pour les rouvrir : Paramètres du téléphone › Applications › {$appName} › Notifications, autorise-les, puis redémarre ton téléphone.",
     'first_run_understood' => "Compris",
 
     // TASK-1822 — l'abonnement existe, la permission est peut-être accordée,
@@ -266,7 +271,7 @@ return [
             'sw_version' => "L’exemplaire actif est plus ancien que celui publié. Ferme toutes les fenêtres et l’application {$appName}, puis rouvre-la.",
             'sw_version_silent' => "L’exemplaire actif ne répond pas au diagnostic : il est antérieur à ce protocole. Ferme toutes les fenêtres et l’application {$appName}, puis rouvre-la.",
             'sw_waiting' => "Une nouvelle version attend que toutes les fenêtres {$appName} soient fermées. Ferme-les toutes, application comprise, puis rouvre. Cette page ne force pas la mise à jour.",
-            'push_permission' => "Les notifications sont bloquées. Android : Paramètres → Applications → {$appName} (ou Chrome) → Notifications → Autoriser.",
+            'push_permission' => "Les notifications sont bloquées. Android : Paramètres → Applications → {$appName} (ou Chrome) → Notifications → Autoriser, puis redémarre le téléphone.",
             'push_permission_default' => 'Autorisation pas encore demandée : utilise « Activer » dans Réglages sur cet appareil.',
             'push_subscription' => 'Aucun abonnement : active les notifications dans Réglages sur cet appareil.',
             'push_server' => 'Le serveur ne connaît pas cet abonnement : désactive puis réactive les notifications dans Réglages sur cet appareil.',

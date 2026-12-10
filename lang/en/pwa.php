@@ -105,6 +105,10 @@ return [
     // (site settings) instead of offering a button that can only fail.
     'first_run_granted_body' => "Permission is already granted: this device just needs to be switched on — no new prompt will appear.",
     'first_run_denied_body' => "Notifications are blocked for {$appName} in your browser. To re-enable them: open the site settings (icon next to the address, or Settings › Notifications), allow notifications, then come back here.",
+    // TASK-1948 — in the installed Android app, the permission belongs to the
+    // PHONE's app: no address bar, no "site settings". Chrome only re-reads it
+    // when it starts, hence the restart (measured 10/12/2026).
+    'first_run_denied_android_body' => "Notifications are blocked for {$appName} on this phone. To re-enable them: phone Settings › Apps › {$appName} › Notifications, allow them, then restart your phone.",
     'first_run_understood' => "Got it",
 
     // TASK-1822 — the subscription exists, permission may well be granted,
@@ -217,7 +221,7 @@ return [
             'sw_version' => "The active copy is older than the published one. Close every {$appName} window and the app, then reopen it.",
             'sw_version_silent' => "The active copy does not answer the diagnostic: it predates this protocol. Close every {$appName} window and the app, then reopen it.",
             'sw_waiting' => "A new version is waiting for every {$appName} window to close. Close them all, app included, then reopen. This page does not force the update.",
-            'push_permission' => "Notifications are blocked. Android: Settings → Apps → {$appName} (or Chrome) → Notifications → Allow.",
+            'push_permission' => "Notifications are blocked. Android: Settings → Apps → {$appName} (or Chrome) → Notifications → Allow, then restart the phone.",
             'push_permission_default' => 'Permission not requested yet: use "Enable" in Settings on this device.',
             'push_subscription' => 'No subscription: enable notifications in Settings on this device.',
             'push_server' => 'The server does not know this subscription: disable then re-enable notifications in Settings on this device.',
