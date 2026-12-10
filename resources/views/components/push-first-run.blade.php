@@ -84,6 +84,9 @@
                   rouvre dans les paramètres du téléphone. Le script choisit
                   entre les deux consignes : lui seul sait où il tourne. --}}
              data-push-text-denied-android-body="{{ __('pwa.first_run_denied_android_body') }}"
+             {{-- TASK-1949 — même appli : la demande s'est terminée sans
+                  accord ni refus. La carte restait muette, elle explique. --}}
+             data-push-text-no-effect-android-body="{{ __('pwa.first_run_no_effect_android_body') }}"
              data-push-text-understood="{{ __('pwa.first_run_understood') }}"
              {{-- TASK-1822 — l'abonnement existe mais sa clé VAPID n'a plus
                   cours : la permission n'est pas en cause, l'appareil ne

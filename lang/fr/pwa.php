@@ -157,6 +157,10 @@ return [
     // du site ». Et Chrome ne relit cette autorisation qu'à son démarrage, d'où
     // le redémarrage (mesuré le 10/12/2026, Samsung S23, Android 16).
     'first_run_denied_android_body' => "Les notifications sont bloquées pour {$appName} sur ce téléphone. Pour les rouvrir : Paramètres du téléphone › Applications › {$appName} › Notifications, autorise-les, puis redémarre ton téléphone.",
+    // TASK-1949 — même appli, autre impasse : la demande s'est terminée sans
+    // accord ni refus (appli réinstallée, Chrome pas encore redémarré). Aucun
+    // report n'est posé : après le redémarrage, la proposition revient.
+    'first_run_no_effect_android_body' => "L’autorisation n’a pas été accordée. Si aucune fenêtre ne s’est affichée : Paramètres du téléphone › Applications › {$appName} › Notifications, autorise-les, puis redémarre ton téléphone. {$appName} te proposera de nouveau de les activer.",
     'first_run_understood' => "Compris",
 
     // TASK-1822 — l'abonnement existe, la permission est peut-être accordée,

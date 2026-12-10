@@ -320,7 +320,17 @@ if (bloc) {
             const permission = await Notification.requestPermission();
 
             if (permission !== 'granted') {
-                peindre(permission === 'denied' ? 'denied' : 'off');
+                if (permission === 'denied') {
+                    peindre('denied');
+                    return;
+                }
+
+                // TASK-1949 — ni accord ni refus. Dans l'appli installée sur
+                // Android, c'est que la demande n'a pas pu s'afficher : appli
+                // réinstallée, Chrome pas encore redémarré (mesuré le
+                // 10/12/2026, cinq appuis sans fenêtre ni message). On donne
+                // la consigne au lieu de repeindre en silence.
+                peindre('off', undefined, estAppliAndroid() ? textes.textEnableNoEffectAndroidHelp : undefined);
                 return;
             }
 

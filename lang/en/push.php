@@ -23,6 +23,9 @@ return [
     // name the phone: that is where the permission is reopened.
     'state_denied_android' => 'Blocked in your phone settings',
     'denied_android_help' => 'Notifications for BouclePro are blocked on this phone. To turn them back on: phone Settings › Apps › BouclePro › Notifications, allow them, then restart your phone. Then come back to this page to enable them.',
+    // TASK-1949 — still in the installed Android app: tapping "Enable" ended
+    // with neither a grant nor a refusal. The page used to stay silent.
+    'enable_no_effect_android_help' => 'Permission was not granted. If no prompt appeared: phone Settings › Apps › BouclePro › Notifications, allow them, then restart your phone. Then come back to this page to enable them.',
     'unsupported_help' => 'This browser does not offer web notifications. On iPhone, first install BouclePro on your home screen: notifications are only available from the installed app.',
     'unavailable_help' => 'Notifications are not offered on this space yet. Your browser does support them: there is nothing for you to do.',
 

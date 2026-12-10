@@ -109,6 +109,9 @@ return [
     // PHONE's app: no address bar, no "site settings". Chrome only re-reads it
     // when it starts, hence the restart (measured 10/12/2026).
     'first_run_denied_android_body' => "Notifications are blocked for {$appName} on this phone. To re-enable them: phone Settings › Apps › {$appName} › Notifications, allow them, then restart your phone.",
+    // TASK-1949 — same app, other dead end: the request ended with neither a
+    // grant nor a refusal. No snooze: after the restart, the offer comes back.
+    'first_run_no_effect_android_body' => "Permission was not granted. If no prompt appeared: phone Settings › Apps › {$appName} › Notifications, allow them, then restart your phone. {$appName} will offer to enable them again.",
     'first_run_understood' => "Got it",
 
     // TASK-1822 — the subscription exists, permission may well be granted,
