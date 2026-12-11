@@ -187,16 +187,21 @@
                                 entiere a toutes les largeurs — l'icone n'est
                                 jamais muette pour autant.
 
-                             `hidden sm:inline-flex` : le telephone garde son bloc
-                             existant, intact. Cyril l'a dit, on n'y touche pas. --}}
+                             TASK-1950 correctif 6 — la carte « Écrire à … » est
+                             supprimee, sur telephone comme sur bureau (demande de
+                             Cyril) : ce bouton devient le SEUL chemin pour ecrire
+                             depuis la fiche. Il s'affiche donc aussi sur
+                             telephone, sous le nom, centre et avec son texte : la
+                             ligne est a lui seul, le nom n'y est jamais coupe. De
+                             `sm` a `lg`, l'icone seule, pour la raison du point 3. --}}
                         @if(auth()->guest() || auth()->id() !== $user->id)
                         <a href="{{ auth()->check() ? $ecrireUrl : route('login') }}"
                            data-profile-write-inline
                            aria-label="{{ __('messages.member_preview_write') }}"
                            title="{{ __('messages.member_preview_write') }}"
-                           class="hidden sm:inline-flex shrink-0 items-center gap-1.5 self-center rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800 lg:px-3">
+                           class="inline-flex shrink-0 items-center gap-1.5 self-center rounded-lg bg-indigo-600 px-2.5 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800 lg:px-3">
                             <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                            <span class="hidden lg:inline">{{ __('messages.member_preview_write') }}</span>
+                            <span class="sm:hidden lg:inline">{{ __('messages.member_preview_write') }}</span>
                         </a>
                         @endif
                     </div>
@@ -366,8 +371,12 @@
                 @endif
 
                 <!-- Mobile CTAs -->
+                {{-- TASK-1950 correctif 6 — la carte « Écrire à … » est supprimee : le
+                     bouton bleu de l'en-tete la remplace, telephone compris. Ce bloc ne
+                     porte plus que la carte de l'agent IA, et n'est rendu qu'avec elle,
+                     pour ne pas laisser un bloc vide dans la colonne. --}}
+                @if($memberAiProfile && (auth()->guest() || auth()->id() !== $user->id))
                 <div class="space-y-3 md:hidden">
-                    @if($memberAiProfile && (auth()->guest() || auth()->id() !== $user->id))
                     <a href="{{ $agentAiChatUrl }}"
                        class="group flex items-start gap-4 rounded-xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 p-4 transition hover:border-indigo-400 hover:shadow-lg">
                         <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-md ring-1 ring-indigo-500/30 transition group-hover:scale-110 group-hover:bg-indigo-700">
@@ -379,25 +388,8 @@
                         </span>
                         <svg class="w-4 h-4 flex-shrink-0 self-center text-indigo-500 transition group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </a>
-                    @endif
-
-                    @if(auth()->guest() || auth()->id() !== $user->id)
-                    {{-- TASK-1950 correctif 3 — l'icone de « Écrire à … » en indigo,
-                         blanche, comme « Écrire un message privé » en tete du profil :
-                         demande de Cyril, pour inciter a ecrire en prive. --}}
-                    <a href="{{ auth()->check() ? $ecrireUrl : route('login') }}"
-                       class="group flex items-start gap-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 transition hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md">
-                        <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition group-hover:bg-indigo-700">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        </span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block text-sm font-semibold text-gray-900 dark:text-gray-100">{{ __('profile.write_to', ['name' => $user->full_name]) }}</span>
-                            <span class="mt-0.5 block text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ __('profile.start_conversation') }}</span>
-                        </span>
-                        <svg class="w-4 h-4 flex-shrink-0 self-center text-gray-400 transition group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    </a>
-                    @endif
                 </div>
+                @endif
 
                 <!-- Services -->
                 <section>
@@ -664,23 +656,6 @@
                         {{ __('profile.start') }}
                         <svg class="w-3.5 h-3.5 transition group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </span>
-                </a>
-                @endif
-
-                <!-- Write to CTA -->
-                @if(auth()->guest() || auth()->id() !== $user->id)
-                {{-- TASK-1950 correctif 3 — l'icone de « Écrire à … » en indigo,
-                     blanche, comme « Écrire un message privé » en tete du profil :
-                     demande de Cyril, pour inciter a ecrire en prive. --}}
-                <a href="{{ auth()->check() ? $ecrireUrl : route('login') }}"
-                   class="group flex flex-col gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 transition hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md">
-                    <div class="flex items-center gap-3">
-                        <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition group-hover:bg-indigo-700">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        </span>
-                        <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ __('profile.write_to', ['name' => $user->full_name]) }}</span>
-                    </div>
-                    <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">{{ __('profile.start_conversation') }}</p>
                 </a>
                 @endif
 
