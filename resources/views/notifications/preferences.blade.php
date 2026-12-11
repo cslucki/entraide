@@ -211,8 +211,13 @@
                     <ul class="mt-2 space-y-2">
                 @foreach($evenements as $cle => $canaux)
                     {{-- TASK-1877 — meme carte pliee que « Mes Boucles ». --}}
+                    {{-- TASK-1950 correctif 8 — ancre stable de la carte : le lien
+                         « Réglages des notifications » des emails y mène
+                         (`NotificationCatalogue::ancreDeReglage`), et la carte
+                         se déplie à l'arrivée (script en bas de page). --}}
                     <li data-preference-key="{{ $cle }}"
-                        class="rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-1 shadow-sm">
+                        id="{{ \App\Support\Notifications\NotificationCatalogue::ancreDeReglage($cle) }}"
+                        class="scroll-mt-24 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-1 shadow-sm">
                         <details data-preference-card class="group open:pb-2">
                         <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--bp-text)] [&::-webkit-details-marker]:hidden">
                             <span>{{ $libelleCle($cle) }}</span>
@@ -274,5 +279,26 @@
                 </div>
             @endif
         </form>
+
+        {{-- TASK-1950 correctif 8 — arrivée par `#reglage-…` (lien du pied des
+             emails) : la carte visée se déplie, vient à l'écran et se signale
+             un instant. Émis EN PLACE, jamais par @push (piège de
+             `push-first-run`). Aucun effet sans ancre de carte connue. --}}
+        <script data-preferences-anchor>
+            (() => {
+                const ouvrir = () => {
+                    const id = decodeURIComponent(location.hash.slice(1));
+                    const carte = id ? document.getElementById(id) : null;
+                    if (! carte || ! carte.matches('[data-preference-key]')) return;
+                    const details = carte.querySelector('details[data-preference-card]');
+                    if (details) details.open = true;
+                    carte.scrollIntoView({ block: 'start' });
+                    carte.classList.add('ring-2', 'ring-[var(--bp-primary)]');
+                    setTimeout(() => carte.classList.remove('ring-2', 'ring-[var(--bp-primary)]'), 2500);
+                };
+                ouvrir();
+                window.addEventListener('hashchange', ouvrir);
+            })();
+        </script>
     </x-page-container>
 </x-app-layout>

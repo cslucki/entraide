@@ -1320,6 +1320,24 @@ final class NotificationCatalogue
     }
 
     /**
+     * TASK-1950 correctif 8 — l'ancre STABLE de la carte d'une cle sur la page
+     * des reglages (`id` de la carte, fragment du lien « Reglages des
+     * notifications » des emails). La correspondance « type de notification ->
+     * ancre » vit ICI, une seule fois, derivee de la cle : une cle ajoutee au
+     * catalogue a son ancre sans rien declarer de plus, et ni la page ni les
+     * emails ne peuvent diverger. `null` pour une cle inconnue : le lien mene
+     * alors au haut de la page, comme avant.
+     */
+    public static function ancreDeReglage(?string $notificationKey): ?string
+    {
+        if ($notificationKey === null || ! self::has($notificationKey)) {
+            return null;
+        }
+
+        return 'reglage-'.str_replace(['.', '_'], '-', $notificationKey);
+    }
+
+    /**
      * @return array{category: string, object_type: string, channels: list<string>}|null
      */
     public static function definition(string $notificationKey): ?array

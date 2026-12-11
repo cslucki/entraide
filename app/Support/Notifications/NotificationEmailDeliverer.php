@@ -458,6 +458,16 @@ final class NotificationEmailDeliverer
             )
             : [];
 
+        // TASK-1950 correctif 8 — la memoire est par tenant et par langue ; le
+        // fragment, lui, est propre a la notification : ajoute APRES, il mene
+        // au reglage de SA cle sur la page des reglages.
+        if (array_key_exists('reglagesUrl', $habillage)) {
+            $habillage['reglagesUrl'] = HabillageOrganisation::ancrer(
+                $habillage['reglagesUrl'],
+                $notification?->notification_key,
+            );
+        }
+
         return [
             'subject' => $contenu['subject'],
             'body' => $this->envelopper($contenu['body'], $habillage),
