@@ -24,6 +24,7 @@ use App\Services\Entraide\EntraideCommentMailer;
 use App\Services\Feed\FeedCommentMailer;
 use App\Services\Blog\BlogCoAuthorMailer;
 use App\Services\Blog\BlogPostMentionMailer;
+use App\Support\Appli\AppliDuMembre;
 use App\Services\Blog\BlogTodoAssignedMailer;
 use App\Services\Feed\FeedMentionMailer;
 use App\Services\Loops\LoopEventMailer;
@@ -273,6 +274,20 @@ final class NotificationEmailDeliverer
             $this->loopIdPourPreference($notification),
         )) {
             $this->conclure($livraison, NotificationDeliveryStatus::SKIPPED_PREFERENCE, 'channel_disabled_by_member');
+
+            return;
+        }
+
+        // TASK-1950 correctif 11 (decision Cyril, 11/12) — l'appli active avec
+        // le Push remplace l'email de cette notification, sauf si le membre a
+        // redemande ses emails. Relu ICI, au moment de livrer : une appli
+        // inutilisee depuis plus de 30 jours rend l'email.
+        if (app(AppliDuMembre::class)->remplaceLEmail(
+            $destinataire,
+            (string) $notification->notification_key,
+            $this->loopIdPourPreference($notification),
+        )) {
+            $this->conclure($livraison, NotificationDeliveryStatus::SKIPPED_PREFERENCE, 'email_replaced_by_app_push');
 
             return;
         }

@@ -1,6 +1,8 @@
 import './bootstrap';
 import { createEditor } from './blog-editor';
 import { installMentions } from './markdown-wysiwyg-editor';
+// TASK-1950 C11 — l'appareil signale qu'il sert en appli (une fois par jour).
+import './appli-signal.js';
 import { extractEmbedUrl } from './tiptap/media-embed-node.js';
 import { annoncerLePanneau, brancherCarteSurSonPanneau } from './editor/panneaux.js';
 import { chatLoopAdaptivePolling } from './chatloop-adaptive-polling.js';

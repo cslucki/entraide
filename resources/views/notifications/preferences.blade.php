@@ -65,6 +65,27 @@
             </div>
         </form>
 
+        {{-- TASK-1950 C11 — l'appli active avec le Push remplace les emails des
+             notifications ; le membre peut les redemander. Montre seulement a
+             qui a deja utilise l'appli (anti-infobesite). --}}
+        @if(\App\Models\AppDevice::query()->where('user_id', auth()->id())->exists())
+        <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.appli.update', $routeParams) }}"
+              class="mb-6 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3" data-appli-emails-preference>
+            @csrf
+            <h2 class="text-sm font-semibold text-[var(--bp-text)]">{{ __('notifications.appli_emails.title') }}</h2>
+            <p class="mt-0.5 text-xs text-[var(--bp-muted)]">{{ __('notifications.appli_emails.hint', ['jours' => \App\Models\AppDevice::JOURS_D_INACTIVITE]) }}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--bp-text)]">
+                    <input type="hidden" name="emails_avec_appli" value="0">
+                    <input type="checkbox" name="emails_avec_appli" value="1" @checked(auth()->user()->emails_avec_appli)
+                           class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    {{ __('notifications.appli_emails.label') }}
+                </label>
+                <button type="submit" class="inline-flex min-h-11 items-center rounded-xl border border-[var(--bp-border)] px-4 text-sm font-semibold text-[var(--bp-text)]">{{ __('notifications.appli_emails.save') }}</button>
+            </div>
+        </form>
+        @endif
+
         {{-- TASK-1925 R3 — relances ciblees (recues par defaut), distinctes de la newsletter. --}}
         <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.reminders.update', $routeParams) }}"
               class="mb-6 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3" data-reminders-preference>

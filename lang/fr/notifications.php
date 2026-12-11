@@ -718,4 +718,12 @@ return [
     // TASK-1942 Q — ce qui s'ecrit a la place du nom de la Boucle quand la meme
     // demande d'aide est diffusee dans d'autres Boucles du destinataire.
     'boucle_et_autres' => '{1} :loop et 1 autre|[2,*] :loop et :nombre autres',
+    // TASK-1950 C11 — l'appli remplace les emails ; le membre peut les redemander.
+    'appli_emails' => [
+        'title' => 'Emails et appli',
+        'hint' => 'Quand tu utilises l’appli avec les notifications activées, tu ne reçois plus par email ce qui t’arrive déjà sur ton téléphone. Après :jours jours sans utiliser l’appli, les emails reviennent. La newsletter n’est pas concernée.',
+        'label' => 'Recevoir aussi les emails même quand j’utilise l’appli',
+        'save' => 'Enregistrer',
+        'saved' => 'Ton choix est enregistré.',
+    ],
 ];

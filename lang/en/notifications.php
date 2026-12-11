@@ -643,4 +643,12 @@ return [
     // TASK-1942 Q — written in place of the loop name when the same help
     // request is shared in other loops of the recipient.
     'boucle_et_autres' => '{1} :loop and 1 other|[2,*] :loop and :nombre others',
+    // TASK-1950 C11 — l'appli remplace les emails ; le membre peut les redemander.
+    'appli_emails' => [
+        'title' => 'Emails and app',
+        'hint' => 'When you use the app with notifications turned on, you no longer get by email what already reaches your phone. After :jours days without using the app, emails come back. The newsletter is not affected.',
+        'label' => 'Also receive emails when I use the app',
+        'save' => 'Save',
+        'saved' => 'Your choice is saved.',
+    ],
 ];

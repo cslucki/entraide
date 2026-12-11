@@ -8,6 +8,7 @@ use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Notifications\NewMessageReceived;
+use App\Support\Appli\AppliDuMembre;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEmitter;
 use App\Support\Notifications\NotificationPreferenceResolver;
@@ -247,6 +248,13 @@ class SendNewMessageReceivedEmail implements ShouldQueue
                 )) {
                     return;
                 }
+            }
+
+            // TASK-1950 correctif 11 (decision Cyril, 11/12) — l'appli active
+            // avec le Push remplace aussi cet email : le message part deja en
+            // Push sous cette cle, discussion privee ou echange d'entraide.
+            if (app(AppliDuMembre::class)->remplaceLEmail($recipient, NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED)) {
+                return;
             }
 
             $recipient->notify(new NewMessageReceived($transaction, $message));
