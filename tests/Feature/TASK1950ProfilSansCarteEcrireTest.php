@@ -6,6 +6,7 @@ use App\Models\MemberAiProfile;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -25,6 +26,7 @@ use Tests\TestCase;
  */
 class TASK1950ProfilSansCarteEcrireTest extends TestCase
 {
+    use AllumeLeSocleIa;
     use RefreshDatabase;
 
     private Organization $org;
@@ -44,6 +46,9 @@ class TASK1950ProfilSansCarteEcrireTest extends TestCase
         ]);
 
         app()->instance('current_organization', $this->org);
+
+        // TASK-1950 correctif 7 — la carte de l'agent suit le socle complet.
+        $this->reglerLeSocleIa($this->org);
 
         $this->visiteur = User::factory()->complete()->create([
             'organization_id' => $this->org->id, 'email_verified_at' => now(),

@@ -14,6 +14,8 @@ use App\Jobs\ProcessImageVariants;
 use App\Models\User;
 use App\Rules\UniqueEmailInOrganization;
 use App\Services\UserSlugService;
+use App\Support\Ai\AiSurfaceGate;
+use App\Support\Ai\OrganizationAiSocle;
 use App\Support\Entraide\BilanEntraide;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
@@ -91,7 +93,12 @@ class ProfileController extends Controller
             abort(404);
         }
 
-        $memberAiProfile = $organization->ai_profiles_enabled
+        // TASK-1950 correctif 7 — la carte de l'agent est un bouton montre aux
+        // membres : elle suit la meme autorite que « Mon profil IA » et que le
+        // statut « Active » de l'ecran d'administration (case cochee ET socle
+        // complet). Elle ne lisait que la case : interrupteur coupe, les
+        // visiteurs la gardaient et leur question etait refusee.
+        $memberAiProfile = app(AiSurfaceGate::class)->memberAgentAvailableFor($organization)
             ? MemberAiProfile::where('user_id', $user->id)
                 ->where('status', MemberAiProfile::STATUS_PUBLISHED)
                 ->first()
@@ -223,7 +230,11 @@ class ProfileController extends Controller
             ->where('status', MemberAiProfile::STATUS_PUBLISHED)
             ->firstOrFail();
 
-        if (! $organization->ai_profiles_enabled) {
+        // TASK-1950 correctif 7 — la page porte l'appel : elle suit les deux
+        // refus du repondeur (`MemberProfileAgentResponder`), case decochee et
+        // interrupteur du socle coupe. Sur la cle de la plateforme, un socle
+        // incomplet laisse l'appel permis : seule la carte est masquee.
+        if (! $organization->ai_profiles_enabled || ! OrganizationAiSocle::isOn($organization)) {
             abort(404);
         }
 
