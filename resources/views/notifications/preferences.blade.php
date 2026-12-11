@@ -32,6 +32,22 @@
             </a>
         </div>
 
+        {{-- TASK-1877 — « Notifications sur cet appareil » vit desormais sur
+             sa propre page (T1739 l'avait pose ici). Il reste un BOUTON : sans
+             autorisation sur l'appareil, aucun reglage « Sur mes appareils »
+             ci-dessous ne produit de notification.
+             TASK-1950 correctif 9 — EN TETE de l'ecran, sous le titre (demande
+             de Cyril) : au milieu de la page, apres les Boucles, on ne le
+             trouvait pas ; c'est la premiere condition de tout le reste. --}}
+        <div class="mb-8">
+            <a href="{{ route($routeDevice, $routeParams) }}"
+               data-push-device-link
+               class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-5 text-sm font-semibold text-[var(--bp-text)] transition hover:bg-[var(--bp-hover)]">
+                {{ __('push.device_settings_button') }}
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
         {{-- TASK-1883 — newsletter hebdomadaire (activee par defaut). --}}
         <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.newsletter.update', $routeParams) }}"
               class="mb-6 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3" data-newsletter-preference>
@@ -155,20 +171,6 @@
                     </button>
                 </form>
             @endif
-        </div>
-
-        {{-- TASK-1877 — « Notifications sur cet appareil » vit desormais sur
-             sa propre page (T1739 l'avait pose ici). Il reste un BOUTON, a la
-             meme place : sans autorisation sur l'appareil, aucun reglage
-             « Sur mes appareils » ci-dessous ne produit de notification, et
-             l'ordre de l'ecran continue de suivre l'ordre des conditions. --}}
-        <div class="mb-8">
-            <a href="{{ route($routeDevice, $routeParams) }}"
-               data-push-device-link
-               class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-5 text-sm font-semibold text-[var(--bp-text)] transition hover:bg-[var(--bp-hover)]">
-                {{ __('push.device_settings_button') }}
-                <span aria-hidden="true">→</span>
-            </a>
         </div>
 
         @if(session('notification_preferences_saved'))
