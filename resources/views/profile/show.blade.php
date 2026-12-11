@@ -302,13 +302,42 @@
                     @endif
 
                     <!-- Contact info -->
+                    {{-- TASK-1950 correctif 2 — l'e-mail et le telephone que le
+                         membre a choisi de montrer s'ouvrent d'un appui :
+                         `mailto:` pour ecrire, `tel:` pour appeler depuis un
+                         smartphone. Ils prennent l'allure des liens du site
+                         juste au-dessus (bleu, pictogramme), sans quoi rien ne
+                         dirait sur un telephone qu'ils se touchent.
+
+                         Le numero reste affiche tel que saisi ; seul le lien
+                         passe au format international (`PhoneLink`), avec le
+                         pays du membre, sinon celui de l'Organization courante
+                         — la sienne, le controleur refuse tout autre profil —,
+                         sinon la France. Un numero illisible reste du texte.
+
+                         `gap-y-2` : sur smartphone l'e-mail et le numero passent
+                         chacun sur sa ligne ; 4 px entre deux cibles de 16 px
+                         faisaient toucher l'une pour l'autre. --}}
                     @if(($user->show_email && $user->email) || ($user->show_phone && $user->phone))
-                    <div class="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1 mt-3 text-xs text-gray-400 dark:text-gray-500">
+                    <div class="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-xs text-gray-400 dark:text-gray-500">
                         @if($user->show_email && $user->email)
-                        <span class="inline-flex items-center gap-1">{{ $user->email }}</span>
+                        <a href="mailto:{{ $user->email }}" data-profile-contact="email"
+                           class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
+                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            {{ $user->email }}
+                        </a>
                         @endif
                         @if($user->show_phone && $user->phone)
+                        @php($_lienTel = \App\Support\PhoneLink::href($user->phone, $user->country_code, currentOrganization()?->default_country_code))
+                        @if($_lienTel)
+                        <a href="{{ $_lienTel }}" data-profile-contact="phone"
+                           class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
+                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                            {{ $user->phone }}
+                        </a>
+                        @else
                         <span class="inline-flex items-center gap-1">{{ $user->phone }}</span>
+                        @endif
                         @endif
                     </div>
                     @endif
