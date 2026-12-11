@@ -11,6 +11,7 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,7 @@ use Tests\TestCase;
  */
 class TASK1697ProfileTenantLinksTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, AllumeLeSocleIa;
 
     private Organization $organization;
 
@@ -66,6 +67,11 @@ class TASK1697ProfileTenantLinksTest extends TestCase
 
     public function test_les_liens_du_proprietaire_restent_dans_le_locataire(): void
     {
+        // TASK-1950 C7 — la carte de l'agent IA du profil suit desormais le
+        // socle IA de l'Organization (case cochee ET socle complet) : sans
+        // socle, plus de carte, donc plus de lien a garder dans le locataire.
+        $this->reglerLeSocleIa($this->organization);
+
         MemberAiProfile::factory()->create([
             'user_id' => $this->membre->id,
             'organization_id' => $this->organization->id,

@@ -173,6 +173,9 @@ class ScenarioSandboxPreflight
         'organization_requests',
         'organizations',
         'push_subscriptions',
+        // TASK-1950 C11 — un appareil en appli d'une personne, comme
+        // `push_subscriptions` : pas une donnee de tenant (pas d'`organization_id`).
+        'app_devices',
         // TASK-1727 — un token de reinitialisation de mot de passe.
         //
         // Hors portee par NATURE, et la raison tient en un mot : ce n'est pas
