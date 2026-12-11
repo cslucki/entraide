@@ -68,7 +68,7 @@ class TASK1950LiensContactProfilPublicTest extends TestCase
 
         $this->actingAs($lecteur)->get(route('profile.show', $membre))
             ->assertOk()
-            ->assertDontSee('data-profile-contact', false)
+            ->assertDontSee('data-member-contact', false)
             ->assertDontSee($membre->email)
             ->assertDontSee('06 12 34 56 78');
     }
@@ -84,7 +84,7 @@ class TASK1950LiensContactProfilPublicTest extends TestCase
         $this->actingAs($lecteur)->get(route('profile.show', $membre))
             ->assertOk()
             ->assertSee('contact@exemple.org')
-            ->assertDontSee('data-profile-contact="phone"', false)
+            ->assertDontSee('data-member-contact="phone"', false)
             ->assertDontSee('href="tel:', false);
     }
 

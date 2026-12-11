@@ -302,45 +302,14 @@
                     @endif
 
                     <!-- Contact info -->
-                    {{-- TASK-1950 correctif 2 — l'e-mail et le telephone que le
-                         membre a choisi de montrer s'ouvrent d'un appui :
-                         `mailto:` pour ecrire, `tel:` pour appeler depuis un
-                         smartphone. Ils prennent l'allure des liens du site
-                         juste au-dessus (bleu, pictogramme), sans quoi rien ne
-                         dirait sur un telephone qu'ils se touchent.
-
-                         Le numero reste affiche tel que saisi ; seul le lien
-                         passe au format international (`PhoneLink`), avec le
-                         pays du membre, sinon celui de l'Organization courante
-                         — la sienne, le controleur refuse tout autre profil —,
-                         sinon la France. Un numero illisible reste du texte.
-
-                         `gap-y-2` : sur smartphone l'e-mail et le numero passent
-                         chacun sur sa ligne ; 4 px entre deux cibles de 16 px
-                         faisaient toucher l'une pour l'autre. --}}
-                    @if(($user->show_email && $user->email) || ($user->show_phone && $user->phone))
-                    <div class="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-xs text-gray-400 dark:text-gray-500">
-                        @if($user->show_email && $user->email)
-                        <a href="mailto:{{ $user->email }}" data-profile-contact="email"
-                           class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
-                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                            {{ $user->email }}
-                        </a>
-                        @endif
-                        @if($user->show_phone && $user->phone)
-                        @php($_lienTel = \App\Support\PhoneLink::href($user->phone, $user->country_code, currentOrganization()?->default_country_code))
-                        @if($_lienTel)
-                        <a href="{{ $_lienTel }}" data-profile-contact="phone"
-                           class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
-                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                            {{ $user->phone }}
-                        </a>
-                        @else
-                        <span class="inline-flex items-center gap-1">{{ $user->phone }}</span>
-                        @endif
-                        @endif
-                    </div>
-                    @endif
+                    {{-- TASK-1950 correctifs 2 et 3 — l'e-mail et le telephone
+                         montres par le membre, en liens `mailto:` et `tel:`. Regle
+                         et rendu dans `<x-member-contact>`, partage avec
+                         l'annuaire. `gap-y-2` : sur smartphone les deux liens
+                         passent chacun sur sa ligne, et 4 px entre deux cibles de
+                         16 px faisaient toucher l'une pour l'autre. --}}
+                    <x-member-contact :user="$user"
+                        class="flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-2 mt-3 text-xs text-gray-400 dark:text-gray-500" />
                 </div>
 
             </div>
@@ -413,9 +382,12 @@
                     @endif
 
                     @if(auth()->guest() || auth()->id() !== $user->id)
+                    {{-- TASK-1950 correctif 3 — l'icone de « Écrire à … » en indigo,
+                         blanche, comme « Écrire un message privé » en tete du profil :
+                         demande de Cyril, pour inciter a ecrire en prive. --}}
                     <a href="{{ auth()->check() ? $ecrireUrl : route('login') }}"
                        class="group flex items-start gap-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 transition hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md">
-                        <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 transition group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/30 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                        <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition group-hover:bg-indigo-700">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         </span>
                         <span class="min-w-0 flex-1">
@@ -697,10 +669,13 @@
 
                 <!-- Write to CTA -->
                 @if(auth()->guest() || auth()->id() !== $user->id)
+                {{-- TASK-1950 correctif 3 — l'icone de « Écrire à … » en indigo,
+                     blanche, comme « Écrire un message privé » en tete du profil :
+                     demande de Cyril, pour inciter a ecrire en prive. --}}
                 <a href="{{ auth()->check() ? $ecrireUrl : route('login') }}"
                    class="group flex flex-col gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 transition hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md">
                     <div class="flex items-center gap-3">
-                        <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 transition group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/30 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
+                        <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white transition group-hover:bg-indigo-700">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         </span>
                         <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ __('profile.write_to', ['name' => $user->full_name]) }}</span>

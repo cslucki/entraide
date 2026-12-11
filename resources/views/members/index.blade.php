@@ -208,6 +208,12 @@
                     <p class="mt-0.5 text-xs text-gray-400">📍 {{ $member->public_location }}</p>
                     @endif
 
+                    {{-- TASK-1950 correctif 3 — les memes boutons-icones e-mail et
+                         telephone que la carte de la grille (choix de Cyril) : un
+                         membre qui les montre est joignable depuis les deux vues
+                         de l'annuaire. --}}
+                    <x-member-contact :user="$member" variant="icones" class="mt-2 flex flex-wrap items-center gap-2" />
+
                     {{-- TASK-1762 point 17 — « il faudra aussi la mettre bien
                          en avant » : pas tronque, et dans la couleur vive du
                          theme comme la structure juste au-dessus, pour que
@@ -248,11 +254,15 @@
                     @endif
                     @auth
                     @if(auth()->id() !== $member->id)
+                    {{-- TASK-1950 correctif 3 — « Message prive » en indigo, icone
+                         blanche, comme « Écrire un message privé » en tete du profil :
+                         demande de Cyril, pour inciter a ecrire en prive. L'e-mail et le
+                         telephone restent discrets. --}}
                     <a href="{{ $ecrireUrl }}"
                        data-member-write="{{ $member->id }}"
                        title="{{ __('directory.write_to', ['name' => $member->fullName]) }}"
                        aria-label="{{ __('directory.write_to', ['name' => $member->fullName]) }}"
-                       class="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white/90 text-gray-500 shadow-sm transition hover:border-[var(--bp-accent)] hover:text-[var(--bp-accent)] dark:border-gray-600 dark:bg-gray-800/90 dark:text-gray-400">
+                       class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ config('navigation_icons.messaging') }}"/></svg>
                     </a>
                     @endif
@@ -325,31 +335,19 @@
                 <div class="prose prose-sm dark:prose-invert max-w-none text-gray-500 dark:text-gray-400 line-clamp-3">{!! markdown($member->bio, ['renderer' => ['soft_break' => "<br />\n"]]) !!}</div>
                 @endif
 
-                <!-- Contact info if public -->
-                @if($member->show_email || ($member->show_phone && $member->phone))
-                <div class="flex flex-col gap-1">
-                    @if($member->show_email)
-                    <div class="flex items-center gap-1.5 text-xs text-gray-500 truncate">
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                        {{ $member->email }}
-                    </div>
-                    @endif
-                    @if($member->show_phone && $member->phone)
-                    <div class="flex items-center gap-1.5 text-xs text-gray-500">
-                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                        {{ $member->phone }}
-                    </div>
-                    @endif
-                </div>
-                @endif
-
+                {{-- TASK-1950 correctif 3 — l'e-mail et le telephone montres par
+                     le membre deviennent deux boutons-icones (`mailto:`, `tel:`),
+                     EN TETE de la rangee site web / LinkedIn, a la place des deux
+                     lignes de texte gris qui ne se touchaient pas (choix de
+                     Cyril). Regle de confidentialite et lien `tel:` : dans
+                     `<x-member-contact>`, partage avec le profil public ; la
+                     rangee ne s'ecrit que si elle a quelque chose a montrer. --}}
                 {{-- TASK-1697 correctif 15 — site web et LinkedIn.
                      Deja affiches PUBLIQUEMENT sur la fiche profil
                      (`profile/show.blade.php:98-110`) : aucune donnee nouvelle
                      n'est exposee ici. Meme idiome, `parse_url()` pour ne
                      montrer que l'hote, et `rel="noopener noreferrer"`. --}}
-                @if($member->website || $member->linkedin_url)
-                <div class="flex flex-wrap items-center gap-3 text-xs">
+                <x-member-contact :user="$member" variant="icones" class="flex flex-wrap items-center gap-3 text-xs">
                     @if($member->website)
                     <a href="{{ $member->website }}" target="_blank" rel="noopener noreferrer"
                        data-member-website="{{ $member->id }}"
@@ -368,8 +366,7 @@
                         {{ __('directory.linkedin_title') }}
                     </a>
                     @endif
-                </div>
-                @endif
+                </x-member-contact>
 
                 <!-- Compteurs + catégories -->
                 @if($aEchanges || $nombreArticles > 0)
@@ -477,11 +474,15 @@
                 @endif
                 @auth
                 @if(auth()->id() !== $member->id)
+                {{-- TASK-1950 correctif 3 — « Message prive » en indigo, icone
+                     blanche, comme « Écrire un message privé » en tete du profil :
+                     demande de Cyril, pour inciter a ecrire en prive. L'e-mail et le
+                     telephone restent discrets. --}}
                 <a href="{{ $ecrireUrl }}"
                    data-member-write="{{ $member->id }}"
                    title="{{ __('directory.write_to', ['name' => $member->fullName]) }}"
                    aria-label="{{ __('directory.write_to', ['name' => $member->fullName]) }}"
-                   class="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white/90 text-gray-500 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 dark:border-gray-600 dark:bg-gray-800/90 dark:text-gray-400 dark:hover:text-indigo-400">
+                   class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ config('navigation_icons.messaging') }}"/></svg>
                 </a>
                 @endif

@@ -56,4 +56,6 @@ return [
     'search_no_result' => 'No member matches this search.',
     'website_title' => 'Website',
     'linkedin_title' => 'LinkedIn',
+    'contact_email' => 'Send an email to :email',
+    'contact_phone' => 'Call :phone',
 ];
