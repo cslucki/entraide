@@ -169,6 +169,7 @@ return [
         'feed_post_mention_created' => 'Ouvre le Flux pour lire l’annonce.',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'Ouvre BouclePro pour lire le commentaire.',
+        'blog_post_mention_created' => 'Ouvre BouclePro pour lire l’article.',
         'entraide_comment_mention_created' => 'Ouvre BouclePro pour lire le commentaire.',
         'feed_comment_mention_created' => 'Ouvre le Flux pour lire le commentaire.',
     ],
@@ -225,6 +226,7 @@ return [
         'feed_post_mention_created' => 'On t’a identifié sur le Flux',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'On t’a mentionné dans un commentaire',
+        'blog_post_mention_created' => 'On t’a mentionné dans un article',
         'entraide_comment_mention_created' => 'On t’a mentionné dans un commentaire',
         'feed_comment_mention_created' => 'On t’a mentionné dans un commentaire',
     ],
@@ -273,6 +275,7 @@ return [
         'feed_post_mention_created' => ['title' => ':prenom t’a identifié dans le Flux', 'body' => ':preview'],
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => ['title' => ':prenom t’a mentionné dans un commentaire', 'body' => ':preview'],
+        'blog_post_mention_created' => ['title' => ':prenom t’a mentionné dans un article', 'body' => 'Touche pour lire l’article.'],
         'entraide_comment_mention_created' => ['title' => ':prenom t’a mentionné dans un commentaire', 'body' => ':preview'],
         'feed_comment_mention_created' => ['title' => ':prenom t’a mentionné dans un commentaire', 'body' => ':preview'],
         'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Demande de l’aide : :preview'],
@@ -353,6 +356,7 @@ return [
         'feed_post_mention_created' => 'Mentions dans les annonces du Flux',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'Je suis mentionné dans un commentaire d’article',
+        'blog_post_mention_created' => 'Je suis mentionné dans un article',
         'entraide_comment_mention_created' => 'Je suis mentionné dans un commentaire de demande ou de proposition d’aide',
         'feed_comment_mention_created' => 'Je suis mentionné dans un commentaire du Flux',
         'feed_post_reaction_created' => 'Réactions sur mes items du Flux',
@@ -542,6 +546,11 @@ return [
             'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a nommé co-auteur d’un article : <strong>:titre</strong>.</p><p>Voici le lien de cet article :</p><p><a href=":url">Ouvrir l’article</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',
         ],
         // TASK-1942 — repli du gabarit global `comment_mention_created` (une entrée par clé du catalogue) : `:prenom`, `:titre`, `:extrait`, `:url` et `:reglages` restent des JETONS.
+        // TASK-1950 C10 — repli du gabarit `blog_post_mention_created`.
+        'blog_post_mention_created' => [
+            'subject' => ':prenom t’a mentionné dans « :titre »',
+            'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a mentionné dans l’article <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:resume</blockquote><p>Catégorie : :categorie<br>Boucles : :boucles</p><p><a href=":url">Consulter l’article</a></p>',
+        ],
         'blog_comment_mention_created' => [
             'subject' => ':prenom t’a mentionné dans un commentaire',
             'body' => '<p>Bonjour,</p><p><strong>:prenom</strong> t’a mentionné dans un commentaire sur <strong>:titre</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">Voir le commentaire</a></p><p>Si le lien ne fonctionne pas, copie cette adresse dans ton navigateur :<br>:url</p><p>À bientôt,<br>L’équipe BouclePro</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">Pour ne plus recevoir cet email, va dans <a href=":reglages">Réglages des notifications</a>.</p>',

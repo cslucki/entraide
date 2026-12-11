@@ -3,8 +3,10 @@
 namespace App\Observers;
 
 use App\Models\BlogPost;
+use App\Models\User;
 use App\Services\Dossiers\DossierArticleIndexingDispatcher;
 use App\Services\LoopMessageService;
+use App\Support\Blog\BlogPostMentionNotifier;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Feed\FeedEventEmitter;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
@@ -29,6 +31,7 @@ class BlogPostObserver implements ShouldHandleEventsAfterCommit
 
         if ($frais?->statusIsPublished()) {
             $this->publierDansLeFlux($frais);
+            $this->prevenirLesPersonnesMentionnees($frais);
         }
     }
 
@@ -58,6 +61,39 @@ class BlogPostObserver implements ShouldHandleEventsAfterCommit
 
         if ($post->wasChanged(['status', 'published_at']) && ($frais = $post->fresh())?->statusIsPublished()) {
             $this->publierDansLeFlux($frais);
+        }
+
+        // TASK-1950 correctif 10 — les mentions du TEXTE : a la publication, et
+        // a chaque modification du texte d'un article publie (seules les
+        // personnes nouvellement mentionnees sont prevenues, voir le notifier).
+        // Relu en base, comme ci-dessus : un modele tout juste cree ne porte
+        // pas `listed_in_blog`, que `statusIsPublished()` exige.
+        if (($frais = $post->fresh())?->statusIsPublished()) {
+            $this->prevenirLesPersonnesMentionnees($frais);
+        }
+    }
+
+    /**
+     * TASK-1950 correctif 10 — la personne qui ecrit (session), sinon l'auteur
+     * de l'article. Jamais d'echec remonte : une publication ne doit pas
+     * tomber pour une notification.
+     */
+    private function prevenirLesPersonnesMentionnees(BlogPost $post): void
+    {
+        try {
+            $courant = auth()->user();
+            $auteur = $courant instanceof User && (string) $courant->organization_id === (string) $post->organization_id
+                ? $courant
+                : User::query()->find($post->user_id);
+
+            if ($auteur !== null) {
+                app(BlogPostMentionNotifier::class)->notifier($post, $auteur);
+            }
+        } catch (\Throwable $echec) {
+            Log::warning('TASK-1950 C10 mentions d un article non traitees', [
+                'blog_post_id' => $post->id,
+                'raison' => $echec->getMessage(),
+            ]);
         }
     }
 

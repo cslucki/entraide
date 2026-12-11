@@ -23,6 +23,7 @@ use App\Services\Comments\CommentMentionMailer;
 use App\Services\Entraide\EntraideCommentMailer;
 use App\Services\Feed\FeedCommentMailer;
 use App\Services\Blog\BlogCoAuthorMailer;
+use App\Services\Blog\BlogPostMentionMailer;
 use App\Services\Blog\BlogTodoAssignedMailer;
 use App\Services\Feed\FeedMentionMailer;
 use App\Services\Loops\LoopEventMailer;
@@ -847,6 +848,36 @@ final class NotificationEmailDeliverer
             $acteur = $notification->actor_id ? User::find((string) $notification->actor_id) : null;
 
             $mailer = app(BlogCoAuthorMailer::class);
+            $reel = $mailer->compose($post, $destinataire, $acteur, $cible, $locale);
+            $journal = $mailer->compose($post, $destinataire, $acteur, self::LIEN_EXPURGE, $locale, pourJournal: true);
+
+            return [
+                'subject' => $reel['subject'],
+                'body' => $reel['body'],
+                'body_for_log' => $journal['body'],
+            ];
+        }
+
+        // TASK-1950 correctif 10 — la mention dans le TEXTE d'un article. Sans
+        // cette branche, l'email partirait par le repli de langue. Frontiere de
+        // tenant posee a la main (job hors requete) ; un article retire ou
+        // depublie ne part pas.
+        if ($cle === NotificationCatalogue::BLOG_POST_MENTION_CREATED) {
+            $post = BlogPost::query()
+                ->withoutGlobalScopes()
+                ->whereKey((string) $notification->object_id)
+                ->where('organization_id', $notification->organization_id)
+                ->first();
+
+            if ($post === null || ! $post->statusIsPublished()) {
+                return null;
+            }
+
+            $acteur = $notification->actor_id
+                ? User::find((string) $notification->actor_id)
+                : User::find((string) $post->user_id);
+
+            $mailer = app(BlogPostMentionMailer::class);
             $reel = $mailer->compose($post, $destinataire, $acteur, $cible, $locale);
             $journal = $mailer->compose($post, $destinataire, $acteur, self::LIEN_EXPURGE, $locale, pourJournal: true);
 

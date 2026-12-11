@@ -442,6 +442,14 @@ final class NotificationCatalogue
     public const BLOG_COMMENT_MENTION_CREATED = 'blog.comment_mention.created';
 
     /**
+     * TASK-1950 correctif 10 (demande Cyril, 11/12) — on m'a mentionne dans le
+     * TEXTE d'un article publie (`@Prenom Nom`, 10 personnes au plus). Une
+     * seule notification par personne et par article : une modification ne
+     * previent que les personnes nouvellement mentionnees.
+     */
+    public const BLOG_POST_MENTION_CREATED = 'blog.post_mention.created';
+
+    /**
      * TASK-1942 — meme fait sous une demande ou une proposition d'aide.
      * Distinct de `ENTRAIDE_COMMENT_CREATED`, preference email propre.
      */
@@ -1243,6 +1251,19 @@ final class NotificationCatalogue
             'category' => 'blog',
             'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
             'object_type' => self::OBJECT_BLOG_COMMENT,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+                self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
+        // TASK-1950 correctif 10 — meme classement que les autres mentions :
+        // in-app non desactivable, courriel et Web Push desactivables.
+        self::BLOG_POST_MENTION_CREATED => [
+            'category' => 'blog',
+            'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
+            'object_type' => self::OBJECT_BLOG_POST,
             'channels' => [
                 self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
                 self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],

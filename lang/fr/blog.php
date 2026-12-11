@@ -620,4 +620,7 @@ return [
     'comments_total' => '{0}aucun commentaire|{1}:count commentaire|[2,*]:count commentaires',
     'comments_empty' => 'Aucun commentaire pour le moment. Lance la discussion.',
     'btn_cancel_reply' => 'Annuler',
+    // TASK-1950 C10 — email de mention dans un article.
+    'mention_email_no_category' => 'Sans catégorie',
+    'mention_email_no_loop' => 'Général',
 ];

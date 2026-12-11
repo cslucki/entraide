@@ -100,6 +100,8 @@ class EmailerService
         'feed_post_mention_created',
         // TASK-1942 — mention dans un commentaire (auteur en `sender`).
         'comment_mention_created',
+        // TASK-1950 C10 — mention dans le texte d'un article (auteur en `sender`).
+        'blog_post_mention_created',
         'blog_comment_created',
         'blog_todo_assigned',
         'blog_co_author_added',
