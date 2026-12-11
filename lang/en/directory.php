@@ -58,4 +58,5 @@ return [
     'linkedin_title' => 'LinkedIn',
     'contact_email' => 'Send an email to :email',
     'contact_phone' => 'Call :phone',
+    'login_as' => 'Log in as :name',
 ];

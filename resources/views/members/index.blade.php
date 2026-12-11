@@ -117,6 +117,13 @@
                 ? 'overflow-hidden rounded-2xl border border-gray-200 bg-white divide-y divide-gray-100 dark:divide-gray-700/60 dark:border-gray-700 dark:bg-gray-800'
                 : 'grid sm:grid-cols-2 lg:grid-cols-3 gap-5' }}"
              data-directory-grid>
+            @php
+                // TASK-1950 correctif 4 — « Se connecter sous » : qui peut s'en servir, une
+                // fois pour la page ; detail dans `members/partials/se-connecter-sous`.
+                $organisationAnnuaire = currentOrganization();
+                $peutSeConnecterSous = \App\Http\Middleware\OrgAdminMiddleware::autorise($organisationAnnuaire, auth()->user());
+                $retourAnnuaire = request()->getRequestUri();
+            @endphp
             @foreach($members as $member)
             {{-- TASK-1693 bug AA — l'annuaire fabriquait son URL A LA MAIN, avec
                  l'identifiant, en contournant `route()`. C'est pour cela qu'il
@@ -238,6 +245,8 @@
                         @include('members.partials.boucles-membre', ['gap' => 'gap-1.5'])
                     </div>
                     @endif
+
+                    @include('members.partials.se-connecter-sous', ['classe' => 'mt-3'])
                 </div>
 
                 {{-- TASK-1762 point 11.5 — les memes icones de rail que sur la
@@ -450,6 +459,8 @@
                     @endforeach
                 </div>
                 @endif
+
+                @include('members.partials.se-connecter-sous', ['classe' => 'self-start'])
 
             {{-- TASK-1762 point 11.5 — les icones du coin sont celles du RAIL.
 
