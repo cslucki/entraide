@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.3",
         "aws/aws-sdk-php": "^3.380",
+        "giggsey/libphonenumber-for-php-lite": "^9.0",
         "intervention/image": "^4.0",
         "intervention/image-laravel": "^4.0",
         "laravel/ai": "^0.7.2",

@@ -17,7 +17,7 @@ class BlogComment extends Model
 
     protected $fillable = ['blog_post_id', 'user_id', 'parent_id', 'content', 'is_approved', 'organization_id'];
 
-    protected $casts = ['is_approved' => 'boolean'];
+    protected $casts = ['is_approved' => 'boolean', 'edited_at' => 'datetime'];
 
     public function post(): BelongsTo
     {

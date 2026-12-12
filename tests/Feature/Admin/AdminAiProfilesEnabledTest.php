@@ -5,10 +5,13 @@ namespace Tests\Feature\Admin;
 use App\Models\MemberAiProfile;
 use App\Models\Organization;
 use App\Models\User;
+use Tests\Support\Ai\AllumeLeSocleIa;
 use Tests\TestCase;
 
 class AdminAiProfilesEnabledTest extends TestCase
 {
+    use AllumeLeSocleIa;
+
     private function enableAiProfiles(Organization $org, bool $enabled = true): void
     {
         $org->update(['ai_profiles_enabled' => $enabled]);
@@ -87,6 +90,9 @@ class AdminAiProfilesEnabledTest extends TestCase
             'user_id' => $user->id,
             'organization_id' => $org->id,
         ]);
+        // TASK-1950 correctif 7 — la page de chat suit les refus du repondeur :
+        // case cochee ET interrupteur du socle allume.
+        $this->allumerLeSocleIa($org);
 
         $this->actingAs($user)
             ->get(route('agent-ia.profile.chat', $user))

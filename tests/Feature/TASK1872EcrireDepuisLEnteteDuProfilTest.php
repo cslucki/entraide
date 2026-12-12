@@ -28,8 +28,9 @@ use Tests\TestCase;
  * La presence, mais surtout les trois refus : jamais sur sa propre fiche, un
  * invite part se connecter, et l'adresse reste dans l'Organization. Plus deux
  * garanties d'ergonomie qu'un oeil ne verifie pas a chaque recette : le
- * libelle accessible est porte meme quand l'icone est seule, et le bloc du
- * telephone n'a pas bouge.
+ * libelle accessible est porte meme quand l'icone est seule, et le bouton
+ * sert aussi le telephone, dont la carte « Écrire à … » a ete supprimee
+ * (TASK-1950 correctif 6).
  */
 class TASK1872EcrireDepuisLEnteteDuProfilTest extends TestCase
 {
@@ -203,20 +204,25 @@ class TASK1872EcrireDepuisLEnteteDuProfilTest extends TestCase
         ]))->assertRedirect(route('organization.login', ['organization' => $this->org->slug]));
     }
 
-    /* ─────────── LE TELEPHONE N'A PAS BOUGE ─────────── */
+    /* ─────────── LE TELEPHONE : LE BOUTON REMPLACE LA CARTE ─────────── */
 
     /**
-     * Cyril : « sur smartphone, c'est ok ». Le bloc existant reste donc
-     * intact, et le bouton neuf ne parait qu'a partir de `sm`.
+     * TASK-1872 laissait le telephone intact (« sur smartphone, c'est ok ») :
+     * sa carte « Écrire à … » etait son chemin, et le bouton ne paraissait
+     * qu'a partir de `sm`. TASK-1950 correctif 6 supprime cette carte, a la
+     * demande de Cyril : le bouton de l'en-tete devient le seul chemin pour
+     * ecrire, il s'affiche donc aussi sur telephone, avec son texte (sous le
+     * nom, la ligne est a lui seul), et reste une icone seule de `sm` a `lg`.
      */
-    public function test_le_bloc_du_telephone_est_inchange_et_le_bouton_neuf_ne_s_y_affiche_pas(): void
+    public function test_sur_telephone_le_bouton_de_l_entete_remplace_la_carte(): void
     {
         $html = $this->fiche($this->visiteur);
 
-        $this->assertStringContainsString('space-y-3 md:hidden', $html,
-            'Le bloc d\'appels a l\'action du telephone a disparu.');
+        $this->assertStringNotContainsString('hidden sm:inline-flex', $this->boutonEnLigne($html),
+            'Le bouton est encore masque sur telephone, ou plus rien ne permet d\'ecrire.');
 
-        $this->assertStringContainsString('hidden sm:inline-flex', $this->boutonEnLigne($html),
-            'Le bouton neuf s\'affiche aussi sur telephone, ou un bloc le fait deja.');
+        $this->assertSame(1, preg_match('/<a[^>]*data-profile-write-inline.*?<\/a>/s', $html, $bouton));
+        $this->assertStringContainsString('<span class="sm:hidden lg:inline">', $bouton[0],
+            'Sur telephone, le bouton doit porter son texte.');
     }
 }

@@ -859,6 +859,18 @@ class SystemEmailTemplateSeeder extends Seeder
         // Posé AUSSI par la migration jumelle
         // `2026_12_09_100000_ajouter_le_gabarit_comment_mention_created`, qui lit
         // CETTE définition.
+        // TASK-1950 correctif 10 (demande Cyril, 11/12) — mention dans le TEXTE d'un
+        // article. Posé AUSSI par la migration `2026_12_11_120000_ajouter_le_gabarit_blog_post_mention_created`.
+        'blog_post_mention_created' => [
+            'name_fr' => 'Mention dans un article',
+            'name_en' => 'Mention in an article',
+            'subject_fr' => "{{ author_first_name }} t’a mentionné dans «\u{00A0}{{ post_title_short }}\u{00A0}»",
+            'subject_en' => '{{ author_first_name }} mentioned you in “{{ post_title_short }}”',
+            'content_html_fr' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_first_name }} t’a mentionné dans l’article «&nbsp;<strong>{{ post_title }}</strong>&nbsp;».</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_summary }}</blockquote><p>Catégorie : {{ post_category }}<br>Boucles : {{ post_loops }}</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Consulter l’article</a></p>',
+            'content_html_en' => '<p>Hello {{ recipient_first_name }},</p><p>{{ author_first_name }} mentioned you in the article “<strong>{{ post_title }}</strong>”.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_summary }}</blockquote><p>Category: {{ post_category }}<br>Loops: {{ post_loops }}</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Read the article</a></p>',
+            'variables' => ['recipient_name', 'recipient_email', 'recipient_first_name', 'author_name', 'author_first_name', 'author_short_name', 'organization_name', 'post_title', 'post_title_short', 'post_summary', 'post_category', 'post_loops', 'post_url', 'preferences_url', 'app_name'],
+        ],
+
         'comment_mention_created' => [
             'name_fr' => 'Mention dans un commentaire',
             'name_en' => 'Mention in a comment',

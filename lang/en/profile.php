@@ -49,8 +49,6 @@ return [
     'agent_cta_title' => 'Profile AI agent',
     'agent_cta_hint' => 'Ask a question about what this member can offer you.',
     'start' => 'Start',
-    'write_to' => 'Write to :name',
-    'start_conversation' => 'Start a direct human conversation.',
     'services_count' => ':count proposal|:count proposals',
     'no_services' => 'No active services yet.',
     'help_section' => '{0} Requests|{1} Request|[2,*] Requests',

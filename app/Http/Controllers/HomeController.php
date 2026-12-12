@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AppDevice;
 use App\Models\BlogPost;
 use App\Models\Category;
 use App\Models\LoopMember;
@@ -11,6 +12,7 @@ use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Appli\AppliDuMembre;
 use App\Support\Homepage\RootDestination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +45,16 @@ class HomeController extends Controller
         //    reconstruire dans l'appli pour que cela marche.
         // Un visiteur non connecte, ou sans Organization active, continue
         // vers le comportement ordinaire de la racine.
+        // TASK-1950 correctif 11 — retenir, pour la session, D'OU l'appli a ete
+        // lancee : l'appli Google Play (provenance `android-app://` de son
+        // paquet, ou `source=play` depuis la version 1.0.3) ou le site
+        // installe. `appli-signal.js` s'en sert ensuite pour l'appareil.
+        if ($this->lanceParLApplication($request) && $request->user() !== null) {
+            $request->session()->put(AppliDuMembre::SESSION_SOURCE, $this->lanceParLAppliGooglePlay($request)
+                ? AppDevice::SOURCE_PLAY
+                : AppDevice::SOURCE_PWA);
+        }
+
         if ($this->lanceParLApplication($request)
             && ($flux = $request->user()?->adresseDuFlux()) !== null) {
             return redirect()->to($flux);
@@ -120,6 +132,15 @@ class HomeController extends Controller
         $categories = Category::orderBy('name_b2c')->get();
 
         return view('home', compact('stats', 'featuredServices', 'categories', 'defaultOrganization'));
+    }
+
+    /** TASK-1950 C11 — le paquet de l'appli Google Play (`twa-manifest.json`). */
+    public const PAQUET_GOOGLE_PLAY = 'com.bouclepro.app';
+
+    private function lanceParLAppliGooglePlay(Request $request): bool
+    {
+        return $request->query('source') === 'play'
+            || str_starts_with((string) $request->headers->get('referer'), 'android-app://'.self::PAQUET_GOOGLE_PLAY);
     }
 
     private function lanceParLApplication(Request $request): bool

@@ -16,6 +16,7 @@
     $classeSuppression = $classeIcone.' hover:!bg-red-50 hover:!text-red-600 dark:hover:!bg-red-900/30 dark:hover:!text-red-400';
     $classeCorps = 'mt-0.5 text-sm text-gray-700 dark:text-gray-300 break-words [&_a]:text-indigo-600 [&_a]:underline dark:[&_a]:text-indigo-400 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-300 [&_blockquote]:pl-3 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold';
     $iconeRepondre = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>';
+    $iconeModifier = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10"/></svg>';
     $iconeSupprimer = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>';
 @endphp
 {{-- TASK-1942 C5 — `apercu` : l'aperçu d'une pièce jointe (`x-entraide.apercu-piece`, en bas). --}}
@@ -83,10 +84,17 @@
                             {{ $commentaire->user?->publicDisplayName() ?? __('profile.deactivated_user') }}
                         </x-user-profile-link>
                         <span class="text-xs text-gray-400">· {{ $commentaire->created_at->diffForHumans() }}</span>
+                        @if($commentaire->edited_at)
+                        {{-- TASK-1950 C13 — comme l'entraide : la trace d'une modification. --}}
+                        <span class="text-xs italic text-gray-400" data-comment-edited>· {{ __('entraide.commentaires.modifie') }}</span>
+                        @endif
                     </div>
                     {{-- TASK-1942 C4 — Markdown (TipTap). `markdown()` ÉCHAPPE le HTML saisi et refuse
                          les liens dangereux : c'est la protection XSS. Un ancien commentaire en texte
                          brut s'affiche à l'identique (retours à la ligne conservés). --}}
+                    @if($modifierId === (string) $commentaire->id)
+                    @include('livewire.partials.blog-comment-modification', ['commentaire' => $commentaire])
+                    @else
                     <div class="{{ $classeCorps }}" data-comment-body>{!! markdown((string) $commentaire->content) !!}</div>
                     {{-- TASK-1942 C5 — les fichiers joints : les tuiles de l'entraide (image et PDF dans l'aperçu). --}}
                     @if($commentaire->files->isNotEmpty())
@@ -97,12 +105,18 @@
                         @endforeach
                     </div>
                     @endif
+                    @endif
 
                     <div class="mt-1 flex items-center gap-1 -ml-2">
                         @auth
                         <button type="button" wire:click="startReply('{{ $commentaire->id }}')"
                                 title="{{ __('blog.btn_reply') }}" aria-label="{{ __('blog.btn_reply') }}"
                                 data-comment-reply="{{ $commentaire->id }}" class="{{ $classeIcone }}">{!! $iconeRepondre !!}</button>
+                        @if(auth()->id() === $commentaire->user_id && $modifierId !== (string) $commentaire->id)
+                        <button type="button" wire:click="startEdit('{{ $commentaire->id }}')"
+                                title="{{ __('entraide.commentaires.modifier') }}" aria-label="{{ __('entraide.commentaires.modifier') }}"
+                                data-comment-edit-start="{{ $commentaire->id }}" class="{{ $classeIcone }}">{!! $iconeModifier !!}</button>
+                        @endif
                         @if(auth()->id() === $commentaire->user_id || auth()->user()->is_admin)
                         <button type="button" wire:click="deleteComment('{{ $commentaire->id }}')"
                                 wire:confirm="{{ __('blog.confirm_delete_comment') }}"
@@ -158,7 +172,14 @@
                                         {{ $reponse->user?->publicDisplayName() ?? __('profile.deactivated_user') }}
                                     </x-user-profile-link>
                                     <span class="text-xs text-gray-400">· {{ $reponse->created_at->diffForHumans() }}</span>
+                        @if($reponse->edited_at)
+                        {{-- TASK-1950 C13 — comme l'entraide : la trace d'une modification. --}}
+                        <span class="text-xs italic text-gray-400" data-comment-edited>· {{ __('entraide.commentaires.modifie') }}</span>
+                        @endif
                                 </div>
+                                @if($modifierId === (string) $reponse->id)
+                                @include('livewire.partials.blog-comment-modification', ['commentaire' => $reponse])
+                                @else
                                 <div class="{{ $classeCorps }}" data-comment-body>{!! markdown((string) $reponse->content) !!}</div>
                                 {{-- TASK-1942 C5 — les fichiers joints : les tuiles de l'entraide (image et PDF dans l'aperçu). --}}
                                 @if($reponse->files->isNotEmpty())
@@ -169,12 +190,18 @@
                                     @endforeach
                                 </div>
                                 @endif
+                                @endif
                                 @auth
                                 <div class="mt-1 flex items-center gap-1 -ml-2">
                                     {{-- TASK-1942 C4 — répondre à une réponse : elle se range sous la racine. --}}
                                     <button type="button" wire:click="startReply('{{ $reponse->id }}')"
                                             title="{{ __('blog.btn_reply') }}" aria-label="{{ __('blog.btn_reply') }}"
                                             data-comment-reply="{{ $reponse->id }}" class="{{ $classeIcone }}">{!! $iconeRepondre !!}</button>
+                                    @if(auth()->id() === $reponse->user_id && $modifierId !== (string) $reponse->id)
+                                    <button type="button" wire:click="startEdit('{{ $reponse->id }}')"
+                                            title="{{ __('entraide.commentaires.modifier') }}" aria-label="{{ __('entraide.commentaires.modifier') }}"
+                                            data-comment-edit-start="{{ $reponse->id }}" class="{{ $classeIcone }}">{!! $iconeModifier !!}</button>
+                                    @endif
                                     @if(auth()->id() === $reponse->user_id || auth()->user()->is_admin)
                                     <button type="button" wire:click="deleteComment('{{ $reponse->id }}')"
                                             wire:confirm="{{ __('blog.confirm_delete_comment') }}"

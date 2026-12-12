@@ -4,6 +4,7 @@ namespace App\Support\Email;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -82,6 +83,23 @@ final class HabillageOrganisation
         ])->render();
     }
 
+    /**
+     * TASK-1950 correctif 8 — le lien « Reglages des notifications » mene au
+     * reglage de la notification qui a declenche l'email (ancre du catalogue,
+     * `NotificationCatalogue::ancreDeReglage`). Sans cle connue, ou si
+     * l'adresse porte deja un fragment, l'adresse reste telle quelle.
+     */
+    public static function ancrer(?string $reglagesUrl, ?string $cleDeNotification): ?string
+    {
+        $ancre = NotificationCatalogue::ancreDeReglage($cleDeNotification);
+
+        if ($reglagesUrl === null || $ancre === null || str_contains($reglagesUrl, '#')) {
+            return $reglagesUrl;
+        }
+
+        return $reglagesUrl.'#'.$ancre;
+    }
+
     public static function desabonnable(string $slug): bool
     {
         return ! in_array($slug, self::NON_DESABONNABLES, true);
@@ -90,7 +108,7 @@ final class HabillageOrganisation
     /**
      * @return array{marque: string, marqueUrl: string, signature: string, reglagesUrl: ?string, langue: string}
      */
-    public static function pour(?Organization $organisation, string $slug, ?string $langue = null, ?string $reglagesUrl = null): array
+    public static function pour(?Organization $organisation, string $slug, ?string $langue = null, ?string $reglagesUrl = null, ?string $cleDeNotification = null): array
     {
         $langue = ($langue ?? app()->getLocale()) === 'en' ? 'en' : 'fr';
         $nom = trim((string) $organisation?->name);
@@ -118,7 +136,7 @@ final class HabillageOrganisation
                 ? route('organization.home', ['organization' => $organisation])
                 : (string) config('app.url'),
             'signature' => $signature,
-            'reglagesUrl' => self::desabonnable($slug) ? $reglagesUrl : null,
+            'reglagesUrl' => self::desabonnable($slug) ? self::ancrer($reglagesUrl, $cleDeNotification) : null,
             'langue' => $langue,
         ];
     }

@@ -585,4 +585,5 @@ if (document.readyState === 'loading') {
     initAll();
 }
 
-export { setupEditor, ACTIVE_EDITORS };
+// TASK-1950 correctif 10 — le même menu `@` sert aussi l'éditeur d'article.
+export { setupEditor, ACTIVE_EDITORS, installMentions };

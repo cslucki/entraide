@@ -145,6 +145,10 @@ class InlineMemberAgentTest extends TestCase
 
     public function test_profile_page_shows_ai_agent_chat_entrypoint(): void
     {
+        // TASK-1950 correctif 7 — la carte suit l'autorite de « Mon profil IA » :
+        // case cochee ET socle complet. L'interrupteur seul ne suffit plus.
+        $this->reglerLeSocleIa($this->org);
+
         MemberAiProfile::factory()->published()->create([
             'organization_id' => $this->org->id,
             'user_id' => $this->member->id,
@@ -184,6 +188,10 @@ class InlineMemberAgentTest extends TestCase
 
     public function test_profile_page_shows_agent_active_for_own_profile(): void
     {
+        // TASK-1950 correctif 7 — la carte suit l'autorite de « Mon profil IA » :
+        // case cochee ET socle complet. L'interrupteur seul ne suffit plus.
+        $this->reglerLeSocleIa($this->org);
+
         MemberAiProfile::factory()->published()->create([
             'organization_id' => $this->org->id,
             'user_id' => $this->member->id,
@@ -228,6 +236,10 @@ class InlineMemberAgentTest extends TestCase
      */
     public function test_the_ai_agent_chat_entrypoint_is_rendered_on_a_profile(): void
     {
+        // TASK-1950 correctif 7 — la carte suit l'autorite de « Mon profil IA » :
+        // case cochee ET socle complet. L'interrupteur seul ne suffit plus.
+        $this->reglerLeSocleIa($this->org);
+
         MemberAiProfile::factory()->published()->create([
             'organization_id' => $this->org->id,
             'user_id' => $this->member->id,
