@@ -123,4 +123,22 @@ class TASK1950AgentIaSuitLeSocleTest extends TestCase
         $this->assertCarte(false, $this->fiche($this->visiteur));
         $this->chat()->assertOk();
     }
+
+    /**
+     * TASK-1950 C16 (correctif « 15 » de Cyril, 12/12) — UN « ← Retour au profil »
+     * en haut de la page, vers le profil SOUS la même Organization (la route
+     * passe par `consume.org`, qui retirait le paramètre lu par la vue).
+     */
+    public function test_le_retour_au_profil_reste_dans_l_organization(): void
+    {
+        $this->reglerLeSocleIa($this->org);
+
+        $html = $this->chat()->assertOk()->getContent();
+
+        $attendu = route('organization.profile.show', ['organization' => $this->org->slug, 'user' => $this->membre->fresh()->profileRouteKey()]);
+        preg_match_all('/<a[^>]*data-agent-ia-back[^>]*>/', $html, $liens);
+        $this->assertCount(1, $liens[0]);
+        $this->assertStringContainsString('href="'.e($attendu).'"', $liens[0][0]);
+        $this->assertStringNotContainsString('href="'.e(route('profile.show', $this->membre->fresh()->profileRouteKey())).'"', $html);
+    }
 }
