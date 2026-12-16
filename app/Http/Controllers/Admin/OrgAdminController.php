@@ -1044,7 +1044,7 @@ class OrgAdminController extends Controller
         };
     }
 
-    public function loginAsUser(Organization $organization, User $user): RedirectResponse
+    public function loginAsUser(Request $request, Organization $organization, User $user): RedirectResponse
     {
         abort_if($user->organization_id !== $organization->id, 404);
 
@@ -1060,10 +1060,15 @@ class OrgAdminController extends Controller
 
         // Meme cle que le SuperAdmin : le bandeau « Connecte sous » et son bouton de retour
         // s'affichent partout ; le retour ramene a la liste des membres de CETTE Organization.
+        // TASK-1950 correctif 4 — venu de l'annuaire, il ramene a la page de l'annuaire d'ou
+        // l'on est parti (`retour`), avec la meme garde de chemin interne que `vers`.
+        $retour = $request->input('retour');
         session()->put('admin_original_id', auth()->id());
         auth()->login($user);
         session()->regenerate();
-        session()->put('admin_original_return', route('organization.admin.users', $organization, false));
+        session()->put('admin_original_return', is_string($retour) && AdminController::estCheminInterne($retour)
+            ? $retour
+            : route('organization.admin.users', $organization, false));
 
         return redirect('/');
     }

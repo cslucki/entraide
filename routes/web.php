@@ -153,6 +153,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileExchangesController;
 use App\Http\Controllers\PushAvatarController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\AppDeviceController;
+use App\Http\Controllers\Admin\AdminAppStatsController;
 use App\Http\Controllers\PwaDiagnosticController;
 use App\Http\Controllers\PwaManifestController;
 use App\Http\Controllers\RelanceSubscriptionController;
@@ -207,6 +209,8 @@ Route::get('/launchpals', fn () => redirect()->to(route('organization.home', ['o
 // TASK-1941 — meme raccourci pour OFSH : bouclepro.com/ofsh -> /org/ofsh.
 Route::get('/ofsh', fn () => redirect()->to(route('organization.home', ['organization' => 'ofsh'], false), 301))
     ->name('public.ofsh');
+// TASK-1951 — tutoriel d'installation Android des beta-testeurs : public, hors Organization, non indexe.
+Route::view('/tuto', 'tuto.index')->name('public.tuto');
 Route::get('/demo', function () {
     $url = config('services.bouclepro_demo.url', 'https://lastprod.com/bouclepro-prototype/');
     $locale = request()->query('lang');
@@ -583,6 +587,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
     // TASK-1925 R3 — case « Relances » des preferences.
     Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
+    // TASK-1950 C11 — redemander les emails meme avec l'appli active.
+    Route::post('/notifications/preferences/appli', [AppDeviceController::class, 'updatePreference'])->middleware('throttle:30,1')->name('notifications.preferences.appli.update');
     Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
     // TASK-1877 — « Notifications sur cet appareil », sur sa PROPRE page.
     // Declarees AVANT les routes `{notification}` par precaution d'ordre.
@@ -624,6 +630,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/push', [PushSubscriptionController::class, 'show'])->name('notifications.push.show');
     Route::post('/notifications/push', [PushSubscriptionController::class, 'store'])->middleware('throttle:60,1')->name('notifications.push.store');
     Route::delete('/notifications/push', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:60,1')->name('notifications.push.destroy');
+
+    // TASK-1950 correctif 11 — « cet appareil sert en appli » (appli Google
+    // Play ou site installe). Chemin UNIQUE, comme `unread-count` : un
+    // `fetch()` JS vise un chemin absolu.
+    Route::post('/appli/signal', [AppDeviceController::class, 'store'])->middleware('throttle:20,1')->name('appli.signal');
 
     // Reports
     Route::post('/reports/service/{service}', [ReportController::class, 'storeService'])->middleware('throttle:5,1')->name('reports.service');
@@ -1746,6 +1757,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Stats
     Route::get('/stats/login-history', [AdminController::class, 'loginHistory'])->name('stats.login-history');
     Route::get('/stats/login-history/user/{user}', [AdminController::class, 'loginHistoryUser'])->name('stats.login-history.user');
+    // TASK-1950 C11 — appareils qui utilisent BouclePro en appli.
+    Route::get('/stats/app', [AdminAppStatsController::class, 'index'])->name('stats.app');
 });
 
 Route::get('/admin/back-to-admin', [AdminController::class, 'backToAdmin'])
@@ -2082,6 +2095,8 @@ Route::prefix('/org/{organization}')
             Route::post('/notifications/preferences/newsletter', [NewsletterSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.newsletter.update');
             // TASK-1925 R3 — case « Relances » des preferences.
             Route::post('/notifications/preferences/relances', [RelanceSubscriptionController::class, 'update'])->middleware('throttle:30,1')->name('notifications.preferences.reminders.update');
+            // TASK-1950 C11 — redemander les emails meme avec l'appli active.
+            Route::post('/notifications/preferences/appli', [AppDeviceController::class, 'updatePreference'])->middleware('throttle:30,1')->name('notifications.preferences.appli.update');
             Route::post('/notifications/preferences/loops', [NotificationPreferenceController::class, 'updateLoopPreferences'])->middleware('throttle:30,1')->name('notifications.preferences.loops.update');
             // TASK-1877 — meme page « cet appareil », forme Organization.
             Route::get('/notifications/appareil', [NotificationDeviceController::class, 'edit'])->name('notifications.device.edit');

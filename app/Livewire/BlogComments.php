@@ -8,6 +8,7 @@ use App\Models\BlogCommentFile;
 use App\Models\BlogPost;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Comments\CommentFiles;
 use App\Support\Comments\CommentMentionNotifier;
 use App\Support\Comments\CommentMentions;
 use App\Support\Feed\FeedEventCatalogue;
@@ -18,6 +19,7 @@ use App\Support\Notifications\NotificationEmitter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -84,9 +86,24 @@ class BlogComments extends Component
     /** @var array<int, TemporaryUploadedFile> */
     public array $piecesReponse = [];
 
+    /**
+     * TASK-1950 C13 (correctif « 12 » de Cyril, 11/12) — le commentaire en cours
+     * de modification, comme l'entraide (`EntraideComments`) : son texte, les
+     * fichiers à retirer à l'enregistrement, les fichiers ajoutés.
+     */
+    public ?string $modifierId = null;
+
+    public string $modifierTexte = '';
+
+    /** @var list<string> */
+    public array $fichiersARetirer = [];
+
+    /** @var array<int, TemporaryUploadedFile> */
+    public array $piecesModif = [];
+
     protected function proprietesDePieces(): array
     {
-        return ['pieces', 'piecesReponse'];
+        return ['pieces', 'piecesReponse', 'piecesModif'];
     }
 
     public function updatedPieces(): void
@@ -153,6 +170,7 @@ class BlogComments extends Component
         // On ne repond qu'a un commentaire DE CET ARTICLE. TASK-1942 C4 : comme
         // l'entraide, on peut repondre a une REPONSE ; elle se range sous le
         // commentaire racine — le fil n'a toujours qu'un niveau.
+        $this->cancelEdit();
         $this->replyTo = (string) $this->racinePour($this->post(), $commentId)->id;
         $this->replyContent = '';
         $this->piecesReponse = [];
@@ -196,6 +214,130 @@ class BlogComments extends Component
 
         $this->cancelReply();
         $this->dispatch('comment-added');
+    }
+
+    /**
+     * TASK-1950 C13 — modifier SON commentaire (ou sa réponse), à tout moment et
+     * sans renvoyer aucun email ni aucune ligne de Flux : le lien d'une
+     * notification mène toujours à la version à jour. Auteur seulement — un
+     * administrateur modère en supprimant, il ne réécrit pas la parole d'autrui.
+     */
+    public function startEdit(string $commentId): void
+    {
+        $commentaire = $this->commentaireModifiable($commentId);
+
+        $this->cancelReply();
+        $this->modifierId = (string) $commentaire->id;
+        $this->modifierTexte = (string) $commentaire->content;
+        $this->fichiersARetirer = [];
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
+        $this->ouvrirEditeur('[data-comment-edit-form]');
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->modifierId = null;
+        $this->modifierTexte = '';
+        $this->fichiersARetirer = [];
+        $this->piecesModif = [];
+        $this->resetErrorBag(['modifierTexte', 'piecesModif']);
+    }
+
+    /** Combien de fichiers le commentaire modifié peut encore recevoir : le plafond moins ceux qu'il garde. */
+    private function placePourLaModification(): int
+    {
+        if ($this->modifierId === null) {
+            return 0;
+        }
+
+        $gardes = BlogCommentFile::query()
+            ->where('blog_comment_id', $this->modifierId)
+            ->whereNotIn('id', $this->fichiersARetirer)
+            ->count();
+
+        return max(0, CommentFiles::FICHIERS_MAX - $gardes);
+    }
+
+    public function updatedPiecesModif(): void
+    {
+        abort_if($this->modifierId === null, 422);
+        $this->commentaireModifiable($this->modifierId);
+
+        $this->trierLesPieces('piecesModif', $this->placePourLaModification());
+    }
+
+    /** Retirer un fichier de CE commentaire ; il ne part qu'à « Enregistrer ». */
+    public function retirerFichierExistant(string $fichierId): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+        abort_unless($commentaire->files()->whereKey($fichierId)->exists(), 404);
+
+        if (! in_array($fichierId, $this->fichiersARetirer, true)) {
+            $this->fichiersARetirer[] = $fichierId;
+        }
+    }
+
+    public function saveEdit(): void
+    {
+        abort_if($this->modifierId === null, 422);
+
+        $commentaire = $this->commentaireModifiable($this->modifierId);
+
+        $this->validate([
+            'modifierTexte' => 'required|string|max:2000',
+            'piecesModif' => ['array', 'max:'.$this->placePourLaModification()],
+            'piecesModif.*' => self::regleDUnePiece(),
+        ]);
+
+        // Une mention AJOUTÉE prévient la personne ; une personne déjà prévenue
+        // pour ce commentaire ne l'est pas deux fois (identifiant déterministe).
+        $mentionnes = $this->mentionnes($this->post(), $this->modifierTexte, $commentaire->parent_id !== null ? (string) $commentaire->parent_id : null, 'modifierTexte');
+
+        if ($mentionnes === null) {
+            return;
+        }
+
+        // Les lignes dans la même transaction que le texte, le disque APRÈS : un
+        // fichier effacé pour une écriture annulée serait perdu.
+        $chemins = DB::transaction(function () use ($commentaire): array {
+            $commentaire->forceFill(['content' => $this->modifierTexte, 'edited_at' => now()])->save();
+
+            $retires = $commentaire->files()->whereKey($this->fichiersARetirer)->get();
+            $commentaire->files()->whereKey($retires->modelKeys())->delete();
+
+            $this->rangerLesFichiers($commentaire, (string) $this->post()->organization_id, $this->piecesModif, BlogCommentFile::DOSSIER);
+
+            return $retires->pluck('path')->all();
+        });
+
+        if ($chemins !== []) {
+            Storage::disk('public')->delete($chemins);
+        }
+
+        app(CommentMentionNotifier::class)->notifier($commentaire, $mentionnes, auth()->user());
+
+        $this->cancelEdit();
+        $this->dispatch('comment-edited');
+    }
+
+    /** Le commentaire de l'auteur connecté, sur CET article ; 404 sinon. */
+    private function commentaireModifiable(string $commentId): BlogComment
+    {
+        abort_unless(auth()->check(), 403);
+
+        $commentaire = BlogComment::query()
+            ->whereKey($commentId)
+            ->where('blog_post_id', $this->post()->id)
+            ->where('is_approved', true)
+            ->where('user_id', auth()->id())
+            ->first();
+
+        abort_if($commentaire === null, 404);
+
+        return $commentaire;
     }
 
     public function deleteComment(string $commentId): void
@@ -465,6 +607,11 @@ class BlogComments extends Component
             // TASK-1942 C4 — le menu `@` des deux éditeurs.
             'menuMentions' => $this->menuDesMentions($post, null),
             'menuMentionsReponse' => $this->replyTo !== null ? $this->menuDesMentions($post, $this->replyTo) : null,
+            // TASK-1950 C13 — la modification : son menu `@` et la place pour de nouveaux fichiers.
+            'menuMentionsModif' => $this->modifierId !== null
+                ? $this->menuDesMentions($post, (string) BlogComment::query()->whereKey($this->modifierId)->value('parent_id') ?: null)
+                : null,
+            'placeModif' => $this->placePourLaModification(),
             'total' => $commentaires->count() + $commentaires->sum(fn ($c) => $c->replies->count()),
         ]);
     }

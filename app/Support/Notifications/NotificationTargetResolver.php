@@ -19,6 +19,8 @@ use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\Transaction;
+use App\Models\User;
+use App\Services\Blog\BlogPostReadAccess;
 use App\Support\ScopedReadCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -715,7 +717,28 @@ class NotificationTargetResolver
             return null;
         }
 
+        // TASK-1950 correctif 10 — une mention dans le texte mene a la PAGE de
+        // l'article, tant qu'il est publie et que le destinataire peut le lire.
+        if ($notification->notification_key === NotificationCatalogue::BLOG_POST_MENTION_CREATED) {
+            return $this->pageDeLArticle($post, (string) $notification->recipient_id, (string) $notification->organization_id);
+        }
+
         return $this->editeurDeLArticle($post, (string) $notification->recipient_id, (string) $notification->organization_id);
+    }
+
+    private function pageDeLArticle(BlogPost $post, string $destinataireId, string $organizationId): ?string
+    {
+        $destinataire = User::query()->whereKey($destinataireId)->first();
+
+        if (! $post->statusIsPublished() || ! app(BlogPostReadAccess::class)->allows($post, $destinataire)) {
+            return null;
+        }
+
+        $organization = Organization::query()->whereKey($organizationId)->first();
+
+        return $organization !== null && Route::has('organization.blog.show')
+            ? route('organization.blog.show', ['organization' => $organization->slug, 'post' => $post->slug])
+            : route('blog.show', $post->slug);
     }
 
     /**

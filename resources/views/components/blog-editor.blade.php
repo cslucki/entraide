@@ -1,5 +1,5 @@
 @inject('_aiGate', 'App\\Support\\Ai\\AiSurfaceGate')
-@props(['name' => 'content', 'value' => '', 'postId' => null, 'invalid' => false, 'routeAiGenerate' => null, 'routeAiCorrect' => null, 'routeAiRemaining' => null, 'routeUpload' => null, 'routeFileUpload' => null, 'routeFileShow' => null, 'routeAnnotationStore' => null, 'routeAnnotationContentSave' => null])
+@props(['name' => 'content', 'value' => '', 'postId' => null, 'invalid' => false, 'routeAiGenerate' => null, 'routeAiCorrect' => null, 'routeAiRemaining' => null, 'routeUpload' => null, 'routeFileUpload' => null, 'routeFileShow' => null, 'routeAnnotationStore' => null, 'routeAnnotationContentSave' => null, 'mentions' => null])
 
 <style>
 .bp-resize-handle {
@@ -261,6 +261,9 @@
     :class="{ 'bp-fullscreen': fullscreen, 'bp-editor-dark': editorDark }"
     x-id="['blog-editor']"
     data-editor-name="{{ $name }}"
+    {{-- TASK-1950 correctif 10 — mentions dans le texte de l'article : meme
+         menu `@` et meme pop-up que les commentaires (`installMentions`). --}}
+    @if($mentions) data-mentions="{{ json_encode($mentions, JSON_UNESCAPED_UNICODE) }}" data-mentions-cible="mentions-{{ $name }}" @endif
     data-editor-value="{{ $value }}"
     data-editor-post-id="{{ $postId ?: '' }}"
     data-editor-csrf="{{ csrf_token() }}"
@@ -287,7 +290,7 @@
     data-annotation-content-save-url="{{ $routeAnnotationContentSave ?? '' }}"
 >
     {{-- Toolbar --}}
-    <div class="bp-toolbar-scroll flex overflow-x-auto md:overflow-visible flex-nowrap md:flex-wrap items-center gap-1 pb-2 border-b border-gray-200 dark:border-gray-700 px-1 md:px-0">
+    <div role="toolbar" class="bp-toolbar-scroll flex overflow-x-auto md:overflow-visible flex-nowrap md:flex-wrap items-center gap-1 pb-2 border-b border-gray-200 dark:border-gray-700 px-1 md:px-0">
         {{-- Undo / Redo --}}
         <button type="button" @click="exec('undo')" class="shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition" title="{{ __('blog.editor_undo') }}">
             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
@@ -694,6 +697,10 @@
             </div>
         </div>
     </div>
+
+    @if($mentions)
+        <div wire:ignore><x-mentions.selecteur :cible="'mentions-'.$name" /></div>
+    @endif
 
     {{-- Fallback textarea when TipTap fails --}}
     <textarea

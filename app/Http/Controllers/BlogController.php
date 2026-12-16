@@ -7,6 +7,7 @@ use App\Models\BlogPost;
 use App\Services\Blog\BlogHtmlSanitizer;
 use App\Services\Blog\BlogPostReadAccess;
 use App\Jobs\ProcessImageVariants;
+use App\Support\Blog\BlogPostMentionNotifier;
 use App\Support\Images\ImageSource;
 use App\Support\Images\ImageVariantResolver;
 use App\Support\Images\ImageVariantService;
@@ -1022,6 +1023,17 @@ class BlogController extends Controller implements HasMiddleware
             $categoryId = $request->input('category_id');
             if ($categoryId && ! Category::where('id', $categoryId)->where('organization_id', $organization->id)->exists()) {
                 $validator->errors()->add('category_id', __('blog.validation_category_invalid'));
+            }
+
+            // TASK-1950 correctif 10 — 10 personnes mentionnees au plus, comme
+            // partout ailleurs : au-dela, rien n'est enregistre.
+            $auteur = $request->user();
+            if ($auteur !== null && is_string($request->input('content'))) {
+                $erreur = app(BlogPostMentionNotifier::class)
+                    ->analyser($request->input('content'), $organization, $auteur)['erreur'];
+                if ($erreur !== null) {
+                    $validator->errors()->add('content', $erreur);
+                }
             }
         });
 

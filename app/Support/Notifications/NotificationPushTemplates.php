@@ -173,6 +173,8 @@ final class NotificationPushTemplates
         'blog.comment_mention.created' => 'blog_comment_mention_created',
         'entraide.comment_mention.created' => 'entraide_comment_mention_created',
         'feed.comment_mention.created' => 'feed_comment_mention_created',
+        // TASK-1950 C10 — mention dans le texte d'un article.
+        'blog.post_mention.created' => 'blog_post_mention_created',
         'feed.post_reaction.created' => 'feed_post_reaction_created',
     ];
 

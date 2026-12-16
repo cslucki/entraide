@@ -211,6 +211,7 @@
                         :route-file-show="$_blogRoute('files.show', ['file' => '00000000-0000-0000-0000-000000000000'])"
                         :route-annotation-store="$_blogRoute('annotations.store', ['post' => $post])"
                         :route-annotation-content-save="$_blogRoute('save-content', ['post' => $post])"
+                        :mentions="app(\App\Support\Comments\CommentMentions::class)->configurationDuMenu($organization, auth()->user())"
                     />
                     @error('content')<p class="text-sm text-red-600 dark:text-red-400 mt-1">{{ $message }}</p>@enderror
                 </div>

@@ -9,6 +9,7 @@ use App\Services\EmailerService;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
 use App\Support\Email\TexteParDefaut;
+use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Route;
@@ -85,7 +86,13 @@ class NewMessageReceived extends Notification
                 ))
                 ->markdown('emails.system-email', [
                     'html' => $emailer->interpolate($template->content_html, $vars, array_keys($extraVars)),
-                ] + HabillageOrganisation::pour($this->transaction->organization, 'private_message_received', $template->locale));
+                ] + HabillageOrganisation::pour(
+                    $this->transaction->organization,
+                    'private_message_received',
+                    $template->locale,
+                    // TASK-1950 correctif 8 — le reglage qui coupe cet email.
+                    cleDeNotification: NotificationCatalogue::CONVERSATION_PRIVATE_RECEIVED,
+                ));
         }
 
         return (new MailMessage)

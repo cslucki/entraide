@@ -56,4 +56,7 @@ return [
     'search_no_result' => 'Aucun membre ne correspond à cette recherche.',
     'website_title' => 'Site web',
     'linkedin_title' => 'LinkedIn',
+    'contact_email' => 'Envoyer un e-mail à :email',
+    'contact_phone' => 'Appeler le :phone',
+    'login_as' => 'Se connecter sous :name',
 ];

@@ -211,6 +211,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'approved_at' => 'datetime',
+            // TASK-1950 C11 — redemander les emails même avec l'appli active.
+            'emails_avec_appli' => 'boolean',
             'password' => 'hashed',
             // TASK-1750 — la colonne est `nullable`, donc ce cast rend `null`
             // tant que personne n'a rien saisi. Passer par `liensDeProfil()`

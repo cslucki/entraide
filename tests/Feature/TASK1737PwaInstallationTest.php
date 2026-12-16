@@ -84,6 +84,11 @@ class TASK1737PwaInstallationTest extends TestCase
         // sont donc pas exclues, et peuvent porter le bandeau.
         'layouts/admin.blade.php' => 'surface admin.* exclue par la politique',
 
+        // TASK-1951 — tutoriel des beta-testeurs : il fait installer l'application depuis GOOGLE PLAY.
+        // Declarer le manifest ici laisserait Chrome proposer, sur la meme page, d'installer le SITE :
+        // le testeur croirait avoir installe l'application du test, et ne serait pas compte par Google.
+        'tuto/index.blade.php' => 'tutoriel Google Play, l\'installation du site y induirait en erreur',
+
         // TASK-1879 — tableau d'export de la Veille, ouvert dans un nouvel
         // onglet pour « Imprimer / Enregistrer en PDF » puis referme. Document
         // TRANSITOIRE : ni bandeau d'installation, ni enregistrement du

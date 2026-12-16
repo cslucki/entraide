@@ -295,6 +295,8 @@
 
                         $statsItems = [
                             ['route' => 'admin.stats.login-history', 'label' => 'Connexions', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                            // TASK-1950 C11 — appareils qui utilisent BouclePro en appli.
+                            ['route' => 'admin.stats.app', 'label' => 'Appli installée', 'icon' => 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z'],
                             // TASK-1500 : ce qui MESURE rejoint « Stats, Logs et compta ». Ces cinq
                             // ecrans ne reglent rien — ils rendent compte : consommation par
                             // utilisateur, consommation globale, couts/performances, historique des

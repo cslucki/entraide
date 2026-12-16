@@ -117,6 +117,10 @@ return [
         'subject' => '{{ author_short_name }} a réagi sur le Flux',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} a réagi sur le Flux, à propos d’un sujet qui te concerne : <strong>{{ feed_context }}</strong></p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir dans le Flux</a></p><p>Rien ne presse : le commentaire t’attend.</p>',
     ],
+    'blog_post_mention_created' => [
+        'subject' => "{{ author_first_name }} t’a mentionné dans «\u{00A0}{{ post_title_short }}\u{00A0}»",
+        'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_first_name }} t’a mentionné dans l’article «&nbsp;<strong>{{ post_title }}</strong>&nbsp;».</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ post_summary }}</blockquote><p>Catégorie : {{ post_category }}<br>Boucles : {{ post_loops }}</p><p><a href="{{ post_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Consulter l’article</a></p>',
+    ],
     'comment_mention_created' => [
         'subject' => '{{ author_short_name }} t’a mentionné dans un commentaire',
         'body' => '<p>Bonjour {{ recipient_first_name }},</p><p>{{ author_short_name }} t’a mentionné dans un commentaire sur {{ content_type }} <strong>{{ content_title }}</strong> :</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">{{ comment_excerpt }}</blockquote><p><a href="{{ comment_url }}" style="display: inline-block; padding: 12px 20px; border-radius: 10px; background: #4f46e5; color: #ffffff; text-decoration: none; font-weight: 600;">Voir le commentaire</a></p>',

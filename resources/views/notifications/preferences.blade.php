@@ -32,6 +32,22 @@
             </a>
         </div>
 
+        {{-- TASK-1877 — « Notifications sur cet appareil » vit desormais sur
+             sa propre page (T1739 l'avait pose ici). Il reste un BOUTON : sans
+             autorisation sur l'appareil, aucun reglage « Sur mes appareils »
+             ci-dessous ne produit de notification.
+             TASK-1950 correctif 9 — EN TETE de l'ecran, sous le titre (demande
+             de Cyril) : au milieu de la page, apres les Boucles, on ne le
+             trouvait pas ; c'est la premiere condition de tout le reste. --}}
+        <div class="mb-8">
+            <a href="{{ route($routeDevice, $routeParams) }}"
+               data-push-device-link
+               class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-5 text-sm font-semibold text-[var(--bp-text)] transition hover:bg-[var(--bp-hover)]">
+                {{ __('push.device_settings_button') }}
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
         {{-- TASK-1883 — newsletter hebdomadaire (activee par defaut). --}}
         <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.newsletter.update', $routeParams) }}"
               class="mb-6 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3" data-newsletter-preference>
@@ -48,6 +64,27 @@
                 <button type="submit" class="inline-flex min-h-11 items-center rounded-xl border border-[var(--bp-border)] px-4 text-sm font-semibold text-[var(--bp-text)]">{{ __('newsletter.save') }}</button>
             </div>
         </form>
+
+        {{-- TASK-1950 C11 — l'appli active avec le Push remplace les emails des
+             notifications ; le membre peut les redemander. Montre seulement a
+             qui a deja utilise l'appli (anti-infobesite). --}}
+        @if(\App\Models\AppDevice::query()->where('user_id', auth()->id())->exists())
+        <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.appli.update', $routeParams) }}"
+              class="mb-6 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3" data-appli-emails-preference>
+            @csrf
+            <h2 class="text-sm font-semibold text-[var(--bp-text)]">{{ __('notifications.appli_emails.title') }}</h2>
+            <p class="mt-0.5 text-xs text-[var(--bp-muted)]">{{ __('notifications.appli_emails.hint', ['jours' => \App\Models\AppDevice::JOURS_D_INACTIVITE]) }}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--bp-text)]">
+                    <input type="hidden" name="emails_avec_appli" value="0">
+                    <input type="checkbox" name="emails_avec_appli" value="1" @checked(auth()->user()->emails_avec_appli)
+                           class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    {{ __('notifications.appli_emails.label') }}
+                </label>
+                <button type="submit" class="inline-flex min-h-11 items-center rounded-xl border border-[var(--bp-border)] px-4 text-sm font-semibold text-[var(--bp-text)]">{{ __('notifications.appli_emails.save') }}</button>
+            </div>
+        </form>
+        @endif
 
         {{-- TASK-1925 R3 — relances ciblees (recues par defaut), distinctes de la newsletter. --}}
         <form method="POST" action="{{ route(($routeParams ? 'organization.' : '').'notifications.preferences.reminders.update', $routeParams) }}"
@@ -157,20 +194,6 @@
             @endif
         </div>
 
-        {{-- TASK-1877 — « Notifications sur cet appareil » vit desormais sur
-             sa propre page (T1739 l'avait pose ici). Il reste un BOUTON, a la
-             meme place : sans autorisation sur l'appareil, aucun reglage
-             « Sur mes appareils » ci-dessous ne produit de notification, et
-             l'ordre de l'ecran continue de suivre l'ordre des conditions. --}}
-        <div class="mb-8">
-            <a href="{{ route($routeDevice, $routeParams) }}"
-               data-push-device-link
-               class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-5 text-sm font-semibold text-[var(--bp-text)] transition hover:bg-[var(--bp-hover)]">
-                {{ __('push.device_settings_button') }}
-                <span aria-hidden="true">→</span>
-            </a>
-        </div>
-
         @if(session('notification_preferences_saved'))
             <div data-preferences-saved
                  class="mb-5 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-3 text-sm text-[var(--bp-muted)]">
@@ -211,8 +234,13 @@
                     <ul class="mt-2 space-y-2">
                 @foreach($evenements as $cle => $canaux)
                     {{-- TASK-1877 — meme carte pliee que « Mes Boucles ». --}}
+                    {{-- TASK-1950 correctif 8 — ancre stable de la carte : le lien
+                         « Réglages des notifications » des emails y mène
+                         (`NotificationCatalogue::ancreDeReglage`), et la carte
+                         se déplie à l'arrivée (script en bas de page). --}}
                     <li data-preference-key="{{ $cle }}"
-                        class="rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-1 shadow-sm">
+                        id="{{ \App\Support\Notifications\NotificationCatalogue::ancreDeReglage($cle) }}"
+                        class="scroll-mt-24 rounded-xl border border-[var(--bp-border)] bg-[var(--bp-panel)] px-4 py-1 shadow-sm">
                         <details data-preference-card class="group open:pb-2">
                         <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--bp-text)] [&::-webkit-details-marker]:hidden">
                             <span>{{ $libelleCle($cle) }}</span>
@@ -274,5 +302,26 @@
                 </div>
             @endif
         </form>
+
+        {{-- TASK-1950 correctif 8 — arrivée par `#reglage-…` (lien du pied des
+             emails) : la carte visée se déplie, vient à l'écran et se signale
+             un instant. Émis EN PLACE, jamais par @push (piège de
+             `push-first-run`). Aucun effet sans ancre de carte connue. --}}
+        <script data-preferences-anchor>
+            (() => {
+                const ouvrir = () => {
+                    const id = decodeURIComponent(location.hash.slice(1));
+                    const carte = id ? document.getElementById(id) : null;
+                    if (! carte || ! carte.matches('[data-preference-key]')) return;
+                    const details = carte.querySelector('details[data-preference-card]');
+                    if (details) details.open = true;
+                    carte.scrollIntoView({ block: 'start' });
+                    carte.classList.add('ring-2', 'ring-[var(--bp-primary)]');
+                    setTimeout(() => carte.classList.remove('ring-2', 'ring-[var(--bp-primary)]'), 2500);
+                };
+                ouvrir();
+                window.addEventListener('hashchange', ouvrir);
+            })();
+        </script>
     </x-page-container>
 </x-app-layout>

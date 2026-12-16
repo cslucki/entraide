@@ -2307,6 +2307,14 @@
                     <p class="mt-0.5 text-xs text-gray-400">📍 {{ $_apercu->public_location }}</p>
                     @endif
 
+                    {{-- TASK-1950 correctif 5 — l'e-mail et le telephone que le membre
+                         montre (« Confidentialité »), en boutons-icones mailto et tel :
+                         le meme composant que l'annuaire et le profil public, donc la
+                         meme regle. Rendu ici par Blade, a l'ouverture : quand le membre
+                         ne les montre pas, ils ne sont nulle part dans la page, ni dans
+                         l'instantane Livewire, qui ne porte que l'identifiant. --}}
+                    <x-member-contact :user="$_apercu" variant="icones" class="mt-2 flex flex-wrap items-center gap-2" />
+
                     @if(filled($_apercu->slogan))
                     <p class="mt-1.5 text-sm font-semibold text-[var(--bp-accent)]">{{ $_apercu->slogan }}</p>
                     @endif
@@ -2334,8 +2342,14 @@
                 <a href="{{ $_liens['profil'] }}" data-member-preview-profile
                    class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bp-accent)] px-3 py-2 text-sm font-semibold text-white transition hover:brightness-95">{{ __('messages.member_preview_full') }}</a>
                 @if(auth()->id() !== $_apercu->getKey())
+                {{-- TASK-1950 correctif 5 — bleu, icone blanche, comme « Écrire un message
+                     privé » en tete du profil et le bouton « Écrire » de l'annuaire :
+                     demande de Cyril, pour inciter a ecrire en prive. --}}
                 <a href="{{ $_liens['ecrire'] }}" data-member-preview-write
-                   class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:border-[var(--bp-accent)] hover:text-[var(--bp-accent)] dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200">{{ __('messages.member_preview_write') }}</a>
+                   class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800">
+                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                    {{ __('messages.member_preview_write') }}
+                </a>
                 @endif
             </div>
         </div>

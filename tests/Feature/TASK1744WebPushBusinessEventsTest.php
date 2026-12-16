@@ -365,6 +365,11 @@ class TASK1744WebPushBusinessEventsTest extends TestCase
             NotificationCatalogue::BLOG_COMMENT_MENTION_CREATED,
             NotificationCatalogue::ENTRAIDE_COMMENT_MENTION_CREATED,
             NotificationCatalogue::FEED_COMMENT_MENTION_CREATED,
+            // TASK-1950 correctif 10 (demande Cyril, 11/12) — on m'a MENTIONNE
+            // dans le TEXTE d'un article publie : meme regime que les autres
+            // mentions (in-app ON non configurable, email et Web Push ON
+            // configurables).
+            NotificationCatalogue::BLOG_POST_MENTION_CREATED,
         ];
 
         sort($attendues);

@@ -49,8 +49,6 @@ return [
     'agent_cta_title' => 'Agent de profil IA',
     'agent_cta_hint' => 'Pose une question sur ce que ce membre peut t’apporter.',
     'start' => 'Démarrer',
-    'write_to' => 'Écrire à :name',
-    'start_conversation' => 'Démarrer une conversation humaine directe.',
     'services_count' => ':count proposition|:count propositions',
     'no_services' => 'Aucun service actif pour le moment.',
     'help_section' => '{0} Demandes|{1} Demande|[2,*] Demandes',

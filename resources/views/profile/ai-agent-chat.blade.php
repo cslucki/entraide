@@ -2,22 +2,26 @@
     <x-slot name="title">{{ __('ai.ai_agent_of', ['name' => $user->full_name]) }}</x-slot>
 
     @php
-        $organizationRouteParam = request()->route('organization');
-        $profileUrl = $organizationRouteParam && Route::has('organization.profile.show')
-            ? route('organization.profile.show', ['organization' => $organizationRouteParam, 'user' => $user->profileRouteKey()])
+        // TASK-1950 C16 (correctif « 15 » de Cyril, 12/12) — la route passe par
+        // `consume.org`, qui RETIRE le paramètre `organization` : le lire ici
+        // renvoyait toujours `/profile/<membre>`, hors de l'Organization. Même
+        // règle que `profile/exchanges` : l'Organization courante, si l'adresse
+        // est bien sous `/org/<elle>`.
+        $_org = currentOrganization();
+        $_scope = request()->segment(1) === 'org' && $_org && $_org->slug === request()->segment(2);
+        $profileUrl = $_scope
+            ? route('organization.profile.show', ['organization' => $_org->slug, 'user' => $user->profileRouteKey()])
             : route('profile.show', $user->profileRouteKey());
     @endphp
 
-    <div class="max-w-7xl mx-auto px-4 py-6" style="height: calc(100vh - 64px)">
-        <div class="flex h-full border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
+    <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col" style="height: calc(100vh - 64px)">
+        {{-- TASK-1950 C16 — UN lien de retour, en haut de page, sur ordinateur comme sur téléphone. --}}
+        <a href="{{ $profileUrl }}" data-agent-ia-back
+           class="mb-3 inline-flex shrink-0 self-start items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+            <span aria-hidden="true">&larr;</span> {{ __('ai.back_to_profile') }}
+        </a>
+        <div class="flex flex-1 min-h-0 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
             <aside class="hidden sm:flex w-80 flex-shrink-0 flex-col border-r border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
-                <div class="p-4 border-b border-gray-200 dark:border-gray-700">
-                    <a href="{{ $profileUrl }}" class="inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                        {{ __('ai.back_to_profile') }}
-                    </a>
-                </div>
-
                 <div class="p-5">
                     <div class="flex items-center gap-3">
                         <div class="relative flex-shrink-0">
@@ -53,9 +57,6 @@
 
             <section class="flex-1 min-w-0 flex flex-col bg-white dark:bg-gray-800">
                 <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center gap-3 sm:hidden">
-                    <a href="{{ $profileUrl }}" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300" aria-label="{{ __('ai.back_to_profile') }}">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                    </a>
                     <div class="min-w-0">
                         <p class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ __('ai.profile_agent') }}</p>
                         <p class="text-xs text-green-600 dark:text-green-400">{{ __('ai.available') }}</p>

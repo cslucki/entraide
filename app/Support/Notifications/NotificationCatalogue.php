@@ -442,6 +442,14 @@ final class NotificationCatalogue
     public const BLOG_COMMENT_MENTION_CREATED = 'blog.comment_mention.created';
 
     /**
+     * TASK-1950 correctif 10 (demande Cyril, 11/12) — on m'a mentionne dans le
+     * TEXTE d'un article publie (`@Prenom Nom`, 10 personnes au plus). Une
+     * seule notification par personne et par article : une modification ne
+     * previent que les personnes nouvellement mentionnees.
+     */
+    public const BLOG_POST_MENTION_CREATED = 'blog.post_mention.created';
+
+    /**
      * TASK-1942 — meme fait sous une demande ou une proposition d'aide.
      * Distinct de `ENTRAIDE_COMMENT_CREATED`, preference email propre.
      */
@@ -1250,6 +1258,19 @@ final class NotificationCatalogue
             ],
         ],
 
+        // TASK-1950 correctif 10 — meme classement que les autres mentions :
+        // in-app non desactivable, courriel et Web Push desactivables.
+        self::BLOG_POST_MENTION_CREATED => [
+            'category' => 'blog',
+            'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
+            'object_type' => self::OBJECT_BLOG_POST,
+            'channels' => [
+                self::CHANNEL_IN_APP => ['default' => true, 'configurable' => false],
+                self::CHANNEL_EMAIL => ['default' => true, 'configurable' => true],
+                self::CHANNEL_WEB_PUSH => ['default' => true, 'configurable' => true],
+            ],
+        ],
+
         self::ENTRAIDE_COMMENT_MENTION_CREATED => [
             'category' => 'entraide',
             'intention' => self::INTENTION_SOLLICITATION_DIRECTE,
@@ -1317,6 +1338,24 @@ final class NotificationCatalogue
     public static function has(string $notificationKey): bool
     {
         return array_key_exists($notificationKey, self::ENTRIES);
+    }
+
+    /**
+     * TASK-1950 correctif 8 — l'ancre STABLE de la carte d'une cle sur la page
+     * des reglages (`id` de la carte, fragment du lien « Reglages des
+     * notifications » des emails). La correspondance « type de notification ->
+     * ancre » vit ICI, une seule fois, derivee de la cle : une cle ajoutee au
+     * catalogue a son ancre sans rien declarer de plus, et ni la page ni les
+     * emails ne peuvent diverger. `null` pour une cle inconnue : le lien mene
+     * alors au haut de la page, comme avant.
+     */
+    public static function ancreDeReglage(?string $notificationKey): ?string
+    {
+        if ($notificationKey === null || ! self::has($notificationKey)) {
+            return null;
+        }
+
+        return 'reglage-'.str_replace(['.', '_'], '-', $notificationKey);
     }
 
     /**

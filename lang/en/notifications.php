@@ -152,6 +152,7 @@ return [
         'feed_post_mention_created' => 'Open the Feed to read the announcement.',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'Open BouclePro to read the comment.',
+        'blog_post_mention_created' => 'Open BouclePro to read the article.',
         'entraide_comment_mention_created' => 'Open BouclePro to read the comment.',
         'feed_comment_mention_created' => 'Open the Feed to read the comment.',
     ],
@@ -206,6 +207,7 @@ return [
         'feed_post_mention_created' => 'You were tagged on the Feed',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'You were mentioned in a comment',
+        'blog_post_mention_created' => 'You were mentioned in an article',
         'entraide_comment_mention_created' => 'You were mentioned in a comment',
         'feed_comment_mention_created' => 'You were mentioned in a comment',
     ],
@@ -247,6 +249,7 @@ return [
         'feed_post_mention_created' => ['title' => ':prenom tagged you in the Feed', 'body' => ':preview'],
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
+        'blog_post_mention_created' => ['title' => ':prenom mentioned you in an article', 'body' => 'Tap to read the article.'],
         'entraide_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
         'feed_comment_mention_created' => ['title' => ':prenom mentioned you in a comment', 'body' => ':preview'],
         'loop_help_request_created' => ['title' => ':prenom · :loop', 'body' => 'Is asking for help: :preview'],
@@ -319,6 +322,7 @@ return [
         'feed_post_mention_created' => 'Mentions in Feed announcements',
         // TASK-1942 — mention dans un commentaire d'article ou d'entraide.
         'blog_comment_mention_created' => 'I am mentioned in an article comment',
+        'blog_post_mention_created' => 'I am mentioned in an article',
         'entraide_comment_mention_created' => 'I am mentioned in a comment on a help request or offer',
         'feed_comment_mention_created' => 'I am mentioned in a Feed comment',
         'feed_post_reaction_created' => 'Reactions on my Feed items',
@@ -489,6 +493,11 @@ return [
             'body' => '<p>Hello,</p><p><strong>:prenom</strong> made you co-author of an article: <strong>:titre</strong>.</p><p>Here is the link to this article:</p><p><a href=":url">Open the article</a></p><p>If the link does not work, copy this address into your browser:<br>:url</p><p>See you soon,<br>The BouclePro team</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">To stop receiving this email, go to <a href=":reglages">Notification settings</a>.</p>',
         ],
         // TASK-1942 — repli du gabarit global `comment_mention_created` (une entrée par clé du catalogue) : `:prenom`, `:titre`, `:extrait`, `:url` et `:reglages` restent des JETONS.
+        // TASK-1950 C10 — repli du gabarit `blog_post_mention_created`.
+        'blog_post_mention_created' => [
+            'subject' => ':prenom mentioned you in “:titre”',
+            'body' => '<p>Hello,</p><p><strong>:prenom</strong> mentioned you in the article <strong>:titre</strong>.</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:resume</blockquote><p>Category: :categorie<br>Loops: :boucles</p><p><a href=":url">Read the article</a></p>',
+        ],
         'blog_comment_mention_created' => [
             'subject' => ':prenom mentioned you in a comment',
             'body' => '<p>Hello,</p><p><strong>:prenom</strong> mentioned you in a comment on <strong>:titre</strong>:</p><blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #ccc;white-space:pre-line">:extrait</blockquote><p><a href=":url">View the comment</a></p><p>If the link does not work, copy this address into your browser:<br>:url</p><p>See you soon,<br>The BouclePro team</p><hr style="margin:24px 0;border:0;border-top:1px solid #eee"><p style="font-size:12px;color:#777">To stop receiving this email, go to <a href=":reglages">Notification settings</a>.</p>',
@@ -634,4 +643,12 @@ return [
     // TASK-1942 Q — written in place of the loop name when the same help
     // request is shared in other loops of the recipient.
     'boucle_et_autres' => '{1} :loop and 1 other|[2,*] :loop and :nombre others',
+    // TASK-1950 C11 — l'appli remplace les emails ; le membre peut les redemander.
+    'appli_emails' => [
+        'title' => 'Emails and app',
+        'hint' => 'When you use the app with notifications turned on, you no longer get by email what already reaches your phone. After :jours days without using the app, emails come back. The newsletter is not affected.',
+        'label' => 'Also receive emails when I use the app',
+        'save' => 'Save',
+        'saved' => 'Your choice is saved.',
+    ],
 ];

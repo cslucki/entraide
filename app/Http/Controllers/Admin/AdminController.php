@@ -1309,7 +1309,18 @@ class AdminController extends Controller
 
         $vers = (string) $request->input('vers', '');
 
-        return redirect(preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $vers) === 1 ? $vers : '/');
+        return redirect(self::estCheminInterne($vers) ? $vers : '/');
+    }
+
+    /**
+     * TASK-1950 correctif 4 — la garde des redirections choisies par la requete (`vers` ci-dessus,
+     * le retour au compte admin), en UN endroit : un CHEMIN interne (`/...`), jamais `//hote`,
+     * `/\hote` ni une adresse complete, sinon ce serait une redirection ouverte. Inchangee ;
+     * extraite pour que l'admin d'Organization la reutilise au lieu d'en ecrire une copie.
+     */
+    public static function estCheminInterne(string $chemin): bool
+    {
+        return preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $chemin) === 1;
     }
 
     public function backToAdmin(): RedirectResponse
@@ -1332,7 +1343,7 @@ class AdminController extends Controller
         auth()->login($admin);
         session()->regenerate();
 
-        return preg_match('#^/(?![/\\\\])[^\s\\\\]*$#', $retour) === 1
+        return self::estCheminInterne($retour)
             ? redirect($retour)
             : redirect()->route('admin.users');
     }
