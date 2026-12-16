@@ -29,4 +29,8 @@ return [
     // TASK-1939 (demande Cyril, 08/12) — la fiche Google Play de l'application, lien de la page
     // `/org/{slug}/app`, du badge du pied de page et, par defaut, de la newsletter google_play_info.
     'play_store_url' => env('ANDROID_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id='.env('ANDROID_TWA_PACKAGE', 'com.bouclepro.app')),
+
+    // TASK-1951 — page d'adhesion au test ferme (Play Console, Tests fermes - Alpha, « Participer sur
+    // le Web », releve le 16/12). Distincte de la fiche ci-dessus ; bouton de l'etape 1 de `/tuto`.
+    'beta_optin_url' => env('ANDROID_BETA_OPTIN_URL', 'https://play.google.com/apps/testing/'.env('ANDROID_TWA_PACKAGE', 'com.bouclepro.app')),
 ];
