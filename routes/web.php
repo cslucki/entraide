@@ -209,6 +209,8 @@ Route::get('/launchpals', fn () => redirect()->to(route('organization.home', ['o
 // TASK-1941 — meme raccourci pour OFSH : bouclepro.com/ofsh -> /org/ofsh.
 Route::get('/ofsh', fn () => redirect()->to(route('organization.home', ['organization' => 'ofsh'], false), 301))
     ->name('public.ofsh');
+// TASK-1951 — tutoriel d'installation Android des beta-testeurs : public, hors Organization, non indexe.
+Route::view('/tuto', 'tuto.index')->name('public.tuto');
 Route::get('/demo', function () {
     $url = config('services.bouclepro_demo.url', 'https://lastprod.com/bouclepro-prototype/');
     $locale = request()->query('lang');
