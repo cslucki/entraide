@@ -7,6 +7,9 @@
     'rows' => 1,
     'replyingTo' => null,
     'onCancelReply' => null,
+    // TASK-1953 — le texte du message en cours de MODIFICATION dans ce
+    // composer (`ModifieDansLeComposer`) ; `null` = on ecrit un message.
+    'editing' => null,
     'showUpload' => false,
     'photo' => null,
     // TASK-1910 C2 — la selection multiple (1 a 4 images), propriete `photos`
@@ -107,7 +110,21 @@
     data-composer-voice
     @endif
 >
-    @if($replyingTo)
+    @if($editing !== null)
+    <div data-composer-bandeau-edition class="flex items-center justify-between mb-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/30 rounded-lg text-xs">
+        <span class="min-w-0 truncate text-gray-500 dark:text-gray-400">
+            <svg class="mr-1 inline h-3.5 w-3.5 text-amber-600 dark:text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.88 1.88 0 1 1 2.65 2.65L10.58 16.07a4.5 4.5 0 0 1-1.9 1.13L6 18l.8-2.69a4.5 4.5 0 0 1 1.13-1.9l8.93-8.92Z"/></svg>
+            <span class="font-medium text-amber-700 dark:text-amber-300">{{ __('messages.editing_title') }}</span>
+            <span class="ml-1">{{ \App\Support\Markdown\TexteBrut::apercu($editing, 120) }}</span>
+        </span>
+        <button type="button" wire:click="cancelEdit" data-composer-annuler-edition
+                aria-label="{{ __('messages.cancel_edit') }}" title="{{ __('messages.cancel_edit') }}"
+                class="ml-2 flex-shrink-0 text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-300">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    @endif
+    @if($replyingTo && $editing === null)
     <div class="flex items-center justify-between mb-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-xs">
         <span class="text-gray-600 dark:text-gray-300 truncate">
             <span class="font-medium text-indigo-600 dark:text-indigo-400">{{ __('messages.reply_to') }}</span>
@@ -130,7 +147,7 @@
     {{-- TASK-1308 : chip compacte du moteur choisi — sections 30/31/37.
          `$onClearMode` ramene le composeur en mode normal ; le mode n'est
          jamais un verrou, seulement un DEFAUT visible. --}}
-    @if($mode)
+    @if($mode && $editing === null)
     <div class="flex items-center gap-2 mb-2">
         <span data-composer-mode="{{ $mode }}" class="inline-flex items-center gap-1.5 rounded-full {{ match ($mode) {
                 'dossiers' => 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200',
@@ -148,8 +165,8 @@
     @endif
 
     @php
-        $_photos = $showUpload ? array_values(array_filter((array) $photos)) : [];
-        $_aUneImage = $showUpload && ($photo || $_photos !== []);
+        $_photos = $showUpload && $editing === null ? array_values(array_filter((array) $photos)) : [];
+        $_aUneImage = $showUpload && $editing === null && ($photo || $_photos !== []);
     @endphp
     @if($_photos !== [])
     {{-- TASK-1910 C2 — apercu des images choisies, chacune retirable. --}}
@@ -168,7 +185,7 @@
     </div>
     @endif
 
-    @if($showUpload && $photo)
+    @if($showUpload && $photo && $editing === null)
     <div class="flex items-center gap-2 mb-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
         <img src="{{ $photo->temporaryUrl() }}" class="w-10 h-10 rounded object-cover flex-shrink-0" alt="{{ __('messages.image_preview') }}">
         <span class="text-xs text-gray-500 dark:text-gray-400 truncate flex-1">{{ $photo->getClientOriginalName() }}</span>
@@ -214,6 +231,10 @@
         @if($miseEnForme)
         x-bind:class="aa ? 'bp-aa-ouvert' : ''"
         x-on:bp-mentions:choisies="mentionsDeLEditeur($event.detail.ids)"
+        {{-- Modification : le CSS masque ce qui ne sert qu'a un message neuf. --}}
+        @if($editing !== null) data-composer-edition @endif
+        x-on:composer-edition.window="editionDansLeComposer($event.detail.ouverte)"
+        x-on:keydown.escape="if ($el.hasAttribute('data-composer-edition') && ! $event.defaultPrevented) { $event.preventDefault(); $wire.cancelEdit() }"
         @endif
         {{-- TASK-1872 correctif 06 — emis par `LoopChat` quand repondre pose
              une mention. Borne aux appelants qui ont des mentionnables, donc
@@ -711,7 +732,7 @@
                  veut : le ChatLoop y met le « + » ET sa porte vers l'IA. Le
                  composeur, lui, reste ignorant des modes — il est partage avec
                  la Messagerie et le chat agent. --}}
-            <div class="flex min-w-0 shrink-0 items-end gap-1 md:hidden">
+            <div data-composer-avant class="flex min-w-0 shrink-0 items-end gap-1 md:hidden">
                 {{ $leading }}
             </div>
             @endisset
@@ -1028,7 +1049,9 @@
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                @if($voice)
+                @if($editing !== null)
+                <svg x-show="!uploading" data-composer-coche class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                @elseif($voice)
                 {{-- TASK-1886 — l'avion en papier de WhatsApp. --}}
                 <svg x-show="!uploading" class="h-5 w-5 translate-x-px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a1 1 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91Z"/></svg>
                 @else

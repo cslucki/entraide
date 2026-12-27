@@ -251,7 +251,7 @@
                     $_auteurPrecedent = $_signatureAuteur;
                 @endphp
 
-                @php $carteRepondable = ! $isDeleted && $editingMessageId !== $msg->id && in_array($msg->type, \App\Livewire\LoopChat::TYPES_CARTES_REPONDABLES, true); @endphp
+                @php $carteRepondable = ! $isDeleted && in_array($msg->type, \App\Livewire\LoopChat::TYPES_CARTES_REPONDABLES, true); @endphp
                 <div id="loop-message-{{ $msg->id }}" wire:key="msg-{{ $msg->id }}" class="{{ $carteRepondable ? 'relative max-w-md md:max-w-[30.8rem]' : '' }} transition-all duration-300 {{ $estRegroupee ? 'md:hidden' : '' }} {{ $_changeAuteur ? 'pt-1.5 md:pt-0' : '' }}">
                     @if($isDeleted)
                         <x-conversation.message-bubble
@@ -263,10 +263,6 @@
                         >
                             {{ __('messages.deleted_message_placeholder') }}
                         </x-conversation.message-bubble>
-                    @elseif($editingMessageId === $msg->id)
-                        <div class="flex justify-end">
-                            <x-conversation.edition-message :message-id="$msg->id" />
-                        </div>
                     @elseif($msg->type === 'user' && ($msg->metadata['type'] ?? null) === 'announcement' && ! empty($msg->metadata['feed_post_id']))
                         {{-- TASK-1879 (demande Cyril, 22/11) — une annonce du Flux diffusee
                              dans la Boucle : carte d'outil (icone « Flux » du rail), relue
@@ -921,6 +917,7 @@
                                  sert plus qu'a changer de bulle. --}}
                             long-press-selection="true"
                             :show-edit-button="$canEdit"
+                            :en-modification="$editingMessageId === $msg->id"
                             show-copy-button="true"
                             {{-- TASK-1910 C1 — meme regle que `LoopMessageForwarder::isForwardable()`
                                  (messages humains seulement), revalidee au serveur. --}}
@@ -1180,7 +1177,7 @@
              TASK1475LoopMobileAiVisibleTest exige, et continue de verifier.
              La rangee reste dans le DOM : elle porte l'ecouteur
              `bp-open-ask-ai` du FAB global, que le masquage ne touche pas. --}}
-        <div class="hidden flex-shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-3 pt-2 md:flex md:flex-wrap md:overflow-visible" x-data="{ askOpen: false, asking: false }"
+        <div class="hidden flex-shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-3 pt-2 {{ $editingMessageId === null ? 'md:flex' : '' }} md:flex-wrap md:overflow-visible" x-data="{ askOpen: false, asking: false }"
              @bp-open-ask-ai.window="askOpen = true; $nextTick(() => $refs.askQuestion?.focus())">
             @if($aiEnginesAvailable)
             @if($iaEngineAvailable)
@@ -1358,6 +1355,7 @@
             :placeholder="$composerPlaceholder"
             :replying-to="$replyingTo"
             on-cancel-reply="cancelReply"
+            :editing="$editingMessageId !== null ? $editingBody : null"
             show-upload="true"
             {{-- TASK-1772 — SEUL le ChatLoop passe cette prop : la Messagerie
                  et le chat agent n'ont pas de menu `@`, et c'est voulu. --}}
@@ -1672,6 +1670,9 @@
             </x-slot:leading>
 
             @error('body')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            @error('editingBody')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
             @error('photo')

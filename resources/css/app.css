@@ -815,3 +815,14 @@ form.bp-aa-ouvert > :where(label, button) {
         width: 100%;
     }
 }
+
+/* Modification dans le composer : on ne touche qu'au texte. */
+form[data-composer-edition] :is([data-composer-upload], [data-composer-images-button], [data-composer-avant], [data-composer-mic]) {
+    display: none !important;
+}
+
+/* Le message d'origine, reperable dans le fil. */
+[data-en-modification] {
+    outline: 2px solid #f59e0b;
+    outline-offset: 2px;
+}

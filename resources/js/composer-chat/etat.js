@@ -59,8 +59,9 @@ export function miseEnFormeDuChat() {
         /** La barre d'outils est visible. */
         aa: false,
 
-        /** Vrai dans le formulaire « Modifier » d'une bulle. */
-        modification: false,
+        /** On modifie un message envoyé ; `aaAvantEdition` : la barre à rendre ensuite. */
+        edition: false,
+        aaAvantEdition: false,
 
         /** La fenêtre « Ajouter un lien / une vidéo » ; `null` = fermée. */
         adresse: null,
@@ -139,25 +140,42 @@ export function miseEnFormeDuChat() {
                 else HTMLTextAreaElement.prototype.focus.call(champ, options);
             };
             ecouterLivewire();
-            if (!this.modification) ancrerLeFil(this.formulaire);
+            ancrerLeFil(this.formulaire);
 
             return editor;
         },
 
         /**
-         * Modifier un message envoyé : l'éditeur et sa barre, d'emblée. Un
-         * message qu'il ne rendrait pas à l'identique garde le champ simple.
+         * Le serveur vient de mettre dans le champ le message à modifier
+         * (`ouverte`), ou d'y rendre le brouillon mis de côté. Un message que
+         * l'éditeur ne rendrait pas à l'identique garde le champ simple.
          */
-        ouvrirPourModifier() {
+        editionDansLeComposer(ouverte) {
             const editor = this.demarrerLEditeur();
-            if (!editor || !this.conteneurChat()._relisible()) {
-                this.champ()?.focus();
-                return;
-            }
-            this.aa = true;
-            this.riche = true;
-            // `x-show` affiche au tour suivant : avant, l'éditeur ne peut pas prendre le curseur.
-            setTimeout(() => editor.commands.focus('end'), 50);
+            setTimeout(() => {
+                const conteneur = this.conteneurChat();
+                const champ = this.champ();
+                if (ouverte && !this.edition) this.aaAvantEdition = this.aa;
+                this.edition = ouverte;
+
+                if (!editor) {
+                    this.aa = this.riche = false;
+                } else if (ouverte) {
+                    conteneur._relire();
+                    this.aa = this.riche = conteneur._relisible();
+                } else {
+                    conteneur._relire();
+                    this.aa = this.aaAvantEdition ?? false;
+                    this.riche = this.aa || !sansMiseEnForme(editor);
+                }
+
+                // `x-show` affiche au tour suivant : ni curseur ni hauteur avant.
+                setTimeout(() => {
+                    champ.focus();
+                    if (this.riche) editor.commands.focus('end');
+                    else champ.dispatchEvent(new Event('input', { bubbles: true }));
+                }, 50);
+            });
         },
 
         basculerAa() {

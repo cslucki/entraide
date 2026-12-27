@@ -317,13 +317,6 @@
                             {{ \App\Support\Entraide\MessageSysteme::rendre($message) }}
                         </span>
                     </div>
-                @elseif($editingMessageId === $message->id)
-                    {{-- TASK-1704 correctif 2 — le formulaire de modification,
-                         de la meme forme que celui du ChatLoop : il PREND LA
-                         PLACE de la bulle, plutot que de s'ouvrir a cote. --}}
-                    <div class="flex justify-end" data-message-edit-form>
-                        <x-conversation.edition-message :message-id="$message->id" />
-                    </div>
                 @elseif($message->sender_id === auth()->id())
                     @php $meta = $message->metadata ?? []; @endphp
                     <x-conversation.message-bubble
@@ -335,6 +328,7 @@
                              `messageModifiable()` reevalue le droit au clic
                              comme a l'enregistrement. --}}
                         :show-edit-button="$message->isEditableBy(auth()->user())"
+                        :en-modification="$editingMessageId === $message->id"
                         :time="$message->created_at->format('H:i')"
                         {{-- TASK-1693 bug Q — une correction par la moderation
                              doit se voir ici, exactement comme elle se voit
@@ -691,6 +685,7 @@
             :placeholder="__('messages.composer_placeholder')"
             :replying-to="$replyingTo"
             on-cancel-reply="cancelReply"
+            :editing="$editingMessageId !== null ? $editingBody : null"
             show-upload="true"
             :photo="$photo ?? null"
             :photos="$photos ?? []"
@@ -796,6 +791,9 @@
                 </div>
             </x-slot:leading>
             @error('newMessage')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            @error('editingBody')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
             @error('photo')

@@ -35,6 +35,8 @@
     'urlPreview' => null,
     'showPinButton' => false,
     'showEditButton' => false,
+    // TASK-1953 — ce message est en cours de modification dans le composer.
+    'enModification' => false,
     'showDeleteButton' => false,
     'showCopyButton' => false,
     // TASK-1910 C1 — « Transferer » (ChatLoop seulement : la Messagerie partage
@@ -699,6 +701,8 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                 this.transferer();
             } else if (action === 'edit') {
                 this.$wire.editMessage(this.id);
+                // Meme raison que « repondre » : le clavier s'ouvre dans le geste.
+                document.querySelector('[data-composer-input]')?.focus();
             } else if (action === 'delete') {
                 this.deleteOpen = true;
             }
@@ -855,6 +859,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
              Un attribut explicite plutot qu'un selecteur sur `.bg-indigo-600` :
              le jour ou la couleur de bulle change, le marqueur reste juste. --}}
         @if($isSent) data-bulle-envoyee @endif
+        @if($enModification) data-en-modification @endif
         {{-- TASK-1772 — deux marques, toutes deux sur la bulle : l'anneau
              interieur dit LEQUEL des deux messages colles l'un a l'autre est
              pris, le halo exterieur le fait voir d'un coup d'oeil sur un fil
@@ -1285,6 +1290,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                 @if($showEditButton)
                 <button
                     wire:click="editMessage('{{ $messageId }}')"
+                    x-on:click="document.querySelector('[data-composer-input]')?.focus()"
                     class="inline-flex h-6 w-6 items-center justify-center rounded-full transition {{ $isSent ? 'text-indigo-200 hover:bg-white/10 hover:text-white' : 'text-gray-400 hover:bg-white/70 hover:text-indigo-600 dark:hover:bg-gray-800 dark:hover:text-indigo-300' }}"
                     title="{{ __('messages.edit') }}"
                     aria-label="{{ __('messages.edit') }}"

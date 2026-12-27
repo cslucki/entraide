@@ -231,6 +231,7 @@ return [
     'unpin' => 'Désépingler',
     'edit' => 'Modifier',
     'save' => 'Enregistrer',
+    'editing_title' => 'Modifier le message :',
     'cancel_edit' => 'Annuler',
     'delete' => 'Supprimer',
     'delete_confirm' => 'Supprimer ce message ?',

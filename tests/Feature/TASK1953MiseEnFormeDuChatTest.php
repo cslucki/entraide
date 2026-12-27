@@ -164,39 +164,73 @@ class TASK1953MiseEnFormeDuChatTest extends TestCase
             ->assertSet('replyingTo.body', 'voir ici');
     }
 
-    /** Cyril, 27/12 : « quand on modifie le texte on ne peut plus mettre en forme ». */
-    public function test_modifier_un_message_garde_la_mise_en_forme(): void
+    /** Cyril, 27/12 : « que le message revienne dans le chatcomposer, comme fait WhatsApp ». */
+    public function test_modifier_un_message_se_fait_dans_le_composer(): void
     {
-        $transaction = $this->conversation();
-        $prive = Message::factory()->create([
-            'transaction_id' => $transaction->id,
-            'organization_id' => $transaction->organization_id,
-            'sender_id' => $this->alice->id,
-            'body' => '**gras**',
-        ]);
-        $public = LoopMessage::factory()->create([
-            'loop_id' => $this->boucle->id,
-            'organization_id' => $this->boucle->organization_id,
-            'sender_id' => $this->alice->id,
-            'body' => '**gras**',
-        ]);
-
-        foreach ([
-            [Livewire::actingAs($this->alice)->test(MessageThread::class, ['transaction' => $transaction]), $prive],
-            [Livewire::actingAs($this->alice)->test(LoopChat::class, ['loop' => $this->boucle]), $public],
-        ] as [$composant, $message]) {
-            $composant->assertDontSeeHtml('data-edition-message')
+        foreach ($this->ecransAvecUnMessage('**gras**') as [$composant, $message, $champ]) {
+            $composant->assertDontSeeHtml('data-composer-bandeau-edition')
+                ->set($champ, 'mon brouillon')
                 ->call('editMessage', $message->id)
-                ->assertSeeHtml('data-edition-message')
-                ->assertSeeHtml('data-adresse-champ="edition-'.$message->id.'"')
-                ->assertSet('editingBody', '**gras**')
-                ->set('editingBody', "## Titre\n\n1. **un**")
-                ->call('saveEdit')
+                ->assertSeeHtml('data-composer-bandeau-edition')
+                ->assertSeeHtml('data-en-modification')
+                ->assertSet($champ, '**gras**')
+                ->assertDispatched('composer-edition', ouverte: true)
+                ->set($champ, "## Titre\n\n1. **un**")
+                ->call('sendMessage')
                 ->assertHasNoErrors()
-                ->assertSeeHtml('<h2>Titre</h2>')
+                ->assertSet($champ, 'mon brouillon')
+                ->assertDispatched('composer-edition', ouverte: false)
+                ->assertDontSeeHtml('data-composer-bandeau-edition')
                 ->assertSeeHtml('<li><strong>un</strong></li>');
 
             $this->assertSame("## Titre\n\n1. **un**", $message->fresh()->body);
+            $this->assertNotNull($message->fresh()->edited_at);
+            $this->assertSame(1, $message::query()->where('sender_id', $this->alice->id)->count(), 'modifier n\'envoie pas un second message');
         }
+    }
+
+    public function test_annuler_rend_le_brouillon_meme_apres_deux_modifications(): void
+    {
+        foreach ($this->ecransAvecUnMessage('un') as [$composant, $message, $champ]) {
+            $autre = $message->replicate()->fill(['body' => 'deux']);
+            $autre->save();
+
+            $composant->set($champ, 'mon brouillon')
+                ->call('editMessage', $message->id)
+                ->call('editMessage', $autre->id)
+                ->assertSet($champ, 'deux')
+                ->call('cancelEdit')
+                ->assertSet($champ, 'mon brouillon')
+                ->assertSet('editingMessageId', null);
+
+            $this->assertSame('un', $message->fresh()->body);
+        }
+    }
+
+    public function test_une_modification_videe_est_refusee_et_reste_ouverte(): void
+    {
+        foreach ($this->ecransAvecUnMessage('un') as [$composant, $message, $champ]) {
+            $composant->call('editMessage', $message->id)
+                ->set($champ, '  ')
+                ->call('sendMessage')
+                ->assertHasErrors('editingBody')
+                ->assertSet('editingMessageId', $message->id);
+
+            $this->assertSame('un', $message->fresh()->body);
+        }
+    }
+
+    /** @return list<array{Testable, Message|LoopMessage, string}> */
+    private function ecransAvecUnMessage(string $corps): array
+    {
+        $transaction = $this->conversation();
+        $commun = ['organization_id' => $transaction->organization_id, 'sender_id' => $this->alice->id, 'body' => $corps];
+        $prive = Message::factory()->create($commun + ['transaction_id' => $transaction->id]);
+        $public = LoopMessage::factory()->create($commun + ['loop_id' => $this->boucle->id]);
+
+        return [
+            [Livewire::actingAs($this->alice)->test(MessageThread::class, ['transaction' => $transaction]), $prive, 'newMessage'],
+            [Livewire::actingAs($this->alice)->test(LoopChat::class, ['loop' => $this->boucle]), $public, 'body'],
+        ];
     }
 }

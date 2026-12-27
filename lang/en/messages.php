@@ -199,6 +199,7 @@ return [
     'unpin' => 'Unpin',
     'edit' => 'Edit',
     'save' => 'Save',
+    'editing_title' => 'Edit message:',
     'cancel_edit' => 'Cancel',
     'delete' => 'Delete',
     'delete_confirm' => 'Delete this message?',
