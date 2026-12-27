@@ -826,3 +826,76 @@ form[data-composer-edition] :is([data-composer-upload], [data-composer-images-bu
     outline: 2px solid #f59e0b;
     outline-offset: 2px;
 }
+
+/* Le plein écran : tout l'écran visible sur téléphone (clavier déduit), un
+   grand cadre centré au bureau — des lignes trop longues se lisent mal. */
+.bp-chat-agrandir {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+div:has(> form.bp-chat-plein) {
+    position: fixed;
+    top: var(--bp-ecran-haut, 0);
+    left: 0;
+    right: 0;
+    height: var(--bp-ecran-hauteur, 100dvh);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 0;
+    padding: 0.75rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    background: #fff;
+}
+.dark div:has(> form.bp-chat-plein) {
+    background: #0b1220;
+}
+div:has(> form.bp-chat-plein) > * {
+    width: 100%;
+    max-width: 52rem;
+    margin-inline: auto;
+}
+
+form.bp-chat-plein {
+    flex: 1 1 0%;
+    min-height: 0;
+    align-content: flex-start;
+}
+form.bp-chat-plein > div:has(> [data-variante="chat"]) {
+    height: calc(100% - 3rem);
+    align-items: stretch;
+}
+form.bp-chat-plein :is([data-variante="chat"], .bp-chat-zone, .bp-chat-editeur, .ProseMirror) {
+    height: 100%;
+    max-height: none;
+}
+form.bp-chat-plein .bp-chat-zone .ProseMirror {
+    font-size: 16px;
+    line-height: 1.55;
+}
+form.bp-chat-plein .bp-chat-zone [data-feed-mention-menu] {
+    bottom: 0;
+}
+
+@media (min-width: 768px) {
+    div:has(> form.bp-chat-plein),
+    .dark div:has(> form.bp-chat-plein) {
+        padding: 2rem;
+        background: rgb(0 0 0 / 0.6);
+    }
+    form.bp-chat-plein {
+        flex: 0 1 44rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .bp-chat-agrandir {
+        flex: 0 1 2.25rem;
+        min-width: 0;
+        width: auto;
+    }
+}

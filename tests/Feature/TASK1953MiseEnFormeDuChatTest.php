@@ -79,10 +79,12 @@ class TASK1953MiseEnFormeDuChatTest extends TestCase
     {
         Livewire::actingAs($this->alice)->test(LoopChat::class, ['loop' => $this->boucle])
             ->assertSeeHtml('data-composer-aa')
+            ->assertSeeHtml('data-composer-plein')
             ->assertSeeHtml('data-variante="chat"');
 
         Livewire::actingAs($this->alice)->test(MessageThread::class, ['transaction' => $this->conversation()])
             ->assertSeeHtml('data-composer-aa')
+            ->assertSeeHtml('data-composer-plein')
             ->assertSeeHtml('data-variante="chat"');
     }
 
@@ -93,7 +95,7 @@ class TASK1953MiseEnFormeDuChatTest extends TestCase
 
         $rendu = Blade::render('<x-conversation.composer model="question" />');
 
-        foreach (['data-composer-aa', 'data-tiptap', 'data-editeur', 'data-adresse', 'bpMiseEnFormeDuChat', 'riche'] as $trace) {
+        foreach (['data-composer-aa', 'data-tiptap', 'data-editeur', 'data-adresse', 'data-composer-plein', 'bpMiseEnFormeDuChat', 'riche'] as $trace) {
             $this->assertStringNotContainsString($trace, $rendu);
         }
     }

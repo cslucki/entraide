@@ -229,12 +229,12 @@
         ? 'flex items-end gap-0.5 rounded-[26px] border border-gray-300 bg-white p-1 shadow-sm transition focus-within:border-[color:var(--bp-primary)] dark:border-gray-600 dark:bg-gray-900'
         : 'flex items-end '.(isset($leading) ? 'gap-2 md:gap-3' : 'gap-3') }}"
         @if($miseEnForme)
-        x-bind:class="aa ? 'bp-aa-ouvert' : ''"
+        x-bind:class="{ 'bp-aa-ouvert': aa, 'bp-chat-plein': aa && plein }"
         x-on:bp-mentions:choisies="mentionsDeLEditeur($event.detail.ids)"
         {{-- Modification : le CSS masque ce qui ne sert qu'a un message neuf. --}}
         @if($editing !== null) data-composer-edition @endif
         x-on:composer-edition.window="editionDansLeComposer($event.detail.ouverte)"
-        x-on:keydown.escape="if ($el.hasAttribute('data-composer-edition') && ! $event.defaultPrevented) { $event.preventDefault(); $wire.cancelEdit() }"
+        x-on:keydown.escape="if (! $event.defaultPrevented && echapper()) { $event.preventDefault() }"
         @endif
         {{-- TASK-1872 correctif 06 — emis par `LoopChat` quand repondre pose
              une mention. Borne aux appelants qui ont des mentionnables, donc
@@ -258,7 +258,7 @@
              par le bouton, qui est a cote du pouce. --}}
         x-data="{
             @if($miseEnForme)
-            ...(window.bpMiseEnFormeDuChat?.() ?? { riche: false, aa: false, adresse: null }),
+            ...(window.bpMiseEnFormeDuChat?.() ?? { riche: false, aa: false, plein: false, adresse: null, echapper: () => false, editionDansLeComposer: () => {} }),
             mentionsDeLEditeur(ids) {
                 ids.filter((id) => ! this.mentionsChoisies.includes(id)).forEach((id) => this.mentionsChoisies.push(id));
                 $wire.set('mentionsSelectionnees', this.mentionsChoisies, false);
@@ -973,6 +973,16 @@
                 <span aria-hidden="true">Aa</span>
             </button>
             <div wire:ignore data-editeur-barre></div>
+            <button type="button" data-composer-plein
+                    x-on:mousedown.prevent
+                    x-on:click="basculerPlein()"
+                    x-bind:aria-pressed="plein ? 'true' : 'false'"
+                    x-bind:aria-label="plein ? @js(__('messages.composer_shrink')) : @js(__('messages.composer_expand'))"
+                    x-bind:title="plein ? @js(__('messages.composer_shrink')) : @js(__('messages.composer_expand'))"
+                    class="bp-chat-agrandir flex items-center justify-center rounded text-gray-600 transition-colors hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700">
+                <svg x-show="! plein" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>
+                <svg x-show="plein" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>
+            </button>
         </div>
         <x-conversation.fenetre-adresse :cible="'mentions-'.$model" />
         @endif

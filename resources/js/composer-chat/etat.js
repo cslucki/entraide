@@ -42,6 +42,25 @@ function ancrerLeFil(formulaire) {
     }, 100));
 }
 
+/**
+ * La place réellement visible au-dessus du clavier du téléphone : ni `100vh` ni
+ * `100dvh` ne la donnent (le clavier couvre la page sans la redimensionner).
+ */
+function mesurerLEcran() {
+    const vue = window.visualViewport;
+    const racine = document.documentElement.style;
+    racine.setProperty('--bp-ecran-haut', `${vue.offsetTop}px`);
+    racine.setProperty('--bp-ecran-hauteur', `${vue.height}px`);
+}
+
+function suivreLeClavier(actif) {
+    if (!window.visualViewport) return;
+    const geste = actif ? 'addEventListener' : 'removeEventListener';
+    window.visualViewport[geste]('resize', mesurerLEcran);
+    window.visualViewport[geste]('scroll', mesurerLEcran);
+    if (actif) mesurerLEcran();
+}
+
 /** Rien que du texte et des adresses nues : le champ simple l'affiche aussi bien. */
 function sansMiseEnForme(editor) {
     let simple = true;
@@ -58,6 +77,9 @@ export function miseEnFormeDuChat() {
         riche: false,
         /** La barre d'outils est visible. */
         aa: false,
+
+        /** Le composer occupe l'écran (téléphone) ou un grand cadre (bureau). */
+        plein: false,
 
         /** On modifie un message envoyé ; `aaAvantEdition` : la barre à rendre ensuite. */
         edition: false,
@@ -111,9 +133,16 @@ export function miseEnFormeDuChat() {
 
             // Entrée : après la petite liste `@`, posée avant nous sur le même élément.
             editor.view.dom.parentElement.addEventListener('keydown', (e) => {
-                if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
+                if (e.isComposing || e.defaultPrevented) return;
+                // Avant ProseMirror, qui consomme Échap pour sa propre sélection.
+                if (e.key === 'Escape' && this.echapper()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+                if (e.key !== 'Enter') return;
                 const dansUneListe = editor.isActive('listItem');
-                const envoyer = e.ctrlKey || e.metaKey || (this.enterEnvoie && !e.shiftKey && !dansUneListe);
+                const envoyer = e.ctrlKey || e.metaKey || (this.enterEnvoie && !this.plein && !e.shiftKey && !dansUneListe);
                 if (envoyer) {
                     if (!this.uploading) this.tenterEnvoi(champ);
                 } else if (e.shiftKey && !dansUneListe) {
@@ -139,6 +168,11 @@ export function miseEnFormeDuChat() {
                 if (this.riche) editor.view.focus();
                 else HTMLTextAreaElement.prototype.focus.call(champ, options);
             };
+            // Envoyé : le composer reprend sa taille. Un clic à côté du cadre aussi.
+            window.addEventListener('message-sent', () => { this.plein = false; });
+            this.formulaire.parentElement.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget && this.plein) this.basculerPlein();
+            });
             ecouterLivewire();
             ancrerLeFil(this.formulaire);
 
@@ -157,6 +191,7 @@ export function miseEnFormeDuChat() {
                 const champ = this.champ();
                 if (ouverte && !this.edition) this.aaAvantEdition = this.aa;
                 this.edition = ouverte;
+                if (!ouverte) this.plein = false;
 
                 if (!editor) {
                     this.aa = this.riche = false;
@@ -178,10 +213,25 @@ export function miseEnFormeDuChat() {
             });
         },
 
+        /** Échap : sortir du plein écran, sinon renoncer à la modification. */
+        echapper() {
+            if (this.plein) this.basculerPlein();
+            else if (this.edition) this.$wire.cancelEdit();
+            else return false;
+            return true;
+        },
+
+        basculerPlein() {
+            this.plein = !this.plein;
+            suivreLeClavier(this.plein);
+            this.$nextTick(() => this.conteneurChat()._tiptapEditor.commands.focus());
+        },
+
         basculerAa() {
             const conteneur = this.conteneurChat();
             if (this.aa) {
                 this.aa = false;
+                this.plein = false;
                 const editor = conteneur?._tiptapEditor;
                 // Un texte sans mise en forme retourne dans le champ simple.
                 if (!editor || sansMiseEnForme(editor)) this.riche = false;

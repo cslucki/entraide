@@ -176,6 +176,8 @@ return [
     'address_link_remove' => 'Remove link',
     'address_video_title' => 'Add a YouTube video',
     'address_video_invalid' => 'Paste the address of a YouTube video.',
+    'composer_expand' => 'Expand',
+    'composer_shrink' => 'Shrink',
     'composer_format_show' => 'Show formatting',
     'composer_format_hide' => 'Hide formatting',
     'composer_more_actions' => 'More actions',
