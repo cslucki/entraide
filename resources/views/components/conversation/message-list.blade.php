@@ -11,6 +11,7 @@
 @endphp
 
 <div
+    data-message-list
     @if($autoScroll)
         x-data="{ atBottom: true, observer: null, preservingScroll: false, previousScrollHeight: 0 }"
         x-init="

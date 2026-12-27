@@ -1,0 +1,136 @@
+/**
+ * TASK-1953 — la mise en forme dans le composer partagé (Boucles, messagerie).
+ *
+ * Le `<textarea>` reste la SEULE source : Livewire, le bouton d'envoi, les
+ * mentions et les brouillons le lisent. L'éditeur TipTap du profil prend sa
+ * place à l'écran quand on demande la mise en forme, et y réécrit son Markdown
+ * à chaque frappe. Sans cette demande, le composer est exactement celui d'avant.
+ *
+ * Mélangé à l'état Alpine du `<form>` : `formulaire`, `uploading`,
+ * `enterEnvoie`, `tenterEnvoi()` viennent de lui.
+ */
+let ecouteLivewire = false;
+
+function ecouterLivewire() {
+    if (ecouteLivewire || !window.Livewire?.hook) return;
+    ecouteLivewire = true;
+    window.Livewire.hook('commit', ({ succeed }) => {
+        succeed(() => setTimeout(() => window.dispatchEvent(new CustomEvent('bp-chat:relire'))));
+    });
+}
+
+/**
+ * Le composer grandit sous le fil : sans ce rattrapage, le fil n'est plus « en
+ * bas » et le message qu'on vient d'envoyer reste hors de l'écran.
+ */
+function ancrerLeFil(formulaire) {
+    let racine = formulaire.parentElement;
+    while (racine && !racine.querySelector('[data-message-list]')) racine = racine.parentElement;
+    const fil = racine?.querySelector('[data-message-list]');
+    if (!fil || typeof ResizeObserver === 'undefined') return;
+    let hauteur = fil.clientHeight;
+    new ResizeObserver(() => {
+        const gagne = fil.clientHeight - hauteur;
+        const enBas = fil.scrollTop + fil.clientHeight >= fil.scrollHeight - 2;
+        // Le fil s'agrandit et touche déjà le bas : le navigateur l'a calé.
+        if (gagne < 0 || !enBas) fil.scrollTop -= gagne;
+        hauteur = fil.clientHeight;
+    }).observe(fil);
+    // Ce qu'on vient d'envoyer doit se voir.
+    window.addEventListener('message-sent', () => setTimeout(() => {
+        if (fil.isConnected) fil.scrollTop = fil.scrollHeight;
+    }, 100));
+}
+
+/** Rien que du texte et des adresses nues : le champ simple l'affiche aussi bien. */
+function sansMiseEnForme(editor) {
+    let simple = true;
+    editor.state.doc.descendants((noeud) => {
+        if (!['paragraph', 'text', 'hardBreak'].includes(noeud.type.name)) simple = false;
+        if (noeud.marks.some((m) => m.type.name !== 'link' || m.attrs.href !== noeud.text)) simple = false;
+    });
+    return simple;
+}
+
+export function miseEnFormeDuChat() {
+    return {
+        /** L'éditeur remplace le champ simple. */
+        riche: false,
+        /** La barre d'outils est visible. */
+        aa: false,
+
+        conteneurChat() {
+            return this.formulaire?.querySelector('[data-variante="chat"]') ?? null;
+        },
+
+        demarrerLEditeur() {
+            const conteneur = this.conteneurChat();
+            if (!conteneur) return null;
+            if (conteneur._tiptapEditor) {
+                if (!this.riche) conteneur._relire();
+                return conteneur._tiptapEditor;
+            }
+
+            document.dispatchEvent(new CustomEvent('bp:markdown-editor:init', { detail: { conteneur } }));
+            const editor = conteneur._tiptapEditor;
+            if (!editor) return null; // échec : le champ simple reste en place
+            const champ = conteneur.querySelector('textarea');
+
+            // Entrée : après la petite liste `@`, posée avant nous sur le même élément.
+            editor.view.dom.parentElement.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
+                const dansUneListe = editor.isActive('listItem');
+                const envoyer = e.ctrlKey || e.metaKey || (this.enterEnvoie && !e.shiftKey && !dansUneListe);
+                if (envoyer) {
+                    if (!this.uploading) this.tenterEnvoi(champ);
+                } else if (e.shiftKey && !dansUneListe) {
+                    editor.commands.splitBlock();
+                } else {
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+            }, true);
+
+            // Le serveur a écrit dans le champ : réponse « @Nom », suggestion, vidage après l'envoi.
+            const relire = () => setTimeout(() => {
+                if (!conteneur.isConnected || !this.riche || champ.value === conteneur._dernier) return;
+                conteneur._relire();
+                if (champ.value === '' && !this.aa) this.riche = false;
+                else editor.commands.focus('end');
+            });
+            ['message-sent', 'composer-filled', 'bp-chat:relire'].forEach((nom) => window.addEventListener(nom, relire));
+            window.addEventListener('reply-to-message', () => {
+                if (conteneur.isConnected && this.riche) editor.commands.focus('end');
+            });
+            ecouterLivewire();
+            ancrerLeFil(this.formulaire);
+
+            return editor;
+        },
+
+        basculerAa() {
+            const conteneur = this.conteneurChat();
+            if (this.aa) {
+                this.aa = false;
+                const editor = conteneur?._tiptapEditor;
+                // Un texte sans mise en forme retourne dans le champ simple.
+                if (!editor || sansMiseEnForme(editor)) this.riche = false;
+                this.$nextTick(() => {
+                    if (this.riche) { editor.commands.focus(); return; }
+                    const champ = this.champ();
+                    champ?.dispatchEvent(new Event('input', { bubbles: true }));
+                    champ?.focus();
+                });
+                return;
+            }
+
+            const editor = this.demarrerLEditeur();
+            if (!editor) return;
+            const dejaRiche = this.riche;
+            this.aa = true;
+            this.riche = true;
+            this.$nextTick(() => editor.commands.focus(dejaRiche ? null : 'end'));
+        },
+    };
+}

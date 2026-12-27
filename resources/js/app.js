@@ -12,6 +12,7 @@ import { messagesUnreadBadgeRealtime } from './messages-unread-badge-realtime.js
 import { voiceRecorder, voiceNotePlayer } from './voice-notes.js';
 import { selecteurDeMentions } from './mentions/selecteur.js';
 import { envoyerUnParUn } from './envoi-un-par-un.js';
+import { miseEnFormeDuChat } from './composer-chat/etat.js';
 import * as FilePond from 'filepond';
 import 'filepond/dist/filepond.min.css';
 import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
@@ -21,6 +22,8 @@ window.FilePond = FilePond;
 // TASK-1943 — selecteurs de fichiers multiples compatibles avec les envois temporaires S3.
 window.bpEnvoyerUnParUn = envoyerUnParUn;
 window.createBlogEditor = createEditor;
+// TASK-1953 — la mise en forme du composer des Boucles et de la messagerie.
+window.bpMiseEnFormeDuChat = miseEnFormeDuChat;
 
 /**
  * TASK-1772 (recette Cyril, 06/11) — TELEVERSER EN MONTRANT LA PROGRESSION.

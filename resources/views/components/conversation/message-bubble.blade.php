@@ -1009,7 +1009,10 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
              C'est le Markdown qui porte les sauts (`<br>`, `<p>`), et app.css
              qui espace les paragraphes. Le corps passe a 16 px / 22 px sur
              telephone — la taille de WhatsApp — et garde 14 px au bureau. --}}
-        <div x-ref="copyContent" class="bp-bulle-markdown min-w-0 max-w-full cursor-default overflow-hidden break-words text-[16px] leading-5 md:text-sm [overflow-wrap:anywhere]" style="caret-color: transparent; word-break: break-word;">{!! $_teindreLesMentions(markdown($renderableBody)) !!}</div>
+        @php
+            $_corpsRendu = $_teindreLesMentions(markdown($renderableBody));
+        @endphp
+        <div x-ref="copyContent" class="bp-bulle-markdown min-w-0 max-w-full cursor-default overflow-hidden break-words text-[16px] leading-5 md:text-sm [overflow-wrap:anywhere]" style="caret-color: transparent; word-break: break-word;">{!! $_corpsRendu !!}</div>
 
         @if($attachment && ! empty($attachment['voice']))
             {{-- TASK-1886 — le vocal se joue dans la bulle, facon WhatsApp. --}}
@@ -1033,7 +1036,8 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
             />
         @endif
 
-        @if($urlPreview)
+        {{-- TASK-1953 — la video se lit deja dans la bulle : pas de carte en double. --}}
+        @if($urlPreview && ! str_contains($_corpsRendu, 'data-media-embed'))
             <x-conversation.url-preview-card :preview="$urlPreview" :is-sent="$isSent" />
         @endif
 

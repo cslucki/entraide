@@ -466,6 +466,45 @@
     margin-top: 0.5em;
 }
 
+/* TASK-1953 — les titres et la video d'une bulle, comme dans la presentation
+   du profil, a l'echelle d'une conversation. */
+.bp-bulle-markdown :where(h1, h2) {
+    font-size: 1.15em;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.bp-bulle-markdown :where(h3, h4, h5, h6) {
+    font-size: 1.05em;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.bp-bulle-markdown > * + :where(h1, h2, h3, h4, h5, h6, div[data-media-embed]),
+.bp-bulle-markdown > div[data-media-embed] + * {
+    margin-top: 0.5em;
+}
+
+.bp-bulle-markdown > :where(h1, h2, h3, h4, h5, h6) + * {
+    margin-top: 0.15em;
+}
+
+/* La bulle epouse son contenu : sans largeur propre, un lecteur a 100 % s'y
+   reduirait a rien. */
+.bp-bulle-markdown div[data-media-embed] {
+    width: 22rem;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: #000;
+}
+
+@media (max-width: 767px) {
+    .bp-bulle-markdown div[data-media-embed] {
+        width: 64vw;
+    }
+}
+
 /* Le nom d'un humain recu, en couleur d'action du theme sur telephone
    (WhatsApp colore le nom par auteur). Au bureau il reste gris : la rangee y
    est plus dense et la couleur y crierait. */
