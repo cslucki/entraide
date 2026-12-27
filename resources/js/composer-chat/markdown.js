@@ -36,6 +36,28 @@ function lignesDuParagraphe(noeud) {
     return lignes.map((l) => paragraphe(l));
 }
 
+/** Le même texte écrit de deux façons (`_x_` / `*x*`, `1)` / `1.`, lignes vides). */
+const essence = (texte) => texte
+    .replace(/\\\\/g, '\\')
+    .replace(/^(\s*)[*+-]\s+/gm, '$1- ')
+    .replace(/^(\s*)\d+[.)]\s+/gm, '$11. ')
+    .replace(/_/g, '*')
+    .replace(/\s*\n\s*/g, '\n')
+    .trim();
+
+/**
+ * L'éditeur rend-il ce message À L'IDENTIQUE ? À demander avant d'ouvrir un
+ * message déjà envoyé : image, tableau, HTML… restent au champ simple.
+ */
+export function relisible(manager, texte) {
+    const source = (texte || '').replace(/\r\n?/g, '\n');
+    try {
+        return essence(versMarkdown(manager, versEditeur(manager, source))) === essence(source);
+    } catch {
+        return false;
+    }
+}
+
 const lignesBrutes = (texte) => ({
     type: 'doc',
     content: texte.split('\n').map((l) => paragraphe(l === '' ? [] : [{ type: 'text', text: l }])),

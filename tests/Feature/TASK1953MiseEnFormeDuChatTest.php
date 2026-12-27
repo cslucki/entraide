@@ -163,4 +163,40 @@ class TASK1953MiseEnFormeDuChatTest extends TestCase
             ->call('replyTo', $prive->id)
             ->assertSet('replyingTo.body', 'voir ici');
     }
+
+    /** Cyril, 27/12 : « quand on modifie le texte on ne peut plus mettre en forme ». */
+    public function test_modifier_un_message_garde_la_mise_en_forme(): void
+    {
+        $transaction = $this->conversation();
+        $prive = Message::factory()->create([
+            'transaction_id' => $transaction->id,
+            'organization_id' => $transaction->organization_id,
+            'sender_id' => $this->alice->id,
+            'body' => '**gras**',
+        ]);
+        $public = LoopMessage::factory()->create([
+            'loop_id' => $this->boucle->id,
+            'organization_id' => $this->boucle->organization_id,
+            'sender_id' => $this->alice->id,
+            'body' => '**gras**',
+        ]);
+
+        foreach ([
+            [Livewire::actingAs($this->alice)->test(MessageThread::class, ['transaction' => $transaction]), $prive],
+            [Livewire::actingAs($this->alice)->test(LoopChat::class, ['loop' => $this->boucle]), $public],
+        ] as [$composant, $message]) {
+            $composant->assertDontSeeHtml('data-edition-message')
+                ->call('editMessage', $message->id)
+                ->assertSeeHtml('data-edition-message')
+                ->assertSeeHtml('data-adresse-champ="edition-'.$message->id.'"')
+                ->assertSet('editingBody', '**gras**')
+                ->set('editingBody', "## Titre\n\n1. **un**")
+                ->call('saveEdit')
+                ->assertHasNoErrors()
+                ->assertSeeHtml('<h2>Titre</h2>')
+                ->assertSeeHtml('<li><strong>un</strong></li>');
+
+            $this->assertSame("## Titre\n\n1. **un**", $message->fresh()->body);
+        }
+    }
 }

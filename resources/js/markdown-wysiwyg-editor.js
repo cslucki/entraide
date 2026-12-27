@@ -2,7 +2,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
-import { versEditeur, versMarkdown } from './composer-chat/markdown.js';
+import { relisible, versEditeur, versMarkdown } from './composer-chat/markdown.js';
 import { chercherMembres, contientNom, elementAvatar, SEUIL_POPUP } from './mentions/annuaire.js';
 
 const ACTIVE_EDITORS = new WeakMap();
@@ -383,7 +383,7 @@ function installMentions(editor, container, editorDiv, barreExterne = null) {
     }
 
     window.addEventListener('bp-mentions:inserer', (e) => {
-        if (e.detail?.cible !== cible || !etat.plage) return;
+        if (!container.isConnected || e.detail?.cible !== cible || !etat.plage) return;
         const personnes = e.detail.personnes || [];
         retenir(personnes);
         annoncer(personnes);
@@ -396,7 +396,7 @@ function installMentions(editor, container, editorDiv, barreExterne = null) {
         majBouton();
     });
     window.addEventListener('bp-mentions:ferme', (e) => {
-        if (e.detail?.cible !== cible) return;
+        if (!container.isConnected || e.detail?.cible !== cible) return;
         etat.plage = null;
         editor.commands.focus();
     });
@@ -552,9 +552,9 @@ function setupEditor(container) {
                 heading: { levels: [2, 3] },
                 bulletList: true,
                 orderedList: chat ? {} : false,
-                codeBlock: false,
-                blockquote: false,
-                horizontalRule: false,
+                codeBlock: chat ? {} : false,
+                blockquote: chat ? {} : false,
+                horizontalRule: chat ? {} : false,
                 strike: chat ? {} : false,
                 italic: chat ? {} : false,
                 code: chat ? {} : false,
@@ -613,6 +613,7 @@ function setupEditor(container) {
             container._dernier = textarea.value;
             editor.commands.setContent(versEditeur(editor.markdown, textarea.value), { emitUpdate: false });
         };
+        container._relisible = () => relisible(editor.markdown, textarea.value);
         container._relire();
     }
 

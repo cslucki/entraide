@@ -265,24 +265,7 @@
                         </x-conversation.message-bubble>
                     @elseif($editingMessageId === $msg->id)
                         <div class="flex justify-end">
-                            <form wire:submit="saveEdit" class="w-full max-w-[90%] sm:max-w-md md:max-w-lg rounded-2xl rounded-br-sm bg-indigo-600 p-3 text-white shadow-sm">
-                                <textarea
-                                    wire:model="editingBody"
-                                    rows="3"
-                                    class="w-full rounded-lg border-indigo-400 bg-white/95 text-sm text-gray-900 focus:border-white focus:ring-white"
-                                ></textarea>
-                                @error('editingBody')
-                                    <p class="mt-1 text-xs text-indigo-100">{{ $message }}</p>
-                                @enderror
-                                <div class="mt-2 flex justify-end gap-2">
-                                    <button type="button" wire:click="cancelEdit" class="text-xs font-medium text-indigo-100 hover:text-white">
-                                        {{ __('messages.cancel_edit') }}
-                                    </button>
-                                    <button type="submit" class="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
-                                        {{ __('messages.save') }}
-                                    </button>
-                                </div>
-                            </form>
+                            <x-conversation.edition-message :message-id="$msg->id" />
                         </div>
                     @elseif($msg->type === 'user' && ($msg->metadata['type'] ?? null) === 'announcement' && ! empty($msg->metadata['feed_post_id']))
                         {{-- TASK-1879 (demande Cyril, 22/11) — une annonce du Flux diffusee

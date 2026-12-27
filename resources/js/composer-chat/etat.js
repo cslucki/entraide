@@ -59,6 +59,9 @@ export function miseEnFormeDuChat() {
         /** La barre d'outils est visible. */
         aa: false,
 
+        /** Vrai dans le formulaire « Modifier » d'une bulle. */
+        modification: false,
+
         /** La fenêtre « Ajouter un lien / une vidéo » ; `null` = fermée. */
         adresse: null,
 
@@ -136,9 +139,25 @@ export function miseEnFormeDuChat() {
                 else HTMLTextAreaElement.prototype.focus.call(champ, options);
             };
             ecouterLivewire();
-            ancrerLeFil(this.formulaire);
+            if (!this.modification) ancrerLeFil(this.formulaire);
 
             return editor;
+        },
+
+        /**
+         * Modifier un message envoyé : l'éditeur et sa barre, d'emblée. Un
+         * message qu'il ne rendrait pas à l'identique garde le champ simple.
+         */
+        ouvrirPourModifier() {
+            const editor = this.demarrerLEditeur();
+            if (!editor || !this.conteneurChat()._relisible()) {
+                this.champ()?.focus();
+                return;
+            }
+            this.aa = true;
+            this.riche = true;
+            // `x-show` affiche au tour suivant : avant, l'éditeur ne peut pas prendre le curseur.
+            setTimeout(() => editor.commands.focus('end'), 50);
         },
 
         basculerAa() {
