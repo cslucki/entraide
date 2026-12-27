@@ -171,6 +171,8 @@ return [
     'composer_placeholder' => 'Your message...',
     // TASK-1772 — the private messaging composer now uses the ChatLoop pill
     // and its « + » sheet. Labels live here, not in `loops.php`.
+    'composer_format_show' => 'Show formatting',
+    'composer_format_hide' => 'Hide formatting',
     'composer_more_actions' => 'More actions',
     'composer_add_image' => 'Add an image',
     'composer_add_file' => 'Add a file',

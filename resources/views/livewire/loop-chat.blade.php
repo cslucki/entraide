@@ -1382,6 +1382,8 @@
             :mentions="true"
             {{-- TASK-1942 C6b — l'annuaire et le pop-up communs. --}}
             :mentions-source="$sourceMentions"
+            {{-- TASK-1953 — le bouton « Aa ». --}}
+            :mise-en-forme="true"
             {{-- TASK-1797 — `false` pour tout le monde sauf le proprietaire et
                  l'animateur de CETTE Boucle (voir le docblock de la propriete
                  dans `LoopChat`). N'autorise rien a elle seule : l'affichage

@@ -62,11 +62,28 @@
     // d'envoi a l'octet. Meme discipline que `uploadAccept` et `mentionables`.
     'voice' => false,
     'voiceMaxSeconds' => 300,
+    // TASK-1953 — la MISE EN FORME (bouton « Aa », editeur TipTap du profil),
+    // OPT-IN : les Boucles et la messagerie privee la passent, le chat agent
+    // non. Sans elle, le composer est rendu a l'octet comme avant.
+    'miseEnForme' => false,
 ])
 
 @php
     $mentionsActives = $mentions ?? ($mentionables !== []);
     $placeholder ??= __('messages.write_message');
+    // TASK-1953 — le meme menu `@` que l'editeur du Flux, branche sur
+    // l'annuaire de CETTE Boucle. `boucle` : un simple repere, pour proposer
+    // `@tous` a qui en a le droit (re-controle au serveur a l'envoi).
+    $mentionsEditeur = $miseEnForme && $mentionsSource ? [
+        'audience' => 'organisation',
+        'source' => $mentionsSource,
+        'admin' => false,
+        'animees' => $canMentionAll ? ['boucle'] : [],
+        'bouclesFixes' => ['boucle'],
+        'max' => \App\Livewire\LoopChat::MENTIONS_MAX,
+        'jetons' => ['tous' => '@'.\App\Livewire\LoopChat::MENTION_ALL_TOKEN],
+        'libelles' => ['tous' => __('loops.mention_all_option'), 'liste' => __('feed-post.mentions_list_label')],
+    ] : null;
     $uploadLabel ??= __('messages.send_image');
 @endphp
 
@@ -194,6 +211,10 @@
     <form wire:submit="sendMessage" class="{{ $voice
         ? 'flex items-end gap-0.5 rounded-[26px] border border-gray-300 bg-white p-1 shadow-sm transition focus-within:border-[color:var(--bp-primary)] dark:border-gray-600 dark:bg-gray-900'
         : 'flex items-end '.(isset($leading) ? 'gap-2 md:gap-3' : 'gap-3') }}"
+        @if($miseEnForme)
+        x-bind:class="aa ? 'bp-aa-ouvert' : ''"
+        x-on:bp-mentions:choisies="mentionsDeLEditeur($event.detail.ids)"
+        @endif
         {{-- TASK-1872 correctif 06 — emis par `LoopChat` quand repondre pose
              une mention. Borne aux appelants qui ont des mentionnables, donc
              au seul ChatLoop : la Messagerie et le chat agent n'ont pas de
@@ -215,6 +236,13 @@
              par Entree. Evalue une fois au montage ; sur mobile l'envoi passe
              par le bouton, qui est a cote du pouce. --}}
         x-data="{
+            @if($miseEnForme)
+            ...(window.bpMiseEnFormeDuChat?.() ?? { riche: false, aa: false }),
+            mentionsDeLEditeur(ids) {
+                ids.filter((id) => ! this.mentionsChoisies.includes(id)).forEach((id) => this.mentionsChoisies.push(id));
+                $wire.set('mentionsSelectionnees', this.mentionsChoisies, false);
+            },
+            @endif
             hasText: false,
             uploading: false,
             enterEnvoie: ! window.matchMedia('(hover: none) and (pointer: coarse)').matches,
@@ -287,6 +315,9 @@
             },
 
             mentionOuvrirPopup(depuisArobase = null) {
+                @if($miseEnForme)
+                if (this.riche) { this.formulaire.querySelector('[data-editeur-barre] [data-mentions-bouton]')?.click(); return; }
+                @endif
                 const el = this.champ();
                 if (! el || ! this.mentionsSource) return;
                 const fin = el.selectionStart ?? el.value.length;
@@ -306,6 +337,9 @@
             /* Les personnes choisies dans le pop-up, posees au curseur (ou a
                la place du `@` tape qui l'a ouvert). */
             mentionInserer(personnes) {
+                @if($miseEnForme)
+                if (this.riche) return; /* l'editeur s'en charge */
+                @endif
                 const el = this.champ();
                 if (! el || personnes.length === 0) return;
                 const fin = el.value.length;
@@ -366,6 +400,9 @@
                 const m = avant.match(/(^|\s)@([^\s@]{0,30})$/);
 
                 this.mentionCompter();
+                @if($miseEnForme)
+                if (this.riche) { this.mentionOuvert = false; return; } /* l'editeur a son propre menu */
+                @endif
 
                 if (m === null) { this.mentionOuvert = false; this.mentionArobase = null; return; }
 
@@ -687,7 +724,29 @@
                  style sur ce champ, geler ses attributs est sans perte ; la
                  saisie et le reset apres envoi passent par `wire:model`,
                  un canal distinct du morph d'attributs. --}}
+            @if($miseEnForme)
+            {{-- TASK-1953 — le champ simple et l'editeur, l'un OU l'autre. Le
+                 `<textarea>` reste la source lue par Livewire ; l'editeur y
+                 ecrit son Markdown. `differe` : TipTap ne demarre qu'au
+                 premier appui sur « Aa ». --}}
+            <div data-tiptap-container data-tiptap-differe data-variante="chat"
+                 class="min-w-0 flex-1"
+                 data-placeholder="{{ $placeholder }}"
+                 @if($mentionsEditeur) data-mentions="{{ json_encode($mentionsEditeur, JSON_UNESCAPED_UNICODE) }}" data-mentions-cible="{{ 'mentions-'.$model }}" @endif
+                 data-i18n-bold="{{ __('ai.markdown_bold') }}"
+                 data-i18n-link="{{ __('ai.markdown_link') }}"
+                 data-i18n-h2="{{ __('ai.markdown_h2') }}"
+                 data-i18n-h3="{{ __('ai.markdown_h3') }}"
+                 data-i18n-bullet-list="{{ __('ai.markdown_bullet_list') }}"
+                 data-i18n-youtube="{{ __('ai.markdown_youtube') }}"
+                 data-i18n-toolbar="{{ __('ai.markdown_toolbar') }}"
+                 data-i18n-url-prompt="{{ __('ai.markdown_url_prompt') }}"
+                 data-i18n-youtube-prompt="{{ __('ai.markdown_youtube_prompt') }}">
+            <div wire:ignore data-editeur-zone x-show="riche" x-cloak
+                 class="bp-chat-zone {{ $voice ? 'bp-chat-zone-messagerie' : 'bp-chat-zone-boucle' }}"></div>
+            @endif
             <textarea
+                @if($miseEnForme) x-show="! riche" data-tiptap-target data-aa-place @endif
                 wire:ignore.self
                 data-composer-input
                 x-data="{ resize() { $el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 176) + 'px'; $el.scrollTop = $el.scrollHeight } }"
@@ -750,6 +809,18 @@
                 placeholder="{{ $placeholder }}"
                 @if($disabled || $loading) disabled @endif
             ></textarea>
+            @if($miseEnForme)
+            </div>
+            <button type="button" data-composer-aa
+                    x-show="! aa"
+                    x-on:mousedown.prevent
+                    x-on:click="basculerAa()"
+                    aria-label="{{ __('messages.composer_format_show') }}"
+                    title="{{ __('messages.composer_format_show') }}"
+                    class="{{ $voice ? 'h-10 w-10' : 'h-9 w-9 md:absolute md:bottom-1 md:right-1.5' }} flex flex-shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bp-primary)] dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                <span aria-hidden="true">Aa</span>
+            </button>
+            @endif
             @isset($leading)
             {{-- TASK-1771 (demande Cyril) — plus d'appareil photo dans la
                  pilule. T1769 l'y avait amene pour retirer le DOUBLON avec la
@@ -873,6 +944,22 @@
                     </button>
                 </div>
             </template>
+        </div>
+        @endif
+
+        @if($miseEnForme)
+        {{-- TASK-1953, maquette A — la barre d'outils, sous le texte et dans
+             le meme cadre (`.bp-aa-ouvert`, app.css). --}}
+        <div data-composer-barre x-show="aa{{ $voice ? ' && ! vocalActif' : '' }}" x-cloak class="bp-chat-barre">
+            <button type="button" data-composer-aa-fermer
+                    x-on:mousedown.prevent
+                    x-on:click="basculerAa()"
+                    aria-label="{{ __('messages.composer_format_hide') }}"
+                    title="{{ __('messages.composer_format_hide') }}"
+                    class="bp-chat-aa-actif">
+                <span aria-hidden="true">Aa</span>
+            </button>
+            <div wire:ignore data-editeur-barre></div>
         </div>
         @endif
 

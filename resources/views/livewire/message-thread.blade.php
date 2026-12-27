@@ -718,6 +718,8 @@
             {{-- TASK-1886 — le micro facon WhatsApp : seule la Messagerie
                  sait recevoir un vocal ephemere. --}}
             :voice="true"
+            {{-- TASK-1953 — le bouton « Aa ». --}}
+            :mise-en-forme="true"
             :voice-max-seconds="\App\Models\Message::VOICE_MAX_SECONDS"
         >
             {{-- TASK-1772 (recette Cyril, 06/11) — LA MEME PILULE QUE LE CHATLOOP.
