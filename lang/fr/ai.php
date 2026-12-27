@@ -137,6 +137,7 @@ return [
     'markdown_h2' => 'Titre 2',
     'markdown_h3' => 'Titre 3',
     'markdown_bullet_list' => 'Liste à puces',
+    'markdown_ordered_list' => 'Liste numérotée',
     'markdown_youtube' => 'Vidéo YouTube',
     'markdown_toolbar' => 'Barre d\'outils de formatage',
     'markdown_url_prompt' => 'URL',

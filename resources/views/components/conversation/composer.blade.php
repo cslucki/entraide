@@ -738,6 +738,7 @@
                  data-i18n-h2="{{ __('ai.markdown_h2') }}"
                  data-i18n-h3="{{ __('ai.markdown_h3') }}"
                  data-i18n-bullet-list="{{ __('ai.markdown_bullet_list') }}"
+                 data-i18n-ordered-list="{{ __('ai.markdown_ordered_list') }}"
                  data-i18n-youtube="{{ __('ai.markdown_youtube') }}"
                  data-i18n-toolbar="{{ __('ai.markdown_toolbar') }}"
                  data-i18n-url-prompt="{{ __('ai.markdown_url_prompt') }}"

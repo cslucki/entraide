@@ -801,4 +801,17 @@ form.bp-aa-ouvert > :where(label, button) {
         flex: 1 1 0%;
         min-width: 0;
     }
+    /* Sept outils, « Aa » et l'envoi tiennent sur une ligne des 320 px. */
+    .bp-chat-barre,
+    .bp-chat-outils {
+        gap: 0;
+    }
+    .bp-chat-outils button {
+        flex: 1 1 0%;
+        min-width: 0;
+        max-width: 2.5rem;
+    }
+    .bp-chat-outils button > span {
+        width: 100%;
+    }
 }

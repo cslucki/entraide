@@ -16,6 +16,7 @@ function resolveI18n(container) {
         h2: container.dataset.i18nH2 || 'Heading 2',
         h3: container.dataset.i18nH3 || 'Heading 3',
         bulletList: container.dataset.i18nBulletList || 'Bullet list',
+        orderedList: container.dataset.i18nOrderedList || 'Numbered list',
         youtube: container.dataset.i18nYoutube || 'YouTube video',
         toolbar: container.dataset.i18nToolbar || 'Formatting toolbar',
         urlPrompt: container.dataset.i18nUrlPrompt || 'URL',
@@ -107,6 +108,12 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
         inner = '<span class="text-xs font-semibold">H2</span>';
     } else if (type === 'h3') {
         inner = '<span class="text-xs font-semibold">H3</span>';
+    } else if (type === 'orderedList' || (chat && type === 'bulletList')) {
+        // TASK-1953 — deux listes cote a cote : des points et des chiffres, pas deux fois des traits.
+        const marques = type === 'orderedList'
+            ? '<g fill="currentColor" stroke="none" font-size="8" font-weight="700" text-anchor="middle"><text x="4" y="8.5">1</text><text x="4" y="15">2</text><text x="4" y="21.5">3</text></g>'
+            : '<g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="4" cy="18" r="1.6"/></g>';
+        inner = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">${marques}<path stroke-linecap="round" stroke-width="2" d="M10 6h11M10 12h11M10 18h11"/></svg>`;
     } else if (type === 'bulletList') {
         inner = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`;
     } else if (type === 'youtube') {
@@ -133,6 +140,7 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
         else if (type === 'h2') editor.chain().focus().toggleHeading({ level: 2 }).run();
         else if (type === 'h3') editor.chain().focus().toggleHeading({ level: 3 }).run();
         else if (type === 'bulletList') editor.chain().focus().toggleBulletList().run();
+        else if (type === 'orderedList') editor.chain().focus().toggleOrderedList().run();
         else if (type === 'link') {
             const prev = editor.getAttributes('link').href;
             const url = window.prompt(i18n.urlPrompt, prev || 'https://');
@@ -200,7 +208,7 @@ function buildToolbar(editor, container, chat = false) {
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', resolveI18n(container).toolbar);
 
-    const types = [...(chat ? [] : ['undo', 'redo']), 'bold', 'link', 'h2', 'h3', 'bulletList', 'youtube'];
+    const types = [...(chat ? [] : ['undo', 'redo']), 'bold', 'link', 'h2', 'h3', 'bulletList', ...(chat ? ['orderedList'] : []), 'youtube'];
     const i18n = resolveI18n(container);
     types.forEach((type) => toolbar.appendChild(createToolbarItem(editor, type, i18n, {}, chat)));
 
