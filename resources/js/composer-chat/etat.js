@@ -100,9 +100,12 @@ export function miseEnFormeDuChat() {
                 else editor.commands.focus('end');
             });
             ['message-sent', 'composer-filled', 'bp-chat:relire'].forEach((nom) => window.addEventListener(nom, relire));
-            window.addEventListener('reply-to-message', () => {
-                if (conteneur.isConnected && this.riche) editor.commands.focus('end');
-            });
+            // « Répondre » donne le focus au champ : quand il est masqué, l'éditeur le
+            // prend, dans le même geste (sinon Android n'ouvre pas le clavier).
+            champ.focus = (options) => {
+                if (this.riche) editor.view.focus();
+                else HTMLTextAreaElement.prototype.focus.call(champ, options);
+            };
             ecouterLivewire();
             ancrerLeFil(this.formulaire);
 

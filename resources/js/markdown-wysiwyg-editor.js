@@ -186,6 +186,12 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
             };
             // TASK-1953 — dans un chat, la suite s'ecrit SOUS la video : une
             // adresse suivie de texte ne serait plus un lecteur.
+            const { empty, $to } = editor.state.selection;
+            if (chat && !empty) {
+                // Du texte est selectionne : la video va dessous, elle ne le remplace pas.
+                editor.chain().focus().insertContentAt($to.after(1), [video, { type: 'paragraph' }]).run();
+                return;
+            }
             editor.chain().focus().insertContent(chat ? [video, { type: 'paragraph' }] : video).run();
         }
     });
