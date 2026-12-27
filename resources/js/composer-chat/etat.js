@@ -59,6 +59,34 @@ export function miseEnFormeDuChat() {
         /** La barre d'outils est visible. */
         aa: false,
 
+        /** La fenêtre « Ajouter un lien / une vidéo » ; `null` = fermée. */
+        adresse: null,
+
+        /** Rend l'adresse validée, `''` pour retirer le lien, `null` si on renonce. */
+        demanderAdresse({ type, valeur, valider }) {
+            return new Promise((resolve) => {
+                this.adresse = { type, valeur, modifie: valeur !== '', refusee: false };
+                this.valideurDAdresse = valider;
+                this.suiteDeLAdresse = resolve;
+                this.$nextTick(() => {
+                    const champ = document.querySelector(`[data-adresse-champ="${this.mentionCible}"]`);
+                    champ?.focus();
+                    champ?.select();
+                });
+            });
+        },
+        insererAdresse() {
+            const url = this.valideurDAdresse(this.adresse.valeur);
+            if (url === null) { this.adresse.refusee = true; return; }
+            this.fermerAdresse(url);
+        },
+        fermerAdresse(reponse = null) {
+            this.adresse = null;
+            this.suiteDeLAdresse?.(reponse);
+            this.suiteDeLAdresse = null;
+            if (reponse === null) this.conteneurChat()?._tiptapEditor?.commands.focus();
+        },
+
         conteneurChat() {
             return this.formulaire?.querySelector('[data-variante="chat"]') ?? null;
         },
@@ -71,6 +99,7 @@ export function miseEnFormeDuChat() {
                 return conteneur._tiptapEditor;
             }
 
+            conteneur._demanderAdresse = (demande) => this.demanderAdresse(demande);
             document.dispatchEvent(new CustomEvent('bp:markdown-editor:init', { detail: { conteneur } }));
             const editor = conteneur._tiptapEditor;
             if (!editor) return null; // échec : le champ simple reste en place

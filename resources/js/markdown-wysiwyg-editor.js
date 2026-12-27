@@ -75,7 +75,26 @@ function isValidUri(uri) {
     }
 }
 
-function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
+/** `example.com` tapé au clavier devient une adresse complète ; `null` = refusée. */
+function adresseDeLien(saisie) {
+    const texte = (saisie || '').trim();
+    if (texte === '') return null;
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(texte) ? texte : 'https://' + texte;
+    return isValidUri(url) && !/\s/.test(url) ? url : null;
+}
+
+/** Une vidéo YouTube, sous sa forme `watch` ; `null` = refusée. */
+function adresseDeVideo(saisie) {
+    const texte = (saisie || '').trim();
+    const id = extractYoutubeVideoId(/^https?:/i.test(texte) ? texte : 'https://' + texte);
+    return id ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
+/**
+ * `demander` : la fenêtre d'adresse du composer (TASK-1953), qui rend une
+ * promesse. Sans elle, la question du navigateur, comme avant.
+ */
+function createToolbarItem(editor, type, i18n, attrs = {}, chat = false, demander = null) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.markdownTool = type;
@@ -133,7 +152,7 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
 
     btn.addEventListener('mousedown', (e) => e.preventDefault());
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
         if (type === 'undo') editor.chain().focus().undo().run();
         else if (type === 'redo') editor.chain().focus().redo().run();
         else if (type === 'bold') editor.chain().focus().toggleBold().run();
@@ -143,7 +162,9 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
         else if (type === 'orderedList') editor.chain().focus().toggleOrderedList().run();
         else if (type === 'link') {
             const prev = editor.getAttributes('link').href;
-            const url = window.prompt(i18n.urlPrompt, prev || 'https://');
+            const url = demander
+                ? await demander({ type, valeur: prev || '', valider: adresseDeLien })
+                : window.prompt(i18n.urlPrompt, prev || 'https://');
             if (url === null) return;
             if (url === '') {
                 editor.chain().focus().extendMarkRange('link').unsetLink().run();
@@ -160,7 +181,9 @@ function createToolbarItem(editor, type, i18n, attrs = {}, chat = false) {
             }
             editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
         } else if (type === 'youtube') {
-            const url = window.prompt(i18n.youtubePrompt, 'https://www.youtube.com/watch?v=');
+            const url = demander
+                ? await demander({ type, valeur: '', valider: adresseDeVideo })
+                : window.prompt(i18n.youtubePrompt, 'https://www.youtube.com/watch?v=');
             if (url === null || url === '') return;
 
             const videoId = extractYoutubeVideoId(url);
@@ -216,7 +239,7 @@ function buildToolbar(editor, container, chat = false) {
 
     const types = [...(chat ? [] : ['undo', 'redo']), 'bold', 'link', 'h2', 'h3', 'bulletList', ...(chat ? ['orderedList'] : []), 'youtube'];
     const i18n = resolveI18n(container);
-    types.forEach((type) => toolbar.appendChild(createToolbarItem(editor, type, i18n, {}, chat)));
+    types.forEach((type) => toolbar.appendChild(createToolbarItem(editor, type, i18n, {}, chat, container._demanderAdresse || null)));
 
     container.insertBefore(toolbar, container.firstChild);
     return toolbar;

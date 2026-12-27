@@ -203,6 +203,11 @@ return [
     // TASK-1772 (recette Cyril) — le composeur de la Messagerie adopte la
     // pilule et le menu « + » du ChatLoop. Les libelles vivent ici et non
     // dans `loops.php` : cet ecran n'est pas une Boucle.
+    'address_link_title' => 'Ajouter un lien',
+    'address_link_invalid' => 'Cette adresse n\'est pas valide. Exemple : https://exemple.fr',
+    'address_link_remove' => 'Retirer le lien',
+    'address_video_title' => 'Ajouter une vidéo YouTube',
+    'address_video_invalid' => 'Colle l\'adresse d\'une vidéo YouTube.',
     'composer_format_show' => 'Afficher la mise en forme',
     'composer_format_hide' => 'Masquer la mise en forme',
     'composer_more_actions' => 'Plus d\'actions',
