@@ -193,7 +193,7 @@
                         : null;
                     $replyBody = $msg->replyTo?->isDeleted()
                         ? __('messages.deleted_message_placeholder')
-                        : mb_substr((string) ($msg->replyTo?->body ?? ''), 0, 120);
+                        : \App\Support\Markdown\TexteBrut::apercu($msg->replyTo?->body, 120);
                     $isDeleted = $msg->isDeleted();
                     $canEdit = $isMember && auth()->user() && $msg->isEditableBy(auth()->user());
 

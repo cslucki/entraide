@@ -112,7 +112,7 @@
                     <ul class="flex flex-col gap-1">
                         @foreach($messages as $message)
                             @php
-                                $body = trim(preg_replace('/\s+/u', ' ', (string) $message->body));
+                                $body = \App\Support\Markdown\TexteBrut::apercu($message->body, 5000);
                                 $imageUrl = $message->imageUrl();
                             @endphp
                             <li>

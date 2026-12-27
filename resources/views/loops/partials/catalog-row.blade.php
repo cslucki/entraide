@@ -31,7 +31,7 @@
     $lastMessage = $item->is_member && $item->relationLoaded('recentHumanMessages')
         ? $item->recentHumanMessages->first()
         : null;
-    $lastMessageBody = $lastMessage ? trim(preg_replace('/\s+/u', ' ', (string) $lastMessage->body)) : '';
+    $lastMessageBody = $lastMessage ? \App\Support\Markdown\TexteBrut::apercu($lastMessage->body, 5000) : '';
 @endphp
 <div
     data-type="{{ $itemType }}"

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Markdown\TexteBrut;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,7 +83,9 @@ class LoopJournalEntry extends Model
                 return (string) __('loops.cards.journal.message_removed');
             }
 
-            return (string) ($this->message?->body ?? $this->body ?? '');
+            return $this->message !== null
+                ? TexteBrut::depuis($this->message->body)
+                : (string) ($this->body ?? '');
         }
 
         return (string) ($this->body ?? '');

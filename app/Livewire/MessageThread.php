@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\UrlPreviewService;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Files\TypesDeFichiersAcceptes;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Messaging\ConversationBroadcaster;
 use App\Support\Messaging\UnreadCountBroadcaster;
 use App\Support\ScopedReadCache;
@@ -358,7 +359,7 @@ class MessageThread extends Component
         $this->replyingTo = [
             // TASK-1886 — un vocal n'a pas de texte : sans ce libelle, la
             // citation s'affichait VIDE (vu en recette).
-            'body' => $message->voiceSummary() ?? mb_substr($message->body, 0, 120),
+            'body' => $message->voiceSummary() ?? TexteBrut::apercu($message->body, 120),
             'sender_name' => $message->sender?->publicDisplayName() ?? 'BouclePro',
         ];
     }

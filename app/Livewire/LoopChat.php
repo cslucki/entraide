@@ -51,6 +51,7 @@ use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
 use App\Support\Loops\PostableLoops;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Mentions\AnnuaireDesMentions;
 use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Support\Collection;
@@ -1091,7 +1092,7 @@ class LoopChat extends Component
 
         $this->replyToMessageId = $message->id;
         $this->replyingTo = [
-            'body' => $message->isDeleted() ? __('messages.deleted_message_placeholder') : mb_substr($message->body, 0, 120),
+            'body' => $message->isDeleted() ? __('messages.deleted_message_placeholder') : TexteBrut::apercu($message->body, 120),
             'sender_name' => $message->type === 'ai'
                 ? $this->aiBubbleLabel($message)
                 : ($message->sender?->publicDisplayName() ?? __('messages.member')),

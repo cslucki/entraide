@@ -117,7 +117,7 @@
                                                          class="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-gray-200 dark:ring-gray-600">
                                                 @endif
                                                 @if(filled(trim((string) $message->body)))
-                                                    <p class="min-w-0 break-words text-sm text-gray-600 dark:text-gray-300">{{ Str::limit(trim($message->body), 140) }}</p>
+                                                    <p class="min-w-0 break-words text-sm text-gray-600 dark:text-gray-300">{{ \App\Support\Markdown\TexteBrut::apercu($message->body, 140, '...') }}</p>
                                                 @elseif($imageUrl)
                                                     {{-- Meme mesure, meme correction : « Photo » tient lieu
                                                          de contenu quand il n'y a pas de texte, et un

@@ -6,6 +6,7 @@ use App\Models\MemberNotification;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\SystemNotificationTemplate;
+use App\Support\Markdown\TexteBrut;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
@@ -639,11 +640,9 @@ final class NotificationPushText
             return null;
         }
 
-        $texte = strip_tags($texte);
-        $texte = (string) preg_replace('/!?\[([^\]]*)\]\([^)]*\)/u', '$1', $texte);
-        $texte = (string) preg_replace('/[*`]+|~~/u', '', $texte);
-        $texte = (string) preg_replace('/^[#>\s]+/u', '', $texte);
-        $texte = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($texte, ENT_QUOTES | ENT_HTML5)));
+        // Flux et commentaires arrivent en HTML ; `TexteBrut` lit le Markdown.
+        $texte = html_entity_decode(strip_tags($texte), ENT_QUOTES | ENT_HTML5);
+        $texte = TexteBrut::apercu($texte, 5000);
 
         return $texte === '' ? null : mb_strimwidth($texte, 0, self::LONGUEUR_APERCU, '…');
     }

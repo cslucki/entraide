@@ -15,7 +15,7 @@ Bonjour {{ $user->fullName }},
 Tu as reçu un message privé de **{{ $message->sender?->fullName ?? 'Système' }}**@if($organizationName !== '') sur {{ $organizationName }}@endif.
 
 @component('mail::panel')
-{{ Str::limit(strip_tags($message->body ?? ''), 300) }}
+{{ Str::limit(\App\Support\Markdown\TexteBrut::depuis(strip_tags($message->body ?? '')), 300) }}
 @endcomponent
 
 @component('mail::button', ['url' => $url, 'color' => 'primary'])
