@@ -2,6 +2,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
+import { relisible, versEditeur, versMarkdown } from './composer-chat/markdown.js';
 import { chercherMembres, contientNom, elementAvatar, SEUIL_POPUP } from './mentions/annuaire.js';
 
 const ACTIVE_EDITORS = new WeakMap();
@@ -15,6 +16,7 @@ function resolveI18n(container) {
         h2: container.dataset.i18nH2 || 'Heading 2',
         h3: container.dataset.i18nH3 || 'Heading 3',
         bulletList: container.dataset.i18nBulletList || 'Bullet list',
+        orderedList: container.dataset.i18nOrderedList || 'Numbered list',
         youtube: container.dataset.i18nYoutube || 'YouTube video',
         toolbar: container.dataset.i18nToolbar || 'Formatting toolbar',
         urlPrompt: container.dataset.i18nUrlPrompt || 'URL',
@@ -73,7 +75,26 @@ function isValidUri(uri) {
     }
 }
 
-function createToolbarItem(editor, type, i18n, attrs = {}) {
+/** `example.com` tapé au clavier devient une adresse complète ; `null` = refusée. */
+function adresseDeLien(saisie) {
+    const texte = (saisie || '').trim();
+    if (texte === '') return null;
+    const url = /^[a-z][a-z0-9+.-]*:/i.test(texte) ? texte : 'https://' + texte;
+    return isValidUri(url) && !/\s/.test(url) ? url : null;
+}
+
+/** Une vidéo YouTube, sous sa forme `watch` ; `null` = refusée. */
+function adresseDeVideo(saisie) {
+    const texte = (saisie || '').trim();
+    const id = extractYoutubeVideoId(/^https?:/i.test(texte) ? texte : 'https://' + texte);
+    return id ? `https://www.youtube.com/watch?v=${id}` : null;
+}
+
+/**
+ * `demander` : la fenêtre d'adresse du composer (TASK-1953), qui rend une
+ * promesse. Sans elle, la question du navigateur, comme avant.
+ */
+function createToolbarItem(editor, type, i18n, attrs = {}, chat = false, demander = null) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.markdownTool = type;
@@ -82,8 +103,12 @@ function createToolbarItem(editor, type, i18n, attrs = {}) {
 
     // TASK-1788 correctif 12 (demande Cyril) — `dark:text-gray-300`, pas
     // `dark:text-gray-400` : les boutons etaient juges « trop gris fonce ».
+    // TASK-1953 — dans un chat, H2 / H3 s'allument aussi (le noeud s'appelle `heading`).
+    const actif = () => (chat && (type === 'h2' || type === 'h3')
+        ? editor.isActive('heading', { level: type === 'h2' ? 2 : 3 })
+        : editor.isActive(type, attrs));
     const stateClass = () =>
-        editor.isActive(type, attrs)
+        actif()
             ? 'bg-gray-200 dark:bg-gray-700 text-indigo-600 dark:text-indigo-400'
             : 'text-gray-600 dark:text-gray-300';
 
@@ -102,6 +127,12 @@ function createToolbarItem(editor, type, i18n, attrs = {}) {
         inner = '<span class="text-xs font-semibold">H2</span>';
     } else if (type === 'h3') {
         inner = '<span class="text-xs font-semibold">H3</span>';
+    } else if (type === 'orderedList' || (chat && type === 'bulletList')) {
+        // TASK-1953 — deux listes cote a cote : des points et des chiffres, pas deux fois des traits.
+        const marques = type === 'orderedList'
+            ? '<g fill="currentColor" stroke="none" font-size="8" font-weight="700" text-anchor="middle"><text x="4" y="8.5">1</text><text x="4" y="15">2</text><text x="4" y="21.5">3</text></g>'
+            : '<g fill="currentColor" stroke="none"><circle cx="4" cy="6" r="1.6"/><circle cx="4" cy="12" r="1.6"/><circle cx="4" cy="18" r="1.6"/></g>';
+        inner = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">${marques}<path stroke-linecap="round" stroke-width="2" d="M10 6h11M10 12h11M10 18h11"/></svg>`;
     } else if (type === 'bulletList') {
         inner = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>`;
     } else if (type === 'youtube') {
@@ -121,25 +152,38 @@ function createToolbarItem(editor, type, i18n, attrs = {}) {
 
     btn.addEventListener('mousedown', (e) => e.preventDefault());
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
         if (type === 'undo') editor.chain().focus().undo().run();
         else if (type === 'redo') editor.chain().focus().redo().run();
         else if (type === 'bold') editor.chain().focus().toggleBold().run();
         else if (type === 'h2') editor.chain().focus().toggleHeading({ level: 2 }).run();
         else if (type === 'h3') editor.chain().focus().toggleHeading({ level: 3 }).run();
         else if (type === 'bulletList') editor.chain().focus().toggleBulletList().run();
+        else if (type === 'orderedList') editor.chain().focus().toggleOrderedList().run();
         else if (type === 'link') {
             const prev = editor.getAttributes('link').href;
-            const url = window.prompt(i18n.urlPrompt, prev || 'https://');
+            const url = demander
+                ? await demander({ type, valeur: prev || '', valider: adresseDeLien })
+                : window.prompt(i18n.urlPrompt, prev || 'https://');
             if (url === null) return;
             if (url === '') {
                 editor.chain().focus().extendMarkRange('link').unsetLink().run();
                 return;
             }
             if (!isValidUri(url)) return;
+            // TASK-1953 — sans selection, un chat ecrit l'adresse elle-meme.
+            if (chat && editor.state.selection.empty && !prev) {
+                editor.chain().focus().insertContent([
+                    { type: 'text', text: url, marks: [{ type: 'link', attrs: { href: url } }] },
+                    { type: 'text', text: ' ' },
+                ]).run();
+                return;
+            }
             editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
         } else if (type === 'youtube') {
-            const url = window.prompt(i18n.youtubePrompt, 'https://www.youtube.com/watch?v=');
+            const url = demander
+                ? await demander({ type, valeur: '', valider: adresseDeVideo })
+                : window.prompt(i18n.youtubePrompt, 'https://www.youtube.com/watch?v=');
             if (url === null || url === '') return;
 
             const videoId = extractYoutubeVideoId(url);
@@ -155,14 +199,23 @@ function createToolbarItem(editor, type, i18n, attrs = {}) {
             // integre au rendu. Normalisee en URL `watch` : portable si copiee
             // ailleurs, contrairement a une URL `/embed/`.
             const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
-            editor.chain().focus().insertContent({
+            const video = {
                 type: 'paragraph',
                 content: [{
                     type: 'text',
                     text: watchUrl,
                     marks: [{ type: 'link', attrs: { href: watchUrl } }],
                 }],
-            }).run();
+            };
+            // TASK-1953 — dans un chat, la suite s'ecrit SOUS la video : une
+            // adresse suivie de texte ne serait plus un lecteur.
+            const { empty, $to } = editor.state.selection;
+            if (chat && !empty) {
+                // Du texte est selectionne : la video va dessous, elle ne le remplace pas.
+                editor.chain().focus().insertContentAt($to.after(1), [video, { type: 'paragraph' }]).run();
+                return;
+            }
+            editor.chain().focus().insertContent(chat ? [video, { type: 'paragraph' }] : video).run();
         }
     });
 
@@ -178,15 +231,15 @@ function createToolbarItem(editor, type, i18n, attrs = {}) {
     return btn;
 }
 
-function buildToolbar(editor, container) {
+function buildToolbar(editor, container, chat = false) {
     const toolbar = document.createElement('div');
     toolbar.className = 'flex flex-wrap items-center gap-0.5 p-1 border border-gray-300 dark:border-gray-600 rounded-t-lg bg-gray-50 dark:bg-gray-800/50';
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', resolveI18n(container).toolbar);
 
-    const types = ['undo', 'redo', 'bold', 'link', 'h2', 'h3', 'bulletList', 'youtube'];
+    const types = [...(chat ? [] : ['undo', 'redo']), 'bold', 'link', 'h2', 'h3', 'bulletList', ...(chat ? ['orderedList'] : []), 'youtube'];
     const i18n = resolveI18n(container);
-    types.forEach((type) => toolbar.appendChild(createToolbarItem(editor, type, i18n)));
+    types.forEach((type) => toolbar.appendChild(createToolbarItem(editor, type, i18n, {}, chat, container._demanderAdresse || null)));
 
     container.insertBefore(toolbar, container.firstChild);
     return toolbar;
@@ -213,7 +266,7 @@ function buildToolbar(editor, container) {
  */
 const normaliserMention = (s) => (s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-function installMentions(editor, container, editorDiv) {
+function installMentions(editor, container, editorDiv, barreExterne = null) {
     let cfg;
     try {
         cfg = JSON.parse(container.dataset.mentions || 'null');
@@ -252,6 +305,11 @@ function installMentions(editor, container, editorDiv) {
     const texte = () => editor.getText();
 
     const retenir = (personnes) => (personnes || []).forEach((p) => { if (!p.special) noms.set(p.id, p.nom); });
+    // TASK-1953 — le chat transmet au serveur les IDENTIFIANTS choisis.
+    const annoncer = (personnes) => container.dispatchEvent(new CustomEvent('bp-mentions:choisies', {
+        bubbles: true,
+        detail: { ids: personnes.filter((p) => !p.special).map((p) => p.id) },
+    }));
     const nombreDeMentions = () => {
         const t = texte();
         return [...noms.values()].filter((n) => contientNom(t, n)).length;
@@ -287,7 +345,7 @@ function installMentions(editor, container, editorDiv) {
     };
 
     /* Le bouton « Mentionner membres » / « Mentions », au bout de la barre d'outils. */
-    const barre = container.querySelector('[role="toolbar"]');
+    const barre = barreExterne || container.querySelector('[role="toolbar"]');
     const bouton = document.createElement('button');
     bouton.type = 'button';
     bouton.dataset.mentionsBouton = '';
@@ -325,16 +383,20 @@ function installMentions(editor, container, editorDiv) {
     }
 
     window.addEventListener('bp-mentions:inserer', (e) => {
-        if (e.detail?.cible !== cible || !etat.plage) return;
+        if (!container.isConnected || e.detail?.cible !== cible || !etat.plage) return;
         const personnes = e.detail.personnes || [];
         retenir(personnes);
-        const insertion = personnes.map((p) => (p.special ? p.nom : '@' + p.nom)).join(' ') + ' ';
+        annoncer(personnes);
+        // TASK-1953 — dans un chat, jamais « mot@Nom » : la mention ne serait pas reconnue.
+        const $debut = editor.state.doc.resolve(etat.plage.from);
+        const colle = barreExterne && /\S$/.test($debut.parent.textBetween(0, $debut.parentOffset, undefined, '￼'));
+        const insertion = (colle ? ' ' : '') + personnes.map((p) => (p.special ? p.nom : '@' + p.nom)).join(' ') + ' ';
         editor.chain().focus().insertContentAt(etat.plage, insertion).run();
         etat.plage = null;
         majBouton();
     });
     window.addEventListener('bp-mentions:ferme', (e) => {
-        if (e.detail?.cible !== cible) return;
+        if (!container.isConnected || e.detail?.cible !== cible) return;
         etat.plage = null;
         editor.commands.focus();
     });
@@ -429,6 +491,7 @@ function installMentions(editor, container, editorDiv) {
     const choisir = (r) => {
         const insertion = (r.special ? r.nom : '@' + r.nom) + ' ';
         retenir([r]);
+        annoncer([r]);
         editor.chain().focus().insertContentAt({ from: etat.debut, to: etat.fin }, insertion).run();
         fermer();
         majBouton();
@@ -472,10 +535,15 @@ function setupEditor(container) {
     const initialContent = textarea.value || '';
     const estHtml = container.dataset.format === 'html';
     const composeur = container.dataset.variante === 'composeur';
+    // TASK-1953 — le composer des Boucles et de la messagerie. Il garde son
+    // `<textarea>` (seule source lue par Livewire) et fournit deux emplacements
+    // `wire:ignore` : la zone d'ecriture et la barre d'outils.
+    const chat = container.dataset.variante === 'chat';
+    const zone = (chat && container.querySelector('[data-editeur-zone]')) || container;
 
     const editorDiv = document.createElement('div');
-    editorDiv.className = 'ProseMirror-wrapper';
-    container.appendChild(editorDiv);
+    editorDiv.className = chat ? 'bp-chat-editeur' : 'ProseMirror-wrapper';
+    zone.appendChild(editorDiv);
 
     const editor = new Editor({
         element: editorDiv,
@@ -483,13 +551,14 @@ function setupEditor(container) {
             StarterKit.configure({
                 heading: { levels: [2, 3] },
                 bulletList: true,
-                orderedList: false,
-                codeBlock: false,
-                blockquote: false,
-                horizontalRule: false,
-                strike: false,
-                italic: false,
-                code: false,
+                orderedList: chat ? {} : false,
+                codeBlock: chat ? {} : false,
+                blockquote: chat ? {} : false,
+                horizontalRule: chat ? {} : false,
+                strike: chat ? {} : false,
+                italic: chat ? {} : false,
+                code: chat ? {} : false,
+                ...(chat ? { trailingNode: false } : {}),
                 link: {
                     openOnClick: false,
                     protocols: ['mailto'],
@@ -501,21 +570,22 @@ function setupEditor(container) {
                 indentation: { style: 'space', size: 2 },
             }),
             // TASK-1879 — composeur d'annonce : invite dans la zone vide.
-            ...(composeur ? [Placeholder.configure({ placeholder: container.dataset.placeholder || '' })] : []),
+            ...(composeur || chat ? [Placeholder.configure({ placeholder: container.dataset.placeholder || '' })] : []),
         ],
-        content: initialContent,
+        content: chat ? '' : initialContent,
         // TASK-1879 — `data-format="html"` (annonces du Flux) : HTML en entree
         // et en sortie. Un editeur vide rend une chaine VIDE, pas `<p></p>` :
         // sinon `required` le croirait rempli.
         contentType: estHtml ? 'html' : 'markdown',
         onUpdate: () => {
-            const valeur = estHtml ? (editor.isEmpty ? '' : editor.getHTML()) : editor.getMarkdown();
+            const valeur = chat ? versMarkdown(editor.markdown, editor.getJSON()) : estHtml ? (editor.isEmpty ? '' : editor.getHTML()) : editor.getMarkdown();
             textarea.value = valeur;
+            container._dernier = valeur;
             textarea.dispatchEvent(new Event('input', { bubbles: true }));
         },
     });
 
-    const toolbar = buildToolbar(editor, container);
+    const toolbar = buildToolbar(editor, container, chat);
 
     // TASK-1879 — composeur d'annonce : barre discrete, SOUS la zone d'ecriture.
     if (composeur) {
@@ -523,13 +593,29 @@ function setupEditor(container) {
         container.appendChild(toolbar);
     }
 
-    // TASK-1880 — le menu `@` des annonces du Flux (opt-in).
-    if (container.dataset.mentions) {
-        installMentions(editor, container, editorDiv);
+    if (chat) {
+        toolbar.className = 'bp-chat-outils';
+        container.closest('form')?.querySelector('[data-editeur-barre]')?.appendChild(toolbar);
     }
 
-    textarea.classList.add('hidden');
+    // TASK-1880 — le menu `@` des annonces du Flux (opt-in).
+    if (container.dataset.mentions) {
+        installMentions(editor, container, editorDiv, chat ? toolbar : null);
+    }
+
+    // Le chat montre l'un OU l'autre (Alpine) : jamais de masquage definitif.
+    if (!chat) textarea.classList.add('hidden');
     textarea.setAttribute('data-tiptap-initialized', 'true');
+
+    // TASK-1953 — reprendre le texte du champ, sans relancer `onUpdate`.
+    if (chat) {
+        container._relire = () => {
+            container._dernier = textarea.value;
+            editor.commands.setContent(versEditeur(editor.markdown, textarea.value), { emitUpdate: false });
+        };
+        container._relisible = () => relisible(editor.markdown, textarea.value);
+        container._relire();
+    }
 
     ACTIVE_EDITORS.set(container, editor);
     container._tiptapEditor = editor;

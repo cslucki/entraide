@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Ai\MultiAssistant\AssistantOutcome;
 use App\Ai\ProviderResolver;
 use App\Livewire\Concerns\ImagesMultiples;
+use App\Livewire\Concerns\ModifieDansLeComposer;
 use App\Models\BlogPost;
 use App\Models\DerivedKnowledgeNote;
 use App\Models\Dossier;
@@ -51,6 +52,7 @@ use App\Support\Loops\LoopPermissionResolver;
 use App\Support\Loops\LoopRoleRegistry;
 use App\Support\Loops\LoopTypeRegistry;
 use App\Support\Loops\PostableLoops;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Mentions\AnnuaireDesMentions;
 use App\Support\Mentions\ContexteDeMention;
 use Illuminate\Support\Collection;
@@ -69,6 +71,7 @@ use Livewire\WithFileUploads;
 class LoopChat extends Component
 {
     use ImagesMultiples;
+    use ModifieDansLeComposer;
     use WithFileUploads;
 
     public Loop $loop;
@@ -1080,6 +1083,9 @@ class LoopChat extends Component
 
     public function replyTo(string $messageId): void
     {
+        // Repondre renonce a la modification en cours : un seul geste a la fois.
+        $this->cancelEdit();
+
         $message = LoopMessage::where('id', $messageId)
             ->where('loop_id', $this->loop->id)
             ->with('sender')
@@ -1091,7 +1097,7 @@ class LoopChat extends Component
 
         $this->replyToMessageId = $message->id;
         $this->replyingTo = [
-            'body' => $message->isDeleted() ? __('messages.deleted_message_placeholder') : mb_substr($message->body, 0, 120),
+            'body' => $message->isDeleted() ? __('messages.deleted_message_placeholder') : TexteBrut::apercu($message->body, 120),
             'sender_name' => $message->type === 'ai'
                 ? $this->aiBubbleLabel($message)
                 : ($message->sender?->publicDisplayName() ?? __('messages.member')),
@@ -1930,6 +1936,10 @@ class LoopChat extends Component
 
     public function sendMessage(LoopMessageService $service): void
     {
+        if ($this->enregistrerLaModification()) {
+            return;
+        }
+
         $this->validate([
             // TASK-1910 C2 — jusqu'a 4 images (`photos`), avec ou sans texte.
             'body' => 'required_without_all:photo,photos|string|max:5000',
@@ -3611,12 +3621,19 @@ class LoopChat extends Component
             return;
         }
 
+        $this->prendreLeComposer((string) $message->body);
         $this->editingMessageId = $message->id;
         $this->editingBody = $message->body;
     }
 
+    protected function champDuComposer(): string
+    {
+        return 'body';
+    }
+
     public function cancelEdit(): void
     {
+        $this->rendreLeComposer();
         $this->editingMessageId = null;
         $this->editingBody = '';
     }
@@ -3671,6 +3688,8 @@ class LoopChat extends Component
             // plus) : ce que l'on ne nomme pas ici survit — `requested_mode`
             // le premier, qui etait perdu a chaque correction de faute de
             // frappe depuis toujours.
+            // TASK-1953 — celles du brouillon mis de cote sont rendues ensuite.
+            $mentionsDuBrouillon = $this->mentionsSelectionnees;
             $this->mentionsSelectionnees = $this->mentionsDejaEnregistrees($message);
             $mentions = $this->mentionsRecadrees($this->editingBody);
 
@@ -3699,7 +3718,7 @@ class LoopChat extends Component
             $metadata = ($metadata ?? []) + ['mentions' => $mentions, 'mention_all' => $mentionTousDemandee];
 
             app(LoopMessageService::class)->updateUserMessage($this->loop, $message, $user, $this->editingBody, $metadata);
-            $this->mentionsSelectionnees = [];
+            $this->mentionsSelectionnees = $mentionsDuBrouillon;
             $this->cancelEdit();
         } catch (\RuntimeException) {
             $this->addError('editingBody', __('messages.edit_failed'));

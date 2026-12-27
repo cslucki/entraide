@@ -9,6 +9,7 @@ use App\Models\LoopDecision;
 use App\Models\LoopMessage;
 use App\Models\LoopRoadmapItem;
 use App\Models\User;
+use App\Support\Markdown\TexteBrut;
 
 /**
  * TASK-1476 — « Rattrape-moi depuis… » : un digest DETERMINISTE d'UNE Boucle.
@@ -270,7 +271,7 @@ final class LoopCatchUpDigest
     /** Un extrait, jamais un resume : couper est verifiable, resumer ne l'est pas. */
     private function excerpt(?string $body): string
     {
-        $clean = trim(preg_replace('/\s+/u', ' ', (string) $body) ?? '');
+        $clean = TexteBrut::apercu($body, 5000);
 
         return mb_strlen($clean) > 140 ? mb_substr($clean, 0, 139).'…' : $clean;
     }

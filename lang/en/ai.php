@@ -137,6 +137,7 @@ return [
     'markdown_h2' => 'Heading 2',
     'markdown_h3' => 'Heading 3',
     'markdown_bullet_list' => 'Bullet list',
+    'markdown_ordered_list' => 'Numbered list',
     'markdown_youtube' => 'YouTube video',
     'markdown_toolbar' => 'Formatting toolbar',
     'markdown_url_prompt' => 'URL',

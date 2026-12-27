@@ -9,6 +9,7 @@ use App\Services\EmailerService;
 use App\Support\Email\HabillageOrganisation;
 use App\Support\Email\SystemEmailTemplateResolver;
 use App\Support\Email\TexteParDefaut;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -286,7 +287,7 @@ class NewMessageReceived extends Notification
         // TASK-1886 — un vocal n'a pas de texte : l'email annonce un vocal
         // plutot qu'un apercu vide.
         return $this->message->voiceSummary()
-            ?? mb_strimwidth(strip_tags($this->message->body ?? ''), 0, 120, '…');
+            ?? mb_strimwidth(TexteBrut::apercu(strip_tags($this->message->body ?? ''), 5000), 0, 120, '…');
     }
 
     /**

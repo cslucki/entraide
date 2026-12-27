@@ -193,7 +193,7 @@
                         : null;
                     $replyBody = $msg->replyTo?->isDeleted()
                         ? __('messages.deleted_message_placeholder')
-                        : mb_substr((string) ($msg->replyTo?->body ?? ''), 0, 120);
+                        : \App\Support\Markdown\TexteBrut::apercu($msg->replyTo?->body, 120);
                     $isDeleted = $msg->isDeleted();
                     $canEdit = $isMember && auth()->user() && $msg->isEditableBy(auth()->user());
 
@@ -251,7 +251,7 @@
                     $_auteurPrecedent = $_signatureAuteur;
                 @endphp
 
-                @php $carteRepondable = ! $isDeleted && $editingMessageId !== $msg->id && in_array($msg->type, \App\Livewire\LoopChat::TYPES_CARTES_REPONDABLES, true); @endphp
+                @php $carteRepondable = ! $isDeleted && in_array($msg->type, \App\Livewire\LoopChat::TYPES_CARTES_REPONDABLES, true); @endphp
                 <div id="loop-message-{{ $msg->id }}" wire:key="msg-{{ $msg->id }}" class="{{ $carteRepondable ? 'relative max-w-md md:max-w-[30.8rem]' : '' }} transition-all duration-300 {{ $estRegroupee ? 'md:hidden' : '' }} {{ $_changeAuteur ? 'pt-1.5 md:pt-0' : '' }}">
                     @if($isDeleted)
                         <x-conversation.message-bubble
@@ -263,27 +263,6 @@
                         >
                             {{ __('messages.deleted_message_placeholder') }}
                         </x-conversation.message-bubble>
-                    @elseif($editingMessageId === $msg->id)
-                        <div class="flex justify-end">
-                            <form wire:submit="saveEdit" class="w-full max-w-[90%] sm:max-w-md md:max-w-lg rounded-2xl rounded-br-sm bg-indigo-600 p-3 text-white shadow-sm">
-                                <textarea
-                                    wire:model="editingBody"
-                                    rows="3"
-                                    class="w-full rounded-lg border-indigo-400 bg-white/95 text-sm text-gray-900 focus:border-white focus:ring-white"
-                                ></textarea>
-                                @error('editingBody')
-                                    <p class="mt-1 text-xs text-indigo-100">{{ $message }}</p>
-                                @enderror
-                                <div class="mt-2 flex justify-end gap-2">
-                                    <button type="button" wire:click="cancelEdit" class="text-xs font-medium text-indigo-100 hover:text-white">
-                                        {{ __('messages.cancel_edit') }}
-                                    </button>
-                                    <button type="submit" class="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
-                                        {{ __('messages.save') }}
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
                     @elseif($msg->type === 'user' && ($msg->metadata['type'] ?? null) === 'announcement' && ! empty($msg->metadata['feed_post_id']))
                         {{-- TASK-1879 (demande Cyril, 22/11) — une annonce du Flux diffusee
                              dans la Boucle : carte d'outil (icone « Flux » du rail), relue
@@ -938,6 +917,7 @@
                                  sert plus qu'a changer de bulle. --}}
                             long-press-selection="true"
                             :show-edit-button="$canEdit"
+                            :en-modification="$editingMessageId === $msg->id"
                             show-copy-button="true"
                             {{-- TASK-1910 C1 — meme regle que `LoopMessageForwarder::isForwardable()`
                                  (messages humains seulement), revalidee au serveur. --}}
@@ -1197,7 +1177,7 @@
              TASK1475LoopMobileAiVisibleTest exige, et continue de verifier.
              La rangee reste dans le DOM : elle porte l'ecouteur
              `bp-open-ask-ai` du FAB global, que le masquage ne touche pas. --}}
-        <div class="hidden flex-shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-3 pt-2 md:flex md:flex-wrap md:overflow-visible" x-data="{ askOpen: false, asking: false }"
+        <div class="hidden flex-shrink-0 flex-nowrap items-center gap-2 overflow-x-auto px-3 pt-2 {{ $editingMessageId === null ? 'md:flex' : '' }} md:flex-wrap md:overflow-visible" x-data="{ askOpen: false, asking: false }"
              @bp-open-ask-ai.window="askOpen = true; $nextTick(() => $refs.askQuestion?.focus())">
             @if($aiEnginesAvailable)
             @if($iaEngineAvailable)
@@ -1375,6 +1355,7 @@
             :placeholder="$composerPlaceholder"
             :replying-to="$replyingTo"
             on-cancel-reply="cancelReply"
+            :editing="$editingMessageId !== null ? $editingBody : null"
             show-upload="true"
             {{-- TASK-1772 — SEUL le ChatLoop passe cette prop : la Messagerie
                  et le chat agent n'ont pas de menu `@`, et c'est voulu. --}}
@@ -1382,6 +1363,8 @@
             :mentions="true"
             {{-- TASK-1942 C6b — l'annuaire et le pop-up communs. --}}
             :mentions-source="$sourceMentions"
+            {{-- TASK-1953 — le bouton « Aa ». --}}
+            :mise-en-forme="true"
             {{-- TASK-1797 — `false` pour tout le monde sauf le proprietaire et
                  l'animateur de CETTE Boucle (voir le docblock de la propriete
                  dans `LoopChat`). N'autorise rien a elle seule : l'affichage
@@ -1687,6 +1670,9 @@
             </x-slot:leading>
 
             @error('body')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            @error('editingBody')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
             @error('photo')

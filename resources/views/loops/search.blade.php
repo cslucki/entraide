@@ -99,7 +99,7 @@
                                                             <span class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $message->sender?->publicDisplayName() }}</span>
                                                             <span class="text-xs text-gray-400">{{ $message->created_at->isoFormat('D MMM YYYY, HH:mm') }}</span>
                                                         </div>
-                                                        <p class="break-words text-sm text-gray-600 dark:text-gray-300">{{ $extrait($message->body) }}</p>
+                                                        <p class="break-words text-sm text-gray-600 dark:text-gray-300">{{ $extrait(\App\Support\Markdown\TexteBrut::depuis($message->body)) }}</p>
                                                     </div>
                                                 </a>
                                             </li>

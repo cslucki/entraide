@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Scopes\BelongsToOrganizationScope;
 use App\Models\User;
 use App\Support\Email\SystemEmailTemplateResolver;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Notifications\GabaritEmail;
 use App\Support\ScopedReadCache;
 use Illuminate\Support\Str;
@@ -136,7 +137,7 @@ final class LoopMentionMailer
             // `&amp;` a la place de `&`. Les retours a la ligne sont rendus par
             // `white-space: pre-line` dans le gabarit — un `<br>` injecte ici
             // serait echappe et s'afficherait tel quel.
-            $corps = trim((string) $message->body);
+            $corps = TexteBrut::depuis($message->body);
             $extraitReel = $corps === ''
                 ? (string) __('notifications.mention_email_excerpt_empty')
                 : Str::limit($corps, self::EXTRAIT_MAX);

@@ -7,6 +7,9 @@
     'rows' => 1,
     'replyingTo' => null,
     'onCancelReply' => null,
+    // TASK-1953 — le texte du message en cours de MODIFICATION dans ce
+    // composer (`ModifieDansLeComposer`) ; `null` = on ecrit un message.
+    'editing' => null,
     'showUpload' => false,
     'photo' => null,
     // TASK-1910 C2 — la selection multiple (1 a 4 images), propriete `photos`
@@ -62,11 +65,28 @@
     // d'envoi a l'octet. Meme discipline que `uploadAccept` et `mentionables`.
     'voice' => false,
     'voiceMaxSeconds' => 300,
+    // TASK-1953 — la MISE EN FORME (bouton « Aa », editeur TipTap du profil),
+    // OPT-IN : les Boucles et la messagerie privee la passent, le chat agent
+    // non. Sans elle, le composer est rendu a l'octet comme avant.
+    'miseEnForme' => false,
 ])
 
 @php
     $mentionsActives = $mentions ?? ($mentionables !== []);
     $placeholder ??= __('messages.write_message');
+    // TASK-1953 — le meme menu `@` que l'editeur du Flux, branche sur
+    // l'annuaire de CETTE Boucle. `boucle` : un simple repere, pour proposer
+    // `@tous` a qui en a le droit (re-controle au serveur a l'envoi).
+    $mentionsEditeur = $miseEnForme && $mentionsSource ? [
+        'audience' => 'organisation',
+        'source' => $mentionsSource,
+        'admin' => false,
+        'animees' => $canMentionAll ? ['boucle'] : [],
+        'bouclesFixes' => ['boucle'],
+        'max' => \App\Livewire\LoopChat::MENTIONS_MAX,
+        'jetons' => ['tous' => '@'.\App\Livewire\LoopChat::MENTION_ALL_TOKEN],
+        'libelles' => ['tous' => __('loops.mention_all_option'), 'liste' => __('feed-post.mentions_list_label')],
+    ] : null;
     $uploadLabel ??= __('messages.send_image');
 @endphp
 
@@ -90,7 +110,21 @@
     data-composer-voice
     @endif
 >
-    @if($replyingTo)
+    @if($editing !== null)
+    <div data-composer-bandeau-edition class="flex items-center justify-between mb-2 px-3 py-1.5 bg-amber-50 dark:bg-amber-900/30 rounded-lg text-xs">
+        <span class="min-w-0 truncate text-gray-500 dark:text-gray-400">
+            <svg class="mr-1 inline h-3.5 w-3.5 text-amber-600 dark:text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.86 4.49 1.69-1.69a1.88 1.88 0 1 1 2.65 2.65L10.58 16.07a4.5 4.5 0 0 1-1.9 1.13L6 18l.8-2.69a4.5 4.5 0 0 1 1.13-1.9l8.93-8.92Z"/></svg>
+            <span class="font-medium text-amber-700 dark:text-amber-300">{{ __('messages.editing_title') }}</span>
+            <span class="ml-1">{{ \App\Support\Markdown\TexteBrut::apercu($editing, 120) }}</span>
+        </span>
+        <button type="button" wire:click="cancelEdit" data-composer-annuler-edition
+                aria-label="{{ __('messages.cancel_edit') }}" title="{{ __('messages.cancel_edit') }}"
+                class="ml-2 flex-shrink-0 text-gray-400 transition hover:text-gray-600 dark:hover:text-gray-300">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+    @endif
+    @if($replyingTo && $editing === null)
     <div class="flex items-center justify-between mb-2 px-3 py-1.5 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-xs">
         <span class="text-gray-600 dark:text-gray-300 truncate">
             <span class="font-medium text-indigo-600 dark:text-indigo-400">{{ __('messages.reply_to') }}</span>
@@ -113,7 +147,7 @@
     {{-- TASK-1308 : chip compacte du moteur choisi — sections 30/31/37.
          `$onClearMode` ramene le composeur en mode normal ; le mode n'est
          jamais un verrou, seulement un DEFAUT visible. --}}
-    @if($mode)
+    @if($mode && $editing === null)
     <div class="flex items-center gap-2 mb-2">
         <span data-composer-mode="{{ $mode }}" class="inline-flex items-center gap-1.5 rounded-full {{ match ($mode) {
                 'dossiers' => 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200',
@@ -131,8 +165,8 @@
     @endif
 
     @php
-        $_photos = $showUpload ? array_values(array_filter((array) $photos)) : [];
-        $_aUneImage = $showUpload && ($photo || $_photos !== []);
+        $_photos = $showUpload && $editing === null ? array_values(array_filter((array) $photos)) : [];
+        $_aUneImage = $showUpload && $editing === null && ($photo || $_photos !== []);
     @endphp
     @if($_photos !== [])
     {{-- TASK-1910 C2 — apercu des images choisies, chacune retirable. --}}
@@ -151,7 +185,7 @@
     </div>
     @endif
 
-    @if($showUpload && $photo)
+    @if($showUpload && $photo && $editing === null)
     <div class="flex items-center gap-2 mb-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
         <img src="{{ $photo->temporaryUrl() }}" class="w-10 h-10 rounded object-cover flex-shrink-0" alt="{{ __('messages.image_preview') }}">
         <span class="text-xs text-gray-500 dark:text-gray-400 truncate flex-1">{{ $photo->getClientOriginalName() }}</span>
@@ -194,6 +228,14 @@
     <form wire:submit="sendMessage" class="{{ $voice
         ? 'flex items-end gap-0.5 rounded-[26px] border border-gray-300 bg-white p-1 shadow-sm transition focus-within:border-[color:var(--bp-primary)] dark:border-gray-600 dark:bg-gray-900'
         : 'flex items-end '.(isset($leading) ? 'gap-2 md:gap-3' : 'gap-3') }}"
+        @if($miseEnForme)
+        x-bind:class="{ 'bp-aa-ouvert': aa, 'bp-chat-plein': aa && plein }"
+        x-on:bp-mentions:choisies="mentionsDeLEditeur($event.detail.ids)"
+        {{-- Modification : le CSS masque ce qui ne sert qu'a un message neuf. --}}
+        @if($editing !== null) data-composer-edition @endif
+        x-on:composer-edition.window="editionDansLeComposer($event.detail.ouverte)"
+        x-on:keydown.escape="if (! $event.defaultPrevented && echapper()) { $event.preventDefault() }"
+        @endif
         {{-- TASK-1872 correctif 06 — emis par `LoopChat` quand repondre pose
              une mention. Borne aux appelants qui ont des mentionnables, donc
              au seul ChatLoop : la Messagerie et le chat agent n'ont pas de
@@ -215,6 +257,13 @@
              par Entree. Evalue une fois au montage ; sur mobile l'envoi passe
              par le bouton, qui est a cote du pouce. --}}
         x-data="{
+            @if($miseEnForme)
+            ...(window.bpMiseEnFormeDuChat?.() ?? { riche: false, aa: false, plein: false, adresse: null, echapper: () => false, editionDansLeComposer: () => {} }),
+            mentionsDeLEditeur(ids) {
+                ids.filter((id) => ! this.mentionsChoisies.includes(id)).forEach((id) => this.mentionsChoisies.push(id));
+                $wire.set('mentionsSelectionnees', this.mentionsChoisies, false);
+            },
+            @endif
             hasText: false,
             uploading: false,
             enterEnvoie: ! window.matchMedia('(hover: none) and (pointer: coarse)').matches,
@@ -287,6 +336,9 @@
             },
 
             mentionOuvrirPopup(depuisArobase = null) {
+                @if($miseEnForme)
+                if (this.riche) { this.formulaire.querySelector('[data-editeur-barre] [data-mentions-bouton]')?.click(); return; }
+                @endif
                 const el = this.champ();
                 if (! el || ! this.mentionsSource) return;
                 const fin = el.selectionStart ?? el.value.length;
@@ -306,6 +358,9 @@
             /* Les personnes choisies dans le pop-up, posees au curseur (ou a
                la place du `@` tape qui l'a ouvert). */
             mentionInserer(personnes) {
+                @if($miseEnForme)
+                if (this.riche) return; /* l'editeur s'en charge */
+                @endif
                 const el = this.champ();
                 if (! el || personnes.length === 0) return;
                 const fin = el.value.length;
@@ -366,6 +421,9 @@
                 const m = avant.match(/(^|\s)@([^\s@]{0,30})$/);
 
                 this.mentionCompter();
+                @if($miseEnForme)
+                if (this.riche) { this.mentionOuvert = false; return; } /* l'editeur a son propre menu */
+                @endif
 
                 if (m === null) { this.mentionOuvert = false; this.mentionArobase = null; return; }
 
@@ -674,7 +732,7 @@
                  veut : le ChatLoop y met le « + » ET sa porte vers l'IA. Le
                  composeur, lui, reste ignorant des modes — il est partage avec
                  la Messagerie et le chat agent. --}}
-            <div class="flex min-w-0 shrink-0 items-end gap-1 md:hidden">
+            <div data-composer-avant class="flex min-w-0 shrink-0 items-end gap-1 md:hidden">
                 {{ $leading }}
             </div>
             @endisset
@@ -687,7 +745,21 @@
                  style sur ce champ, geler ses attributs est sans perte ; la
                  saisie et le reset apres envoi passent par `wire:model`,
                  un canal distinct du morph d'attributs. --}}
+            @if($miseEnForme)
+            {{-- TASK-1953 — le champ simple et l'editeur, l'un OU l'autre. Le
+                 `<textarea>` reste la source lue par Livewire ; l'editeur y
+                 ecrit son Markdown. `differe` : TipTap ne demarre qu'au
+                 premier appui sur « Aa ». --}}
+            <div data-tiptap-container data-tiptap-differe data-variante="chat"
+                 class="min-w-0 flex-1"
+                 data-placeholder="{{ $placeholder }}"
+                 @if($mentionsEditeur) data-mentions="{{ json_encode($mentionsEditeur, JSON_UNESCAPED_UNICODE) }}" data-mentions-cible="{{ 'mentions-'.$model }}" @endif
+                 @include('components.conversation.partials.libelles-editeur')>
+            <div wire:ignore data-editeur-zone x-show="riche" x-cloak
+                 class="bp-chat-zone {{ $voice ? 'bp-chat-zone-messagerie' : 'bp-chat-zone-boucle' }}"></div>
+            @endif
             <textarea
+                @if($miseEnForme) x-show="! riche" data-tiptap-target data-aa-place @endif
                 wire:ignore.self
                 data-composer-input
                 x-data="{ resize() { $el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 176) + 'px'; $el.scrollTop = $el.scrollHeight } }"
@@ -750,6 +822,18 @@
                 placeholder="{{ $placeholder }}"
                 @if($disabled || $loading) disabled @endif
             ></textarea>
+            @if($miseEnForme)
+            </div>
+            <button type="button" data-composer-aa
+                    x-show="! aa"
+                    x-on:mousedown.prevent
+                    x-on:click="basculerAa()"
+                    aria-label="{{ __('messages.composer_format_show') }}"
+                    title="{{ __('messages.composer_format_show') }}"
+                    class="{{ $voice ? 'h-10 w-10' : 'h-9 w-9 md:absolute md:bottom-1 md:right-1.5' }} flex flex-shrink-0 items-center justify-center rounded-full text-[15px] font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bp-primary)] dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white">
+                <span aria-hidden="true">Aa</span>
+            </button>
+            @endif
             @isset($leading)
             {{-- TASK-1771 (demande Cyril) — plus d'appareil photo dans la
                  pilule. T1769 l'y avait amene pour retirer le DOUBLON avec la
@@ -876,6 +960,33 @@
         </div>
         @endif
 
+        @if($miseEnForme)
+        {{-- TASK-1953, maquette A — la barre d'outils, sous le texte et dans
+             le meme cadre (`.bp-aa-ouvert`, app.css). --}}
+        <div data-composer-barre x-show="aa{{ $voice ? ' && ! vocalActif' : '' }}" x-cloak class="bp-chat-barre">
+            <button type="button" data-composer-aa-fermer
+                    x-on:mousedown.prevent
+                    x-on:click="basculerAa()"
+                    aria-label="{{ __('messages.composer_format_hide') }}"
+                    title="{{ __('messages.composer_format_hide') }}"
+                    class="bp-chat-aa-actif">
+                <span aria-hidden="true">Aa</span>
+            </button>
+            <div wire:ignore data-editeur-barre></div>
+            <button type="button" data-composer-plein
+                    x-on:mousedown.prevent
+                    x-on:click="basculerPlein()"
+                    x-bind:aria-pressed="plein ? 'true' : 'false'"
+                    x-bind:aria-label="plein ? @js(__('messages.composer_shrink')) : @js(__('messages.composer_expand'))"
+                    x-bind:title="plein ? @js(__('messages.composer_shrink')) : @js(__('messages.composer_expand'))"
+                    class="bp-chat-agrandir flex items-center justify-center rounded text-gray-600 transition-colors hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-700">
+                <svg x-show="! plein" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>
+                <svg x-show="plein" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg>
+            </button>
+        </div>
+        <x-conversation.fenetre-adresse :cible="'mentions-'.$model" />
+        @endif
+
         {{-- TASK-1329 : `mb-1` cale le bouton (36px) sur l'axe du champ
              (44px min) — il etait pose sur la ligne de base du flex, en
              dessous du cadre. La couleur et l'echelle suivent CAN_SEND —
@@ -948,7 +1059,9 @@
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                @if($voice)
+                @if($editing !== null)
+                <svg x-show="!uploading" data-composer-coche class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+                @elseif($voice)
                 {{-- TASK-1886 — l'avion en papier de WhatsApp. --}}
                 <svg x-show="!uploading" class="h-5 w-5 translate-x-px" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a1 1 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91Z"/></svg>
                 @else

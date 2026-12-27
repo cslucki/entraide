@@ -11,7 +11,7 @@ Bonjour {{ $user->fullName }},
 **{{ $message->sender?->fullName ?? 'Système' }}** t’a envoyé un message :
 
 @component('mail::panel')
-{{ Str::limit($message->body, 300) }}
+{{ Str::limit(\App\Support\Markdown\TexteBrut::depuis($message->body), 300) }}
 @endcomponent
 
 @component('mail::button', ['url' => $url, 'color' => 'primary'])

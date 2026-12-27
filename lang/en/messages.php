@@ -171,6 +171,15 @@ return [
     'composer_placeholder' => 'Your message...',
     // TASK-1772 — the private messaging composer now uses the ChatLoop pill
     // and its « + » sheet. Labels live here, not in `loops.php`.
+    'address_link_title' => 'Add a link',
+    'address_link_invalid' => 'This address is not valid. Example: https://example.com',
+    'address_link_remove' => 'Remove link',
+    'address_video_title' => 'Add a YouTube video',
+    'address_video_invalid' => 'Paste the address of a YouTube video.',
+    'composer_expand' => 'Expand',
+    'composer_shrink' => 'Shrink',
+    'composer_format_show' => 'Show formatting',
+    'composer_format_hide' => 'Hide formatting',
     'composer_more_actions' => 'More actions',
     'composer_add_image' => 'Add an image',
     'composer_add_file' => 'Add a file',
@@ -192,6 +201,7 @@ return [
     'unpin' => 'Unpin',
     'edit' => 'Edit',
     'save' => 'Save',
+    'editing_title' => 'Edit message:',
     'cancel_edit' => 'Cancel',
     'delete' => 'Delete',
     'delete_confirm' => 'Delete this message?',

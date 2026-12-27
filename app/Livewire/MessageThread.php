@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\UrlPreviewService;
 use App\Support\Feed\FeedEventCatalogue;
 use App\Support\Files\TypesDeFichiersAcceptes;
+use App\Support\Markdown\TexteBrut;
 use App\Support\Messaging\ConversationBroadcaster;
 use App\Support\Messaging\UnreadCountBroadcaster;
 use App\Support\ScopedReadCache;
@@ -25,6 +26,7 @@ use Illuminate\Support\Str;
 use Intervention\Image\Encoders\WebpEncoder;
 use Intervention\Image\Laravel\Facades\Image;
 use App\Livewire\Concerns\ImagesMultiples;
+use App\Livewire\Concerns\ModifieDansLeComposer;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -33,6 +35,7 @@ use Livewire\WithFileUploads;
 class MessageThread extends Component
 {
     use ImagesMultiples;
+    use ModifieDansLeComposer;
     use WithFileUploads;
 
     /**
@@ -336,6 +339,9 @@ class MessageThread extends Component
 
     public function replyTo(string $messageId): void
     {
+        // Repondre renonce a la modification en cours : un seul geste a la fois.
+        $this->cancelEdit();
+
         $transaction = $this->transaction();
 
         // TASK-1869 — refus silencieux, le meme motif que les gardes
@@ -358,7 +364,7 @@ class MessageThread extends Component
         $this->replyingTo = [
             // TASK-1886 — un vocal n'a pas de texte : sans ce libelle, la
             // citation s'affichait VIDE (vu en recette).
-            'body' => $message->voiceSummary() ?? mb_substr($message->body, 0, 120),
+            'body' => $message->voiceSummary() ?? TexteBrut::apercu($message->body, 120),
             'sender_name' => $message->sender?->publicDisplayName() ?? 'BouclePro',
         ];
     }
@@ -585,12 +591,19 @@ class MessageThread extends Component
             return;
         }
 
+        $this->prendreLeComposer((string) $message->body);
         $this->editingMessageId = $message->id;
         $this->editingBody = $message->body;
     }
 
+    protected function champDuComposer(): string
+    {
+        return 'newMessage';
+    }
+
     public function cancelEdit(): void
     {
+        $this->rendreLeComposer();
         $this->editingMessageId = null;
         $this->editingBody = '';
     }
@@ -686,6 +699,10 @@ class MessageThread extends Component
 
     public function sendMessage(): void
     {
+        if ($this->enregistrerLaModification()) {
+            return;
+        }
+
         $this->validate([
             // TASK-1886 — un vocal seul est un envoi valide, comme une image
             // seule : `required_without_all` remplace `required_without`.

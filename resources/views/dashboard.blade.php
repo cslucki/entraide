@@ -418,7 +418,7 @@
                                     @endif
                                 </p>
                                 @if($lastMsg)
-                                <p @class(['truncate text-xs', 'text-gray-600 dark:text-gray-300' => $_nonLu, 'text-gray-400' => ! $_nonLu])>{{ Str::limit($lastMsg->body, 45) }}</p>
+                                <p @class(['truncate text-xs', 'text-gray-600 dark:text-gray-300' => $_nonLu, 'text-gray-400' => ! $_nonLu])>{{ \App\Support\Markdown\TexteBrut::apercu($lastMsg->body, 45, '...') }}</p>
                                 @endif
                             </div>
                             @if($_nonLu)

@@ -128,7 +128,7 @@
                                 <li>
                                     <button type="button" wire:click="promote('{{ $message->id }}')"
                                             class="flex w-full items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-left text-sm text-gray-800 hover:bg-indigo-50 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-indigo-500/15">
-                                        <span class="min-w-0 flex-1 truncate">{{ $message->body }}</span>
+                                        <span class="min-w-0 flex-1 truncate">{{ \App\Support\Markdown\TexteBrut::apercu($message->body, 200) }}</span>
                                         <span class="shrink-0 text-[10px] text-gray-500 dark:text-gray-400">
                                             {{ $message->sender?->first_name ?? $message->sender?->name }}
                                         </span>

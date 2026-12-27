@@ -317,30 +317,6 @@
                             {{ \App\Support\Entraide\MessageSysteme::rendre($message) }}
                         </span>
                     </div>
-                @elseif($editingMessageId === $message->id)
-                    {{-- TASK-1704 correctif 2 — le formulaire de modification,
-                         de la meme forme que celui du ChatLoop : il PREND LA
-                         PLACE de la bulle, plutot que de s'ouvrir a cote. --}}
-                    <div class="flex justify-end" data-message-edit-form>
-                        <form wire:submit="saveEdit" class="w-full max-w-[90%] sm:max-w-md md:max-w-lg rounded-2xl rounded-br-sm bg-indigo-600 p-3 text-white shadow-sm">
-                            <textarea
-                                wire:model="editingBody"
-                                rows="3"
-                                class="w-full rounded-lg border-indigo-400 bg-white/95 text-sm text-gray-900 focus:border-white focus:ring-white"
-                            ></textarea>
-                            @error('editingBody')
-                                <p class="mt-1 text-xs text-indigo-100">{{ $message }}</p>
-                            @enderror
-                            <div class="mt-2 flex justify-end gap-2">
-                                <button type="button" wire:click="cancelEdit" class="text-xs font-medium text-indigo-100 hover:text-white">
-                                    {{ __('messages.cancel_edit') }}
-                                </button>
-                                <button type="submit" class="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
-                                    {{ __('messages.save') }}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
                 @elseif($message->sender_id === auth()->id())
                     @php $meta = $message->metadata ?? []; @endphp
                     <x-conversation.message-bubble
@@ -352,6 +328,7 @@
                              `messageModifiable()` reevalue le droit au clic
                              comme a l'enregistrement. --}}
                         :show-edit-button="$message->isEditableBy(auth()->user())"
+                        :en-modification="$editingMessageId === $message->id"
                         :time="$message->created_at->format('H:i')"
                         {{-- TASK-1693 bug Q — une correction par la moderation
                              doit se voir ici, exactement comme elle se voit
@@ -370,7 +347,7 @@
                         :show-reactions="$canPin"
                         :reaction-counts="$reactionData[$message->id] ?? []"
                         :my-reaction="$myReactions[$message->id] ?? null"
-                        :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
+                        :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? \App\Support\Markdown\TexteBrut::apercu($message->replyTo->body, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
                             :image-paths="$message->imageUrls()"
                             :image-original-path="$message->originalImageUrl()"
@@ -400,7 +377,7 @@
                         :show-reactions="$canPin"
                         :reaction-counts="$reactionData[$message->id] ?? []"
                         :my-reaction="$myReactions[$message->id] ?? null"
-                        :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? mb_substr($message->replyTo->body, 0, 120), 'sender_name' => $replySenderName] : null"
+                        :reply-to="$message->replyTo ? ['body' => $message->replyTo->voiceSummary() ?? \App\Support\Markdown\TexteBrut::apercu($message->replyTo->body, 120), 'sender_name' => $replySenderName] : null"
                         :image-path="$message->imageUrl()"
                             :image-paths="$message->imageUrls()"
                             :image-original-path="$message->originalImageUrl()"
@@ -708,6 +685,7 @@
             :placeholder="__('messages.composer_placeholder')"
             :replying-to="$replyingTo"
             on-cancel-reply="cancelReply"
+            :editing="$editingMessageId !== null ? $editingBody : null"
             show-upload="true"
             :photo="$photo ?? null"
             :photos="$photos ?? []"
@@ -718,6 +696,8 @@
             {{-- TASK-1886 — le micro facon WhatsApp : seule la Messagerie
                  sait recevoir un vocal ephemere. --}}
             :voice="true"
+            {{-- TASK-1953 — le bouton « Aa ». --}}
+            :mise-en-forme="true"
             :voice-max-seconds="\App\Models\Message::VOICE_MAX_SECONDS"
         >
             {{-- TASK-1772 (recette Cyril, 06/11) — LA MEME PILULE QUE LE CHATLOOP.
@@ -811,6 +791,9 @@
                 </div>
             </x-slot:leading>
             @error('newMessage')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
+            @error('editingBody')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
             @error('photo')

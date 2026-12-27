@@ -35,6 +35,8 @@
     'urlPreview' => null,
     'showPinButton' => false,
     'showEditButton' => false,
+    // TASK-1953 — ce message est en cours de modification dans le composer.
+    'enModification' => false,
     'showDeleteButton' => false,
     'showCopyButton' => false,
     // TASK-1910 C1 — « Transferer » (ChatLoop seulement : la Messagerie partage
@@ -699,6 +701,8 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                 this.transferer();
             } else if (action === 'edit') {
                 this.$wire.editMessage(this.id);
+                // Meme raison que « repondre » : le clavier s'ouvre dans le geste.
+                document.querySelector('[data-composer-input]')?.focus();
             } else if (action === 'delete') {
                 this.deleteOpen = true;
             }
@@ -855,6 +859,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
              Un attribut explicite plutot qu'un selecteur sur `.bg-indigo-600` :
              le jour ou la couleur de bulle change, le marqueur reste juste. --}}
         @if($isSent) data-bulle-envoyee @endif
+        @if($enModification) data-en-modification @endif
         {{-- TASK-1772 — deux marques, toutes deux sur la bulle : l'anneau
              interieur dit LEQUEL des deux messages colles l'un a l'autre est
              pris, le halo exterieur le fait voir d'un coup d'oeil sur un fil
@@ -1009,7 +1014,10 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
              C'est le Markdown qui porte les sauts (`<br>`, `<p>`), et app.css
              qui espace les paragraphes. Le corps passe a 16 px / 22 px sur
              telephone — la taille de WhatsApp — et garde 14 px au bureau. --}}
-        <div x-ref="copyContent" class="bp-bulle-markdown min-w-0 max-w-full cursor-default overflow-hidden break-words text-[16px] leading-5 md:text-sm [overflow-wrap:anywhere]" style="caret-color: transparent; word-break: break-word;">{!! $_teindreLesMentions(markdown($renderableBody)) !!}</div>
+        @php
+            $_corpsRendu = $_teindreLesMentions(markdown($renderableBody));
+        @endphp
+        <div x-ref="copyContent" class="bp-bulle-markdown min-w-0 max-w-full cursor-default overflow-hidden break-words text-[16px] leading-5 md:text-sm [overflow-wrap:anywhere]" style="caret-color: transparent; word-break: break-word;">{!! $_corpsRendu !!}</div>
 
         @if($attachment && ! empty($attachment['voice']))
             {{-- TASK-1886 — le vocal se joue dans la bulle, facon WhatsApp. --}}
@@ -1033,7 +1041,8 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
             />
         @endif
 
-        @if($urlPreview)
+        {{-- TASK-1953 — la video se lit deja dans la bulle : pas de carte en double. --}}
+        @if($urlPreview && ! str_contains($_corpsRendu, 'data-media-embed'))
             <x-conversation.url-preview-card :preview="$urlPreview" :is-sent="$isSent" />
         @endif
 
@@ -1281,6 +1290,7 @@ $_piedPorteAutreChose = (bool) ($bottomModeBadge || $aiTruncated || $aiModelLabe
                 @if($showEditButton)
                 <button
                     wire:click="editMessage('{{ $messageId }}')"
+                    x-on:click="document.querySelector('[data-composer-input]')?.focus()"
                     class="inline-flex h-6 w-6 items-center justify-center rounded-full transition {{ $isSent ? 'text-indigo-200 hover:bg-white/10 hover:text-white' : 'text-gray-400 hover:bg-white/70 hover:text-indigo-600 dark:hover:bg-gray-800 dark:hover:text-indigo-300' }}"
                     title="{{ __('messages.edit') }}"
                     aria-label="{{ __('messages.edit') }}"
